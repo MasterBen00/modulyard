@@ -4,8 +4,9 @@ You will make your own app from Modulyard, open it, and add something of your ow
 
 ## Before you begin
 
-Install these two, and start Docker Desktop:
+Install these, and start Docker Desktop:
 
+- Git
 - Docker Desktop
 - Node 24 or newer
 
@@ -13,7 +14,13 @@ Install these two, and start Docker Desktop:
 
 ## 1. Make the app
 
-In the Modulyard folder:
+Get the code, if you do not have it yet:
+
+```powershell
+git clone https://github.com/MasterBen00/modulyard.git
+```
+
+Then, in the `modulyard` folder:
 
 ```powershell
 node cli/modulyard.mjs new ../repair-desk --name "Repair Desk" --kit wholesale --country BD --package com.example.repairs
@@ -44,6 +51,32 @@ node dev.mjs full
 The first start downloads and builds everything, so give it some minutes. It ends with the address of your app. Sign in as `owner@modulyard.test`. The password is `MODULYARD_SAMPLE_PASSWORD` in the file `.env`, made at random for this app only.
 
 Look around. The sample company already bought, sold and was paid.
+
+## Which folder do I work in?
+
+In the folder of **your app**, such as `../repair-desk`. Leave the Modulyard folder as it is. You only need that one to make another app, add a module, or bring in a new version.
+
+Your app is a complete project of its own. Put it in your own git repository before you change anything:
+
+```powershell
+git init
+```
+
+```powershell
+git add .
+```
+
+```powershell
+git commit -m "My app"
+```
+
+| To change | Work in |
+|---|---|
+| your own features, on the server side | `backend/modules/<your module>` |
+| your own screens | `web/src/modules/<your module>` |
+| the modules that came along | the same two folders. It works, but upgrades are easier if you put your code in a module of your own |
+
+You make your own module in step 4 below. Commit the folder `.modulyard` too, because upgrades need it. The file `.env` holds passwords and stays out of git by itself.
 
 ## 3. Change something without code
 

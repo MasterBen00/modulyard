@@ -131,11 +131,11 @@ pre { background: #152a46; color: #eef6ff; padding: 1rem 1.15rem; margin-top: 1r
 }
 @media (min-width: 881px) and (max-width: 1050px) {
   .desktop-nav { gap: .8rem; }
-  .header-search > span { display: none; }
+  .header-search > span, .header-code { display: none; }
 }
 @media (max-width: 880px) {
   .nav-row { min-height: 63px; }
-  .desktop-nav, .header-finder { display: none; }
+  .desktop-nav, .header-finder, .header-code { display: none; }
   .mobile-nav { display: block; }
 }
 @media (max-width: 420px) {
