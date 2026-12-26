@@ -24,7 +24,7 @@ After building, run `npm run check:journey` to check the finder, demo, shared ki
 
 ## Prepare a release
 
-Use the [maintainer launch checklist](docs/launch-checklist.md) to verify the app, review the marketing site, and prepare release settings. The site’s guided demos use screenshots and can be reviewed locally. When publishing is approved, deploy only the generated `dist/` directory.
+Use the [maintainer launch checklist](docs/launch-checklist.md) to verify the app, review the marketing site, and prepare release settings. The site’s guided demos use screenshots and can be reviewed locally. Cloudflare builds this folder and publishes it on every push to `main`. `npx wrangler deploy` does the same by hand.
 
 Module copy is in `src/data/catalog.ts`. When the app gains a feature, add it there by hand.
 
