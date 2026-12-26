@@ -1,22 +1,44 @@
 ---
+import { Bookmark, BookmarkCheck } from '@lucide/astro';
 interface Props { kit: string }
 const { kit } = Astro.props;
 ---
-<div class="save-kit" data-save-kit hidden>
-  <button class="button button-outline" type="button" value={kit}>Save kit to shortlist</button>
-  <p role="status"></p>
+<div class="save-kit" data-save-kit={kit} hidden>
+  <button class="button button-outline" type="button"><Bookmark size={18} aria-hidden="true" /> <span>Save for later</span></button>
+  <a class="button button-outline save-kit-saved" href="/kits/shortlist/" hidden><BookmarkCheck size={18} aria-hidden="true" /> <span>Saved, view list</span></a>
 </div>
 
 <script>
-  import { saveKit } from '../scripts/shortlist';
+  import { readShortlist, saveKit, shortlistKey, shortlistLimit } from '../scripts/shortlist';
   for (const item of document.querySelectorAll<HTMLElement>('[data-save-kit]')) {
+    const kit = item.dataset.saveKit!;
     const button = item.querySelector('button')!;
-    const status = item.querySelector('p')!;
-    button.addEventListener('click', () => { status.textContent = saveKit(button.value); });
+    const link = item.querySelector('a')!;
+    // One control in one place: save, then open the list. A full list opens too, since a kit has to go first.
+    const render = () => {
+      const items = readShortlist();
+      const saved = items.some(({ id }) => id === kit);
+      const full = !saved && items.length >= shortlistLimit;
+      button.hidden = saved || full;
+      link.hidden = !button.hidden;
+      link.classList.toggle('save-kit-saved', saved);
+      link.querySelector('span')!.textContent = saved ? 'Saved, view list' : `Saved list is full (${items.length}), view it`;
+    };
+    button.addEventListener('click', () => {
+      saveKit(kit);
+      render();
+      // Keyboard and screen reader users land on what replaced the button.
+      if (button.hidden) link.focus();
+      else button.querySelector('span')!.textContent = 'This browser blocked saving';
+    });
+    window.addEventListener('storage', (event) => { if (event.key === shortlistKey) render(); });
+    window.addEventListener('pageshow', render);
+    render();
     item.hidden = false;
   }
 </script>
 
 <style>
-  .save-kit p:not(:empty) { margin-top: .3rem; }
+  .save-kit [hidden] { display: none; }
+  .save-kit-saved { background: var(--color-ice); }
 </style>

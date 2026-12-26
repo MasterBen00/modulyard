@@ -21,14 +21,31 @@ test('Agency hours become a draft only after approval', async ({ page }) => {
   await expect(page.getByText(/new ..\/studio-desk/)).toBeVisible();
 });
 
+test('a kit saves from its page with one button that then opens the list', async ({ page }) => {
+  await page.goto('/kits/wholesale/');
+  await page.getByRole('button', { name: 'Save for later' }).click();
+  const saved = page.getByRole('link', { name: 'Saved, view list' });
+  await expect(saved).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Save for later' })).toBeHidden();
+  await page.reload();
+  await saved.click();
+  await expect(page.getByRole('article', { name: 'Wholesale', exact: true })).toBeVisible();
+  for (const kit of ['retail', 'agency']) {
+    await page.goto(`/kits/${kit}/`);
+    await page.getByRole('button', { name: 'Save for later' }).click();
+  }
+  await page.goto('/kits/online-shop/');
+  await expect(page.getByRole('link', { name: 'Saved list is full (3), view it' })).toBeVisible();
+});
+
 test('save and reopen a customized kit, workflow, and shortlist comparison', async ({ page }) => {
   await page.goto('/kits/build/?kit=retail');
   await page.getByLabel('App name').fill('Juniper Corner');
   await page.getByRole('checkbox', { name: 'Delivery', exact: true }).check();
   await page.getByText('Save, print, or share', { exact: true }).click();
-  await page.getByRole('button', { name: 'Save plan to shortlist' }).click();
-  await expect(page.getByText('Setup plan saved to your shortlist.')).toBeVisible();
-  await page.getByRole('link', { name: 'Open my shortlist' }).click();
+  await page.getByRole('button', { name: 'Save this plan' }).click();
+  await expect(page.getByText('Setup plan saved.')).toBeVisible();
+  await page.getByRole('link', { name: 'Open saved kits' }).click();
   const saved = page.getByRole('article', { name: 'Retail shop', exact: true });
   await expect(saved.getByText(/Saved plan: Juniper Corner/)).toBeVisible();
   await saved.getByLabel('Workflow to try').fill('Check a sale that includes a delivery.');

@@ -48,13 +48,13 @@ export function saveKit(id: string, configuration?: SavedKit['configuration']) {
   const items = readShortlist();
   const existing = items.find((item) => item.id === id);
   if (existing) {
-    if (!configuration) return 'This kit is already in your shortlist.';
+    if (!configuration) return 'This kit is already saved.';
     existing.configuration = configuration;
   } else {
-    if (items.length >= shortlistLimit) return 'Your shortlist is full. Remove a kit before saving another.';
+    if (items.length >= shortlistLimit) return 'You already have three saved kits. Remove one before saving another.';
     items.push({ id, configuration });
   }
-  return writeShortlist(items) ? (configuration ? 'Setup plan saved to your shortlist.' : 'Kit saved to your shortlist.')
+  return writeShortlist(items) ? (configuration ? 'Setup plan saved.' : 'Kit saved.')
     : 'Could not save in this browser. Check whether site storage is allowed.';
 }
 

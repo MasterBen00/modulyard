@@ -59,14 +59,14 @@ allModules.sort((a, b) => a.label.localeCompare(b.label));
           <div class="builder-actions">
             <button class="button button-outline" type="button" data-builder-print disabled><Printer size={16} aria-hidden="true" /> Print or save setup plan</button>
             <button class="button button-outline" type="button" data-builder-share><Link size={16} aria-hidden="true" /> Copy configuration link</button>
-            <button class="button button-outline" type="button" data-builder-save>Save plan to shortlist</button>
+            <button class="button button-outline" type="button" data-builder-save>Save this plan</button>
           </div>
           <p role="status" data-builder-share-status></p>
           <p role="status" data-builder-save-status></p>
           <label data-builder-share-fallback hidden>Configuration link
             <input type="url" readonly data-builder-share-url />
           </label>
-          <a class="text-link" href="/kits/shortlist/">Open my shortlist <ArrowRight size={17} aria-hidden="true" /></a>
+          <a class="text-link" href="/kits/shortlist/">Open saved kits <ArrowRight size={17} aria-hidden="true" /></a>
           </div>
         </details>
         <div class="builder-links">

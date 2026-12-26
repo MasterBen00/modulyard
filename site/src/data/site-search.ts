@@ -24,7 +24,7 @@ export const siteSearch: SearchEntry[] = [
   { title: 'Windows setup troubleshooting', summary: 'Check Docker, ports, browser connectivity, IntelliJ, and Java or Maven errors.', kind: 'Guide', href: '/how-it-works/windows/', keywords: 'jdk windows powershell docker node localhost stuck launch error port' },
   { title: 'Sample data pack', summary: 'Download practice contacts, products, supplier prices, and expected results.', kind: 'Guide', href: '/how-it-works/sample-data/', keywords: 'csv templates sample company import practice customers stock worksheet' },
   { title: 'Mixed business scenarios', summary: 'See how to choose a starting kit when a company uses more than one workflow.', kind: 'Starter kit', href: '/kits/scenarios/', keywords: 'wholesale trade counter retail ecommerce agency appointments multiple modules combination' },
-  { title: 'My kit shortlist', summary: 'Keep setup plans and workflows you want to try in this browser.', kind: 'Starter kit', href: '/kits/shortlist/', keywords: 'save favorites evaluation shortlist configurations compare shortlist' },
+  { title: 'Saved kits', summary: 'Keep setup plans and workflows you want to try in this browser.', kind: 'Starter kit', href: '/kits/shortlist/', keywords: 'save favorites evaluation shortlist configurations compare shortlist' },
   ...kits.filter(({ id }) => Object.hasOwn(kitSetupPaths, id)).map(({ id, title }) => ({
     title: id === 'online-shop' ? 'Online Shop first-run guide' : `${title} setup path`,
     summary: `Generate the kit, start the sample company, and ${kitSetupPaths[id as GuidedKit].practiceLabel.toLowerCase()}.`,
