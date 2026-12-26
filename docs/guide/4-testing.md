@@ -2,6 +2,24 @@
 
 `node dev.mjs test` runs everything. Tests start the whole app once, with a real PostgreSQL in Docker, and use it the way a browser does. Put yours in `backend/app/src/test/java/com/modulyard`, and extend `IntegrationTest`.
 
+## Run only some tests
+
+After a change in one module, run just its tests. It is much faster than everything. The tests are in `backend/app/src/test/java/com/modulyard`, and their names begin with the module, such as `ContactsTest`. You need Docker running and Java 25, but the app itself does not have to run.
+
+In the `backend` folder, on Windows:
+
+```powershell
+.\mvnw.cmd verify "-Dtest=ContactsTest" "-Dsurefire.failIfNoSpecifiedTests=false"
+```
+
+On a Mac or Linux:
+
+```shell
+./mvnw verify -Dtest=ContactsTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+`-Dtest=Contacts*` runs all that begin with that word. Look for `BUILD SUCCESS` at the end.
+
 ## What you can use
 
 | Helper | What it does |

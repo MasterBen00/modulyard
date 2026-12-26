@@ -895,10 +895,18 @@ const nameFrom = (folder) => words(basename(resolve(folder))).map((w) => w[0].to
 async function ask(values, folder) {
   const said = values.kit || values.all || values.modules !== undefined
   if (!values.name && folder && (said || !process.stdin.isTTY)) values.name = nameFrom(folder)
-  if (values.name || !process.stdin.isTTY) return false
+  if (!process.stdin.isTTY || (values.name && values.empty)) return false
   const all = needs()
   const prompt = createInterface({ input: process.stdin, output: process.stdout })
   const answer = async (question) => (await prompt.question(question)).trim() || undefined
+  // Only a clear no counts: the next command, pasted along, may begin with an n too.
+  const samples = async () => { values.empty ||= /^no?$/i.test((await answer('Start with a sample company to try things in? (y/n) Press Enter for yes. ')) ?? '') }
+  if (values.name) {
+    await samples()
+    prompt.close()
+    console.log('')
+    return false
+  }
   const instead = folder && nameFrom(folder)
   while (!values.name) values.name = (await answer(`What is the app called?${instead ? ` Press Enter for ${instead}.` : ''} `)) ?? instead
   console.log('\nStart from a kit: a ready choice of modules, roles and sample data.\n')
@@ -914,7 +922,7 @@ async function ask(values, folder) {
   }
   values.country = (await answer('\nWhich country will it mostly be used in? Two letters, such as BD or GB. Press Enter to skip. '))?.toUpperCase()
   values.brand = await answer('Brand colour, such as #0b6cff? Press Enter to keep blue. ')
-  if (!values.empty) values.empty = /^n/i.test((await answer('Start with a sample company to try things in? (y/n) Press Enter for yes. ')) ?? 'y')
+  await samples()
   prompt.close()
   console.log('')
   return true

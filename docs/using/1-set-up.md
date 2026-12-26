@@ -134,7 +134,9 @@ cd my-business
 
 ### Without the sample company
 
-Every app starts with a sample company full of made-up data, so you can try things. Do you want an empty app instead? Add `--empty` to any of the commands above:
+The command asks if you want a sample company. It is full of made-up data, so you can try things. Press Enter for yes, or type `n` for an empty app.
+
+To skip the question and get an empty app, add `--empty` to any of the commands above:
 
 ```powershell
 npx create-modulyard@latest my-shop --kit retail --empty

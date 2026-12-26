@@ -212,7 +212,7 @@ class WorkshopRulesTest extends IntegrationTest {
 }
 ```
 
-`node dev.mjs test` runs everything. To run only these: `./mvnw verify -Dtest=WorkshopRulesTest -Dsurefire.failIfNoSpecifiedTests=false` in `backend`.
+`node dev.mjs test` runs everything. To run only these, see [Run only some tests](4-testing.md#run-only-some-tests), with `WorkshopRulesTest` as the name.
 
 ## 5. Put a panel beside the job
 
