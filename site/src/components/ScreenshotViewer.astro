@@ -79,7 +79,7 @@ import { ExternalLink, X, ZoomIn } from '@lucide/astro';
     document.addEventListener('click', (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-screenshot-open]') : null;
-      const preview = link?.closest('figure')?.querySelector('img');
+      const preview = link?.querySelector('img') ?? link?.closest('figure')?.querySelector('img');
       if (!link || !preview) return;
       event.preventDefault();
       trigger = link;
@@ -89,10 +89,13 @@ import { ExternalLink, X, ZoomIn } from '@lucide/astro';
       region = link.dataset.screenshotRegion?.split(',').map(Number) ?? [];
       focusTarget = region.length === 4;
       image.alt = preview.alt;
-      original.href = link.href;
+      // Opens the version that is on the page now.
+      const theme = document.documentElement.dataset.theme ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const source = theme === 'dark' && preview.classList.contains('shot-light') ? link.href.replace('.webp', '-dark.webp') : link.href;
+      original.href = source;
       zoom.disabled = true;
       fitImage();
-      image.src = link.href;
+      image.src = source;
       viewer.showModal();
       showImage();
     });

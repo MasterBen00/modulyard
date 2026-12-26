@@ -119,7 +119,11 @@ async function page(file: string, slug: string, given?: Partial<Listed>) {
     .replace(/<a href="https?:\/\/localhost[^"]*">([\s\S]*?)<\/a>/g, '<code>$1</code>')
     .replace(/<a href="([^"]+)"/g, (_, href) => `<a ${link(href, file)}`)
     .replace(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g, (_, level, id, inside) => `<h${level} id="${id}">${inside}<a class="docs-anchor" href="#${id}" aria-label="Link to this part">#</a></h${level}>`)
-    .replace(/src="\/docs\/images\/([^"]+)"/g, (src, name) => `loading="lazy" ${sizeOf(name)} ${src}`)
+    // Each picture has a dark twin, for the dark site.
+    .replace(/<img[^>]*src="\/docs\/images\/([^"]+)"[^>]*>/g, (img, name) => {
+      const sized = img.replace('<img', `<img loading="lazy" ${sizeOf(name)}`);
+      return sized.replace('<img', '<img class="shot-light"') + sized.replace('<img', '<img class="shot-dark"').replace('.webp', '-dark.webp');
+    })
     .replace(/<thead>\s*<tr>(?:\s*<th[^>]*>\s*<\/th>)+\s*<\/tr>\s*<\/thead>/g, '')
     .replace(/<table>/g, () => `<div class="doc-table" role="region" aria-label="Table ${(tables += 1)}" tabindex="0"><table>`).replace(/<\/table>/g, '</table></div>');
   const summary = given?.summary ?? /^(?!#|\*\*|\n)(.+)$/m.exec(text.trim())?.[1].replace(/\[([^\]]+)\]\([^)]*\)|[*`]/g, '$1') ?? title;

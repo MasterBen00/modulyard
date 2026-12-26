@@ -285,6 +285,15 @@ pre { background: var(--color-soft); color: var(--color-ink); padding: .9rem 1re
   .guide-picker-field select { font-size: 16px; }
 }
 
+/* Pictures of the app come in a light and a dark version. */
+.shot-dark { display: none !important; }
+:root[data-theme="dark"] .shot-dark { display: block !important; }
+:root[data-theme="dark"] .shot-light { display: none !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .shot-dark { display: block !important; }
+  :root:not([data-theme]) .shot-light { display: none !important; }
+}
+
 /* The moon shows by day, the sun by night. */
 .theme-switch .to-light { display: none; }
 :root[data-theme="dark"] .theme-switch .to-light { display: block; }

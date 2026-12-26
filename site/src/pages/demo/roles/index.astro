@@ -1,6 +1,7 @@
 ---
 import { ArrowLeft, ArrowRight, Banknote, ClipboardList, Truck } from '@lucide/astro';
 import Site from '../../../layouts/Site.astro';
+import Shot from '../../../components/Shot.astro';
 
 const roles = [
   {
@@ -47,7 +48,7 @@ const roles = [
         </div>
         <figure>
           <a href={`/images/wholesale/${filename}.webp`} aria-label={`Open the full ${title.toLowerCase()} reference screenshot`} target="_blank" rel="noopener">
-            <img src={`/images/wholesale/${filename}.webp`} alt={alt} width={width} height={height} loading="lazy" />
+            <Shot src={`/images/wholesale/${filename}.webp`} alt={alt} width={width} height={height} />
           </a>
           <figcaption>Sample record · Select the image to enlarge it</figcaption>
         </figure>
@@ -66,7 +67,7 @@ const roles = [
   .role-preview-card figure { overflow: hidden; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-panel); }
   .role-preview-card figure a { display: grid; justify-items: center; background: var(--color-soft); }
   .role-preview-card figure a:focus-visible { outline-offset: -3px; }
-  .role-preview-card img { width: auto; max-width: 100%; height: auto; max-height: 27rem; object-fit: contain; }
+  .role-preview-card :global(img) { width: auto; max-width: 100%; height: auto; max-height: 27rem; object-fit: contain; }
   .role-preview-card figcaption { padding: .5rem .75rem; font-size: .85rem; color: var(--color-copy); }
   @media (max-width: 740px) { .role-preview-card { grid-template-columns: 1fr; } }
 </style>

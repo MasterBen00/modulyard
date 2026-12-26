@@ -1,0 +1,8 @@
+---
+/** A picture of the app. Its dark twin has "-dark" in its name and shows on the dark site. A browser loads only the one it shows. */
+interface Props { src: string; width: number; height: number; alt: string; eager?: boolean }
+const { src, width, height, alt, eager = false } = Astro.props;
+const rest = { width, height, alt, loading: 'lazy', decoding: 'async', fetchpriority: eager ? 'high' : undefined } as const;
+---
+<img class="shot-light" src={src} {...rest} />
+<img class="shot-dark" src={src.replace('.webp', '-dark.webp')} {...rest} />

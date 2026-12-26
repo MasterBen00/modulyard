@@ -60,3 +60,25 @@ test('documentation pages show their pictures, fit a phone, and pass accessibili
   await picture.scrollIntoViewIfNeeded();
   await expect.poll(() => picture.evaluate((image) => image.naturalWidth)).toBeGreaterThan(100);
 });
+
+test('pictures of the app follow the look of the site', async ({ page }) => {
+  for (const look of ['dark', 'light']) {
+    await page.emulateMedia({ colorScheme: look });
+    for (const path of ['/', '/demo/', '/demo/roles/', '/case-study/', '/docs/set-up/', '/docs/sell/', '/docs/your-first-day/']) {
+      await page.goto(path);
+      const pictures = page.locator('.shot-light, .shot-dark').filter({ visible: true });
+      expect(await pictures.count(), path).toBeGreaterThan(0);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect(picture).toHaveClass(new RegExp(`shot-${look}`));
+        await expect.poll(() => picture.evaluate((image) => image.complete && image.naturalWidth), await picture.getAttribute('src')).toBeGreaterThan(0);
+        const { drawn, given } = await picture.evaluate((image) => ({ drawn: image.naturalWidth / image.naturalHeight, given: Number(image.getAttribute('width')) / Number(image.getAttribute('height')) }));
+        expect(Math.abs(drawn - given), await picture.getAttribute('src')).toBeLessThan(0.01);
+      }
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'View screenshot', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Sales order preview' }).getByRole('img')).toHaveAttribute('src', /sales-order-dark\.webp$/);
+});

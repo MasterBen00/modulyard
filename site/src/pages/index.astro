@@ -4,6 +4,7 @@ import Site from '../layouts/Site.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 import CatalogCard from '../components/CatalogCard.astro';
 import ModuleIcon from '../components/ModuleIcon.astro';
+import Shot from '../components/Shot.astro';
 import ScreenshotViewer from '../components/ScreenshotViewer.astro';
 import { categories, kits, modules } from '../data/catalog';
 import { publicAccess } from '../data/release';
@@ -45,7 +46,7 @@ const access = publicAccess();
       <figure class="hero-product">
         <div class="hero-window">
           <div class="hero-window-image">
-            <img src="/docs/images/sales-order.webp" width="1280" height="760" alt="A sales order in Modulyard with the items ordered, the menu of the app, and what is still to do." fetchpriority="high" decoding="async" />
+            <Shot src="/docs/images/sales-order.webp" width={1280} height={760} alt="A sales order in Modulyard with the items ordered, the menu of the app, and what is still to do." eager />
           </div>
         </div>
         <figcaption>
@@ -85,7 +86,7 @@ const access = publicAccess();
         {tour.map(({ image, module, title, text, alt }) => (
           <article>
             <a class="home-tour-image" href={`/images/tour/${image}.webp`} target="_blank" rel="noopener" data-screenshot-open={title} aria-label={`View screenshot: ${title}`}>
-              <img src={`/images/tour/${image}.webp`} width="1184" height="560" alt={alt} loading="lazy" decoding="async" />
+              <Shot src={`/images/tour/${image}.webp`} width={1184} height={560} alt={alt} />
             </a>
             <h3>{title}</h3>
             <p>{text}</p>
@@ -147,7 +148,7 @@ const access = publicAccess();
   .hero-copy :global(.code-block) { margin: 0; background: var(--color-panel); }
   .hero-product { display: flex; flex-direction: column-reverse; margin-top: clamp(1.8rem, 4vw, 3rem); }
   .hero-window { max-height: 36rem; overflow: hidden; border: 1px solid var(--color-line); border-bottom: 0; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 -2px 50px light-dark(#0b3a8a1f, #0006); }
-  .hero-window img { display: block; width: 100%; height: auto; }
+  .hero-window :global(img) { display: block; width: 100%; height: auto; }
   .hero-product figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1.2rem; padding-bottom: .7rem; font-size: .9rem; }
   h3 { font-size: 1rem; font-weight: 600; letter-spacing: -.012em; }
   .home-modules { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem 1.5rem; }
@@ -159,7 +160,7 @@ const access = publicAccess();
   .home-tour-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1.4rem; }
   .home-tour-image { display: block; overflow: hidden; margin-bottom: .8rem; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-panel); }
   .home-tour-image:hover { border-color: var(--color-brand); }
-  .home-tour-image img { display: block; width: 100%; height: auto; }
+  .home-tour-image :global(img) { display: block; width: 100%; height: auto; }
   .home-tour p, .home-steps p, .home-reasons p { margin-top: .2rem; color: var(--color-copy); }
   .home-steps-section, .home-reasons-section { padding-top: 0; }
   .home-steps, .home-reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem 1.6rem; }
