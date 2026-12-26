@@ -4,8 +4,6 @@ One safe place for every link to an outside service.
 
 **Used by:** administrators, developers. **Needs:** 00.
 
-The small shared design under "Base" is built in Stage 1, so other modules never make their own version.
-
 ## V1
 
 **Base**

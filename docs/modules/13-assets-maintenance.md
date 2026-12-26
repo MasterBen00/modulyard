@@ -24,7 +24,7 @@ Look after buildings, vehicles, machines and equipment for their whole life.
 - [x] Several depreciation books, for company and tax use
 - [x] Assets under construction, improvements, loss in value and revaluation, in the way of IAS 16 and IAS 36. Making good an earlier loss is not limited to what the asset would be worth without it, so check that yourself
 - [x] Fleet: drivers, fuel, trips, licences, insurance, fines and accidents
-- [x] Company-used buildings: rooms and work places, meters with a warning when too much is used, checks that come back, and the end of the rent. Leasing to others is in module 23
+- [x] Company-used buildings: rooms and work places, meters with a warning when too much is used, checks that come back, and the end of the rent. Leasing to others is in Property
 - [x] Spare part planning
 - [x] Contractor visits and work permits
 - [x] Sensor readings and condition alerts, with a breakdown report when a value leaves its normal range

@@ -33,7 +33,7 @@ The whole employee journey, from job opening to final payment. Payroll can be le
 
 - [x] Hiring: openings, careers page, applications, interviews, scores and offers (details of people who were not chosen are erased after 6 months)
 - [x] Goals, reviews, feedback from colleagues and improvement plans
-- [x] Skills and certificates with expiry. Courses are in module 25
+- [x] Skills and certificates with expiry. Courses are in Learning
 - [x] Shift swaps, open shifts and staffing needs
 - [ ] Location or face check for attendance, only with consent and a legal review
 - [x] Provident fund: both parts from the payslips, profit, payout and balance report. Gratuity: days for each year, in the leaving rules
@@ -42,7 +42,7 @@ The whole employee journey, from job opening to final payment. Payroll can be le
 - [x] Discipline and grievance cases with strict access
 - [x] Surveys with protected anonymity
 - [x] Salary planning, pay bands and budget
-- [x] Company property given to staff (in module 13, Assets)
+- [x] Company property given to staff (in Assets)
 - [x] Headcount, turnover, absence and cost reports
 - [x] Letters and certificates from templates (Documents: a template for employees, filled from the person's record)
 

@@ -1,0 +1,16 @@
+{
+  "name": "create-modulyard",
+  "version": "0.1.0",
+  "description": "Make a business app of your own with one command: sales, stock, accounting, projects, staff and more.",
+  "type": "module",
+  "bin": { "create-modulyard": "index.mjs" },
+  "files": ["index.mjs", "download.mjs"],
+  "scripts": { "prepack": "node -e \"require('fs').copyFileSync('../cli/download.mjs','download.mjs')\"" },
+  "engines": { "node": ">=24" },
+  "keywords": ["modulyard", "create", "business", "erp", "crm", "inventory", "accounting", "self-hosted", "starter", "spring-boot", "vue"],
+  "homepage": "https://modulyard.baniamin.com",
+  "repository": { "type": "git", "url": "git+https://github.com/MasterBen00/modulyard.git", "directory": "create" },
+  "bugs": "https://github.com/MasterBen00/modulyard/issues",
+  "author": "Baniamin Shams",
+  "license": "MIT"
+}

@@ -4,8 +4,11 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { after, test } from 'node:test'
+import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { filesOf } from './change.mjs'
+import { unpackDownload } from './download.mjs'
+import { modulePages } from './guides.mjs'
 import { makeDirectory } from './packages.mjs'
 import { addModule, createApp, createConnector, createModule, createRecord, directory, installModule, kits, needs, packModule, readFields, resolveModules, takeOutModule, upgradeApp } from './modulyard.mjs'
 
@@ -220,4 +223,65 @@ test('a module can be given to another app, signed, and brought up to date', asy
   less.go(less.what)
   assert.deepEqual(filesOf(app), before)
   assert.equal((await directory(to, app))[0].fits, 'fits')
+})
+
+/** Where the headings of a page can be linked to, the way GitHub names them. */
+const anchors = (text) => [...text.matchAll(/^#+ (.*)$/gm)].map(([, h]) => h.replace(/[*`]/g, '').trim().toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replaceAll(' ', '-'))
+
+test('every guide comes along, about the modules in the app, and no link leads nowhere', () => {
+  for (const [folder, answers] of Object.entries({ everything: {}, shop: { kit: 'online-shop' }, small: { modules: [] } })) {
+    const { app, chosen, port } = createApp({ name: `Guides ${folder}`, target: join(temp, `guides-${folder}`), ...answers })
+    const pages = files(app).filter((f) => f.endsWith('.md') && !/[\\/](ios|android)[\\/]/.test(f))
+    const wrong = []
+    for (const page of pages) {
+      const text = readFileSync(page, 'utf8')
+      assert.doesNotMatch(text, /^- \[[ x]\]|\*\*Needs:/m, page)
+      for (const [, link] of text.replace(/```[\s\S]*?```/g, '').matchAll(/\]\(([^)\s]+)\)/g)) {
+        if (/^(https?|mailto):/.test(link)) continue
+        const [path, anchor] = link.split('#')
+        const to = path ? join(dirname(page), path) : page
+        if (!existsSync(to) || (anchor && !anchors(readFileSync(to, 'utf8')).includes(anchor))) wrong.push(`${page.slice(app.length)}: ${link}`)
+      }
+    }
+    assert.deepEqual(wrong, [])
+    const there = readdirSync(join(app, 'docs', 'modules'))
+    assert.equal(there.includes('crm.md'), chosen.has('crm'))
+    for (const page of ['platform.md', 'connections.md', 'developer-kit.md']) assert.ok(there.includes(page))
+    const guides = (from) => ['using', 'guide'].map((f) => readdirSync(join(from, 'docs', f)).filter((n) => n.endsWith('.md')))
+    assert.deepEqual(guides(app), guides(foundation))
+    const readme = readFileSync(join(app, 'README.md'), 'utf8')
+    for (const name of guides(app).flat()) assert.ok(readme.includes(`/${name})`), `the README names ${name}`)
+    for (const module of chosen.keys()) assert.match(readme, new RegExp(`^\\| \`${module}\` \\| .*docs/modules/`, 'm'))
+    assert.match(readFileSync(join(app, 'docs', 'RUN.md'), 'utf8'), new RegExp(`localhost:${port}`))
+  }
+  assert.equal(Object.keys(modulePages(foundation, Object.keys(needs()))).length, readdirSync(join(foundation, 'docs', 'modules')).length, 'every feature list has its page')
+})
+
+test('a README follows the modules, and keeps what you wrote', async () => {
+  const app = createApp({ name: 'Readme', target: join(temp, 'readme'), modules: ['contacts'] }).app
+  const file = join(app, 'README.md')
+  writeFileSync(file, `${readFileSync(file, 'utf8')}\nOur own words.\n`)
+  const more = await addModule('crm', foundation, app)
+  more.go(more.what)
+  assert.match(readFileSync(file, 'utf8'), /^\| `crm` \| added later \| \[CRM\]\(docs\/modules\/crm\.md\) \|$/m)
+  const less = takeOutModule('crm', app)
+  less.go(less.what)
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /`crm`/)
+  assert.match(readFileSync(file, 'utf8'), /Our own words\./)
+  assert.ok(!existsSync(join(app, 'docs/modules/crm.md')))
+})
+
+test('a download from GitHub is unpacked, remembers its commit, and stays in its folder', () => {
+  const commit = 'a'.repeat(40)
+  const entry = (name, kind, text, mode = '0000644') => {
+    const head = Buffer.alloc(512)
+    head.write(name.slice(0, 100)); head.write(mode, 100); head.write(Buffer.byteLength(text).toString(8).padStart(11, '0'), 124); head.write(kind, 156)
+    return Buffer.concat([head, Buffer.from(text), Buffer.alloc((512 - (Buffer.byteLength(text) % 512)) % 512)])
+  }
+  const long = `top/${'deep/'.repeat(30)}file.txt`
+  const pack = (...parts) => gzipSync(Buffer.concat([...parts, Buffer.alloc(1024)]))
+  const to = join(temp, 'download')
+  assert.equal(unpackDownload(pack(entry('pax_global_header', 'g', `52 comment=${commit}\n`), entry('top/', '5', ''), entry('top/a.txt', '0', 'one'), entry('top/site/b.txt', '0', 'no'), entry('x', 'x', `${long.length + 10} path=${long}\n`), entry('short', '0', 'two')), to), commit)
+  assert.deepEqual(files(to).map((f) => f.slice(to.length + 1).replaceAll('\\', '/')).sort(), ['.commit', 'a.txt', `${'deep/'.repeat(30)}file.txt`])
+  assert.throws(() => unpackDownload(pack(entry('top/../../out.txt', '0', 'bad')), join(temp, 'outside')), /outside/)
 })

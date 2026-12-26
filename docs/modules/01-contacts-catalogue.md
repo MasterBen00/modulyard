@@ -15,7 +15,7 @@ One shared list of who you deal with and what you buy or sell, so no module keep
 - [x] Tags, account owner, and segments as shared saved views
 - [x] Duplicate warning, and merge that keeps all history
 - [x] One timeline of everything that happened with a contact
-- [x] Block new orders, with a reason (sales checks it from Stage 5)
+- [x] Block new orders, with a reason
 
 **Catalogue**
 - [x] Goods, services, bundles and non-stock items

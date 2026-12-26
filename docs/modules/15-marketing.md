@@ -22,7 +22,7 @@ Reach the right people, with permission, and see what worked.
 
 - [x] Customer journeys with waits, conditions, branches and goals
 - [ ] SMS, WhatsApp and push campaigns through connectors
-- [x] Loyalty: points, levels, rewards and expiry (kept with the till, module 11)
+- [x] Loyalty: points, levels, rewards and expiry (kept with the till, in Point of sale)
 - [x] Referral codes with misuse checks
 - [x] Coupons shared with Sales and Point of sale: an offer code from Sales works on orders, on the website and at the till
 - [x] Events: registration, tickets, check-in and follow-up

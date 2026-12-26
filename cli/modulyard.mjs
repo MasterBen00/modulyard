@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Creates a new app from this one, and adds modules to an app. Run it without arguments to see how.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { file as lookOf } from '../web/src/core/look.ts'
 import { apply, changedSteps, filesOf, plan, remember, remembered, unpack } from './change.mjs'
+import { download } from './download.mjs'
+import { changeReadme, modulePages, pageOf, readme, runGuide } from './guides.mjs'
 import { abilities, ENDING, fingerprint, makeDirectory, open, readAt, seal, sha256 } from './packages.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -103,6 +105,7 @@ function removeModule(app, name) {
     gone = [...gone, ...found.map((file) => file.replace('.java', ''))]
   } while (found.length)
   rmSync(join(app, 'web', 'e2e', `${name}.spec.ts`), { force: true })
+  if (pageOf(name) === name) rmSync(join(app, 'docs', 'modules', `${name}.md`), { force: true })
 }
 
 const NAMED = 'nameGenerator = FullyQualifiedAnnotationBeanNameGenerator.class'
@@ -115,8 +118,11 @@ const mainClass = (app) => join(app, 'backend', 'app', 'src', 'main', 'java', 'c
 
 // ---- new app -------------------------------------------------------------
 
-const LEAVE_OUT = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report', '.git', '.idea', '.vscode', '.env', 'server.env', '.modulyard', 'backups', '.dart_tool', '.gradle', '.kotlin', '.flutter-plugins-dependencies', 'local.properties', 'ephemeral', 'Pods'])
-const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'kits', join('docs', 'modules'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs')])
+const LEAVE_OUT = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report', '.git', '.idea', '.vscode', '.env', 'server.env', '.commit', '.modulyard', 'backups', '.dart_tool', '.gradle', '.kotlin', '.flutter-plugins-dependencies', 'local.properties', 'ephemeral', 'Pods'])
+const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'create', 'kits', join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs')])
+
+/** Which commit of Modulyard a download is, or nothing for a folder that somebody works in. */
+const commitOf = (source) => (existsSync(join(source, '.commit')) ? read(source, '.commit').trim() : undefined)
 
 /** Always the same for the same name, so two apps can usually run side by side. */
 const portStep = (slug) => 10_000 + (createHash('sha256').update(slug).digest().readUInt16BE() % 290) * 100
@@ -166,11 +172,15 @@ export function createApp({ name, target, modules, kit: kitName, country, packag
   }
   const step = portStep(slug) - (before.slug === 'modulyard' ? 0 : portStep(before.slug))
   write(read(app, '.env.example').replace(/^(\w+_PORT)=(\d+)$/gm, (_, key, port) => `${key}=${Number(port) + step}`), app, '.env.example')
-  saveSettings(app, { name, slug, package: javaPackage, modules: [...chosen.keys()].filter((m) => !own.includes(m)), own, ...((kitName ?? before.kit) && { kit: kitName ?? before.kit }), ...((country ?? before.country) && { country: country ?? before.country }), ...((brand ?? before.brand) && { brand: brand ?? before.brand }), foundation: before.foundation })
+  saveSettings(app, { name, slug, package: javaPackage, modules: [...chosen.keys()].filter((m) => !own.includes(m)), own, ...((kitName ?? before.kit) && { kit: kitName ?? before.kit }), ...((country ?? before.country) && { country: country ?? before.country }), ...((brand ?? before.brand) && { brand: brand ?? before.brand }), foundation: before.foundation, ...((commitOf(source) ?? before.commit) && { commit: commitOf(source) ?? before.commit }) })
   // The licence asks for this notice. Under another name, so nobody takes it for the licence of the new app.
   if (before.slug === 'modulyard') cpSync(join(source, 'LICENSE'), join(app, 'LICENSE-MODULYARD'))
-  const port = /^WEB_PORT=(\d+)$/m.exec(read(app, '.env.example'))[1]
-  write(readme(name, port, chosen), app, 'README.md')
+  const ports = Object.fromEntries([...read(app, '.env.example').matchAll(/^(\w+_PORT)=(\d+)$/gm)].map((m) => [m[1], m[2]]))
+  const port = ports.WEB_PORT
+  const pages = modulePages(source, [...chosen.keys()])
+  for (const [page, text] of Object.entries(pages)) write(text, app, 'docs', 'modules', `${page}.md`)
+  write(runGuide(name, ports), app, 'docs', 'RUN.md')
+  write(readme(name, port, chosen, pages), app, 'README.md')
   // An app made from another app has things in it that no foundation knows, so it cannot be upgraded from one.
   if (!before.own.length && before.slug === 'modulyard') remember(app)
   return { app, slug, chosen, port }
@@ -187,55 +197,6 @@ function nameThePhoneApp(app, before, name, id) {
   const project = join(app, 'mobile', 'ios', 'Runner.xcodeproj', 'project.pbxproj')
   writeFileSync(project, read(project).replaceAll(`PRODUCT_BUNDLE_IDENTIFIER = ${old}`, `PRODUCT_BUNDLE_IDENTIFIER = ${id}`))
 }
-
-const readme = (name, port, chosen) => `# ${name}
-
-A business app made with Modulyard.
-
-## Start it
-
-You need Docker Desktop running, and Node 24 or newer.
-
-\`\`\`
-node dev.mjs full
-\`\`\`
-
-Then open http://localhost:${port}. Sign in as \`owner@modulyard.test\`. The password is \`MODULYARD_SAMPLE_PASSWORD\` in \`.env\`, which is made for you on the first run.
-
-Run \`node dev.mjs\` to see the other commands, and \`node cli/modulyard.mjs doctor\` when something does not start.
-
-## What is inside
-
-| Module | Why it is here |
-|---|---|
-| platform | every app has it: sign-in, companies, roles, lists, forms, files, history |
-${[...chosen].map(([module, why]) => `| ${module} | ${why} |`).join('\n')}
-
-## Use it
-
-- [New here? Start with this page](docs/using/README.md)
-- [Your first day](docs/using/2-first-day.md)
-
-## Make it yours
-
-- [Start in ten minutes](docs/guide/1-start.md)
-- [Tutorial: a module of your own](docs/guide/2-your-own-module.md)
-- [Every way to extend the app](docs/guide/3-extend.md)
-- [Testing](docs/guide/4-testing.md)
-- [Why it is built this way](docs/guide/5-decisions.md)
-- [Add or remove a module, and upgrade](docs/guide/6-change-an-app.md)
-- [Versions, and what you can count on](docs/guide/7-versions.md)
-- [Give a module to others, or take one](docs/guide/8-share-a-module.md)
-- [Put it on a server](docs/guide/9-on-a-server.md)
-- [Host it without Docker](docs/guide/10-without-docker.md)
-- [Use the app from your own program](clients/README.md)
-
-Keep your code in your own modules, and the foundation can be updated without touching it.
-
-## Licence
-
-The app is yours, under any licence you choose. The parts that come from Modulyard are under the MIT licence: keep [LICENSE-MODULYARD](LICENSE-MODULYARD) with the code.
-`
 
 // ---- new module and new record -------------------------------------------
 
@@ -652,7 +613,7 @@ function inTemp(work) {
 }
 /** The files as the foundation in another folder would make them for this app today, with its own generator. */
 async function madeBy(from, app, modules) {
-  if (!from || !existsSync(join(from, 'kits')) || !existsSync(join(from, 'modulyard.json'))) throw new Mistake('Say where Modulyard is, such as --from ../modulyard')
+  if (!from || !existsSync(join(from, 'kits')) || !existsSync(join(from, 'modulyard.json'))) throw new Mistake('Say where Modulyard is, such as --from ../modulyard. Without --from it is downloaded.')
   const { name, package: base, kit, country, brand } = settings(app)
   const theirs = await import(pathToFileURL(join(resolve(from), 'cli', 'modulyard.mjs')).href)
   return inTemp((target) => {
@@ -672,7 +633,12 @@ export async function addModule(name, from, app = root) {
   const added = chosen.filter((m) => !mine.modules.includes(m))
   // Its data was to be deleted, and now it is wanted again.
   const drops = added.map((m) => dropFile(app, m)).filter((f) => existsSync(f))
-  return { what: plan(app, made, next), added, go(what) { drops.forEach((f) => rmSync(f)); apply(app, what, next); saveSettings(app, { ...mine, modules: chosen }) } }
+  return { what: plan(app, made, next), added, go(what) { drops.forEach((f) => rmSync(f)); apply(app, what, next); saveSettings(app, { ...mine, modules: chosen }); tellReadme(app, added) } }
+}
+
+function tellReadme(app, added, removed = []) {
+  const file = join(app, 'README.md')
+  if (existsSync(file)) writeFileSync(file, changeReadme(readFileSync(file, 'utf8'), added, removed, modulePages(app, added)))
 }
 
 const dropFile = (app, name) => join(app, 'backend', 'app', 'src', 'main', 'resources', 'db', 'migration', 'platform', `R__without_${name}.sql`)
@@ -723,6 +689,7 @@ export function takeOutModule(name, app = root, drop = false) {
       for (const folder of [`backend/modules/${name}`, `web/src/modules/${name}`]) rmSync(join(app, folder), { recursive: true, force: true })
       if (drop) write(dropText(name), dropFile(app, name))
       saveSettings(app, { ...mine, modules: mine.modules.filter((m) => m !== name) })
+      tellReadme(app, [], [name])
     },
   }
 }
@@ -764,7 +731,7 @@ export async function upgradeApp(from, app = root) {
   const what = plan(app, made, next)
   what.own = Object.keys(own)
   Object.assign(what.write, own)
-  return { what, notes, places, was: mine.foundation, foundation, added: chosen.filter((m) => !mine.modules.includes(m)), go(what) { apply(app, what, next); saveSettings(app, { ...mine, modules: chosen, foundation }) } }
+  return { what, notes, places, was: mine.foundation, foundation, added: chosen.filter((m) => !mine.modules.includes(m)), go(what) { apply(app, what, next); saveSettings(app, { ...mine, modules: chosen, foundation, commit: commitOf(from) }); tellReadme(app, chosen.filter((m) => !mine.modules.includes(m))) } }
 }
 
 // ---- packages ------------------------------------------------------------
@@ -901,14 +868,14 @@ function finish(app, change, done, applied) {
 // ---- command line --------------------------------------------------------
 
 const HELP = `Usage:
-  node cli/modulyard.mjs new [folder] --name "Repair Desk" [--kit wholesale] [--modules contacts,catalogue] [--country BD] [--package com.example.repairs] [--brand #0b6cff]
+  node cli/modulyard.mjs new [folder] --name "Repair Desk" [--kit wholesale] [--modules contacts,catalogue] [--all] [--country BD] [--package com.example.repairs] [--brand #0b6cff]
   node cli/modulyard.mjs kits
   node cli/modulyard.mjs module workshop [--title Workshop] [--record "Repair job"] [--plural "Repair jobs"] [--fields "..."]
   node cli/modulyard.mjs record workshop "Spare part" [--plural "Spare parts"] [--fields "..."]
   node cli/modulyard.mjs connector workshop "Bright SMS" --kind sms
-  node cli/modulyard.mjs add-module rental --from ../modulyard [--apply]
+  node cli/modulyard.mjs add-module rental [--from ../modulyard] [--apply]
   node cli/modulyard.mjs remove-module rental [--drop-data] [--apply]
-  node cli/modulyard.mjs upgrade --from ../modulyard [--apply]
+  node cli/modulyard.mjs upgrade [--from ../modulyard] [--apply]
   node cli/modulyard.mjs pack-module workshop --version 1.0.0 --key ../my-key.pem [--title Workshop] [--about "..."] [--to ../packages]
   node cli/modulyard.mjs install-module ../packages/workshop-1.0.0.modulyard.gz [--apply]
   node cli/modulyard.mjs install-module workshop --at https://example.com/modules [--apply]
@@ -916,37 +883,74 @@ const HELP = `Usage:
   node cli/modulyard.mjs make-directory ../packages
   node cli/modulyard.mjs doctor
 
-Leave out --name to be asked.
+Give no answers to "new" and it asks. Without --from, Modulyard is downloaded from GitHub.
 
 Fields: "code, bought on:date, price:money, state:choice(In use|Sold), customer:link(contacts.contact), notes:long"
 Kinds: ${Object.keys(KINDS).join(', ')}, choice(...), link(...). Every record has a name already. Put ! behind a kind that must be filled in.`
 
-async function ask(values) {
-  if (values.name || !process.stdin.isTTY) return values
+/** "my-shop" becomes "My Shop". */
+const nameFrom = (folder) => words(basename(resolve(folder))).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
+
+/** Asks what was not said. @returns whether somebody is there to answer */
+async function ask(values, folder) {
+  const said = values.kit || values.all || values.modules !== undefined
+  if (!values.name && folder && (said || !process.stdin.isTTY)) values.name = nameFrom(folder)
+  if (values.name || !process.stdin.isTTY) return false
   const all = needs()
   const prompt = createInterface({ input: process.stdin, output: process.stdout })
-  values.name = await prompt.question('What is the app called? ')
+  const answer = async (question) => (await prompt.question(question)).trim() || undefined
+  const instead = folder && nameFrom(folder)
+  while (!values.name) values.name = (await answer(`What is the app called?${instead ? ` Press Enter for ${instead}.` : ''} `)) ?? instead
+  console.log('\nStart from a kit: a ready choice of modules, roles and sample data.\n')
   for (const [key, kit] of Object.entries(kits())) console.log(`  ${key.padEnd(12)} ${kit.about}`)
-  values.kit = (await prompt.question('Start from one of these kits? Type its name, or press Enter to choose modules. ')).trim() || undefined
-  if (!values.kit) {
-    console.log(`Modules: ${Object.keys(all).join(', ')}`)
-    values.modules = (await prompt.question('Which ones do you want? Press Enter for all. ')) || undefined
+  while (!values.kit) {
+    values.kit = await answer('\nWhich kit? Press Enter to choose modules yourself. ')
+    if (!values.kit) break
+    if (!kits()[values.kit]) { console.log(`There is no kit called "${values.kit}".`); values.kit = undefined }
   }
-  values.country = (await prompt.question('Which country will it mostly be used in? Two letters, such as BD or GB. ')).trim().toUpperCase() || undefined
-  values.brand = (await prompt.question('Brand colour, such as #0b6cff? Press Enter to keep blue. ')).trim() || undefined
+  if (!values.kit) {
+    console.log(`\nModules: ${Object.keys(all).join(', ')}`)
+    values.modules = await answer('Which ones do you want? Put commas between them, or press Enter for all. ')
+  }
+  values.country = (await answer('\nWhich country will it mostly be used in? Two letters, such as BD or GB. Press Enter to skip. '))?.toUpperCase()
+  values.brand = await answer('Brand colour, such as #0b6cff? Press Enter to keep blue. ')
   prompt.close()
-  return values
+  console.log('')
+  return true
+}
+
+/** Offers to start the new app, when somebody is there and Docker runs. */
+async function offerStart(app) {
+  if (!tool('docker', 'info', '--format', '{{.ServerVersion}}')) return
+  const prompt = createInterface({ input: process.stdin, output: process.stdout })
+  const yes = /^y/i.test(await prompt.question('\nStart it now? The first start takes some minutes. (y/n) '))
+  prompt.close()
+  if (yes) process.exitCode = await new Promise((done) => spawn(process.execPath, ['dev.mjs', 'full'], { cwd: app, stdio: 'inherit' }).on('exit', (code) => done(code ?? 1)))
+}
+
+/** Does something with Modulyard in a folder: the one that was named, or a download that goes away again. */
+async function withModulyard(from, commit, work) {
+  if (from) return work(from)
+  const temp = mkdtempSync(join(tmpdir(), 'modulyard-download-'))
+  try {
+    console.log('Getting Modulyard from GitHub ...')
+    try { await download(temp, commit) } catch (error) { throw new Mistake(error.message) }
+    return await work(temp)
+  } finally { rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }
 }
 
 async function main([command, ...rest]) {
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data'].map((k) => [k, { type: 'boolean' }]))) })
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data', 'all'].map((k) => [k, { type: 'boolean' }]))) })
   if (command === 'new') {
-    await ask(values)
-    const list = values.modules === undefined ? undefined : values.modules.split(',').map((m) => m.trim()).filter(Boolean)
+    const asked = await ask(values, positionals[0])
+    if (!values.name) throw new Mistake('Say how the app is called, such as: my-shop --kit retail')
+    if (positionals[0] && !asked && !values.kit && !values.all && values.modules === undefined) console.log('No kit or modules were named, so it gets every module.\n')
+    const list = values.modules === undefined ? values.all ? Object.keys(needs()) : undefined : values.modules.split(',').map((m) => m.trim()).filter(Boolean)
     const { app, chosen, port } = createApp({ ...values, target: positionals[0], modules: list })
     console.log(`Made ${values.name} in ${app}\n`)
     for (const [module, why] of chosen) console.log(`  ${module.padEnd(12)} ${why}`)
-    console.log(`\nNext:\n  cd "${app}"\n  node dev.mjs full\nThen open http://localhost:${port}`)
+    console.log(`\nNext:\n  cd "${app}"\n  node dev.mjs full\nThen open http://localhost:${port}\n\nEverything else is in its README.md.`)
+    if (asked) await offerStart(app)
   } else if (command === 'module') {
     const { module, home } = createModule({ name: positionals[0], ...values })
     console.log(`Added ${module}.\n  Fields and rules:  ${relative(process.cwd(), home)}\n  Screens:           web/src/modules/${module}\n  Tests:             backend/app/src/test/java/com/modulyard/${pascal(module)}Test.java\n\nSee it with: node dev.mjs full`)
@@ -959,10 +963,12 @@ async function main([command, ...rest]) {
   } else if (command === 'kits') {
     for (const [key, kit] of Object.entries(kits())) console.log(`${key.padEnd(12)} ${kit.about}\n${''.padEnd(12)} Modules: ${kit.modules.join(', ')}. Roles: ${kit.roles.map((r) => r.name).join(', ')}.`)
   } else if (command === 'add-module') {
-    const change = await addModule(positionals[0], values.from)
-    console.log(`Adds ${change.added.join(', ')}.`)
-    report(change.what)
-    finish(root, change, `Added ${change.added.join(', ')}.`, values.apply)
+    await withModulyard(values.from, settings(root).commit, async (from) => {
+      const change = await addModule(positionals[0], from)
+      console.log(`Adds ${change.added.join(', ')}.`)
+      report(change.what)
+      finish(root, change, `Added ${change.added.join(', ')}.`, values.apply)
+    })
   } else if (command === 'remove-module') {
     const name = positionals[0]
     const change = takeOutModule(name, root, values['drop-data'])
@@ -974,12 +980,14 @@ async function main([command, ...rest]) {
     report(change.what, change.lost)
     finish(root, change, `Took out ${name}.`, values.apply)
   } else if (command === 'upgrade') {
-    const change = await upgradeApp(values.from)
-    console.log(`From ${change.was} to ${change.foundation}.${change.added.length ? ` Also adds ${change.added.join(', ')}, which other modules need now.` : ''}`)
-    for (const note of change.notes) console.log(`  ${note}`)
-    report(change.what)
-    if (change.places.length) console.log(`\nYour own modules use things that will go (${change.places.length})\n${change.places.map((p) => `  ${p}`).join('\n')}`)
-    finish(root, change, change.what.clash.length ? 'Changed. Now choose in the files with <<<<<<<.' : 'Changed.', values.apply)
+    await withModulyard(values.from, undefined, async (from) => {
+      const change = await upgradeApp(from)
+      console.log(`From ${change.was} to ${change.foundation}.${change.added.length ? ` Also adds ${change.added.join(', ')}, which other modules need now.` : ''}`)
+      for (const note of change.notes) console.log(`  ${note}`)
+      report(change.what)
+      if (change.places.length) console.log(`\nYour own modules use things that will go (${change.places.length})\n${change.places.map((p) => `  ${p}`).join('\n')}`)
+      finish(root, change, change.what.clash.length ? 'Changed. Now choose in the files with <<<<<<<.' : 'Changed.', values.apply)
+    })
   } else if (command === 'pack-module') {
     const made = packModule({ name: positionals[0], ...values })
     console.log(`Made ${made.file} with ${made.count} files. What others are told it can do:\n${made.abilities.map((a) => `  ${a}`).join('\n') || '  Only its own records and pages'}`)

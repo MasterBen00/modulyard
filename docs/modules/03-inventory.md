@@ -45,7 +45,7 @@ Know what you have, where it is, what it cost and what is promised.
 - [x] ABC grouping and count schedules
 - [x] Recall: find every affected customer and stop further delivery
 - [x] Direct supplier-to-customer delivery, counted in and out in one step, and cross-docking: a receipt shows which goods go straight on to a customer
-- [x] Shipping labels. Drivers, couriers and proof of delivery are in module 20
+- [x] Shipping labels. Drivers, couriers and proof of delivery are in Delivery
 - [x] Offline counting with safe sync, in the phone app
 - [x] Offline receiving and picking: the page Warehouse on a phone keeps the work and sends it when there is a connection
 - [x] Loading doors: when which vehicle comes, who waits, a loading list with the last stop first, and a report on waiting
