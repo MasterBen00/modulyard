@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.mail.MailException;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -96,7 +97,9 @@ public class JobWorker {
                 throw e;
             }
         } catch (Exception e) {
-            log.warn("Job {} ({}) failed on attempt {}", job.id(), job.kind(), job.attempts(), e);
+            // The mail server says what is wrong in one line. Where in the code it happened helps nobody.
+            if (e instanceof MailException) log.warn("Job {} ({}) failed on attempt {}: {}", job.id(), job.kind(), job.attempts(), oneLine(e));
+            else log.warn("Job {} ({}) failed on attempt {}", job.id(), job.kind(), job.attempts(), e);
             boolean stop = job.attempts() >= MAX_ATTEMPTS;
             // Wait longer after each failure: 10 s, 40 s, 90 s and so on.
             asWorker(() -> db.execute("""
@@ -110,6 +113,11 @@ public class JobWorker {
         asWorker(() -> db.execute("""
                 UPDATE platform.job SET status = 'done', payload = '{}', error = NULL, finished_at = now()
                  WHERE id = ?::uuid""", job.id()));
+    }
+
+    static String oneLine(Exception e) {
+        var text = String.valueOf(e.getMessage()).strip();
+        return text.lines().findFirst().orElse(text).replaceFirst(";\\s*$", "");
     }
 
     private <T> void handle(Jobs.Handler<T> handler, String payload) throws Exception {

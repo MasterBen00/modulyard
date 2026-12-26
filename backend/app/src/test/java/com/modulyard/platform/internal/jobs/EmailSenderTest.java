@@ -22,4 +22,13 @@ class EmailSenderTest {
         assertThat(of("none", "")).isEmpty();
         assertThatThrownBy(() -> of("tls", "me")).hasMessageContaining("starttls");
     }
+
+    @Test
+    void saysInOneLineThatTheMailServerCannotBeReached() {
+        var server = new JavaMailSenderImpl();
+        server.setHost("127.0.0.1");
+        server.setPort(1);
+        assertThatThrownBy(() -> server.send(server.createMimeMessage())).isInstanceOfSatisfying(org.springframework.mail.MailException.class,
+                e -> assertThat(JobWorker.oneLine(e)).contains("Couldn't connect to host, port: 127.0.0.1, 1").doesNotContain("\n").doesNotEndWith(";"));
+    }
 }

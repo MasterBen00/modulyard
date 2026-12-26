@@ -247,7 +247,7 @@ class Sending implements Jobs.Handler<Sending.Work> {
             return Result.SENT;
         } catch (MailException e) {
             var result = meaning(e);
-            log.warn("A campaign mail was not sent: {}, {}", result, e.getMessage());
+            log.warn("A campaign mail was not sent: {}, {}", result, String.valueOf(e.getMessage()).lines().findFirst().orElse(""));
             return result;
         } catch (MessagingException | java.io.UnsupportedEncodingException e) {
             // The address or a header cannot be written, so nothing was sent.
