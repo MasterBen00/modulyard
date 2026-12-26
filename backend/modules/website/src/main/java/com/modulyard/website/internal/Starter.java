@@ -54,7 +54,8 @@ class Starter {
         if (db.fetchOne("SELECT 1 FROM website.page WHERE archived_at IS NULL AND site_id IS NOT DISTINCT FROM ?::uuid LIMIT 1", other) != null) throw Problem.conflict("There are pages already.");
         var home = new ArrayList<Block>();
         home.add(block("HERO", "Welcome to " + site.name(), site.tagline() == null ? "Say in one or two sentences what you do, and for whom." : site.tagline(), site.shop() ? "See our products" : "Contact us", site.shop() ? "/shop" : "/contact", "CENTER"));
-        if (site.shop()) home.add(block("PRODUCTS", "Popular now", null, null, null, "FEATURED"));
+        if (site.shop()) home.add(block("CATEGORIES", "Shop by category", null, null, null, null));
+        if (site.shop()) home.add(block("PRODUCTS", "Popular now", null, "See all", "/shop", "FEATURED"));
         home.add(block("COLUMNS", "Why people choose us", null, null, null, "CARDS", item("Good work", "Tell what you are good at."), item("Fair prices", "Tell what people get for their money."), item("Close to you", "Tell where you work and when you are open.")));
         home.add(block("BUTTON", null, null, "Write to us", "/contact", "CENTER"));
         page("Home", "PAGE", "/", null, home);

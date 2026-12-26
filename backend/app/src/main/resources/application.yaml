@@ -6,6 +6,10 @@ spring:
     url: ${MODULYARD_DB_URL}
     username: modulyard_app
     password: ${MODULYARD_APP_PASSWORD}
+    hikari:
+      # Each one takes some memory in the database, which allows 100 in all unless you change that.
+      maximum-pool-size: ${MODULYARD_DB_CONNECTIONS:20}
+      minimum-idle: 5
   flyway:
     # Tables belong to a separate owner, so the running app cannot change them.
     url: ${MODULYARD_DB_URL}
@@ -80,6 +84,10 @@ server:
   shutdown: graceful
   # Read the visitor's address from our own web server in front.
   forward-headers-strategy: native
+  tomcat:
+    # Longer than our web server in front keeps a connection it does not use.
+    keep-alive-timeout: 60s
+    max-keep-alive-requests: 10000
 management:
   # A mail server that is away for a while must not stop the app. It would also be signed in to every few seconds.
   health:

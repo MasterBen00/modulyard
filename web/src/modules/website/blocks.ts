@@ -1,6 +1,6 @@
 /** One part of a page. The server checks it and draws it, for the preview and for visitors. */
 export interface Item { title: string | null; text: string | null; picture: string | null; about: string | null; to: string | null }
-export type Kind = 'HERO' | 'TEXT' | 'PICTURE' | 'COLUMNS' | 'PRODUCTS' | 'OFFERS' | 'QUESTIONS' | 'QUOTE' | 'GALLERY' | 'BUTTON' | 'FORM' | 'CONTACT'
+export type Kind = 'HERO' | 'TEXT' | 'PICTURE' | 'COLUMNS' | 'PRODUCTS' | 'CATEGORIES' | 'OFFERS' | 'QUESTIONS' | 'QUOTE' | 'GALLERY' | 'BUTTON' | 'FORM' | 'CONTACT'
 export interface Block {
   kind: Kind
   title: string | null
@@ -23,7 +23,8 @@ export const kinds: Record<Kind, About> = {
   TEXT: { title: 'Text', icon: 'i-lucide-align-left', parts: ['title', 'text'], looks: { LEFT: 'Left', CENTER: 'In the middle' } },
   PICTURE: { title: 'Picture', icon: 'i-lucide-image', parts: ['picture', 'text'], names: { text: 'Words under the picture' }, looks: { NORMAL: 'As wide as text', WIDE: 'Wide' } },
   COLUMNS: { title: 'Columns', icon: 'i-lucide-columns-3', parts: ['title', 'text'], looks: { CARDS: 'Cards', PLAIN: 'Without a border' }, items: { one: 'Column', title: 'Heading', text: 'Text', picture: true, to: true } },
-  PRODUCTS: { title: 'Products', icon: 'i-lucide-shopping-bag', parts: ['title', 'button'], looks: { FEATURED: 'Those marked for the first page', NEWEST: 'The newest', CATEGORY: 'One category' } },
+  PRODUCTS: { title: 'Products', icon: 'i-lucide-shopping-bag', parts: ['title', 'button'], looks: { FEATURED: 'Those marked for the first page', POPULAR: 'What sells best', NEWEST: 'The newest', CATEGORY: 'One category' } },
+  CATEGORIES: { title: 'Categories', icon: 'i-lucide-layout-grid', parts: ['title'] },
   OFFERS: { title: 'Plans, bookings or rentals', icon: 'i-lucide-calendar-heart', parts: ['title', 'text'], looks: { PLANS: 'Subscription plans', BOOKINGS: 'What can be booked', RENTALS: 'What can be rented' } },
   QUESTIONS: { title: 'Questions and answers', icon: 'i-lucide-circle-help', parts: ['title'], items: { one: 'Question', title: 'Question', text: 'Answer' } },
   QUOTE: { title: 'Quote', icon: 'i-lucide-quote', parts: ['text', 'title'], names: { text: 'What they said', title: 'Who said it' } },
@@ -35,7 +36,7 @@ export const kinds: Record<Kind, About> = {
 
 export const freshItem = (): Item => ({ title: null, text: null, picture: null, about: null, to: null })
 export const fresh = (kind: Kind): Block => ({
-  kind, title: null, text: null, picture: null, about: null, button: null, to: null, look: Object.keys(kinds[kind].looks ?? {})[0] ?? null, category: null, most: kind === 'PRODUCTS' ? 8 : null,
+  kind, title: null, text: null, picture: null, about: null, button: null, to: null, look: Object.keys(kinds[kind].looks ?? {})[0] ?? null, category: null, most: ['PRODUCTS', 'CATEGORIES'].includes(kind) ? 8 : null,
   items: ['COLUMNS', 'QUESTIONS', 'GALLERY'].includes(kind) ? [freshItem(), freshItem(), freshItem()] : [],
 })
 export const summary = (b: Block) => (b.title || b.text || b.button || b.items.map((x) => x.title).filter(Boolean).join(', ')).replace(/[*#]/g, '').replace(/\s+/g, ' ').slice(0, 80)

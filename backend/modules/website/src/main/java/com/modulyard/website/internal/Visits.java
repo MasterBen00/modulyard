@@ -16,6 +16,9 @@ class Visits implements Daily {
     static final String ALL = "*";
     private static final Pattern ROBOT = Pattern.compile("(?i)bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless|lighthouse");
 
+    /** The rows that count one page on one day, so visitors do not wait for each other. */
+    private static final int PARTS = 16;
+
     private final DSLContext db;
     private final Company.Current companies;
 
@@ -37,8 +40,8 @@ class Visits implements Daily {
         var today = companies.get().today();
         for (var place : new String[] {path.isEmpty() ? "/" : path, ALL}) {
             int fresh = db.execute("INSERT INTO website.visitor (company_id, day, path, word) VALUES (?::uuid, ?::date, ?, ?) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), today, place, word);
-            db.execute("INSERT INTO website.visit (company_id, day, path, visits, visitors) VALUES (?::uuid, ?::date, ?, 1, ?) ON CONFLICT (company_id, day, path) DO UPDATE SET visits = visit.visits + 1, visitors = visit.visitors + excluded.visitors",
-                    Actor.current().requireCompany(), today, place, fresh);
+            db.execute("INSERT INTO website.visit (company_id, day, path, part, visits, visitors) VALUES (?::uuid, ?::date, ?, ?, 1, ?) ON CONFLICT (company_id, day, path, part) DO UPDATE SET visits = visit.visits + 1, visitors = visit.visitors + excluded.visitors",
+                    Actor.current().requireCompany(), today, place, Math.floorMod(word[0], PARTS), fresh);
         }
     }
 

@@ -107,6 +107,15 @@ class StockGoods implements Goods {
     }
 
     @Override
+    public Map<UUID, java.math.BigDecimal> available(java.util.Collection<UUID> items, UUID warehouse) {
+        return db.fetch("""
+                SELECT s.item_id, sum(s.quantity - s.reserved) - coalesce(sum(s.quantity) FILTER (WHERE EXISTS (SELECT 1 FROM inventory.lot b WHERE b.id = s.lot_id AND b.state <> 'FINE')), 0)
+                  FROM inventory.stock s JOIN inventory.location p ON p.id = s.location_id
+                 WHERE s.item_id = ANY(?::uuid[]) AND p.kind = 'STORAGE' AND (?::uuid IS NULL OR p.warehouse_id = ?::uuid) GROUP BY s.item_id""", items.toArray(UUID[]::new), warehouse, warehouse)
+                .intoMap(r -> r.get(0, UUID.class), r -> r.get(1, java.math.BigDecimal.class));
+    }
+
+    @Override
     @Transactional
     public void sendOn(UUID receipt, String type, UUID id, List<Line> lines) {
         Actor.withModuleRights(() -> {

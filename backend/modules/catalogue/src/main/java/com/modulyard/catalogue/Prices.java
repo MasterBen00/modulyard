@@ -8,6 +8,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
@@ -120,5 +121,34 @@ public class Prices {
         var amount = one.multiply(pack.quantity()).setScale(Company.decimals(currency), RoundingMode.HALF_UP);
         why.add("This pack holds " + company.number(pack.quantity()) + ", which gives " + company.money(amount, currency));
         return new Price(amount, currency, rule == null ? null : rule.list(), why);
+    }
+
+    /**
+     * What one of each item costs for somebody nobody knows, by the same rules as {@link #find}, for very many items at once.
+     * An item without a price is left out.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, BigDecimal> forEveryone(java.util.Collection<UUID> items) {
+        var company = companies.get();
+        var today = company.today();
+        int decimals = Company.decimals(company.currencyCode());
+        var found = new java.util.HashMap<UUID, BigDecimal>();
+        for (var r : db.fetch("""
+                WITH RECURSIVE lists AS MATERIALIZED (
+                    SELECT l.id, l.round_to, l.keep_margin, l.starts_on FROM catalogue.price_list l
+                     WHERE l.archived_at IS NULL AND l.state = 'ACTIVE' AND l.everyone AND l.currency_code = ? AND coalesce(l.starts_on <= ?::date, true) AND coalesce(l.ends_on >= ?::date, true)),
+                asked AS MATERIALIZED (SELECT i.id, i.variant_of_id, i.category_id, i.sales_price, i.cost FROM catalogue.item i WHERE i.id = ANY(?::uuid[])),
+                up AS (SELECT DISTINCT a.category_id AS start, a.category_id AS id, 0 AS steps FROM asked a WHERE a.category_id IS NOT NULL AND EXISTS (SELECT 1 FROM lists)
+                    UNION ALL SELECT up.start, c.parent_id, up.steps + 1 FROM catalogue.category c JOIN up ON c.id = up.id WHERE c.parent_id IS NOT NULL AND up.steps < 20)
+                SELECT a.id, coalesce(best.price, a.sales_price) FROM asked a LEFT JOIN LATERAL (
+                    SELECT catalogue.rule_price(r.price, r.discount, r.markup, a.sales_price, a.cost, l.round_to, ?::int, CASE WHEN l.keep_margin THEN catalogue.least_margin(a.category_id) END) AS price
+                      FROM lists l JOIN catalogue.price_rule r ON r.parent_id = l.id LEFT JOIN up ON up.start = a.category_id AND up.id = r.category_id
+                     WHERE (r.item_id IS NULL OR r.item_id IN (a.id, a.variant_of_id)) AND (r.category_id IS NULL OR up.id IS NOT NULL) AND r.min_quantity <= 1
+                       AND (r.price IS NOT NULL OR r.discount IS NOT NULL AND a.sales_price IS NOT NULL OR r.markup IS NOT NULL AND a.cost IS NOT NULL)
+                     ORDER BY CASE WHEN r.item_id = a.id THEN 0 WHEN r.item_id IS NOT NULL THEN 1 WHEN r.category_id IS NOT NULL THEN 2 ELSE 3 END, up.steps, r.min_quantity DESC, l.starts_on DESC NULLS LAST, l.id DESC, r.position LIMIT 1) best ON true
+                """, company.currencyCode(), today, today, items.toArray(UUID[]::new), decimals)) {
+            if (r.get(1) != null) found.put(r.get(0, UUID.class), r.get(1, BigDecimal.class));
+        }
+        return found;
     }
 }

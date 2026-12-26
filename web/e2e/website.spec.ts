@@ -75,8 +75,6 @@ test('a customer finds a product, orders, pays and follows the order', async ({ 
   const problems: string[] = []
   shop.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   await shop.goto(new URL(`${site}/shop`, page.url()).href)
-  const more = shop.getByText('Search and filter')
-  if (await more.isVisible()) await more.click()
   await shop.getByLabel('Search').fill(name)
   await shop.getByLabel('Search').press('Enter')
   await shop.getByRole('link', { name }).click()
@@ -91,7 +89,7 @@ test('a customer finds a product, orders, pays and follows the order', async ({ 
   const buyer = unique('Maya Khan')
   const email = `${unique('shopper').replace(' ', '.')}@example.test`
   await shop.getByLabel('Your name').fill(buyer)
-  await shop.getByLabel('Email').fill(email)
+  await shop.getByRole('textbox', { name: 'Email' }).fill(email)
   await shop.getByLabel('Address', { exact: true }).fill('5 Lake Road')
   await shop.getByLabel('Town or city').fill('Chattogram')
   await shop.getByRole('button', { name: 'Go on' }).click()

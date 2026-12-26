@@ -91,6 +91,10 @@ class PublicSite {
 
         String part(int n) { return n < parts.length ? parts[n] : ""; }
         String typed(String name, int most) { return Words.line(request.getParameter(name), most); }
+        List<String> many(String name) {
+            var all = request.getParameterValues(name);
+            return all == null ? List.of() : Arrays.stream(all).map(x -> Words.line(x, 300)).filter(java.util.Objects::nonNull).distinct().limit(20).toList();
+        }
         UUID id(String name) { return uuid(request.getParameter(name)); }
 
         BigDecimal number(String name) {
@@ -111,7 +115,9 @@ class PublicSite {
 
     private static final String BASKET = "basket", SESSION = "customer";
     /** Many people can share one address at work, so looking around is only slowed down when it is far too much. */
-    static final int LOOKS = 3000;
+    static final int LOOKS = 12_000;
+    /** A page can show thirty pictures, and a browser keeps them, so they are counted apart. */
+    private static final int PICTURES = 120_000;
 
     private final TransactionTemplate transaction;
     private final DSLContext db;
@@ -196,7 +202,8 @@ class PublicSite {
 
     /** Runs the work for the company whose website this is. */
     private ResponseEntity<byte[]> inside(String address, HttpServletRequest request, Supplier<ResponseEntity<byte[]>> work) {
-        throttle.use("website", request.getRemoteAddr(), LOOKS);
+        boolean picture = request.getRequestURI().contains("/picture/");
+        throttle.use(picture ? "website picture" : "website", request.getRemoteAddr(), picture ? PICTURES : LOOKS);
         var found = address.matches("[a-z0-9-]{3,40}") ? transaction.execute(s -> sites.company(address)) : null;
         if (found == null) return plain(HttpStatus.NOT_FOUND, "There is no website here");
         try (var ignored = Actor.enter(Actor.system(found.company())); var here = sites.at(found.other())) {
@@ -216,9 +223,9 @@ class PublicSite {
     private ResponseEntity<byte[]> page(Visit v, HttpStatus status, Page page) {
         var nonce = Tokens.make();
         var url = sites.url(v.site);
-        var text = Layout.page(v.site, page, v.site.base() + "/picture/", nonce, url, styleAddress(), "/s/_/site.js?v=" + mark);
+        var text = Layout.page(v.site, page, shut(v) ? null : aisles(v.site, v.typed("q", 100)), v.site.base() + "/picture/", nonce, url, styleAddress(), "/s/_/site.js?v=" + mark);
         var answer = ResponseEntity.status(status).contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).cacheControl(CacheControl.noStore())
-                .header("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self' 'nonce-" + nonce + "'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+                .header("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self' 'nonce-" + nonce + "'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
                 // An order's address is its key, so other websites must not learn it from a link.
                 .header("Referrer-Policy", page.hidden() ? "no-referrer" : "strict-origin-when-cross-origin");
         for (var cookie : v.cookies) answer.header(HttpHeaders.SET_COOKIE, cookie);
@@ -249,7 +256,7 @@ class PublicSite {
             // Pictures and papers are not made inside a transaction, as they wait for other services.
             var uri = request.getRequestURI();
             var picture = "/s/" + address + "/picture/";
-            if (uri.startsWith(picture)) return picture(uuid(uri.substring(picture.length())));
+            if (uri.startsWith(picture)) return picture(uuid(uri.substring(picture.length())), request.getParameter("w"));
             if (uri.contains("/paper/")) return paper(address, request);
             try {
                 return transaction.execute(s -> {
@@ -283,10 +290,10 @@ class PublicSite {
                 !site.shop() ? Html.NONE : Html.of("<ul><li><strong>{}</strong>: remembers what is in your basket, for 90 days.</li><li><strong>{}</strong>: keeps you signed in, for 30 days.</li></ul>", BASKET, SESSION));
     }
 
-    private ResponseEntity<byte[]> picture(UUID id) {
+    private ResponseEntity<byte[]> picture(UUID id, String width) {
         if (id == null) return ResponseEntity.notFound().build();
         try {
-            var found = pictures.get(id);
+            var found = pictures.get(id, width);
             return ResponseEntity.ok().contentType(MediaType.parseMediaType(found.type())).cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable()).header("Content-Security-Policy", "default-src 'none'").body(found.content());
         } catch (Problem p) {
             return ResponseEntity.status(p.status()).build();
@@ -311,7 +318,12 @@ class PublicSite {
         var site = v.site;
         var first = v.part(0);
         if (v.parts.length == 0) return written(v, "PAGE", "");
-        if (v.path.equals("/sitemap.xml")) return map(site);
+        if (v.path.equals("/sitemap.xml")) return map(site, null);
+        if (v.path.matches("/sitemap-[0-9]{1,5}\\.xml")) return map(site, Integer.valueOf(v.path.substring(9, v.path.length() - 4)));
+        if (v.path.equals("/find.json")) {
+            var typed = v.typed("q", 100);
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).cacheControl(CacheControl.noStore()).body(json.writeValueAsBytes(!site.shop() || shut(v) || typed == null || typed.length() < 2 ? List.of() : views.guesses(site, typed)));
+        }
         if (first.equals("blog") && v.parts.length == 1) return blog(v);
         if (first.equals("blog") && v.parts.length == 2) return written(v, "POST", v.part(1));
         // An order can still be followed after the store closed.
@@ -333,7 +345,7 @@ class PublicSite {
         if (first.equals("seller") && v.parts.length == 2 && site.shop()) {
             var seller = market.seller(v.part(1));
             if (seller == null || shut(v)) return missing(v);
-            return page(v, HttpStatus.OK, new Page(seller.name(), Words.start(seller.about(), 160), "/seller/" + seller.address(), null, false, null, basket.count(v.cart), v.customer != null, views.seller(site, site.base() + "/picture/", seller, shop.of(seller.id(), site, customers.contact(v.customer)), true)));
+            return page(v, HttpStatus.OK, new Page(seller.name(), Words.start(seller.about(), 160), "/seller/" + seller.address(), null, false, null, basket.count(v.cart), v.customer != null, views.seller(site, site.base() + "/picture/", seller, shop.of(seller.id(), customers.contact(v.customer)), true)));
         }
         if (v.path.equals("/trade") && site.asks()) return own(v, "Buy as a business", views.trade(site, false, v.customer == null ? null : v.customer.email(), Wrong.NOTHING));
         if (site.shop() && java.util.Set.of("shop", "product", "basket", "compare", "checkout", "quick").contains(first) && shut(v)) return own(v, "For business customers", views.gate(site, v.customer != null));
@@ -358,7 +370,10 @@ class PublicSite {
         return v.parts.length == 1 ? written(v, "PAGE", first) : missing(v);
     }
 
-    View view(Site site, String pictures, String form) { return new View(site, pictures, b -> site.shop() ? views.cards(shop.some(b.look(), b.category(), b.most() == null ? 8 : b.most(), site), site, pictures, !site.closed()) : Html.NONE, this::offers, form); }
+    /** @return null for a website that sells nothing */
+    Layout.Aisles aisles(Site site, String search) { return site.shop() ? new Layout.Aisles(shop.categories(), search) : null; }
+
+    View view(Site site, String pictures, String form) { return new View(site, pictures, b -> !site.shop() ? Html.NONE : b.kind().equals("CATEGORIES") ? views.doors(site, pictures, b.most() == null ? 8 : b.most()) : views.cards(shop.some(b.look(), b.category(), b.most() == null ? 8 : b.most()), site, pictures, !site.closed()), this::offers, form); }
 
     /** What other modules let customers start by themselves. Empty when that module is not there, or its page is off. */
     private List<com.modulyard.platform.SiteOffers.Offer> offers(String kind) {
@@ -417,19 +432,32 @@ class PublicSite {
 
     private boolean shut(Visit v) { return v.site.closed() && buyers.of(v.customer) == null; }
 
-    private ResponseEntity<byte[]> map(Site site) {
+    /** Search engines read at most 50,000 addresses from one file. */
+    private static final int IN_ONE_MAP = 25_000;
+
+    /** @param part 0 for the pages and categories, or a part of the products from 1; null for the list of all parts, which a small store does not need */
+    private ResponseEntity<byte[]> map(Site site, Integer part) {
         var url = sites.url(site);
+        boolean sells = site.shop() && !site.closed();
+        var range = sells ? shop.range() : null;
+        long parts = range == null ? 0 : (range.products() + IN_ONE_MAP - 1) / IN_ONE_MAP;
+        if (part != null && (part < 0 || part > parts)) return ResponseEntity.notFound().build();
         var all = new ArrayList<Html>();
-        pages.known().forEach((path, day) -> all.add(Html.of("<url><loc>{}</loc>{}</url>", url + path, day == null ? Html.NONE : Html.of("<lastmod>{}</lastmod>", day))));
-        if (site.shop() && !site.closed()) {
-            all.add(Html.of("<url><loc>{}/shop</loc></url>", url));
-            for (var c : shop.categories()) all.add(Html.of("<url><loc>{}/shop/{}</loc></url>", url, c.address()));
-            for (var r : db.fetch("SELECT p.address, p.updated_at::date FROM website.product p JOIN catalogue.item i ON i.id = p.item_id WHERE p.online AND p.archived_at IS NULL AND i.archived_at IS NULL AND i.state = 'ACTIVE' AND website.shown_here(p.only_site_id, i.category_id, i.brand_id) ORDER BY p.address LIMIT 25000")) {
-                all.add(Html.of("<url><loc>{}/product/{}</loc><lastmod>{}</lastmod></url>", url, r.get(0), r.get(1)));
-            }
+        if (part == null && parts > 1) {
+            for (long n = 0; n <= parts; n++) all.add(Html.of("<sitemap><loc>{}/sitemap-{}.xml</loc></sitemap>", url, n));
+            return xml(Html.of("<?xml version=\"1.0\" encoding=\"UTF-8\"?><sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{}</sitemapindex>", all));
         }
-        return ResponseEntity.ok().contentType(new MediaType("application", "xml", StandardCharsets.UTF_8)).cacheControl(CacheControl.maxAge(Duration.ofHours(1)))
-                .body(Html.of("<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{}</urlset>", all).toString().getBytes(StandardCharsets.UTF_8));
+        if (part == null || part == 0) {
+            pages.known().forEach((path, day) -> all.add(Html.of("<url><loc>{}</loc>{}</url>", url + path, day == null ? Html.NONE : Html.of("<lastmod>{}</lastmod>", day))));
+            if (sells) all.add(Html.of("<url><loc>{}/shop</loc></url>", url));
+            if (sells) for (var c : range.categories()) all.add(Html.of("<url><loc>{}/shop/{}</loc></url>", url, c.address()));
+        }
+        if (sells && (part == null || part > 0)) for (var r : shop.addresses(IN_ONE_MAP, part == null ? 0 : (part - 1) * IN_ONE_MAP)) all.add(Html.of("<url><loc>{}/product/{}</loc><lastmod>{}</lastmod></url>", url, r.get(0), r.get(1)));
+        return xml(Html.of("<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{}</urlset>", all));
+    }
+
+    private static ResponseEntity<byte[]> xml(Html text) {
+        return ResponseEntity.ok().contentType(new MediaType("application", "xml", StandardCharsets.UTF_8)).cacheControl(CacheControl.maxAge(Duration.ofHours(1))).body(text.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private ResponseEntity<byte[]> list(Visit v) {
@@ -439,11 +467,11 @@ class PublicSite {
         if (v.parts.length == 2 && here == null) return missing(v);
         var sort = v.typed("sort", 10);
         int at = v.number("page") == null ? 0 : Math.clamp(v.number("page").longValue() - 1, 0, 10_000);
-        var ask = new Shop.Ask(v.typed("q", 100), here == null ? null : here.id(), v.id("brand"), v.number("least"), v.number("most"), "1".equals(v.request.getParameter("stock")), sort != null && sort.matches("new|cheap|dear|name") ? sort : null, at);
-        var found = shop.find(ask, site, customers.contact(v.customer));
+        var ask = new Shop.Ask(v.typed("q", 100), here == null ? null : here.id(), v.many("brand").stream().map(PublicSite::uuid).filter(java.util.Objects::nonNull).toList(), v.many("f").stream().filter(f -> f.indexOf(':') > 0).map(f -> f.replaceFirst(":", "\t")).toList(), v.number("least"), v.number("most"), "1".equals(v.request.getParameter("stock")), sort != null && sort.matches(Shop.SORTS) ? sort : null, at);
+        var found = shop.find(ask, customers.contact(v.customer));
         // Search engines need each list once, not every way to filter it.
         boolean filtered = v.request.getQueryString() != null && !v.request.getQueryString().matches("page=\\d+");
-        var title = ask.search() != null ? "Results for " + ask.search() : here == null ? v.parts.length == 0 ? site.name() : "Shop" : here.name();
+        var title = ask.search() != null ? "Results for " + ask.search() : here == null ? "Shop" : here.name();
         return page(v, HttpStatus.OK, new Page(title, here == null ? site.description() : here.name() + " from " + site.name(), v.path, null, filtered, null, basket.count(v.cart), v.customer != null, views.list(site, site.base() + "/picture/", categories, here, ask, found)));
     }
 
@@ -463,11 +491,12 @@ class PublicSite {
         var said = v.request.getParameter("told") != null ? "We will tell you when it is back." : v.request.getParameter("reviewed") != null ? "Thank you for your review. We look at it before it is shown." : v.request.getParameter("asked") != null ? "Thank you. We answer your question by email." : null;
         var typed = new HashMap<String, String>();
         if (wrong != null) v.request.getParameterMap().forEach((name, values) -> typed.put(name, values[0]));
-        var more = views.opinions(site, p, reviews, opinions.mayReview(v.customer, p), opinions.wished(v.customer, p.id()), v.customer == null ? null : v.customer.email(), said, new Wrong(Map.of(), typed));
+        var more = views.opinions(site, p, reviews, opinions.mayReview(v.customer, p), new Wrong(Map.of(), typed));
+        var remember = views.remember(site, p, opinions.wished(v.customer, p.id()), v.customer == null ? null : v.customer.email(), said, new Wrong(Map.of(), typed));
         var company = companies.get();
         data.put("offers", p.choices().stream().map(c -> Map.of("@type", "Offer", "price", c.price().toPlainString(), "priceCurrency", company.currencyCode(), "url", url + "/product/" + p.address(), "availability", "https://schema.org/" + (c.stock().comesOn() != null ? "PreOrder" : c.stock().later() ? "BackOrder" : c.stock().can() ? "InStock" : "OutOfStock"))).toList());
         return page(v, status, new Page(p.searchTitle() == null ? p.name() : p.searchTitle(), p.searchText() != null ? p.searchText() : p.summary() != null ? p.summary() : Words.start(p.about(), 160), "/product/" + p.address(),
-                p.pictures().isEmpty() ? null : url + "/picture/" + p.pictures().getFirst(), false, json.writeValueAsString(data), basket.count(v.cart), v.customer != null, Html.join(views.product(site, site.base() + "/picture/", shop.categories(), market.of(p.id()), p, shop.related(p, site, buyer), questions.facts(p.id()), wrong), views.questions(site, p, questions.of(p.id()), v.customer == null ? null : v.customer.email(), new Wrong(Map.of(), typed)), more)));
+                p.pictures().isEmpty() ? null : url + "/picture/" + p.pictures().getFirst(), false, json.writeValueAsString(data), basket.count(v.cart), v.customer != null, Html.join(views.product(site, site.base() + "/picture/", shop.categories(), market.of(p.id()), p, shop.related(p, buyer), questions.facts(p.id()), reviews, wrong, remember), views.questions(site, p, questions.of(p.id()), v.customer == null ? null : v.customer.email(), new Wrong(Map.of(), typed)), more)));
     }
 
     private ResponseEntity<byte[]> basket(Visit v, String wrong, HttpStatus status) {

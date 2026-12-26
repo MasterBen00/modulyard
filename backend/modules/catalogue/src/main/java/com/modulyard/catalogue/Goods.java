@@ -50,6 +50,13 @@ public interface Goods {
 
     Level level(UUID item, UUID warehouse);
 
+    /** What is free of many items at once. An item that is not there may be left out. */
+    default java.util.Map<UUID, BigDecimal> available(java.util.Collection<UUID> items, UUID warehouse) {
+        var all = new java.util.HashMap<UUID, BigDecimal>();
+        for (var item : items) all.put(item, level(item, warehouse).available());
+        return all;
+    }
+
     /** The items that are followed by batch or serial number: BATCH or SERIAL for each. */
     java.util.Map<UUID, String> tracked();
 

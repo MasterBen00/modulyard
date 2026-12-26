@@ -64,7 +64,7 @@ class WebsiteReports {
             var worth = BigDecimal.ZERO;
             for (var r : db.fetch("""
                     SELECT d::date, coalesce(v.n, 0)::bigint, coalesce(b.n, 0), coalesce(o.n, 0), coalesce(o.total, 0) FROM generate_series(?::date, ?::date, interval '1 day') d
-                      LEFT JOIN (SELECT day, visitors AS n FROM website.visit WHERE path = ?) v ON v.day = d::date
+                      LEFT JOIN (SELECT day, sum(visitors) AS n FROM website.visit WHERE path = ? GROUP BY day) v ON v.day = d::date
                       LEFT JOIN (SELECT (created_at AT TIME ZONE ?)::date AS day, count(*) AS n FROM website.cart GROUP BY 1) b ON b.day = d::date
                       LEFT JOIN (SELECT date, count(*) AS n, sum(total) AS total FROM website.store_order WHERE\s""" + SOLD + " GROUP BY 1) o ON o.date = d::date WHERE coalesce(v.n, 0) + coalesce(b.n, 0) + coalesce(o.n, 0) > 0 ORDER BY 1", from, to, Visits.ALL, zone)) {
                 long v = r.get(1, Long.class), b = r.get(2, Long.class), o = r.get(3, Long.class);

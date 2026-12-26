@@ -38,9 +38,11 @@ class ShopPages {
     private static final Map<String, String> SORTS = new java.util.LinkedHashMap<>();
     static {
         SORTS.put("", "Our choice");
+        SORTS.put("sold", "Best selling first");
         SORTS.put("new", "Newest first");
         SORTS.put("cheap", "Lowest price first");
         SORTS.put("dear", "Highest price first");
+        SORTS.put("stars", "Best reviews first");
         SORTS.put("name", "By name");
     }
     static final Map<String, String> PAY = Map.of("CASH", "Cash", "BANK", "Bank transfer", "TEST", "Test payment", "ACCOUNT", "By invoice");
@@ -55,10 +57,13 @@ class ShopPages {
 
     // ---- looking around
 
-    private static Html shot(String picture, String name, boolean eager) {
+    /** @param sizes how wide it is shown, so a phone does not load a picture made for a large screen */
+    private static Html shot(String picture, String name, boolean eager, String sizes) {
         return picture == null ? Html.of("<div class=\"shot\" aria-hidden=\"true\">{}</div>", name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT))
-                : Html.of("<div class=\"shot\"><img src=\"{}\" alt=\"{}\"{}></div>", picture, name, eager ? Html.of(" fetchpriority=\"high\"") : Html.of(" loading=\"lazy\""));
+                : Html.of("<div class=\"shot\"><img src=\"{}?w=400\" srcset=\"{}?w=400 400w, {}?w=800 800w, {}?w=1600 1600w\" sizes=\"{}\" alt=\"{}\"{}></div>", picture, picture, picture, picture, sizes, name, eager ? Html.of(" fetchpriority=\"high\"") : Html.of(" loading=\"lazy\""));
     }
+    private static final String IN_LIST = "(max-width: 760px) 46vw, 280px", SMALL = "110px", LARGE = "(max-width: 860px) 94vw, 600px";
+    private static Html shot(String picture, String name, boolean eager) { return shot(picture, name, eager, eager ? LARGE : SMALL); }
 
     private Html stock(Stock stock) {
         if (stock.comesOn() != null) return Html.of("<p class=\"stock\">Order ahead, it comes on {}</p>", shop.date(stock.comesOn()));
@@ -69,7 +74,7 @@ class ShopPages {
 
     private Html price(BigDecimal price, BigDecimal was, boolean from) {
         if (price == null) return Html.NONE;
-        return Html.of("<p class=\"price\">{}{}{}</p>", was == null ? Html.NONE : Html.of("<span class=\"was\">{}</span>", shop.money(was)), from ? "from " : "", shop.money(price));
+        return Html.of("<p class=\"price{}\">{}<span>{}</span>{}</p>", was == null ? "" : " less", from ? "from " : "", shop.money(price), was == null ? Html.NONE : Html.of(" <span class=\"was\"><span class=\"skip\">before </span>{}</span>", shop.money(was)));
     }
 
     Html cards(List<Card> cards, Site site, String pictures) { return cards(cards, site, pictures, true); }
@@ -77,14 +82,35 @@ class ShopPages {
     /** @param priced false where everybody can look and prices are only for business customers */
     Html cards(List<Card> cards, Site site, String pictures, boolean priced) {
         if (cards.isEmpty()) return Html.NONE;
-        return Html.of("<ul class=\"cards\">{}</ul>", cards.stream().map(c -> Html.of("<li class=\"card\">{}<h3><a href=\"{}/product/{}\">{}</a></h3>{}{}</li>", shot(c.picture() == null ? null : pictures + c.picture(), c.name(), false), site.base(), c.address(), c.name(),
-                priced ? price(c.price(), c.was(), c.from()) : Html.NONE, priced ? stock(c.stock()) : Html.NONE)).toList());
+        return Html.of("<ul class=\"cards\">{}</ul>", cards.stream().map(c -> Html.of("<li class=\"card\">{}{}<h3><a href=\"{}/product/{}\">{}</a></h3>{}{}{}</li>", shot(c.picture() == null ? null : pictures + c.picture(), c.name(), false, IN_LIST),
+                priced && c.was() != null ? Html.of("<span class=\"badge\">-{}%</span>", BigDecimal.ONE.subtract(c.price().divide(c.was(), 4, java.math.RoundingMode.HALF_UP)).movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).max(BigDecimal.ONE)) : Html.NONE,
+                site.base(), c.address(), c.name(), c.reviews() == 0 ? Html.NONE : Html.of("<p class=\"rated\">{} <span class=\"muted\">({})</span></p>", stars(c.stars()), c.reviews()), priced ? price(c.price(), c.was(), c.from()) : Html.NONE, priced ? stock(c.stock()) : Html.NONE)).toList());
     }
 
-    private static String with(String path, Ask ask, String brand, int page) {
+    /** What the search field suggests while somebody types. */
+    record Guess(String name, String address, String price, String picture) {}
+    List<Guess> guesses(Site site, String search) {
+        return shop.guess(search, 6).stream().map(c -> new Guess(c.name(), site.base() + "/product/" + c.address(), c.price() == null || site.closed() ? null : (c.from() ? "from " : "") + shop.money(c.price()), c.picture() == null ? null : site.base() + "/picture/" + c.picture() + "?w=400")).toList();
+    }
+
+    /** Large doors to the categories, for the first page. */
+    Html doors(Site site, String pictures, int most) {
+        var doors = shop.doors(most);
+        return doors.isEmpty() ? Html.NONE : Html.of("<ul class=\"doors\">{}</ul>", doors.stream().map(d -> Html.of("<li>{}<h3><a href=\"{}/shop/{}\">{}</a></h3><p class=\"muted\">{}</p></li>", shot(d.picture() == null ? null : pictures + d.picture(), d.category().name(), false, IN_LIST),
+                site.base(), d.category().address(), d.category().name(), many(d.category().products()))).toList());
+    }
+
+    private String many(long products) { return products == 1 ? "1 product" : companies.get().number(BigDecimal.valueOf(products)) + " products"; }
+
+    private static String word(String text) { return URLEncoder.encode(text, StandardCharsets.UTF_8); }
+    /** A fact as it stands in an address: "Colour:Red". */
+    private static String shown(String fact) { return fact.replaceFirst("\t", ":"); }
+
+    private static String with(String path, Ask ask, int page) {
         var parts = new ArrayList<String>();
-        if (ask.search() != null) parts.add("q=" + URLEncoder.encode(ask.search(), StandardCharsets.UTF_8));
-        if (brand != null) parts.add("brand=" + brand);
+        if (ask.search() != null) parts.add("q=" + word(ask.search()));
+        for (var b : ask.brands()) parts.add("brand=" + b);
+        for (var f : ask.facts()) parts.add("f=" + word(shown(f)));
         if (ask.least() != null) parts.add("least=" + ask.least().toPlainString());
         if (ask.most() != null) parts.add("most=" + ask.most().toPlainString());
         if (ask.inStock()) parts.add("stock=1");
@@ -93,40 +119,79 @@ class ShopPages {
         return path + (parts.isEmpty() ? "" : "?" + String.join("&", parts));
     }
 
+    private static <T> List<T> without(List<T> all, T one) { return all.stream().filter(x -> !x.equals(one)).toList(); }
+    private static Html hidden(String name, Object value) { return Html.of("<input type=\"hidden\" name=\"{}\" value=\"{}\">", name, value); }
+    private Html tick(String name, String value, String title, int products, boolean on) {
+        return Html.of("<li><label><input type=\"checkbox\" name=\"{}\" value=\"{}\"{}> <span>{}</span> <small>{}</small></label></li>", name, value, on ? Html.of(" checked") : Html.NONE, title, companies.get().number(BigDecimal.valueOf(products)));
+    }
+
+    /** What was chosen, each with a way to take it back. */
+    private Html chosen(String path, Ask a, Found found) {
+        var out = new ArrayList<Html>();
+        java.util.function.BiConsumer<String, Ask> add = (title, rest) -> out.add(Html.of("<li><a href=\"{}\"><span class=\"skip\">Take away </span>{} <span aria-hidden=\"true\">&times;</span></a></li>", with(path, rest, 0), title));
+        for (var b : a.brands()) add.accept(found.brands().stream().filter(x -> x.id().equals(b)).map(Shop.Brand::name).findFirst().orElse("Brand"), new Ask(a.search(), a.category(), without(a.brands(), b), a.facts(), a.least(), a.most(), a.inStock(), a.sort(), 0));
+        for (var f : a.facts()) add.accept(f.replaceFirst("\t", ": "), new Ask(a.search(), a.category(), a.brands(), without(a.facts(), f), a.least(), a.most(), a.inStock(), a.sort(), 0));
+        if (a.least() != null || a.most() != null) add.accept(a.least() == null ? "Up to " + shop.money(a.most()) : a.most() == null ? "From " + shop.money(a.least()) : shop.money(a.least()) + " to " + shop.money(a.most()), new Ask(a.search(), a.category(), a.brands(), a.facts(), null, null, a.inStock(), a.sort(), 0));
+        if (a.inStock()) add.accept("In stock", new Ask(a.search(), a.category(), a.brands(), a.facts(), a.least(), a.most(), false, a.sort(), 0));
+        if (out.isEmpty()) return Html.NONE;
+        return Html.of("<ul class=\"chosen\" aria-label=\"Chosen filters\">{}<li><a class=\"clear\" href=\"{}\">Clear all</a></li></ul>", out, with(path, new Ask(a.search(), a.category(), List.of(), List.of(), null, null, false, a.sort(), 0), 0));
+    }
+
+    /** First, last and those around this one. */
+    private static Html turn(String path, Ask ask, long pages, int now) {
+        if (pages <= 1) return Html.NONE;
+        var out = new ArrayList<Html>();
+        long before = -1;
+        for (long n = 0; n < pages; n++) {
+            if (n != 0 && n != pages - 1 && Math.abs(n - now) > 1) continue;
+            if (n - before > 1) out.add(Html.of("<li aria-hidden=\"true\">&hellip;</li>"));
+            out.add(n == now ? Html.of("<li><span aria-current=\"page\"><span class=\"skip\">Page </span>{}</span></li>", n + 1) : Html.of("<li><a href=\"{}\"><span class=\"skip\">Page </span>{}</a></li>", with(path, ask, (int) n), n + 1));
+            before = n;
+        }
+        return Html.of("<nav class=\"pages\" aria-label=\"Pages\">{}<ul>{}</ul>{}</nav>", now > 0 ? Html.of("<a class=\"button plain\" rel=\"prev\" href=\"{}\">Back</a>", with(path, ask, now - 1)) : Html.NONE, out, now + 1 < pages ? Html.of("<a class=\"button plain\" rel=\"next\" href=\"{}\">Next</a>", with(path, ask, now + 1)) : Html.NONE);
+    }
+
     Html list(Site site, String pictures, List<Category> categories, Category here, Ask ask, Found found) {
         var base = site.base();
         var path = base + "/shop" + (here == null ? "" : "/" + here.address());
+        int now = (int) Math.clamp(ask.page(), 0, Math.max(0, found.pages() - 1));
         var kept = new ArrayList<Html>();
-        if (ask.brand() != null) kept.add(Html.of("<input type=\"hidden\" name=\"brand\" value=\"{}\">", ask.brand()));
-        if (ask.least() != null) kept.add(Html.of("<input type=\"hidden\" name=\"least\" value=\"{}\">", ask.least().toPlainString()));
-        if (ask.most() != null) kept.add(Html.of("<input type=\"hidden\" name=\"most\" value=\"{}\">", ask.most().toPlainString()));
-        if (ask.inStock()) kept.add(Html.of("<input type=\"hidden\" name=\"stock\" value=\"1\">"));
-        if (ask.search() != null) kept.add(Html.of("<input type=\"hidden\" name=\"q\" value=\"{}\">", ask.search()));
-        var sorts = SORTS.entrySet().stream().map(s -> Html.of("<option value=\"{}\"{}>{}</option>", s.getKey(), s.getKey().equals(ask.sort() == null ? "" : ask.sort()) ? Html.of(" selected") : Html.NONE, s.getValue())).toList();
-        long pages = (found.total() + Shop.SIZE - 1) / Shop.SIZE;
-        var brand = ask.brand() == null ? null : ask.brand().toString();
-        var turn = pages <= 1 ? Html.NONE : Html.of("<nav class=\"pages\" aria-label=\"Pages\">{}<span>Page {} of {}</span>{}</nav>", ask.page() > 0 ? Html.of("<a class=\"button plain\" rel=\"prev\" href=\"{}\">Back</a>", with(path, ask, brand, ask.page() - 1)) : Html.NONE, ask.page() + 1, pages,
-                ask.page() + 1 < pages ? Html.of("<a class=\"button plain\" rel=\"next\" href=\"{}\">Next</a>", with(path, ask, brand, ask.page() + 1)) : Html.NONE);
-        var title = ask.search() != null ? "Results for \"" + ask.search() + "\"" : here == null ? "Shop" : here.name();
-        var brands = found.brands().size() < 2 && brand == null ? Html.NONE : Html.of("<h2>Brand</h2><ul><li><a href=\"{}\"{}>All brands</a></li>{}</ul>", with(path, ask, null, 0), brand == null ? Html.of(" aria-current=\"true\"") : Html.NONE,
-                found.brands().stream().map(b -> Html.of("<li><a href=\"{}\"{}>{}</a></li>", with(path, ask, b.id().toString(), 0), b.id().equals(ask.brand()) ? Html.of(" aria-current=\"true\"") : Html.NONE, b.name())).toList());
+        if (ask.search() != null) kept.add(hidden("q", ask.search()));
+        var all = new ArrayList<>(kept);
+        for (var b : ask.brands()) all.add(hidden("brand", b));
+        for (var f : ask.facts()) all.add(hidden("f", shown(f)));
+        if (ask.least() != null) all.add(hidden("least", ask.least().toPlainString()));
+        if (ask.most() != null) all.add(hidden("most", ask.most().toPlainString()));
+        if (ask.inStock()) all.add(hidden("stock", 1));
+        if (ask.sort() != null) kept.add(hidden("sort", ask.sort()));
+        var sorts = SORTS.entrySet().stream().map(s -> Html.of("<option value=\"{}\"{}>{}</option>", s.getKey(), s.getKey().equals(ask.sort() == null ? "" : ask.sort()) ? Html.of(" selected") : Html.NONE, s.getKey().isEmpty() && ask.search() != null ? "Best match first" : s.getValue())).toList();
+        var groups = new ArrayList<Html>();
+        if (found.brands().size() > 1 || !ask.brands().isEmpty()) groups.add(group("Brand", found.brands().stream().map(b -> tick("brand", b.id().toString(), b.name(), b.products(), ask.brands().contains(b.id()))).toList(), true));
+        int n = 0;
+        for (var g : found.facts()) groups.add(group(g.name(), g.values().stream().map(v -> tick("f", g.name() + ":" + v.name(), v.name(), v.products(), ask.facts().contains(g.name() + "\t" + v.name()))).toList(), n++ < 3 || ask.facts().stream().anyMatch(f -> f.startsWith(g.name() + "\t"))));
+        var title = ask.search() != null ? "Results for \"" + ask.search() + "\"" : here == null ? "All products" : here.name();
         return Html.of("""
-                <div class="wide head">{}<h1>{}</h1></div><div class="wide shop"><aside class="filters" aria-label="Find products"><details open data-small><summary>Search and filter</summary><form method="get" action="{}/shop" role="search"><label for="q">Search</label><input id="q" name="q" type="search" value="{}" maxlength="100"></form>
-                {}{}<h2>Price</h2><form method="get" action="{}">{}<div class="two"><div><label for="least">From</label><input id="least" name="least" inputmode="decimal" value="{}"></div><div><label for="most">To</label><input id="most" name="most" inputmode="decimal" value="{}"></div></div>
-                <label class="pick"><input type="checkbox" name="stock" value="1"{}> <span>Only what is in stock</span></label><button class="linkish">Use these</button></form></details></aside>
-                <section aria-label="Products"><div class="bar"><p>{}</p><form method="get" action="{}">{}<label for="sort" class="skip">Sort</label><select id="sort" name="sort" data-go aria-label="Sort">{}</select><button class="button plain">Sort</button></form></div>{}{}</section></div>""",
-                crumbs(site, categories, here), title, base, ask.search(), categories.isEmpty() ? Html.NONE : Html.of("<h2>Categories</h2><ul><li><a href=\"{}/shop\"{}>Everything</a></li>{}</ul>", base, here == null ? Html.of(" aria-current=\"page\"") : Html.NONE, tree(site, categories, null, here, 0)),
-                brands, path, kept.stream().filter(k -> !k.toString().contains("name=\"least\"") && !k.toString().contains("name=\"most\"") && !k.toString().contains("name=\"stock\"")).toList(), ask.least() == null ? "" : ask.least().toPlainString(), ask.most() == null ? "" : ask.most().toPlainString(),
-                ask.inStock() ? Html.of(" checked") : Html.NONE, found.total() == 1 ? "1 product" : companies.get().number(BigDecimal.valueOf(found.total())) + " products", path, kept, sorts,
-                found.cards().isEmpty() ? Html.of("<p>Nothing was found. <a href=\"{}/shop\">See everything</a></p>", base) : cards(found.cards(), site, pictures), turn);
+                <div class="wide head">{}<h1>{}</h1>{}</div><div class="wide shop"><aside class="filters" aria-label="Find products"><details open data-small><summary>Filters</summary>{}
+                <form method="get" action="{}" data-now>{}{}<fieldset><legend>Price</legend><div class="two"><div><label for="least">From</label><input id="least" name="least" inputmode="decimal" value="{}"></div><div><label for="most">To</label><input id="most" name="most" inputmode="decimal" value="{}"></div></div></fieldset>
+                <label class="pick"><input type="checkbox" name="stock" value="1"{}> <span>Only what is in stock</span></label><button class="button plain">Show these</button></form></details></aside>
+                <section aria-label="Products"><div class="bar"><p>{}</p><form method="get" action="{}">{}<label for="sort">Sort</label><select id="sort" name="sort" data-go>{}</select><button class="button plain">Sort</button></form></div>{}{}{}</section></div>""",
+                crumbs(site, categories, here), title, found.close() && found.total() > 0 ? Html.of("<p>We found nothing with exactly these words. This comes closest.</p>") : Html.NONE, inside(site, categories, here),
+                path, kept, groups, ask.least() == null ? "" : ask.least().toPlainString(), ask.most() == null ? "" : ask.most().toPlainString(),
+                ask.inStock() ? Html.of(" checked") : Html.NONE, found.more() ? "More than " + many(found.total()) : many(found.total()), path, all, sorts, chosen(path, ask, found),
+                found.cards().isEmpty() ? Html.of("<div class=\"nothing\"><h2>Nothing was found</h2><p>Try fewer words or fewer filters.</p><p><a class=\"button\" href=\"{}/shop\">See everything</a></p></div>", base) : cards(found.cards(), site, pictures), turn(path, ask, found.pages(), now));
     }
 
-    private static List<Html> tree(Site site, List<Category> all, UUID parent, Category here, int depth) {
-        var ids = all.stream().map(Category::id).toList();
-        return depth > 6 ? List.of() : all.stream().filter(c -> parent == null ? c.parent() == null || !ids.contains(c.parent()) : parent.equals(c.parent())).map(c -> {
-            var under = tree(site, all, c.id(), here, depth + 1);
-            return Html.of("<li><a href=\"{}/shop/{}\"{}>{} <span class=\"muted\">({})</span></a>{}</li>", site.base(), c.address(), here != null && here.id().equals(c.id()) ? Html.of(" aria-current=\"page\"") : Html.NONE, c.name(), c.products(), under.isEmpty() ? Html.NONE : Html.of("<ul>{}</ul>", under));
-        }).toList();
+    private static Html group(String title, List<Html> ticks, boolean open) { return Html.of("<details class=\"group\"{}><summary>{}</summary><ul>{}</ul></details>", open ? Html.of(" open") : Html.NONE, title, ticks); }
+
+    /** The way up and what is inside this category. A store with hundreds of them stays easy to read. */
+    private Html inside(Site site, List<Category> all, Category here) {
+        var ids = all.stream().map(Category::id).collect(java.util.stream.Collectors.toSet());
+        var under = all.stream().filter(c -> here == null ? c.parent() == null || !ids.contains(c.parent()) : here.id().equals(c.parent())).toList();
+        // At the end of a branch, those beside it are more useful than nothing.
+        if (under.isEmpty() && here != null && here.parent() != null) under = all.stream().filter(c -> here.parent().equals(c.parent())).toList();
+        if (under.isEmpty()) return Html.NONE;
+        return Html.of("<nav aria-label=\"Categories\"><h2>Categories</h2><ul>{}{}</ul></nav>", here == null ? Html.NONE : Html.of("<li><a href=\"{}/shop\">All products</a></li>", site.base()),
+                under.stream().map(c -> Html.of("<li><a href=\"{}/shop/{}\"{}>{} <small>{}</small></a></li>", site.base(), c.address(), here != null && here.id().equals(c.id()) ? Html.of(" aria-current=\"page\"") : Html.NONE, c.name(), companies.get().number(BigDecimal.valueOf(c.products())))).toList());
     }
 
     private static Html crumbs(Site site, List<Category> all, Category here) {
@@ -143,7 +208,7 @@ class ShopPages {
         return Html.of("<nav class=\"crumbs\" aria-label=\"Where you are\"><a href=\"{}/shop\">Shop</a>{} / <span aria-current=\"page\">{}</span></nav>", site.base(), way, here.name());
     }
 
-    Html product(Site site, String pictures, List<Category> categories, Market.Seller seller, Product p, List<Card> related, List<ProductQuestions.Fact> facts, String wrong) {
+    Html product(Site site, String pictures, List<Category> categories, Market.Seller seller, Product p, List<Card> related, List<ProductQuestions.Fact> facts, Opinions.Reviews reviews, String wrong, Html remember) {
         var base = site.base();
         var many = p.choices().size() > 1 || !p.choices().isEmpty() && p.choices().getFirst().title() != null;
         var first = p.choices().stream().filter(c -> c.stock().can()).findFirst().orElse(p.choices().isEmpty() ? null : p.choices().getFirst());
@@ -153,23 +218,33 @@ class ShopPages {
             var can = p.choices().stream().anyMatch(c -> c.stock().can());
             var lowest = p.choices().stream().map(Shop.Choice::price).min(BigDecimal::compareTo).orElseThrow();
             var differs = p.choices().stream().anyMatch(c -> c.price().compareTo(lowest) != 0);
-            var choose = !many ? Html.of("<input type=\"hidden\" name=\"item\" value=\"{}\">", first.item()) : Html.of("<label for=\"item\">Choose</label><select id=\"item\" name=\"item\">{}</select>", p.choices().stream()
+            boolean few = p.choices().size() <= 12;
+            var choose = many && few ? Html.of("<fieldset class=\"choice\"><legend>Choose</legend>{}</fieldset>", p.choices().stream().map(c -> Html.of("<label><input type=\"radio\" name=\"item\" value=\"{}\"{}{} required><span>{}{}{}</span></label>", c.item(), c == first ? Html.of(" checked") : Html.NONE, c.stock().can() ? Html.NONE : Html.of(" disabled"), c.title(),
+                    differs ? Html.of(" <small>{}</small>", shop.money(c.price())) : Html.NONE, c.stock().can() ? Html.NONE : Html.of(" <small>sold out</small>"))).toList()) : !many ? Html.of("<input type=\"hidden\" name=\"item\" value=\"{}\">", first.item()) : Html.of("<label for=\"item\">Choose</label><select id=\"item\" name=\"item\">{}</select>", p.choices().stream()
                     .map(c -> Html.of("<option value=\"{}\"{}{}>{}{}{}</option>", c.item(), c == first ? Html.of(" selected") : Html.NONE, c.stock().can() ? Html.NONE : Html.of(" disabled"), c.title(), differs ? ", " + shop.money(c.price()) : "", c.stock().can() ? "" : " (sold out)")).toList());
             var step = p.decimals() == 0 ? "1" : BigDecimal.ONE.movePointLeft(p.decimals()).toPlainString();
             buy = Html.of("{}{}<form class=\"form\" method=\"post\" action=\"{}/basket\">{}<div class=\"buy\"><div class=\"amount\"><label for=\"quantity\">Number{}</label><input id=\"quantity\" name=\"quantity\" type=\"number\" min=\"{}\" step=\"{}\" value=\"1\" required></div><button class=\"button\"{}>{}</button></div></form>",
                     price(differs ? lowest : first.price(), differs ? null : first.was(), differs), many ? Html.NONE : stock(first.stock()), base, choose, p.decimals() == 0 ? "" : " (" + p.unit() + ")", step, step, can ? Html.NONE : Html.of(" disabled"), can ? "Put in basket" : "Sold out");
         }
         var here = categories.stream().filter(c -> c.id().equals(p.category())).findFirst().orElse(null);
-        var shots = p.pictures().stream().skip(1).map(x -> Html.of("<a href=\"{}\">{}</a>", pictures + x, shot(pictures + x, p.name(), false))).toList();
+        var shots = p.pictures().size() < 2 ? List.<Html>of() : p.pictures().stream().map(x -> Html.of("<a href=\"{}\">{}</a>", pictures + x, shot(pictures + x, p.name(), false))).toList();
         return Html.of("""
-                <div class="wide head">{}</div><div class="wide product"><div>{}{}</div><div>{}<h1>{}</h1>{}{}{}
-                <dl class="facts">{}{}{}{}</dl></div></div>{}{}""",
+                <div class="wide head">{}</div><div class="wide product"><div class="shots" data-shots>{}{}</div><div class="side">{}{}<h1>{}</h1>{}{}{}{}{}
+                <dl class="facts">{}{}{}</dl></div></div>{}{}""",
                 here == null ? Html.NONE : crumbs(site, categories, here), shot(p.pictures().isEmpty() ? null : pictures + p.pictures().getFirst(), p.name(), true), shots.isEmpty() ? Html.NONE : Html.of("<div class=\"more\">{}</div>", shots),
-                Html.when(wrong, "<div class=\"say bad\" role=\"alert\">{}</div>"), p.name(), Html.join(Html.when(p.summary(), "<p>{}</p>"), seller == null ? Html.NONE : Html.of("<p>From <a href=\"{}/seller/{}\">{}</a>, who also sends it.</p>", base, seller.address(), seller.name())), buy, site.taxIncluded() ? Html.NONE : Html.of("<p class=\"muted\">Prices are without tax. Tax is added at the checkout.</p>"),
-                facts.stream().map(f -> Html.of("<div><dt>{}</dt><dd>{}</dd></div>", f.name(), f.value())).toList(), Html.when(p.brand(), "<div><dt>Brand</dt><dd>{}</dd></div>"), Html.when(p.code(), "<div><dt>Code</dt><dd>{}</dd></div>"), site.returnDays() == 0 ? Html.NONE : Html.of("<div><dt>Sending back</dt><dd>Within {} days</dd></div>", site.returnDays()),
+                Html.when(wrong, "<div class=\"say bad\" role=\"alert\">{}</div>"), Html.when(p.brand(), "<p class=\"kicker\">{}</p>"), p.name(), reviews.count() == 0 ? Html.NONE : Html.of("<p class=\"rated\"><a href=\"#reviews\">{} {} from {} {}</a></p>", stars(reviews.average()), reviews.average(), reviews.count(), reviews.count() == 1 ? "review" : "reviews"), Html.join(Html.when(p.summary(), "<p>{}</p>"), seller == null ? Html.NONE : Html.of("<p>From <a href=\"{}/seller/{}\">{}</a>, who also sends it.</p>", base, seller.address(), seller.name())), Html.join(buy, remember), site.taxIncluded() ? Html.NONE : Html.of("<p class=\"muted\">Prices are without tax. Tax is added at the checkout.</p>"), promises(site),
+                facts.stream().map(f -> Html.of("<div><dt>{}</dt><dd>{}</dd></div>", f.name(), f.value())).toList(), Html.when(p.brand(), "<div><dt>Brand</dt><dd>{}</dd></div>"), Html.when(p.code(), "<div><dt>Code</dt><dd>{}</dd></div>"),
                 p.about() == null ? Html.NONE : Html.of("<section class=\"wide part\"><div class=\"text\"><h2>About this product</h2>{}</div></section>", Words.rich(p.about(), base)),
                 related.isEmpty() ? Html.NONE : Html.of("<section class=\"wide part\"><h2>You may also like</h2>{}<details class=\"coupon\"><summary>Compare with this one</summary><form class=\"form\" method=\"get\" action=\"{}/compare\"><input type=\"hidden\" name=\"p\" value=\"{}\">{}<button class=\"button plain\">Compare</button></form></details></section>", cards(related, site, pictures), base, p.address(),
                         related.stream().limit(MOST_COMPARED - 1).map(c -> Html.of("<label class=\"pick\"><input type=\"checkbox\" name=\"p\" value=\"{}\"{}> <span>{}</span></label>", c.address(), c == related.getFirst() ? Html.of(" checked") : Html.NONE, c.name())).toList()));
+    }
+
+    /** What people ask before they buy: how it comes, what that costs, and whether it can go back. */
+    private Html promises(Site site) {
+        var all = new ArrayList<Html>();
+        for (var w : shop.ways()) all.add(Html.of("<li><strong>{}</strong>{}</li>", w.name(), w.collect() ? Html.when(w.takes(), " {}") : Html.of(" {}{}{}", w.charge().signum() == 0 ? "free" : shop.money(w.charge()), w.freeFrom() == null || w.charge().signum() == 0 ? "" : ", free from " + shop.money(w.freeFrom()), w.takes() == null ? "" : ". " + w.takes())));
+        if (site.returnDays() > 0) all.add(Html.of("<li><strong>Sending back</strong> within {} days</li>", site.returnDays()));
+        return all.isEmpty() ? Html.NONE : Html.of("<ul class=\"promises\">{}</ul>", all);
     }
 
     static final int MOST_COMPARED = 4;
@@ -211,8 +286,8 @@ class ShopPages {
 
     private static Html stars(BigDecimal number) { return Html.of("<span class=\"stars\" role=\"img\" aria-label=\"{} of 5 stars\">{}{}</span>", number.stripTrailingZeros().toPlainString(), "★".repeat(number.setScale(0, java.math.RoundingMode.HALF_UP).intValue()), "☆".repeat(5 - number.setScale(0, java.math.RoundingMode.HALF_UP).intValue())); }
 
-    /** Below the product: telling somebody when it is back, remembering it, and what others think of it. */
-    Html opinions(Site site, Product p, Opinions.Reviews reviews, boolean mayReview, boolean wished, String email, String said, Wrong wrong) {
+    /** Beside the product: telling somebody when it is back, and remembering it. */
+    Html remember(Site site, Product p, boolean wished, String email, String said, Wrong wrong) {
         var road = site.base() + "/product/" + p.address();
         var out = p.choices().stream().filter(c -> !c.stock().can()).toList();
         var tell = out.isEmpty() ? Html.NONE : Html.of("""
@@ -220,6 +295,12 @@ class ShopPages {
                 out.size() == 1 ? Html.of("<input type=\"hidden\" name=\"item\" value=\"{}\">", out.getFirst().item()) : Html.of("<label for=\"wait\">Which one</label><select id=\"wait\" name=\"item\">{}</select>", out.stream().map(c -> Html.of("<option value=\"{}\">{}</option>", c.item(), c.title())).toList()),
                 input("email", "Email", email, wrong, " type=\"email\" maxlength=\"200\" autocomplete=\"email\" required"));
         var wish = Html.of("<form method=\"post\" action=\"{}/wish\"><input type=\"hidden\" name=\"on\" value=\"{}\"><button class=\"linkish\">{}</button></form>", road, wished ? "no" : "yes", wished ? "Take off my list" : "Put on my list for later");
+        return Html.join(Html.when(said, "<div class=\"say\" role=\"status\">{}</div>"), wish, tell);
+    }
+
+    /** Below the product: what others think of it. */
+    Html opinions(Site site, Product p, Opinions.Reviews reviews, boolean mayReview, Wrong wrong) {
+        var road = site.base() + "/product/" + p.address();
         var company = companies.get();
         var list = reviews.newest().stream().map(r -> Html.of("<li>{} <strong>{}</strong> <span class=\"muted\">{}</span>{}{}</li>", stars(BigDecimal.valueOf(r.stars())), r.name(), company.date(r.date()), Html.when(r.text(), "<p>{}</p>"),
                 Html.when(r.answer(), "<p class=\"answer\"><strong>{}:</strong> {}</p>", site.name(), r.answer()))).toList();
@@ -227,7 +308,7 @@ class ShopPages {
                 <h3>Write a review</h3><form class="form" method="post" action="{}/review"><label for="stars">Stars</label><select id="stars" name="stars" required><option value="5">5, very good</option><option value="4">4, good</option><option value="3">3, all right</option><option value="2">2, not good</option><option value="1">1, bad</option></select>{}
                 <label for="review">What do you think of it?</label><textarea id="review" name="text" rows="4" maxlength="3000">{}</textarea><button class="button">Send review</button></form>""", road,
                 input("name", "Name to show", null, wrong, " maxlength=\"60\" required"), wrong.value("text", null));
-        return Html.of("<section class=\"wide part\"><div class=\"text\">{}{}{}<h2>Reviews</h2>{}{}{}</div></section>", Html.when(said, "<div class=\"say\" role=\"status\">{}</div>"), wish, tell,
+        return Html.of("<section class=\"wide part\"><div class=\"text\"><h2 id=\"reviews\">Reviews</h2>{}{}{}</div></section>",
                 reviews.count() == 0 ? Html.of("<p>Nobody has written a review yet. People who bought this can write one.</p>") : Html.of("<p>{} {} of 5, from {} {} by people who bought it here</p>", stars(reviews.average()), reviews.average(), reviews.count(), reviews.count() == 1 ? "review" : "reviews"),
                 list.isEmpty() ? Html.NONE : Html.of("<ul class=\"reviews\">{}</ul>", list), write);
     }

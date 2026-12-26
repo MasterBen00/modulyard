@@ -18,7 +18,7 @@ const shift = (from: number, to: number) => { props.block.items = moved(props.bl
   <div class="space-y-4">
     <FormField v-if="about.looks" v-slot="x" :label="['PRODUCTS', 'OFFERS'].includes(block.kind) ? 'Which ones' : 'Look'"><select :id="x.id" v-model="block.look" class="input"><option v-for="(title, look) in about.looks" :key="look" :value="look">{{ title }}</option></select></FormField>
     <p v-if="block.kind === 'OFFERS'" class="text-sm text-quiet">It shows what is open to customers in that part of the app, with a button to go on. Nothing shows until their page is switched on there.</p>
-    <template v-if="block.kind === 'PRODUCTS'">
+    <template v-if="['PRODUCTS', 'CATEGORIES'].includes(block.kind)">
       <FormField v-if="block.look === 'CATEGORY'" v-slot="x" label="Category" :error="wrong('category')"><NamedLink :id="x.id" v-model="block.category" link-to="catalogue.category" :invalid="x.invalid" :describedby="x.describedby" /></FormField>
       <FormField v-slot="x" label="At most"><input :id="x.id" v-model.number="block.most" type="number" min="1" max="24" class="input max-w-24" /></FormField>
     </template>

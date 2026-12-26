@@ -158,7 +158,7 @@ class WebsiteController {
         var live = new Pages.Live(page.text("title"), page.text("summary"), null, null, page.date("date"), Blocks.rough(draft.blocks()));
         var shown = "/api/website/pictures/";
         var view = open.view(site, shown, "#");
-        return new Html_(Layout.page(site, open.page(site, page.text("kind"), page.text("address") == null ? "" : page.text("address"), true, live, view, sites.url(site), 0, false, null), shown, "preview", sites.url(site), open.styleAddress(), ""));
+        return new Html_(Layout.page(site, open.page(site, page.text("kind"), page.text("address") == null ? "" : page.text("address"), true, live, view, sites.url(site), 0, false, null), open.aisles(site, null), shown, "preview", sites.url(site), open.styleAddress(), ""));
         }
     }
 

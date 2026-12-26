@@ -26,7 +26,7 @@ final class Blocks {
 
     private static final int MOST = 40;
     private static final Map<String, Set<String>> KINDS = Map.ofEntries(Map.entry("HERO", Set.of("CENTER", "SIDE", "COVER")), Map.entry("TEXT", Set.of("LEFT", "CENTER")), Map.entry("PICTURE", Set.of("NORMAL", "WIDE")),
-            Map.entry("COLUMNS", Set.of("CARDS", "PLAIN")), Map.entry("PRODUCTS", Set.of("FEATURED", "NEWEST", "CATEGORY")), Map.entry("OFFERS", Set.of("PLANS", "BOOKINGS", "RENTALS")), Map.entry("QUESTIONS", Set.of("NORMAL")), Map.entry("QUOTE", Set.of("NORMAL")),
+            Map.entry("COLUMNS", Set.of("CARDS", "PLAIN")), Map.entry("PRODUCTS", Set.of("FEATURED", "POPULAR", "NEWEST", "CATEGORY")), Map.entry("CATEGORIES", Set.of("NORMAL")), Map.entry("OFFERS", Set.of("PLANS", "BOOKINGS", "RENTALS")), Map.entry("QUESTIONS", Set.of("NORMAL")), Map.entry("QUOTE", Set.of("NORMAL")),
             Map.entry("GALLERY", Set.of("NORMAL")), Map.entry("BUTTON", Set.of("LEFT", "CENTER")), Map.entry("FORM", Set.of("NORMAL")), Map.entry("CONTACT", Set.of("NORMAL")));
     private static final Map<String, String> USUAL = Map.of("HERO", "CENTER", "TEXT", "LEFT", "COLUMNS", "CARDS", "PRODUCTS", "FEATURED", "OFFERS", "PLANS", "BUTTON", "CENTER");
 
@@ -88,7 +88,7 @@ final class Blocks {
 
     /** @param eager for the first picture, which people see at once */
     private static Html picture(View view, UUID id, String about, boolean eager) {
-        return id == null ? Html.NONE : Html.of("<img src=\"{}\" alt=\"{}\"{}>", view.picture(id), about, eager ? Html.of(" fetchpriority=\"high\"") : Html.of(" loading=\"lazy\""));
+        return id == null ? Html.NONE : Html.of("<img src=\"{}?w=1600\" srcset=\"{}?w=800 800w, {}?w=1600 1600w\" sizes=\"(max-width: 1200px) 100vw, 1200px\" alt=\"{}\"{}>", view.picture(id), view.picture(id), view.picture(id), about, eager ? Html.of(" fetchpriority=\"high\"") : Html.of(" loading=\"lazy\""));
     }
 
     private static Html button(View view, String text, String to) { return text == null || to == null ? Html.NONE : Html.of("<a class=\"button\" href=\"{}\">{}</a>", view.link(to), text); }
@@ -109,7 +109,11 @@ final class Blocks {
                             x.to() == null ? Html.NONE : Html.of("<p><a href=\"{}\">{}</a></p>", view.link(x.to()), x.title() == null ? "Read more" : "More about " + x.title()))).toList());
             case "PRODUCTS" -> {
                 var cards = view.products().apply(b);
-                yield cards.empty() ? Html.NONE : Html.of("<section class=\"part\"><div class=\"wide\">{}{}{}</div></section>", title(b.title(), first), cards, button(view, b.button(), b.to()));
+                yield cards.empty() ? Html.NONE : Html.of("<section class=\"part\"><div class=\"wide\"><div class=\"over\">{}{}</div>{}</div></section>", title(b.title(), first), b.button() == null || b.to() == null ? Html.NONE : Html.of("<a href=\"{}\">{}</a>", view.link(b.to()), b.button()), cards);
+            }
+            case "CATEGORIES" -> {
+                var tiles = view.products().apply(b);
+                yield tiles.empty() ? Html.NONE : Html.of("<section class=\"part\"><div class=\"wide\">{}{}</div></section>", title(b.title(), first), tiles);
             }
             case "OFFERS" -> {
                 var offers = view.offers().apply(b.look()).stream().limit(b.most() == null ? 12 : b.most()).toList();

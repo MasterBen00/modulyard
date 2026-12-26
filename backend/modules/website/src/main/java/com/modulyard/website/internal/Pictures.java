@@ -65,4 +65,82 @@ class Pictures {
             throw Problem.unavailable("The picture cannot be read now.");
         }
     }
+
+    private static final java.util.Map<String, Integer> WIDTHS = java.util.Map.of("400", 400, "800", 800, "1600", 1600);
+    /** Making a picture smaller takes much memory for a moment, so only a few are made at the same time. */
+    private final java.util.concurrent.Semaphore making = new java.util.concurrent.Semaphore(4);
+
+    /** The picture at most this wide. The first visitor who asks for a size has it made, and it is kept. */
+    Picture get(UUID id, String width) {
+        var most = width == null ? null : WIDTHS.get(width);
+        if (most == null) return get(id);
+        var company = Actor.current().requireCompany();
+        var type = transaction.execute(s -> db.fetchOne("SELECT content_type FROM website.picture WHERE id = ?::uuid", id));
+        if (type == null) throw Problem.notFound();
+        // Other kinds may move, or cannot be read here.
+        if (!type.get(0, String.class).matches("image/(png|jpeg)")) return get(id);
+        var small = UUID.nameUUIDFromBytes((id + " " + most).getBytes(StandardCharsets.UTF_8));
+        try (var file = files.open(company, small)) {
+            var content = file.readAllBytes();
+            return new Picture(type(content), content);
+        } catch (IOException | RuntimeException notMade) {
+            // Made below.
+        }
+        var whole = get(id);
+        making.acquireUninterruptibly();
+        try {
+            var made = smaller(whole, most);
+            files.save(company, small, made.content(), made.type());
+            return made;
+        } catch (IOException | RuntimeException e) {
+            return whole;
+        } finally {
+            making.release();
+        }
+    }
+
+    private static Picture smaller(Picture whole, int most) throws IOException {
+        try (var in = javax.imageio.ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(whole.content()))) {
+            var readers = javax.imageio.ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) return whole;
+            var reader = readers.next();
+            try {
+                reader.setInput(in);
+                int w = reader.getWidth(0), h = reader.getHeight(0);
+                // A small file can hold a picture so large that it would fill the memory.
+                if (w <= most || (long) w * h > 60_000_000L) return whole;
+                var from = reader.read(0);
+                boolean clear = from.getColorModel().hasAlpha();
+                // Halving a few times keeps thin lines better than one large step.
+                while (from.getWidth() / 2 >= most) from = drawn(from, from.getWidth() / 2, Math.max(1, from.getHeight() / 2), clear);
+                from = drawn(from, most, Math.max(1, (int) Math.round((double) h * most / w)), clear);
+                var out = new java.io.ByteArrayOutputStream();
+                if (clear) javax.imageio.ImageIO.write(from, "png", out);
+                else {
+                    var writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
+                    try (var to = javax.imageio.ImageIO.createImageOutputStream(out)) {
+                        writer.setOutput(to);
+                        var how = writer.getDefaultWriteParam();
+                        how.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+                        how.setCompressionQuality(0.85f);
+                        writer.write(null, new javax.imageio.IIOImage(from, null, null), how);
+                    } finally {
+                        writer.dispose();
+                    }
+                }
+                return out.size() >= whole.content().length ? whole : new Picture(clear ? "image/png" : "image/jpeg", out.toByteArray());
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
+    private static java.awt.image.BufferedImage drawn(java.awt.image.BufferedImage from, int width, int height, boolean clear) {
+        var to = new java.awt.image.BufferedImage(width, height, clear ? java.awt.image.BufferedImage.TYPE_INT_ARGB : java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var g = to.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(from, 0, 0, width, height, null);
+        g.dispose();
+        return to;
+    }
 }

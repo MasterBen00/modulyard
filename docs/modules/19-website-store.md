@@ -35,6 +35,36 @@ A company website and shop that share products, prices, stock and customers with
 
 **Limits:** no real payment service is connected yet (see 21). Pictures at most 3 MB; the browser makes larger photos smaller first. Visits are counted without cookies, so one person on two devices counts twice. The website has a light look only.
 
+### What a customer sees
+
+- A search field and all categories are at the top of every page. Suggestions with picture and price appear while somebody types. A word with a mistake in it finds what comes nearest, and says so.
+- Next to a list are the brands and the **facts** of its products, such as colour or size, each with a number. Choose as many as you like. Give your products facts, and the filters appear by themselves. The names must be written the same way each time: "Colour" and "Color" make two filters.
+- Sizes and other variants are buttons, up to 12. More become a list.
+- Delivery, its price and how long you take back goods stand beside the basket button. They come from Website settings.
+- "Popular now" and "Best sellers" use what was sold in the last 90 days. Mark products for the first page to put them in front.
+
+### A large store
+
+The store keeps a list of its own with everything a page needs: price, sale, stock, stars and what sold. A change of a price, the stock or a product is there within a few seconds. Without that list every page would have to work it all out again.
+
+Measured on one desktop computer that also ran the database, with 200,000 products, 400 categories and 500 brands:
+
+| Page | Time for one visitor |
+| --- | --- |
+| First page, product, category, filters, any page of a list | 0.02 to 0.1 seconds |
+| Search, also with a mistake in the word | 0.05 to 0.4 seconds |
+| 200 visitors asking at the same moment, all kinds of pages | 700 pages a second, most within 0.8 seconds |
+
+Your server will differ. What helps a busy store:
+
+- Give the database a computer of its own when the first one gets busy, and set `DB_CONNECTIONS` (20 to begin with) higher on a strong one, in `deploy/server.env`, or in `.env` on your own computer.
+- Put a service such as Cloudflare in front. Pictures and styles may be kept there for a year, because their address changes with them. Pages are never kept, so prices and baskets are always right.
+- Pictures are made in three sizes by themselves, so a phone loads a small one.
+- Search engines get the products in parts of 25,000 at `/sitemap.xml`.
+- One internet address can open 12,000 pages in 10 minutes. That is enough for a large office and stops programs that copy the store.
+
+What a very large business still has to add: a connection to its payment service, and to its couriers and text messages (see 21). [Your own connector](../guide/3-extend.md) says how a developer does that.
+
 ## Full
 
 - [x] Several websites from one company
@@ -134,7 +164,7 @@ Every address starts with the address of the website and `/api`. Everything is J
 | --- | --- |
 | `GET /store` | Name, logo, colours, currency, menus and categories |
 | `GET /pages`, `/pages/{address}`, `/posts`, `/posts/{address}` | What the company wrote, in blocks. `/pages` alone is the first page |
-| `GET /products?search=&category=&brand=&least=&most=&inStock=&sort=&page=` | 24 products a page. Sort is `new`, `cheap`, `dear` or `name` |
+| `GET /products?search=&category=&brand=&fact=&least=&most=&inStock=&sort=&page=` | 24 products a page. Give `brand` and `fact` more than once for several, a fact as `Colour:Red`. Sort is `sold`, `new`, `cheap`, `dear`, `stars` or `name`. The answer has the brands and facts to choose from, with how many products each has. `more` is true when there are more than the `total` of 10,000 says |
 | `GET /products/{address}` | One product. The `item` of a choice goes into the basket |
 | `POST /basket` | A new basket. Keep its `token` and send it as the header `Basket` |
 | `GET /basket` | What is in it, what it costs, and what is still missing |

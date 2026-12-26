@@ -79,6 +79,7 @@ place() {
     line MODULYARD_FILES_URL "${files:-http://127.0.0.1:9000}"
     line MODULYARD_PDF_URL http://127.0.0.1:3000
     line MODULYARD_SECURE_COOKIES true
+    local connections; connections=$(setting DB_CONNECTIONS); line MODULYARD_DB_CONNECTIONS "${connections:-20}"
     line MODULYARD_CALLS_FINDERS "$(setting CALL_FINDERS)"
     line MODULYARD_CALLS_RELAYS "$(setting CALL_RELAYS)"
     line MODULYARD_CALLS_RELAY_SECRET "$(setting CALL_RELAY_SECRET)"

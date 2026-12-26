@@ -57,7 +57,8 @@ class StoreApi {
     record Stock(boolean canBuy, boolean later, BigDecimal left, LocalDate comesOn) {}
     /** @param from there are choices with other prices; @param was the price before, or null */
     record Card(String address, String name, String summary, String picture, BigDecimal price, BigDecimal was, boolean from, Stock stock) {}
-    record Products(List<Card> products, long total, int pages, List<Shop.Brand> brands) {}
+    /** @param more there are more than the total says; @param facts what can be chosen, such as a colour. Ask for one with fact=Colour:Red */
+    record Products(List<Card> products, long total, boolean more, int pages, List<Shop.Brand> brands, List<Shop.Group> facts) {}
     /** @param item what goes into the basket */
     record Choice(UUID item, String title, BigDecimal price, BigDecimal was, Stock stock) {}
     record Product(String address, String name, String summary, String about, String brand, String code, String unit, int decimals, List<String> pictures, List<Choice> choices, BigDecimal stars, int reviews, List<Card> related) {}
@@ -202,14 +203,15 @@ class StoreApi {
     }
 
     @GetMapping("/products")
-    Products products(@PathVariable String address, @RequestParam(required = false) String search, @RequestParam(required = false) String category, @RequestParam(required = false) UUID brand, @RequestParam(required = false) BigDecimal least,
+    Products products(@PathVariable String address, @RequestParam(required = false) String search, @RequestParam(required = false) String category, @RequestParam(required = false) List<UUID> brand, @RequestParam(required = false) List<String> fact, @RequestParam(required = false) BigDecimal least,
             @RequestParam(required = false) BigDecimal most, @RequestParam(defaultValue = "false") boolean inStock, @RequestParam(required = false) String sort, @RequestParam(defaultValue = "1") int page, HttpServletRequest request, HttpServletResponse response) {
         return call(address, request, response, call -> {
             var c = call.selling();
             var inside = category == null ? null : shop.categories().stream().filter(x -> x.address().equals(category)).findFirst().orElseThrow(Problem::notFound).id();
-            if (sort != null && !sort.matches("new|cheap|dear|name")) throw Problem.invalidField("sort", "Use new, cheap, dear or name.");
-            var found = shop.find(new Shop.Ask(Words.line(search, 100), inside, brand, amount(least), amount(most), inStock, sort, Math.clamp(page - 1L, 0, 10_000)), c.site, c.buyer());
-            return new Products(cards(c, found.cards()), found.total(), (int) ((found.total() + Shop.SIZE - 1) / Shop.SIZE), found.brands());
+            if (sort != null && !sort.matches(Shop.SORTS)) throw Problem.invalidField("sort", "Use sold, new, cheap, dear, stars or name.");
+            var facts = fact == null ? List.<String>of() : fact.stream().map(f -> f.replaceFirst(":", "\t")).filter(f -> f.indexOf('\t') > 0).limit(20).toList();
+            var found = shop.find(new Shop.Ask(Words.line(search, 100), inside, brand == null ? List.of() : brand.stream().limit(20).toList(), facts, amount(least), amount(most), inStock, sort, Math.clamp(page - 1L, 0, 10_000)), c.buyer());
+            return new Products(cards(c, found.cards()), found.total(), found.more(), (int) found.pages(), found.brands(), found.facts());
         });
     }
 
@@ -221,7 +223,7 @@ class StoreApi {
             if (p == null) throw Problem.notFound();
             var reviews = opinions.of(p.id());
             return new Product(p.address(), p.name(), p.summary(), p.about(), p.brand(), p.code(), p.unit(), p.decimals(), p.pictures().stream().map(c::picture).toList(),
-                    p.choices().stream().map(x -> new Choice(x.item(), x.title(), x.price(), x.was(), stock(x.stock()))).toList(), reviews.count() == 0 ? null : reviews.average(), reviews.count(), cards(c, shop.related(p, c.site, c.buyer())));
+                    p.choices().stream().map(x -> new Choice(x.item(), x.title(), x.price(), x.was(), stock(x.stock()))).toList(), reviews.count() == 0 ? null : reviews.average(), reviews.count(), cards(c, shop.related(p, c.buyer())));
         });
     }
 
