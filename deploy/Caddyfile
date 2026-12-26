@@ -1,0 +1,11 @@
+{$SITE_HOSTS} {
+	encode zstd gzip
+	header {
+		# Browsers remember for a year to use https only.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy web:8080
+}

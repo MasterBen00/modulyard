@@ -1,0 +1,154 @@
+{
+  "title": "Agency",
+  "about": "Software, design and consulting: win work, plan it, log hours, bill it and help customers.",
+  "modules": [
+    "accounting",
+    "sales",
+    "crm",
+    "projects",
+    "helpdesk",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Account manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "crm.*": "TEAM",
+        "crm.pipeline.*": "NONE",
+        "crm.stage.*": "NONE",
+        "crm.source.*": "NONE",
+        "crm.reason.*": "NONE",
+        "crm.web_form.*": "NONE",
+        "crm.assign_rule.*": "NONE",
+        "crm.*.view": "ALL",
+        "sales.quote.*": "TEAM",
+        "sales.order.*": "TEAM",
+        "sales.order.release": "NONE",
+        "projects.project.view": "ALL",
+        "projects.task.view": "ALL",
+        "helpdesk.ticket.view": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL",
+        "documents.links.manage": "ALL",
+        "documents.reviews.decide": "ALL",
+        "documents.folder.*": "ALL"
+      }
+    },
+    {
+      "name": "Project manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "projects.*": "ALL",
+        "projects.settings.*": "NONE",
+        "sales.order.view": "ALL",
+        "helpdesk.ticket.view": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL",
+        "documents.links.manage": "ALL",
+        "documents.reviews.decide": "ALL",
+        "documents.folder.*": "ALL"
+      }
+    },
+    {
+      "name": "Specialist",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "projects.project.view": "ALL",
+        "projects.task.*": "ALL",
+        "projects.task.archive": "NONE",
+        "projects.time.*": "OWN",
+        "projects.time.approve": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Support agent",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "helpdesk.*": "ALL",
+        "helpdesk.settings.*": "NONE",
+        "projects.project.view": "ALL",
+        "sales.order.view": "ALL",
+        "documents.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "sales.*.view": "ALL",
+        "sales.order.release": "ALL",
+        "projects.*.view": "ALL",
+        "projects.project.bill": "ALL",
+        "projects.money.see": "ALL",
+        "projects.reports.see": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/r/crm.deal",
+      "title": "Deals",
+      "icon": "i-lucide-handshake",
+      "permission": "crm.deal.view"
+    },
+    {
+      "to": "/projects/week",
+      "title": "My week",
+      "icon": "i-lucide-calendar-clock",
+      "permission": "projects.time.create"
+    },
+    {
+      "to": "/r/projects.project",
+      "title": "Projects",
+      "icon": "i-lucide-folder-kanban",
+      "permission": "projects.project.view"
+    },
+    {
+      "to": "/r/helpdesk.ticket",
+      "title": "Tickets",
+      "icon": "i-lucide-ticket",
+      "permission": "helpdesk.ticket.view"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    },
+    {
+      "to": "/r/documents.folder",
+      "title": "Documents",
+      "icon": "i-lucide-folder-open",
+      "permission": "documents.folder.view"
+    }
+  ]
+}

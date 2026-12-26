@@ -1,0 +1,89 @@
+---
+import { ArrowRight, ArrowUpRight, BriefcaseBusiness, Store, Truck } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import ScreenshotViewer from '../../components/ScreenshotViewer.astro';
+import AgencyWalkthrough from '../../components/AgencyWalkthrough.astro';
+import WholesaleWalkthrough from '../../components/WholesaleWalkthrough.astro';
+import { getKitExample } from '../../data/kit-examples';
+
+const demoUrl = import.meta.env.PUBLIC_DEMO_URL;
+const workflows = [
+  { title: 'Buy and receive stock', kit: 'Wholesale', slug: 'wholesale', steps: ['Create a supplier purchase order.', 'Receive part of the delivery against the order.', 'Review the supplier bill against what was ordered and received.'] },
+];
+---
+<Site title="Product demo" description="See real Modulyard screenshots and walk through a sale, supplier purchase, or client project.">
+  <div class="shell page-stack demo-page">
+    <header class="page-heading">
+      <h1>Explore the product demo</h1>
+      <p>Try a sample task in your browser, or follow a real workflow in screenshots.</p>
+    </header>
+    <section aria-labelledby="try-demo">
+      <h2 class="demo-section-title" id="try-demo">Try it yourself</h2>
+      <nav class="demo-choices" aria-label="Browser sandboxes">
+      <a href="/demo/wholesale-sandbox/">
+        <span class="item-icon"><Truck size={22} aria-hidden="true" /></span>
+        <span><strong>Try a Wholesale sale</strong><small>Quote, ship, and record payment.</small></span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </a>
+      <a href="/demo/retail-sandbox/">
+        <span class="item-icon"><Store size={22} aria-hidden="true" /></span>
+        <span><strong>Try a Retail checkout</strong><small>Open a till and take a sample cash payment.</small></span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </a>
+      <a href="/demo/agency-sandbox/">
+        <span class="item-icon"><BriefcaseBusiness size={22} aria-hidden="true" /></span>
+        <span><strong>Try Agency billing</strong><small>Approve hours and create a draft invoice.</small></span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </a>
+      </nav>
+    </section>
+    <section class="demo-watch" aria-labelledby="watch-demo">
+      <h2 class="demo-section-title" id="watch-demo">Follow a screenshot walkthrough</h2>
+      <nav aria-label="Screenshot walkthroughs">
+        <a class="text-link" href="#order-to-payment">Watch Wholesale <ArrowRight size={16} aria-hidden="true" /></a>
+        <a class="text-link" href="#agency-workflow">Watch Agency <ArrowRight size={16} aria-hidden="true" /></a>
+      </nav>
+    </section>
+    <WholesaleWalkthrough />
+    <AgencyWalkthrough />
+    <section id="other-workflows">
+      <div class="section-heading"><h2>Try another workflow</h2></div>
+      <div class="workflow-grid">
+        {workflows.map(({ title, kit, slug, steps }) => (
+          <article class="workflow-card" id={`${slug}-workflow`}>
+            <h3>{title}</h3>
+            <ol>{steps.map((step) => <li>{step}</li>)}</ol>
+            <div class="workflow-links"><a class="text-link" href={`/kits/${slug}/`}>Explore the {kit} kit <ArrowRight size={17} aria-hidden="true" /></a><a class="text-link" href={getKitExample(slug).guide}>Set it up locally</a></div>
+          </article>
+        ))}
+      </div>
+    </section>
+    <nav class="jump-links demo-more" aria-label="More ways to explore Modulyard">
+      <a href="/demo/roles/">Explore by staff role</a>
+      <a href="/workflows/">Browse workflows</a>
+      <a href="/how-it-works/kits/online-shop/">Online Shop practice guide</a>
+      {demoUrl && <a href={demoUrl} target="_blank" rel="noopener noreferrer">Open the hosted sample app <ArrowUpRight size={15} aria-hidden="true" /></a>}
+    </nav>
+    <section id="run-locally" class="guide-callout">
+      <div><h2>Run a practice app on your computer</h2><p>You’ll need the Modulyard source folder, Node.js 24 or newer, and Docker Desktop.</p></div>
+      <a class="button button-primary" href="/how-it-works/#before-you-start">Check the setup requirements <ArrowRight size={17} aria-hidden="true" /></a>
+    </section>
+  </div>
+  <ScreenshotViewer />
+</Site>
+
+<style>
+  .demo-page { gap: clamp(1.35rem, 3vw, 2.2rem); }
+  .demo-section-title { font-size: clamp(1.2rem, 2vw, 1.45rem); font-weight: 770; margin-bottom: .55rem; }
+  .demo-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .7rem; width: 100%; }
+  .demo-choices a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .8rem .9rem; border: 1px solid var(--color-rule); border-radius: 11px; }
+  .demo-choices a:hover { background: var(--color-ice); border-color: #a9c6eb; }
+  .demo-choices a > svg { color: var(--color-brand); }
+  .demo-choices .item-icon { width: 2.6rem; height: 2.6rem; }
+  .demo-choices strong { font-weight: 760; line-height: 1.27; display: block; }
+  .demo-choices small { display: block; color: var(--color-copy); margin-top: .2rem; }
+  .demo-watch { padding: .85rem 1rem; border: 1px solid var(--color-rule); border-radius: 11px; background: #f7fbff; }
+  .demo-watch nav { display: flex; flex-wrap: wrap; gap: .15rem 1rem; }
+  .demo-watch a { min-height: 44px; }
+  .jump-links a { display: inline-flex; align-items: center; gap: .25rem; }
+</style>

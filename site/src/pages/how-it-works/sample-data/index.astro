@@ -1,0 +1,48 @@
+---
+import { ArrowLeft, Download } from '@lucide/astro';
+import Site from '../../../layouts/Site.astro';
+
+const files = [
+  { file: 'contacts.csv', title: 'Customers and supplier', method: 'Enter manually', use: 'Create the two customers and Northstar Supply in Contacts. The email addresses are fictional. Keep outgoing mail disabled or use the test inbox.' },
+  { file: 'products.csv', title: 'Products and opening stock', method: 'Enter manually', use: 'Create the three item codes and their sales prices. Use the stock workflow in your sample company to record the starting quantities in one practice warehouse.' },
+  { file: 'supplier-prices.csv', title: 'Supplier price list', method: 'Map with the supplier price import', use: 'Create Northstar Supply and the three item codes first. In Purchasing → Supplier’s price list, select the supplier, set an effective date, upload the CSV, map the item and price columns, and review the comparison before saving.' },
+  { file: 'expected-outcomes.csv', title: 'Expected results', method: 'Use as a reference', use: 'Open in a spreadsheet during practice. The amounts assume USD, one warehouse, no taxes, no discounts, and no delivery charges. If your setup differs, adjust the expected figures before comparing.' },
+];
+---
+<Site title="Sample data pack" description="Download fictional Modulyard practice records and expected outcomes for Wholesale, Retail, and Online Shop.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <a class="text-link" href="/how-it-works/"><ArrowLeft size={17} aria-hidden="true" /> Starter guide</a>
+      <h1>Sample data pack</h1>
+      <p>Practise with fictional customers and products from Market Street Supply. Use a separate practice company so you can compare stock and totals without affecting real records.</p>
+    </header>
+    <div class="guide-content pack-content">
+      <section class="guide-section" aria-labelledby="sample-files">
+        <h2 id="sample-files">Download the practice files</h2>
+        <div class="pack-files">
+          {files.map(({ file, title, method, use }) => <article>
+            <p class="pack-method">{method}</p><h3>{title}</h3><p>{use}</p>
+            <a class="button button-outline" href={`/practice-data/${file}`} download><Download size={16} aria-hidden="true" /> Download {title.toLowerCase()} CSV</a>
+          </article>)}
+        </div>
+      </section>
+      <section class="guide-section" aria-labelledby="sample-tests">
+        <h2 id="sample-tests">Check your results</h2>
+        <ul class="guide-numbered">
+          <li><b>Wholesale.</b> Sell three totes to Juniper Market. After shipment, 21 should remain. The total is $25.50 and the invoice should have no balance after payment.</li>
+          <li><b>Retail.</b> Sell a display for $18.00 with $20.00 cash. Check $2.00 change and 11 displays remaining.</li>
+          <li><b>Online Shop.</b> Place an order for two gift boxes at $7.50 total. After fulfillment, 38 should remain.</li>
+        </ul>
+        <div class="feature-actions"><a class="text-link" href="/how-it-works/kits/online-shop/">Follow the Online Shop practice guide</a><a class="text-link" href="/how-it-works/migration/#import">Read the supplier price import steps</a></div>
+      </section>
+    </div>
+  </div>
+</Site>
+
+<style>
+  .pack-content { width: min(100%, 63rem); }
+  .pack-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .75rem; margin-top: .7rem; }
+  .pack-files article { padding: .85rem; border: 1px solid var(--color-rule); border-radius: 10px; }
+  .pack-method { color: #174a9a; font-weight: 740; font-size: .87rem; }
+  .pack-files .button { margin-top: .6rem; }
+</style>

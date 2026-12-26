@@ -1,0 +1,9 @@
+{
+  "name": "modulyard",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "build": { "command": "npm run build:public" },
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "modulyard.baniamin.com", "custom_domain": true }]
+}

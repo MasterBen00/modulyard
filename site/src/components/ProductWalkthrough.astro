@@ -1,0 +1,160 @@
+---
+import { ArrowLeft, ArrowRight, type FileText } from '@lucide/astro';
+import type { ComponentProps } from 'astro/types';
+import ScreenshotFigure from './ScreenshotFigure.astro';
+import { kitSetupHref } from '../data/kit-setup-paths';
+
+interface Props {
+  id: string;
+  kitId: string;
+  title: string;
+  description: string;
+  guide: string;
+  source: string;
+  steps: ReadonlyArray<{
+    id: string;
+    label: string;
+    icon: typeof FileText;
+    workspace: string;
+    title: string;
+    description: string;
+    detail: string;
+    record: string;
+    alt: string;
+    width: number;
+    height: number;
+    callouts: NonNullable<ComponentProps<typeof ScreenshotFigure>['callouts']>;
+  }>;
+}
+const { id, kitId, title, description, guide, source, steps } = Astro.props;
+const headingId = `${id}-title`;
+---
+<section id={id} class="walkthrough-demo" aria-labelledby={headingId} data-product-walkthrough>
+  <header class="walkthrough-heading">
+    <div>
+      <h2 id={headingId}>{title}</h2>
+      <p>{description}</p>
+    </div>
+    <div class="walkthrough-setup">
+      <a class="button button-primary" href={guide}>Use this kit <ArrowRight size={17} aria-hidden="true" /></a>
+      <a class="text-link" href={kitSetupHref(kitId)}>Follow the kit setup path <ArrowRight size={16} aria-hidden="true" /></a>
+    </div>
+  </header>
+
+  <nav aria-label={`${title} steps`}>
+    <ol class="walkthrough-steps">
+      {steps.map(({ id, label, icon: Icon }) => (
+        <li>
+          <a href={`#${kitId}-${id}`} data-step-link>
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+
+  {steps.map(({ id, label, workspace, title, description, detail, record, alt, width, height, callouts }, index) => {
+    const image = `/images/${kitId}/${id}.webp`;
+    const previous = steps[index - 1];
+    const next = steps[index + 1];
+
+    return (
+      <article id={`${kitId}-${id}`} aria-labelledby={`${kitId}-${id}-title`} class="walkthrough-panel" data-step-panel>
+        <div class="walkthrough-controls">
+          <div class="walkthrough-position"><span>Step {index + 1} of {steps.length}</span><strong>{label}</strong></div>
+          <div class="walkthrough-buttons">
+            {previous && <a class="button button-outline walkthrough-back" data-step-move href={`#${kitId}-${previous.id}`} aria-label={`Back to ${previous.label}`}><ArrowLeft size={17} aria-hidden="true" /></a>}
+            {next
+              ? <a class="button button-primary" data-step-move href={`#${kitId}-${next.id}`} aria-label={`Next step: ${next.label}`}>Next <ArrowRight size={17} aria-hidden="true" /></a>
+              : <a class="button button-primary" href={guide}>Use this kit <ArrowRight size={17} aria-hidden="true" /></a>}
+          </div>
+        </div>
+        <div class="walkthrough-panel-body">
+          <div class="walkthrough-explanation">
+            <p class="walkthrough-workspace">{workspace}</p>
+            <h3 id={`${kitId}-${id}-title`} tabindex="-1">{title}</h3>
+            <p>{description}</p>
+            <div class="walkthrough-look">
+              <strong>What to look for</strong>
+              <p>{detail}</p>
+            </div>
+          </div>
+          <ScreenshotFigure {image} {width} {height} {alt} label={record} {callouts} bounded />
+        </div>
+      </article>
+    );
+  })}
+  <p class="walkthrough-source">{source}</p>
+</section>
+
+<script>
+  for (const walkthrough of document.querySelectorAll('[data-product-walkthrough]')) {
+    const panels = Array.from(walkthrough.querySelectorAll<HTMLElement>('[data-step-panel]'));
+    const steps = Array.from(walkthrough.querySelectorAll<HTMLAnchorElement>('[data-step-link]'));
+
+    const showCurrentStep = () => {
+      const active = panels.find((panel) => `#${panel.id}` === window.location.hash) ?? panels[0];
+      for (const panel of panels) panel.hidden = panel !== active;
+      for (const step of steps) {
+        if (step.hash === `#${active.id}`) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      }
+      return active;
+    };
+
+    walkthrough.addEventListener('click', (event) => {
+      if (!(event instanceof MouseEvent) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>('[data-step-link], [data-step-move]');
+      if (!link) return;
+
+      event.preventDefault();
+      if (window.location.hash !== link.hash) history.pushState(null, '', link.hash);
+      const active = showCurrentStep();
+      if (link.hasAttribute('data-step-move')) active.querySelector<HTMLElement>('h3')?.focus();
+    });
+
+    window.addEventListener('hashchange', showCurrentStep);
+    showCurrentStep();
+  }
+</script>
+
+<style>
+  .walkthrough-demo { display: grid; gap: 1rem; }
+  .walkthrough-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .35rem; }
+  .walkthrough-heading h2 { font-size: clamp(1.75rem, 3.2vw, 2.65rem); font-weight: 770; letter-spacing: -.055em; line-height: 1.13; }
+  .walkthrough-heading p { margin-top: .4rem; }
+  .walkthrough-setup { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; }
+
+  .walkthrough-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; }
+  .walkthrough-steps a { display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .55rem .75rem; border: 1px solid var(--color-rule); border-radius: 9px; font-size: .92rem; font-weight: 710; line-height: 1.15; }
+  .walkthrough-steps svg { flex: none; color: var(--color-brand); }
+  .walkthrough-steps a:not([aria-current="step"]):hover { background: var(--color-ice); }
+  .walkthrough-steps [aria-current="step"] { color: #fff; background: var(--color-brand); border-color: var(--color-brand); }
+  .walkthrough-steps a[aria-current="step"]:hover { background: #174aa8; }
+  .walkthrough-steps [aria-current="step"] svg { color: currentColor; }
+
+  .walkthrough-panel { padding: clamp(.65rem, 2.3vw, 1.55rem); background: var(--color-ice); border: 1px solid var(--color-rule); border-radius: 16px; }
+  .walkthrough-panel-body { display: grid; grid-template-columns: minmax(14rem, .68fr) minmax(0, 1.32fr); gap: clamp(.85rem, 2.5vw, 1.75rem); padding-top: .85rem; }
+  .walkthrough-explanation h3 { font-size: clamp(1.42rem, 2.8vw, 2.12rem); line-height: 1.12; font-weight: 770; letter-spacing: -.045em; margin: .45rem 0 .65rem; scroll-margin-top: 6rem; }
+  .walkthrough-workspace { color: #284e7e; font-size: .86rem; font-weight: 720; }
+  .walkthrough-look { border: 1px solid var(--color-rule); border-radius: 10px; padding: .78rem .95rem; margin-top: 1rem; background: #fff; }
+  .walkthrough-look p { margin-top: .2rem; font-size: .94rem; }
+  .walkthrough-controls { position: sticky; z-index: 2; top: .5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .65rem; padding: .45rem .6rem; border: 1px solid #c7d9ee; border-radius: 11px; background: #fff; box-shadow: 0 3px 12px #18365d12; }
+  .walkthrough-position { display: grid; line-height: 1.2; }
+  .walkthrough-position span { color: var(--color-copy); font-size: .78rem; }
+  .walkthrough-position strong { margin-top: .15rem; font-size: .96rem; }
+  .walkthrough-buttons { display: flex; align-items: center; gap: .35rem; margin-left: auto; }
+  .walkthrough-buttons .button { padding-inline: .65rem; }
+  .walkthrough-back { min-width: 44px; }
+  .walkthrough-source { font-size: .88rem; }
+
+  @media (max-width: 720px) {
+    .walkthrough-panel-body { grid-template-columns: minmax(0, 1fr); }
+    .walkthrough-explanation h3 { scroll-margin-top: 7rem; }
+  }
+  @media (max-width: 480px) {
+    .walkthrough-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

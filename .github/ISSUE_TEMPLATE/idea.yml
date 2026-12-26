@@ -1,0 +1,7 @@
+name: Idea
+description: Something Modulyard should do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: { label: What are you trying to do, description: Tell us about the work first, then how you would like it to go. }
+    validations: { required: true }

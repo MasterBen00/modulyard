@@ -1,0 +1,80 @@
+---
+import { Search } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import { siteSearch, searchKinds } from '../../data/site-search';
+
+const examples = ['count stock', 'send a quote', 'import customers'];
+---
+<Site title="Search Modulyard" description="Search Modulyard kits, modules, demos, workflows, and setup guides.">
+  <div class="shell page-stack search-page" data-site-search>
+    <header class="page-heading">
+      <h1>Search Modulyard</h1>
+      <p>Find a task, module, starter kit, or setup guide.</p>
+    </header>
+    <form class="search-form" role="search" aria-label="Search Modulyard" action="/search/" data-search-form hidden>
+      <label for="site-query">What do you want to do?</label>
+      <div class="search-controls">
+        <input id="site-query" name="q" type="search" maxlength="120" placeholder="Search the site" autocomplete="off" />
+        <button type="submit" class="button button-primary"><Search size={17} aria-hidden="true" /> Search</button>
+      </div>
+      <div class="search-filter">
+        <label for="site-search-kind">Content type</label>
+        <select id="site-search-kind" name="kind"><option value="">All content</option>{searchKinds.map((kind) => <option value={kind}>{kind}</option>)}</select>
+      </div>
+      <div class="search-examples" aria-label="Search examples">
+        {examples.map((query) => <a href={`/search/?q=${encodeURIComponent(query)}`}>{query}</a>)}
+      </div>
+    </form>
+    <noscript><p>Search needs JavaScript. You can still browse the <a class="text-link" href="/workflows/">workflow library</a>, <a class="text-link" href="/modules/">module catalogue</a>, or <a class="text-link" href="/how-it-works/">starter guide</a>.</p></noscript>
+    <section class="search-results" aria-label="Search results" data-search-results hidden>
+      <p class="search-count" role="status" data-search-count></p>
+      <ul class="search-list" data-search-list>
+        {siteSearch.map(({ title, summary, kind, href, keywords }) => (
+          <li data-search-kind={kind} data-search-keywords={keywords}>
+            <a href={href}>
+              <span class="search-result-kind">{kind}</span>
+              <strong>{title}</strong>
+              <span class="search-result-summary">{summary}</span>
+              <span class="search-result-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="search-empty" data-search-empty hidden>Try a shorter phrase, a kit name, or choose All content.</p>
+    </section>
+  </div>
+</Site>
+
+<script>
+  import { initSiteSearch } from '../../scripts/site-search';
+
+  const search = document.querySelector<HTMLElement>('[data-site-search]');
+  if (search) initSiteSearch(search);
+</script>
+
+<style>
+  .search-page { gap: 1.4rem; }
+  .search-form, .search-results { width: min(100%, 48rem); min-width: 0; }
+  .search-form label { display: block; margin-bottom: .35rem; font-weight: 730; }
+  .search-controls { display: flex; gap: .45rem; }
+  .search-controls input { flex: 1; min-width: 0; min-height: 46px; padding: .45rem .65rem; border: 1px solid #b8cde6; border-radius: 9px; }
+  .search-controls .button { flex: none; }
+  .search-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; margin-top: .5rem; }
+  .search-filter label { margin: 0; }
+  .search-filter select { min-height: 44px; padding: .3rem .55rem; border: 1px solid #b8cde6; border-radius: 8px; background: #fff; }
+  .search-examples { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+  .search-examples a { padding: .3rem .6rem; min-height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-ice); color: #174a9a; font-size: .9rem; font-weight: 670; }
+  .search-examples a:hover { text-decoration: underline; }
+  .search-count { margin-bottom: .5rem; font-weight: 670; }
+  .search-list { display: grid; gap: .5rem; }
+  .search-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .15rem .65rem; padding: .65rem .85rem; border: 1px solid var(--color-rule); border-radius: 9px; }
+  .search-list a:hover { border-color: #a9c6eb; background: #f8fbff; }
+  .search-list strong { font-size: 1.08rem; font-weight: 760; grid-column: 1; }
+  .search-result-kind { font-size: .82rem; color: #174a9a; font-weight: 700; }
+  .search-result-summary { grid-column: 1; color: var(--color-copy); }
+  .search-result-arrow { grid-area: 2 / 2; color: var(--color-brand); font-size: 1.1rem; }
+  .search-empty { padding: .75rem .85rem; border-radius: 8px; background: var(--color-ice); }
+  @media (max-width: 380px) {
+    .search-controls .button { padding-inline: .55rem; gap: .25rem; }
+  }
+</style>

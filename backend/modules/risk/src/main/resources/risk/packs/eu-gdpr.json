@@ -1,0 +1,169 @@
+{
+  "format": "modulyard-requirements/1",
+  "code": "eu-gdpr",
+  "name": "Personal data in the European Union",
+  "publisher": "Modulyard",
+  "country": "EU",
+  "version": 1,
+  "reviewedBy": null,
+  "reviewedOn": null,
+  "about": "The main duties of a company that decides why and how personal data is used, in our own short words. It is not the whole law, and countries add rules of their own.",
+  "rules": [
+    {
+      "key": "grounds",
+      "name": "Have a lawful ground for every use of personal data",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, articles 5 and 6",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "Personal data is used only for a clear purpose, no more than needed, kept correct, kept no longer than needed and kept safe. Each use has one of the six grounds, such as a contract, a duty by law or consent.",
+      "duties": [
+        {
+          "key": "grounds-check",
+          "name": "Look through what personal data we use, and why",
+          "every": 1,
+          "everyUnit": "YEAR",
+          "instructions": "Take the register of personal data. Remove what is not needed any more. How often is our suggestion, not a rule of the law."
+        }
+      ]
+    },
+    {
+      "key": "consent",
+      "name": "Be able to show consent, and make it easy to take back",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, article 7",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "Where consent is the ground, the company can show who agreed to what. Taking it back is as easy as giving it.",
+      "duties": []
+    },
+    {
+      "key": "tell",
+      "name": "Tell people what is done with their data",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, articles 12 to 14",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "People learn in plain words who uses their data, why, on which ground, who gets it, for how long and what their rights are. When it comes from somebody else, they are told within one month at the latest.",
+      "duties": [
+        {
+          "key": "tell-check",
+          "name": "Read our privacy notice again",
+          "every": 1,
+          "everyUnit": "YEAR",
+          "instructions": "Does it still say what we really do? How often is our suggestion, not a rule of the law."
+        }
+      ]
+    },
+    {
+      "key": "requests",
+      "name": "Answer people who ask about their data",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, articles 12 and 15 to 22",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "People may see, correct, erase, limit or move their data, and object to its use. The answer comes without delay and within one month. Two more months are possible for difficult cases, when the person is told why within the first month.",
+      "duties": []
+    },
+    {
+      "key": "design",
+      "name": "Think of privacy when something new is made",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, article 25",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "New ways of working collect and show only what is needed, from the beginning and without anybody changing a setting.",
+      "duties": []
+    },
+    {
+      "key": "processors",
+      "name": "Have a contract with everybody who handles data for us",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, article 28",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "A company that handles personal data for us does so only under a contract that says what it may do, keeps it safe, and asks before it uses others.",
+      "duties": [
+        {
+          "key": "processors-check",
+          "name": "Check the list of companies that handle data for us",
+          "every": 1,
+          "everyUnit": "YEAR",
+          "instructions": "Is there a contract for each of them? How often is our suggestion, not a rule of the law."
+        }
+      ]
+    },
+    {
+      "key": "register",
+      "name": "Keep a register of what is done with personal data",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, article 30",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "The register says why data is used, whose and which data it is, who gets it, when it is erased and how it is kept safe. Companies with fewer than 250 people are free of it only in narrow cases.",
+      "duties": []
+    },
+    {
+      "key": "safe",
+      "name": "Keep personal data safe",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, article 32",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "The safety fits the risk: for example encryption, rights that fit the work, copies that can be put back, and regular tests.",
+      "duties": [
+        {
+          "key": "safe-test",
+          "name": "Test whether a backup can be put back",
+          "every": 3,
+          "everyUnit": "MONTH",
+          "instructions": "Put a copy back on another computer and look whether everything is there. How often is our suggestion, not a rule of the law."
+        },
+        {
+          "key": "safe-rights",
+          "name": "Look through who may see personal data",
+          "every": 6,
+          "everyUnit": "MONTH",
+          "instructions": "Take away rights that people do not need any more. How often is our suggestion, not a rule of the law."
+        }
+      ]
+    },
+    {
+      "key": "breach",
+      "name": "Tell the authority about a data breach within 72 hours",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, article 33",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "The authority hears of it without delay, and where possible within 72 hours after the company knew, unless harm to people is unlikely. Every breach is written down, also one that is not reported.",
+      "duties": []
+    },
+    {
+      "key": "breach-people",
+      "name": "Tell the people when a breach is a high risk for them",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, article 34",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "When a breach probably means a high risk for people, they are told without delay and in plain words what happened and what they can do.",
+      "duties": []
+    },
+    {
+      "key": "assessment",
+      "name": "Judge the risk before risky new uses of data",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, articles 35 and 36",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "A use that probably means a high risk, such as watching public places or judging people by computer, is assessed in writing before it begins. When a high risk stays, the authority is asked first.",
+      "duties": []
+    },
+    {
+      "key": "officer",
+      "name": "Name a data protection officer where one is needed",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, articles 37 to 39",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "Needed for public bodies, and for companies whose main work is watching people regularly on a large scale, or using sensitive data on a large scale. Countries can ask for one in more cases.",
+      "duties": []
+    },
+    {
+      "key": "abroad",
+      "name": "Send personal data out of the area only with safeguards",
+      "source": "LAW",
+      "reference": "Regulation (EU) 2016/679, articles 44 to 49",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "detail": "Data goes to a country outside the European Economic Area only when the Commission found its protection good enough, or with safeguards such as the standard contract clauses.",
+      "duties": []
+    }
+  ]
+}

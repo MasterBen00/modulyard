@@ -1,0 +1,100 @@
+---
+import { ArrowRight, Search, X } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import CatalogCard from '../../components/CatalogCard.astro';
+import { categories, modules } from '../../data/catalog';
+
+const filters = ['All modules', ...categories];
+---
+<Site title="Modules" description="Browse Modulyard's business modules for accounting, stock, sales, commerce, and more.">
+  <div class="shell page-stack">
+    <header class="page-heading">
+      <h1>Explore the modules</h1>
+      <p>Choose the parts of Modulyard you need for your own business app.</p>
+    </header>
+    <section aria-label="Module catalogue" data-module-catalogue>
+      <div class="catalog-controls" hidden data-controls>
+        <div class="catalog-search">
+          <Search size={20} aria-hidden="true" />
+          <label class="sr-only" for="module-search">Search modules</label>
+          <input id="module-search" type="search" placeholder="Search modules" autocomplete="off" />
+          <button type="button" class="clear-search" aria-label="Clear search" hidden><X size={18} aria-hidden="true" /></button>
+        </div>
+        <div class="filters flex flex-wrap gap-2" role="group" aria-label="Filter modules by category">
+          {filters.map((filter, index) => (
+            <button class="filter" type="button" data-category={index === 0 ? '' : filter} data-category-slug={index === 0 ? '' : filter.toLowerCase().replace(/[^a-z]+/g, '-')} aria-pressed={index === 0 ? 'true' : 'false'}>{filter}</button>
+          ))}
+        </div>
+      </div>
+      <div class="catalog-summary">
+        <p class="result-count" role="status" aria-live="polite" data-count>{modules.length} modules</p>
+        <a class="text-link" href="/how-it-works/#choose-a-kit">How to choose modules <ArrowRight size={16} aria-hidden="true" /></a>
+      </div>
+      <div class="catalog-grid grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {modules.map((item) => (
+          <div data-module={item.category} data-text={`${item.title} ${item.description} ${item.features.join(' ')} ${item.category}`}>
+            <CatalogCard item={item} type="modules" />
+          </div>
+        ))}
+      </div>
+      <div class="empty-state" data-empty hidden><h2>No modules found</h2><p>Try another search or clear the filters.</p><button class="button button-outline" type="button" data-reset>Clear filters</button></div>
+    </section>
+  </div>
+</Site>
+<script>
+  const catalogue = document.querySelector<HTMLElement>('[data-module-catalogue]');
+  if (catalogue) {
+    const search = catalogue.querySelector<HTMLInputElement>('#module-search')!;
+    const clear = catalogue.querySelector<HTMLButtonElement>('.clear-search')!;
+    const filters = [...catalogue.querySelectorAll<HTMLButtonElement>('[data-category]')];
+    const cards = [...catalogue.querySelectorAll<HTMLElement>('[data-module]')];
+    const count = catalogue.querySelector<HTMLElement>('[data-count]')!;
+    const empty = catalogue.querySelector<HTMLElement>('[data-empty]')!;
+    const initial = new URLSearchParams(window.location.search);
+    let category = filters.find((filter) => filter.dataset.categorySlug === initial.get('category'))?.dataset.category ?? '';
+    search.value = initial.get('q') ?? '';
+    const render = () => {
+      const query = search.value.trim().toLowerCase();
+      let visible = 0;
+      for (const card of cards) {
+        const categoryMatches = !category || card.dataset.module === category;
+        const textMatches = (card.dataset.text ?? '').toLowerCase().includes(query);
+        card.hidden = !(categoryMatches && textMatches);
+        if (!card.hidden) visible += 1;
+      }
+      for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.category === category));
+      count.textContent = `${visible} ${visible === 1 ? 'module' : 'modules'}`;
+      clear.hidden = !search.value;
+      empty.hidden = visible !== 0;
+    };
+    const applyFilters = () => {
+      render();
+      const url = new URL(window.location.href);
+      const categorySlug = filters.find((filter) => filter.dataset.category === category)?.dataset.categorySlug;
+      const query = search.value.trim();
+      if (categorySlug) url.searchParams.set('category', categorySlug);
+      else url.searchParams.delete('category');
+      if (query) url.searchParams.set('q', query);
+      else url.searchParams.delete('q');
+      window.history.replaceState(window.history.state, '', url);
+    };
+    for (const filter of filters) filter.addEventListener('click', () => {
+      category = filter.dataset.category ?? '';
+      applyFilters();
+    });
+    search.addEventListener('input', applyFilters);
+    clear.addEventListener('click', () => {
+      search.value = '';
+      applyFilters();
+      search.focus();
+    });
+    catalogue.querySelector('[data-reset]')?.addEventListener('click', () => {
+      category = '';
+      search.value = '';
+      applyFilters();
+      search.focus();
+    });
+    catalogue.querySelector<HTMLElement>('[data-controls]')!.hidden = false;
+    render();
+  }
+</script>

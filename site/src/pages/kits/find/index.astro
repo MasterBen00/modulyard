@@ -1,0 +1,197 @@
+---
+import { ArrowLeft, ArrowRight, Check, ChevronDown } from '@lucide/astro';
+import ModuleIcon from '../../../components/ModuleIcon.astro';
+import SaveKitButton from '../../../components/SaveKitButton.astro';
+import Site from '../../../layouts/Site.astro';
+import { getKitModules, kits } from '../../../data/catalog';
+import { getKitExample } from '../../../data/kit-examples';
+import { kitFinderGroups, kitFinderProfiles } from '../../../data/kit-finder';
+import { kitSetupHref } from '../../../data/kit-setup-paths';
+
+const choices = kitFinderGroups.flatMap((group) => [...group.kits]).map(({ id }) => {
+  const kit = kits.find((entry) => entry.id === id);
+  if (!kit) throw new Error(`Kit finder references missing kit ${id}`);
+
+  return {
+    kit,
+    example: getKitExample(id),
+    modules: getKitModules(kit.modules),
+    ...kitFinderProfiles[id],
+  };
+});
+const progress = ['Your business', 'How you work', 'First priority'];
+---
+<Site title="Find your starter kit" description="Answer three questions to find the Modulyard starter kit that fits your business.">
+  <div class="shell page-stack finder-page">
+    <header class="page-heading">
+      <a class="text-link" href="/kits/"><ArrowLeft size={17} aria-hidden="true" /> All starter kits</a>
+      <h1>Find your starter kit</h1>
+      <p>Answer three quick questions to find a kit that fits your work.</p>
+    </header>
+    <noscript>
+      <p>The interactive finder needs JavaScript. You can also <a class="text-link" href="/kits/">browse the starter kits</a>.</p>
+    </noscript>
+    <div class="finder-layout" data-kit-finder hidden>
+      <aside class="finder-sidebar">
+        <ol aria-label="Finder progress">
+          {progress.map((label, index) => (
+            <li data-progress-step aria-current={index === 0 ? 'step' : undefined}>
+              <span aria-hidden="true">{index + 1}</span>{label}
+            </li>
+          ))}
+        </ol>
+      </aside>
+
+      <div class="finder-card">
+        <form data-finder-form>
+          <p class="step-caption" data-step-caption>Question 1 of 3</p>
+          <fieldset data-question="business">
+            <legend tabindex="-1">What kind of work do you do?</legend>
+            <div class="finder-options">
+              {kitFinderGroups.map(({ id, title, description, icon }) => (
+                <label class="finder-option">
+                  <input type="radio" name="business" value={id} required />
+                  <span class="item-icon"><ModuleIcon name={icon} size={20} /></span>
+                  <span><strong>{title}</strong><small>{description}</small></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {kitFinderGroups.map(({ id, question, kits: options }) => (
+            <fieldset data-question={id} hidden disabled>
+              <legend tabindex="-1">{question}</legend>
+              <p class="finder-hint">If several fit, choose the workflow you want to set up first.</p>
+              <div class="finder-options">
+                {options.map(({ id: kit, label }) => (
+                  <label class="finder-option">
+                    <input type="radio" name={`workflow-${id}`} value={kit} required />
+                    <strong>{label}</strong>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          {choices.map(({ kit, focuses }) => (
+            <fieldset data-question={kit.id} hidden disabled>
+              <legend tabindex="-1">What would you like to try first?</legend>
+              <div class="finder-options">
+                {focuses.map(({ label, reason, firstTask, example: focusExample }, index) => (
+                  <label class="finder-option">
+                    <input type="radio" name={`priority-${kit.id}`} value={index} data-reason={reason} data-first-task={firstTask} data-example-href={focusExample?.href} data-example-label={focusExample?.label} required />
+                    <strong>{label}</strong>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <div class="finder-actions">
+            <button type="button" class="button button-outline" data-finder-back hidden><ArrowLeft size={17} aria-hidden="true" /> Back</button>
+            <button type="submit" class="button button-primary" data-finder-next><span>Continue</span><ArrowRight size={17} aria-hidden="true" /></button>
+          </div>
+        </form>
+
+        {choices.map(({ kit, example, modules, demo }) => (
+          <section data-finder-result={kit.id} aria-labelledby={`result-${kit.id}`} hidden>
+            <div class="result-title">
+              <span class="item-icon"><ModuleIcon name={kit.icon} size={26} /></span>
+              <div>
+                <p class="step-caption"><Check size={15} aria-hidden="true" /> Recommended starter kit</p>
+                <h2 id={`result-${kit.id}`} tabindex="-1">{kit.title}</h2>
+              </div>
+            </div>
+            <div class="result-detail">
+              <h3>Why it fits</h3>
+              <p data-result-reason></p>
+              <h3>What to try first</h3>
+              <p data-result-task data-default-task={example.firstTask}>{example.firstTask}</p>
+            </div>
+            <div class="result-links">
+              <a class="button button-primary" href={kitSetupHref(kit.id)}>Set up {kit.title} <ArrowRight size={17} aria-hidden="true" /></a>
+              <a class="button button-outline" data-result-example data-default-href={demo?.href ?? '/workflows/'} href={demo?.href ?? '/workflows/'}>
+                <span data-default-label={demo?.label ?? 'Browse example workflows'}>{demo?.label ?? 'Browse example workflows'}</span><ArrowRight size={17} aria-hidden="true" />
+              </a>
+            </div>
+            <div class="result-links">
+              <a class="text-link" href={`/kits/build/?kit=${kit.id}`}>Customize this recommendation <ArrowRight size={17} aria-hidden="true" /></a>
+            </div>
+            <details class="quiet-details result-modules">
+              <summary>Kit details and shortlist <ChevronDown size={17} aria-hidden="true" /></summary>
+              <div class="quiet-details-body">
+                <p>Included modules</p>
+                <ul>{modules.map(({ id, title }) => <li><a href={`/modules/${id}/`}>{title}</a></li>)}</ul>
+                <div class="result-options feature-actions">
+                  <a class="text-link" href={`/kits/${kit.id}/`}>See full kit details</a>
+                  <a class="text-link" href="/kits/compare/">Compare starter kits</a>
+                  <a class="text-link" href="/kits/shortlist/">Open my shortlist</a>
+                </div>
+                <SaveKitButton kit={kit.id} />
+              </div>
+            </details>
+          </section>
+        ))}
+        <div class="finder-actions result-actions" data-result-actions hidden>
+          <button type="button" class="button button-outline" data-edit-answers><ArrowLeft size={17} aria-hidden="true" /> Edit answers</button>
+          <button type="button" class="button button-outline" data-start-over>Start over</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</Site>
+
+<script>
+  import { initKitFinder } from '../../../scripts/kit-finder';
+  const finder = document.querySelector<HTMLElement>('[data-kit-finder]');
+  if (finder) initKitFinder(finder);
+</script>
+
+<style>
+  .finder-page { gap: 1.7rem; }
+  .finder-page .page-heading > a { justify-self: start; }
+  .finder-layout { display: grid; grid-template-columns: minmax(10rem, .52fr) minmax(0, 1.48fr); gap: clamp(1rem, 3vw, 2rem); max-width: 66rem; width: 100%; }
+  .finder-sidebar ol { display: grid; gap: .5rem; }
+  .finder-sidebar li { display: flex; align-items: center; gap: .6rem; border-radius: 10px; padding: .6rem .65rem; font-weight: 670; font-size: .92rem; color: var(--color-copy); }
+  .finder-sidebar li > span { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 1px solid var(--color-rule); }
+  .finder-sidebar li[aria-current="step"] { color: #164499; background: var(--color-ice); }
+  .finder-sidebar li[aria-current="step"] > span { color: white; border-color: var(--color-brand); background: var(--color-brand); }
+
+  .finder-card { min-width: 0; padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--color-rule); border-radius: 16px; box-shadow: 0 12px 30px #1c42790b; }
+  .step-caption { display: flex; align-items: center; gap: .35rem; color: var(--color-brand); font-size: .87rem; font-weight: 750; }
+  .finder-hint { margin-bottom: .55rem; font-size: .93rem; }
+  .finder-card legend, .result-title h2 { color: var(--color-ink); font-size: clamp(1.42rem, 3.5vw, 2.2rem); font-weight: 780; line-height: 1.14; letter-spacing: -.04em; }
+  .finder-card legend { margin-block: .3rem .85rem; }
+  .finder-card legend:focus-visible, .result-title h2:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 4px; border-radius: 2px; }
+
+  .finder-options { display: grid; gap: .55rem; }
+  .finder-option { display: flex; align-items: center; gap: .7rem; min-height: 3.2rem; padding: .62rem .75rem; border: 1px solid var(--color-rule); border-radius: 10px; cursor: pointer; line-height: 1.35; }
+  .finder-option:hover, .finder-option:has(input:checked) { background: var(--color-ice); border-color: #99b9f1; }
+  .finder-option input { accent-color: var(--color-brand); width: 1.05rem; height: 1.05rem; flex: none; }
+  .finder-option small { display: block; margin-top: .15rem; color: var(--color-copy); font-size: .85rem; }
+  .finder-option .item-icon { width: 2.4rem; height: 2.4rem; flex: none; }
+
+  .finder-actions, .result-links { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+  .finder-actions { justify-content: space-between; margin-top: 1rem; }
+  .finder-actions button[type="submit"] { margin-left: auto; }
+  .result-title { display: flex; align-items: center; gap: .8rem; }
+  .result-title .item-icon { flex: none; }
+  .result-detail { display: grid; grid-template-columns: 1fr; column-gap: 1rem; margin-top: 1.15rem; }
+  .result-detail h3 { margin: .65rem 0 .15rem; font-weight: 760; }
+  .result-detail h3:first-child { margin-top: 0; }
+  .result-modules { margin-block: .85rem; }
+  .result-modules ul { display: flex; flex-wrap: wrap; gap: .35rem .65rem; margin-top: .55rem; }
+  .result-modules a { display: inline-block; border: 1px solid var(--color-rule); border-radius: 6px; padding: .3rem .5rem; color: #164499; background: white; font-size: .85rem; }
+  .result-modules a:hover { text-decoration: underline; }
+  .result-options { margin-block: .7rem; }
+  .result-links { margin-block: .75rem .4rem; }
+  .result-actions { border-top: 1px solid var(--color-rule); padding-top: .85rem; }
+
+  @media (max-width: 700px) {
+    .finder-layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .finder-sidebar ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
+    .finder-sidebar li { justify-content: center; text-align: center; padding: .35rem .2rem; font-size: .76rem; line-height: 1.2; }
+    .finder-sidebar li > span { display: none; }
+  }
+  @media (max-width: 390px) {
+    .finder-option .item-icon { display: none; }
+    .result-links .button { width: 100%; }
+  }
+</style>

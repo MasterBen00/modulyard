@@ -1,0 +1,70 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import ModuleIcon from '../../components/ModuleIcon.astro';
+import Site from '../../layouts/Site.astro';
+import SaveKitButton from '../../components/SaveKitButton.astro';
+import CatalogCard from '../../components/CatalogCard.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { getKitModules, kits } from '../../data/catalog';
+import { getKitExample } from '../../data/kit-examples';
+import { kitSetupHref } from '../../data/kit-setup-paths';
+
+export function getStaticPaths() {
+  return kits.map((kit) => ({ params: { slug: kit.id }, props: { kit } }));
+}
+const { kit } = Astro.props;
+const selectedModules = getKitModules(kit.modules);
+const example = getKitExample(kit.id);
+---
+<Site title={`${kit.title} starter kit`} description={kit.description}>
+  <div class="shell page-stack">
+    <a class="text-link" href="/kits/"><ArrowLeft size={18} aria-hidden="true" /> All starter kits</a>
+    <header class="page-heading detail-heading">
+      <span class="item-icon"><ModuleIcon size={30} name={kit.icon} /></span>
+      <h1>{kit.title}</h1>
+      <p>{kit.description}</p>
+      <div class="feature-actions">
+        <a class="button button-primary" href={kitSetupHref(kit.id)}>Use this kit in the starter guide <ArrowRight size={18} aria-hidden="true" /></a>
+        <SaveKitButton kit={kit.id} />
+      </div>
+    </header>
+    <dl class="kit-facts" aria-label="Kit at a glance">
+      <div><dt>Selected modules</dt><dd>{selectedModules.length}</dd></div>
+      <div><dt>Starter roles</dt><dd>{kit.roles.length}</dd></div>
+      <div><dt>First workflow</dt><dd>{example.flow}</dd></div>
+    </dl>
+    <section aria-labelledby="selected-heading">
+      <div class="section-heading"><div><h2 id="selected-heading">Modules in this kit</h2><p>The generator also adds the modules they depend on.</p></div></div>
+      <div class="catalog-grid grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {selectedModules.map((item) => <CatalogCard item={item} type="modules" />)}
+      </div>
+    </section>
+    <section class="detail-panel" aria-labelledby="workflow-heading">
+      <h2 id="workflow-heading">What to try first</h2>
+      <p class="kit-detail-flow">{example.flow}</p>
+      <p>{example.firstTask}</p>
+      {kit.id === 'wholesale' && <div class="feature-actions">
+        <a class="text-link" href="/demo/wholesale-sandbox/">Try a sale in the sandbox <ArrowRight size={18} aria-hidden="true" /></a>
+        <a class="text-link" href="/demo/#order-to-payment">Walk through the Wholesale demo <ArrowRight size={18} aria-hidden="true" /></a>
+        <a class="text-link" href="/how-it-works/?kit=wholesale#wholesale-first-run">Open the first-run checklist <ArrowRight size={18} aria-hidden="true" /></a>
+        <a class="text-link" href="/demo/roles/">Preview the workspace by role <ArrowRight size={18} aria-hidden="true" /></a>
+      </div>}
+      {kit.id === 'agency' && <a class="text-link" href="/demo/#agency-workflow">Watch the Agency walkthrough <ArrowRight size={18} aria-hidden="true" /></a>}
+      {kit.id === 'retail' && <div class="feature-actions">
+        <a class="text-link" href="/demo/retail-sandbox/">Try the Retail checkout sandbox <ArrowRight size={18} aria-hidden="true" /></a>
+        <a class="text-link" href="/how-it-works/retail/">Open the Retail first-run guide <ArrowRight size={18} aria-hidden="true" /></a>
+      </div>}
+    </section>
+    <section class="detail-panel" aria-labelledby="roles-heading">
+      <h2 id="roles-heading">Starter roles</h2>
+      <ul class="role-list flex flex-wrap gap-2">{kit.roles.map((role) => <li>{role}</li>)}</ul>
+    </section>
+    <section class="detail-panel" aria-labelledby="generate-heading">
+      <h2 id="generate-heading">Generate an app with this kit</h2>
+      <p>Run this command from a local copy of Modulyard.</p>
+      <CodeBlock command={example.generate} />
+      <a class="text-link" href={example.guide}>See the startup steps <ArrowRight size={18} aria-hidden="true" /></a>
+      <a class="text-link" href={`/kits/build/?kit=${kit.id}`}>Customize this kit’s modules <ArrowRight size={18} aria-hidden="true" /></a>
+    </section>
+  </div>
+</Site>

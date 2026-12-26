@@ -1,0 +1,53 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import Site from '../../../layouts/Site.astro';
+
+const topics = [['docker', 'Docker won’t start'], ['ports', 'Port in use'], ['browser', 'Browser won’t connect'], ['java', 'Java and Maven errors'], ['sign-in', 'Sign-in problems']];
+---
+<Site title="Windows setup troubleshooting" description="Diagnose Docker, ports, browser connection, Java 25, and Maven problems when trying Modulyard in Windows PowerShell.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <a class="text-link" href="/how-it-works/"><ArrowLeft size={17} aria-hidden="true" /> Starter guide</a>
+      <h1>Troubleshoot Modulyard on Windows</h1>
+      <p>Match what you see to the checks below. Use Windows PowerShell from your Modulyard source folder or the generated app folder, as indicated.</p>
+    </header>
+    <div class="editorial-layout">
+      <nav class="jump-nav" aria-label="On this page"><span>On this page</span>{topics.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+      <article class="guide-content">
+        <section id="docker" class="guide-section">
+          <h2>Docker won’t start or finish building</h2>
+          <p>Start Docker Desktop and wait until its engine is ready. Use Node.js 24 or newer. Run these checks first.</p>
+          <CodeBlock command={'node --version\ndocker compose version\ndocker info\nnode cli/modulyard.mjs doctor'} label="Check Node, Docker, and the project" />
+          <p>If the build starts and then fails, note the first error above the summary in the terminal. From the app folder, check which services actually started.</p>
+          <CodeBlock command={'docker compose --profile full ps -a\ndocker compose --profile full logs --tail 100 backend web'} label="Inspect the Docker services" />
+        </section>
+        <section id="ports" class="guide-section">
+          <h2>A port is already in use</h2>
+          <p>Run <code>doctor</code> and look for the setting associated with the port. This PowerShell example identifies the process listening on the default web port, 8088.</p>
+          <CodeBlock command={'Get-NetTCPConnection -State Listen -LocalPort 8088 |\n  Select-Object LocalAddress,LocalPort,OwningProcess'} label="Find what is listening on port 8088" />
+          <p>If the listener belongs to another project, choose a free <code>WEB_PORT</code> in your app’s <code>.env</code>. Restart your own stack and use the new address printed by <code>node dev.mjs full</code>.</p>
+        </section>
+        <section id="browser" class="guide-section">
+          <h2>The browser can’t reach the app</h2>
+          <ol class="guide-numbered">
+            <li>Open the exact address printed by startup. The Docker app normally uses <code>http://localhost:8088</code>. The separate Vite development server normally uses <code>http://localhost:5173</code> and also needs the backend running.</li>
+            <li>Check that the web and backend services are running. If the web page opens but requests fail, inspect the backend log for the first connection or startup error.</li>
+            <li>If you are using Docker for the whole stack, use that stack on its own. The Docker stack and a locally launched backend use the same backend port by default.</li>
+          </ol>
+        </section>
+        <section id="java" class="guide-section">
+          <h2>Java version, Maven build, or IntelliJ imports</h2>
+          <p>The Docker startup uses Java in its container. For a local backend, select a full JDK 25 in IntelliJ and link <code>backend/pom.xml</code> as a Maven project. Match the project SDK, Maven importer, and Maven runner to Java 25.</p>
+          <CodeBlock command={'java -version\n$env:JAVA_HOME\nPush-Location backend\n.\\mvnw.cmd -version\n.\\mvnw.cmd -pl app -am compile\nPop-Location'} label="Compare the Windows JDK and Maven wrapper" />
+          <p>If Maven reports a missing symbol outside IntelliJ too, capture the first failing module and class. A failure during <code>testCompile</code> points to test sources or their dependencies. Use the build output when reporting the problem.</p>
+        </section>
+        <section id="sign-in" class="guide-section">
+          <h2>Sign-in works incorrectly or sample records are missing</h2>
+          <p>Use <code>owner@modulyard.test</code> with the password named <code>MODULYARD_SAMPLE_PASSWORD</code> in the generated app’s own <code>.env</code>. After signing in, check the company switcher. If startup stopped before it printed the sign-in instructions, fix the first error and rerun it from the generated app folder.</p>
+          <a class="text-link" href="/how-it-works/#start">Back to the sign-in steps <ArrowRight size={16} aria-hidden="true" /></a>
+        </section>
+      </article>
+    </div>
+  </div>
+</Site>

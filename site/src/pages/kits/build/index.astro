@@ -1,0 +1,263 @@
+---
+import { ArrowLeft, ArrowRight, ChevronDown, Link, Printer } from '@lucide/astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import KitSetupPlan from '../../../components/KitSetupPlan.astro';
+import Site from '../../../layouts/Site.astro';
+import { getModule, kits } from '../../../data/catalog';
+import dependencies from '../../../data/generator-modules.json';
+import { kitFinderProfiles } from '../../../data/kit-finder';
+import { kitSetupHref } from '../../../data/kit-setup-paths';
+
+const labels: Record<string, string> = { contacts: 'Contacts', catalogue: 'Item catalogue', hr: 'HR', payroll: 'Payroll' };
+const allModules = Object.keys(dependencies).map((id) => ({ id, label: labels[id] ?? getModule(id)?.title ?? id }));
+allModules.sort((a, b) => a.label.localeCompare(b.label));
+---
+<Site title="Build your own kit" description="Choose Modulyard modules, see what they require, and copy the command to generate your app.">
+  <div class="shell page-stack">
+    <header class="page-heading">
+      <a class="text-link" href="/kits/"><ArrowLeft size={17} aria-hidden="true" /> All starter kits</a>
+      <h1>Build your own kit</h1>
+      <p>Name your app, choose its tools, and copy the command when you’re ready.</p>
+    </header>
+    <noscript><p>The module builder needs JavaScript. You can still <a class="text-link" href="/how-it-works/#generate">use the starter guide</a>.</p></noscript>
+    <div class="builder-layout" data-kit-builder hidden>
+      <div class="builder-options">
+        <div class="builder-fields">
+          <label>Starting kit
+            <select data-builder-kit>
+              <option value="">Start from scratch</option>
+              {kits.map((kit) => {
+                const demo = kitFinderProfiles[kit.id as keyof typeof kitFinderProfiles]?.demo;
+                return <option value={kit.id} data-modules={kit.modules.join(',')} data-demo={demo?.href} data-demo-label={demo?.label} data-setup={kitSetupHref(kit.id)} selected={kit.id === 'wholesale'}>{kit.title}</option>;
+              })}
+            </select>
+          </label>
+          <label>App name <input type="text" data-builder-name value="My Business" maxlength="80" aria-describedby="builder-feedback" /></label>
+        </div>
+        <a class="text-link builder-jump" href="#builder-command">Jump to the command <ArrowRight size={16} aria-hidden="true" /></a>
+        <fieldset id="builder-module-list" tabindex="-1">
+          <legend>Modules</legend>
+          <p id="module-builder-help">Choose the modules you want. Required dependencies are included automatically.</p>
+          <div class="builder-modules" aria-describedby="module-builder-help">
+            {allModules.map(({ id, label }) => (
+              <label>
+                <input type="checkbox" value={id} data-module-label={label} />
+                <span>{label}<small data-module-note hidden></small></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <section id="builder-command" class="builder-output" aria-labelledby="builder-command-title" tabindex="-1">
+        <h2 id="builder-command-title">Your generator command</h2>
+        <p data-builder-count role="status"></p>
+        <p id="builder-feedback" data-builder-message></p>
+        <div data-builder-command><CodeBlock command="" label="Run from the Modulyard source folder" /></div>
+        <details class="builder-share quiet-details">
+          <summary>Save, print, or share <ChevronDown size={17} aria-hidden="true" /></summary>
+          <div class="quiet-details-body">
+          <div class="builder-actions">
+            <button class="button button-outline" type="button" data-builder-print disabled><Printer size={16} aria-hidden="true" /> Print or save setup plan</button>
+            <button class="button button-outline" type="button" data-builder-share><Link size={16} aria-hidden="true" /> Copy configuration link</button>
+            <button class="button button-outline" type="button" data-builder-save>Save plan to shortlist</button>
+          </div>
+          <p role="status" data-builder-share-status></p>
+          <p role="status" data-builder-save-status></p>
+          <label data-builder-share-fallback hidden>Configuration link
+            <input type="url" readonly data-builder-share-url />
+          </label>
+          <a class="text-link" href="/kits/shortlist/">Open my shortlist <ArrowRight size={17} aria-hidden="true" /></a>
+          </div>
+        </details>
+        <div class="builder-links">
+          <a class="text-link builder-jump" href="#builder-module-list"><ArrowLeft size={16} aria-hidden="true" /> Back to modules</a>
+          <a class="text-link" href="/how-it-works/#before-you-start" data-builder-guide>Follow setup steps <ArrowRight size={17} aria-hidden="true" /></a>
+        </div>
+      </section>
+    </div>
+  </div>
+  <KitSetupPlan />
+</Site>
+
+<script>
+  import { buildKitCommand, resolveKitModules } from '../../../scripts/kit-builder';
+  import { saveKit } from '../../../scripts/shortlist';
+
+  const builder = document.querySelector<HTMLElement>('[data-kit-builder]');
+  const plan = document.querySelector<HTMLElement>('[data-setup-plan]');
+  if (builder && plan) {
+    const kit = builder.querySelector<HTMLSelectElement>('[data-builder-kit]')!;
+    const name = builder.querySelector<HTMLInputElement>('[data-builder-name]')!;
+    const boxes = Array.from(builder.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    const labels = new Map(boxes.map((box) => [box.value, box.dataset.moduleLabel]));
+    const count = builder.querySelector<HTMLElement>('[data-builder-count]')!;
+    const message = builder.querySelector<HTMLElement>('[data-builder-message]')!;
+    const commandBlock = builder.querySelector<HTMLElement>('[data-builder-command]')!;
+    const code = commandBlock.querySelector('code')!;
+    const share = builder.querySelector<HTMLButtonElement>('[data-builder-share]')!;
+    const shareStatus = builder.querySelector<HTMLElement>('[data-builder-share-status]')!;
+    const shareFallback = builder.querySelector<HTMLLabelElement>('[data-builder-share-fallback]')!;
+    const shareUrl = builder.querySelector<HTMLInputElement>('[data-builder-share-url]')!;
+    const save = builder.querySelector<HTMLButtonElement>('[data-builder-save]')!;
+    const saveStatus = builder.querySelector<HTMLElement>('[data-builder-save-status]')!;
+    const guide = builder.querySelector<HTMLAnchorElement>('[data-builder-guide]')!;
+    const print = builder.querySelector<HTMLButtonElement>('[data-builder-print]')!;
+    const planName = plan.querySelector<HTMLElement>('[data-plan-name]')!;
+    const planKit = plan.querySelector<HTMLElement>('[data-plan-kit]')!;
+    const planMessage = plan.querySelector<HTMLElement>('[data-plan-message]')!;
+    const planModules = plan.querySelector<HTMLElement>('[data-plan-modules]')!;
+    const planDependencies = plan.querySelector<HTMLElement>('[data-plan-dependencies]')!;
+    const planAutomatic = plan.querySelector<HTMLElement>('[data-plan-automatic]')!;
+    const planSteps = plan.querySelector<HTMLElement>('[data-plan-steps]')!;
+    const planCommand = planSteps.querySelector('code')!;
+    const planGuide = plan.querySelector<HTMLAnchorElement>('[data-plan-guide]')!;
+    const planDemo = plan.querySelector<HTMLAnchorElement>('[data-plan-demo]')!;
+    const parameters = new URLSearchParams(window.location.search);
+    const requested = parameters.get('kit');
+    if (requested !== null && Array.from(kit.options).some((option) => option.value === requested)) kit.value = requested;
+    const savedName = parameters.get('name');
+    if (savedName !== null) name.value = savedName.slice(0, name.maxLength);
+
+    const defaults = () => (kit.selectedOptions[0]?.dataset.modules ?? '').split(',').filter(Boolean);
+    const savedModules = parameters.get('modules');
+    let selected = new Set(savedModules === null
+      ? defaults()
+      : savedModules.split(',').filter((id) => labels.has(id)));
+
+    function configurationUrl() {
+      const url = new URL(window.location.pathname, window.location.origin);
+      url.searchParams.set('kit', kit.value);
+      url.searchParams.set('modules', [...selected].sort().join(','));
+      url.searchParams.set('name', name.value);
+      return url.href;
+    }
+
+    function moduleItem(text: string) {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }
+
+    function render() {
+      const { included, requiredBy } = resolveKitModules(selected);
+      for (const box of boxes) {
+        const dependency = included.has(box.value) && !selected.has(box.value);
+        box.checked = included.has(box.value);
+        box.disabled = dependency;
+        const note = box.parentElement?.querySelector<HTMLElement>('[data-module-note]');
+        if (note) {
+          note.hidden = !dependency;
+          note.textContent = dependency ? `Required by ${labels.get(requiredBy.get(box.value) ?? '')}` : '';
+        }
+      }
+      const result = buildKitCommand(name.value, selected, kit.value, defaults());
+      const required = included.size - selected.size;
+      const countText = `${included.size} modules included${required ? ` · ${required} automatic` : ''}`;
+      if (count.textContent !== countText) count.textContent = countText;
+      message.textContent = result.message;
+      commandBlock.hidden = !result.command;
+      code.textContent = result.command;
+      print.disabled = !result.command;
+      save.hidden = kit.value === '';
+      save.disabled = !result.command;
+      saveStatus.textContent = '';
+      guide.href = kit.selectedOptions[0]?.dataset.setup ?? '/how-it-works/#before-you-start';
+      planName.textContent = name.value.trim() || 'Unnamed app';
+      planKit.textContent = kit.selectedOptions[0].textContent?.trim() ?? 'Start from scratch';
+      planMessage.textContent = result.message;
+      planModules.replaceChildren(...boxes.filter((box) => selected.has(box.value))
+        .map((box) => moduleItem(labels.get(box.value) ?? box.value)));
+      planDependencies.replaceChildren(...boxes.filter((box) => box.disabled).map((box) => {
+        const parent = requiredBy.get(box.value) ?? '';
+        return moduleItem(`${labels.get(box.value) ?? box.value} — required by ${labels.get(parent) ?? parent}`);
+      }));
+      planAutomatic.hidden = required === 0;
+      planSteps.hidden = !result.command;
+      planCommand.textContent = result.command;
+      const practice = result.keepsKit ? kit.value : '';
+      planGuide.href = practice === 'wholesale' ? '/how-it-works/?kit=wholesale#wholesale-first-run'
+        : practice === 'retail' ? '/how-it-works/retail/'
+        : practice ? `/how-it-works/?kit=${practice}#first-workflow` : '/how-it-works/#before-you-start';
+      planGuide.textContent = practice === 'wholesale' || practice === 'retail' ? `${planKit.textContent} first-run checklist` : 'Starter guide';
+      planDemo.href = kit.selectedOptions[0].dataset.demo ?? '/demo/';
+      planDemo.textContent = kit.selectedOptions[0].dataset.demoLabel ?? 'Product walkthroughs';
+      shareStatus.textContent = '';
+      if (!shareFallback.hidden) shareUrl.value = configurationUrl();
+    }
+
+    print.addEventListener('click', () => window.print());
+    save.addEventListener('click', () => {
+      saveStatus.textContent = saveKit(kit.value, { name: name.value.trim(), modules: [...selected] });
+    });
+
+    share.addEventListener('click', async () => {
+      shareStatus.textContent = '';
+      try {
+        await navigator.clipboard.writeText(configurationUrl());
+        shareFallback.hidden = true;
+        shareStatus.textContent = 'Configuration link copied.';
+      } catch {
+        shareFallback.hidden = false;
+        shareUrl.value = configurationUrl();
+        shareUrl.select();
+        shareUrl.focus();
+        shareStatus.textContent = 'Use your device’s copy command to copy the selected link.';
+      }
+    });
+
+    kit.addEventListener('change', () => {
+      selected = new Set(defaults());
+      render();
+    });
+    name.addEventListener('input', render);
+    for (const box of boxes) {
+      box.addEventListener('change', () => {
+        if (box.checked) selected.add(box.value);
+        else selected.delete(box.value);
+        render();
+      });
+    }
+    render();
+    builder.hidden = false;
+    plan.hidden = false;
+  }
+</script>
+
+<style>
+  .builder-layout { display: grid; align-items: start; width: 100%; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 1rem; }
+  .builder-options, .builder-output { padding: clamp(.9rem, 2.6vw, 1.5rem); min-width: 0; border: 1px solid var(--color-rule); border-radius: 12px; }
+  .builder-output { background: var(--color-ice); }
+  .builder-fields { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+  .builder-fields label { display: grid; gap: .25rem; flex: 1 1 12rem; min-width: 0; font-weight: 740; }
+  .builder-fields :is(input, select) { width: 100%; min-height: 44px; padding: .5rem; border: 1px solid var(--color-rule); border-radius: 8px; background: #fff; }
+  .builder-options legend, .builder-output h2 { font-size: 1.3rem; font-weight: 770; letter-spacing: -.025em; }
+  .builder-output p, .builder-links { margin-top: .4rem; }
+  .builder-share { margin-top: .75rem; }
+  .builder-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .builder-actions button:disabled { opacity: .55; cursor: not-allowed; }
+  .builder-share .quiet-details-body > .text-link { margin-top: .3rem; }
+  .builder-share p:empty { margin: 0; }
+  .builder-share label { display: grid; gap: .25rem; margin-top: .45rem; font-size: .9rem; font-weight: 700; }
+  .builder-share input { width: 100%; min-width: 0; min-height: 44px; padding: .45rem .6rem; border: 1px solid var(--color-rule); border-radius: 8px; background: white; font-weight: 500; }
+  .builder-links { display: flex; flex-wrap: wrap; gap: .55rem 1rem; }
+  .builder-jump { display: none; }
+  #builder-module-list, #builder-command { scroll-margin-top: 1rem; }
+  @media print {
+    :global(body:has([data-setup-plan]:not([hidden])) > :is(.topbar, .site-footer, .skip-link)),
+    :global(main:has([data-setup-plan]:not([hidden]))) .page-stack { display: none; }
+    :global(body:has([data-setup-plan]:not([hidden]))) { display: block; min-height: 0; min-width: 0; }
+  }
+  .builder-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .4rem; margin-top: .65rem; }
+  .builder-modules label { display: flex; align-items: start; min-height: 44px; gap: .45rem; padding: .55rem; border: 1px solid var(--color-rule); border-radius: 8px; }
+  .builder-modules label:has(input:checked) { background: var(--color-ice); }
+  .builder-modules input { flex: none; margin-top: .23rem; accent-color: var(--color-brand); }
+  .builder-modules small { display: block; color: var(--color-copy); font-size: .77rem; }
+  @media (min-width: 851px) and (min-height: 620px) {
+    .builder-output { position: sticky; top: 1rem; }
+  }
+  @media (max-width: 850px) {
+    .builder-layout { grid-template-columns: minmax(0, 1fr); }
+    .builder-jump { display: inline-flex; min-height: 44px; }
+    .builder-options > .builder-jump { margin-bottom: .5rem; }
+  }
+</style>

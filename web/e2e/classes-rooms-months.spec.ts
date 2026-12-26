@@ -1,0 +1,65 @@
+import { expect, test, type Page } from '@playwright/test'
+import { SIGNED_IN, create, dayAhead, emailedLink, noSidewaysScroll, unique } from './help'
+
+test.use({ storageState: SIGNED_IN })
+
+const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/shots/${name}-${page.viewportSize()!.width}.png`, fullPage: true })
+const home = async (page: Page) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
+}
+
+test('an auditor from outside sees the chosen requirement until the room is closed', async ({ page, browser }) => {
+  await home(page)
+  const rule = unique('Fire doors')
+  const requirement = await create(page, 'risk.requirement', { name: rule, source: 'LAW', state: 'MET' })
+  const email = `${unique('auditor').replace(' ', '-')}@example.test`
+  const room = await create(page, 'risk.room', { name: unique('Yearly audit'), auditor: 'Ann', email, endsOn: dayAhead(5), requirements: [{ requirementId: requirement }] })
+  await page.goto(`/r/risk.room/${room}`)
+  await expect(page.getByRole('region', { name: 'Visits' })).toContainText('Nobody came in yet')
+  await page.getByRole('button', { name: 'Open and send the address' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Open and send the address' }).click()
+  await expect(page.getByText('Close the room to change it.')).toBeVisible()
+  const address = await emailedLink(email)
+  const outside = await browser.newContext({ storageState: undefined, viewport: page.viewportSize() })
+  const auditor = await outside.newPage()
+  await auditor.goto(address)
+  await expect(auditor.getByRole('region', { name: rule })).toContainText('No proof is here yet.')
+  await noSidewaysScroll(auditor)
+  await shot(auditor, 'auditor')
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Visits' })).toContainText('Opened the page')
+  await noSidewaysScroll(page)
+  await shot(page, 'room')
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click()
+  await expect(page.getByRole('button', { name: 'Open and send the address' })).toBeVisible()
+  await auditor.reload()
+  await expect(auditor.getByRole('heading', { name: 'This page is not open' })).toBeVisible()
+  await outside.close()
+})
+
+test('a class has a timetable, and a long rental shows its next month', async ({ page }) => {
+  await home(page)
+  const course = await create(page, 'learning.course', { name: unique('English') })
+  const group = await create(page, 'learning.class', { name: unique('Evening'), courseId: course, startsOn: dayAhead(1), kind: 'CLASSROOM', place: 'Hall', places: 10, times: [{ day: 'MONDAY', starts: '18:00', minutes: 60 }] })
+  await page.goto(`/r/learning.class/${group}`)
+  await page.getByRole('button', { name: 'Plan the dates' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Plan the dates' }).click()
+  await expect(page.getByText('This course has no session lessons. Add them to the course and publish it.', { exact: true })).toBeVisible()
+  await noSidewaysScroll(page)
+  await shot(page, 'class')
+  const contact = await create(page, 'contacts.contact', { name: unique('Tenant'), kind: 'PERSON', customer: true })
+  const rate = await create(page, 'rental.rate', { name: unique('By the day'), prices: [{ per: 'DAY', price: '10' }] })
+  const item = await create(page, 'rental.item', { name: unique('Tent'), kind: 'COUNTED', stock: 3, rateId: rate })
+  const contract = await create(page, 'rental.contract', { contactId: contact, startDate: dayAhead(0), endDate: dayAhead(80), billed: 'MONTHLY', lines: [{ itemId: item, quantity: 1 }] })
+  await page.goto(`/r/rental.contract/${contract}`)
+  await page.getByRole('button', { name: 'Reserve', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'At the counter' })).toBeVisible()
+  // Rent is charged once the customer has signed.
+  expect(await page.evaluate(async (id) => (await fetch(`/api/rental/contracts/${id}/sign`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1] ?? '') }, body: JSON.stringify({ signer: 'Rena' }) })).ok, contract)).toBe(true)
+  await page.reload()
+  await expect(page.getByText('The next month is billed on')).toBeVisible()
+  await noSidewaysScroll(page)
+  await shot(page, 'monthly')
+})

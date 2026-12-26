@@ -1,0 +1,28 @@
+/* The look of this app. Make another one under Developer, Theme builder, and put it here. */
+@theme static {
+  --color-yard-50: #eef5ff;
+  --color-yard-100: #d9e8ff;
+  --color-yard-200: #bcd8ff;
+  --color-yard-300: #8ec0ff;
+  --color-yard-400: #609eff;
+  --color-yard-500: #3a86ff;
+  --color-yard-600: #045ede;
+  --color-yard-700: #0a4fb8;
+  --color-yard-800: #0d4294;
+  --color-yard-900: #0f3a7b;
+  --color-yard-950: #0a244e;
+}
+
+:root {
+  --ui-radius: 0.25rem;
+  --button-from: #3a86ff;
+  --button-to: #066dff;
+  --button-over: #0560e6;
+  --button-edge: #045ede;
+  --page: #fbfbfb;
+  --panel: #ffffff;
+}
+.dark {
+  --page: #0c0c0e;
+  --panel: #151518;
+}

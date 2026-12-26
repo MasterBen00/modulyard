@@ -1,0 +1,223 @@
+[
+  {
+    "id": "wholesale",
+    "title": "Wholesale",
+    "description": "Distributors and importers: buy, store, sell, deliver and keep the books.",
+    "modules": [
+      "accounting",
+      "inventory",
+      "purchasing",
+      "sales",
+      "reports"
+    ],
+    "roles": [
+      "Seller",
+      "Buyer",
+      "Store keeper",
+      "Accountant"
+    ],
+    "icon": "Warehouse"
+  },
+  {
+    "id": "agency",
+    "title": "Agency",
+    "description": "Software, design and consulting: win work, plan it, log hours, bill it and help customers.",
+    "modules": [
+      "accounting",
+      "sales",
+      "crm",
+      "projects",
+      "helpdesk",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Account manager",
+      "Project manager",
+      "Specialist",
+      "Support agent",
+      "Accountant"
+    ],
+    "icon": "BriefcaseBusiness"
+  },
+  {
+    "id": "retail",
+    "title": "Retail shop",
+    "description": "Shops, pharmacies and food counters: sell at a till that also works offline, keep stock and buy in time.",
+    "modules": [
+      "accounting",
+      "inventory",
+      "purchasing",
+      "pos",
+      "marketing",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Shop manager",
+      "Cashier",
+      "Store keeper",
+      "Buyer",
+      "Marketer",
+      "Accountant"
+    ],
+    "icon": "Store"
+  },
+  {
+    "id": "online-shop",
+    "title": "Online shop",
+    "description": "Brands that sell online: a website with a store, stock, delivery and marketing.",
+    "modules": [
+      "accounting",
+      "inventory",
+      "purchasing",
+      "sales",
+      "website",
+      "delivery",
+      "marketing",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Shop manager",
+      "Order desk",
+      "Content editor",
+      "Driver",
+      "Buyer",
+      "Marketer",
+      "Accountant"
+    ],
+    "icon": "ShoppingBag"
+  },
+  {
+    "id": "salon",
+    "title": "Salon",
+    "description": "Salons, studios and tutors: take bookings online, remind people, and win them back.",
+    "modules": [
+      "accounting",
+      "crm",
+      "bookings",
+      "marketing",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Front desk",
+      "Specialist",
+      "Marketer",
+      "Accountant"
+    ],
+    "icon": "Scissors"
+  },
+  {
+    "id": "courier",
+    "title": "Courier company",
+    "description": "Parcel and local delivery: plan routes, let drivers work offline, track parcels and count the cash.",
+    "modules": [
+      "accounting",
+      "hr",
+      "delivery",
+      "helpdesk",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Dispatcher",
+      "Driver",
+      "Cash desk",
+      "Support agent",
+      "HR manager",
+      "Accountant"
+    ],
+    "icon": "Truck"
+  },
+  {
+    "id": "factory",
+    "title": "Small factory",
+    "description": "Garments, food and furniture: plan the work, follow material and hours, check quality and look after machines.",
+    "modules": [
+      "accounting",
+      "inventory",
+      "purchasing",
+      "sales",
+      "hr",
+      "manufacturing",
+      "assets",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Production manager",
+      "Operator",
+      "Quality inspector",
+      "Technician",
+      "Store keeper",
+      "Buyer",
+      "Seller",
+      "HR manager",
+      "Accountant"
+    ],
+    "icon": "Factory"
+  },
+  {
+    "id": "rental",
+    "title": "Rental company",
+    "description": "Cars, cameras, tools and clothes: never promise a unit twice, sign on the screen, and bill what really happened.",
+    "modules": [
+      "accounting",
+      "inventory",
+      "assets",
+      "rental",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Counter",
+      "Rental manager",
+      "Workshop",
+      "Accountant"
+    ],
+    "icon": "KeyRound"
+  },
+  {
+    "id": "property",
+    "title": "Property manager",
+    "description": "Homes, offices and markets: leases, rent, fair shared costs, repairs and the gate.",
+    "modules": [
+      "accounting",
+      "property",
+      "helpdesk",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Property manager",
+      "Guard",
+      "Caretaker",
+      "Accountant"
+    ],
+    "icon": "Building"
+  },
+  {
+    "id": "training",
+    "title": "Training centre",
+    "description": "Coaching and courses: show them on your website, take bookings, teach, test and give certificates.",
+    "modules": [
+      "accounting",
+      "crm",
+      "bookings",
+      "website",
+      "learning",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Office",
+      "Trainer",
+      "Learner",
+      "Website editor",
+      "Accountant"
+    ],
+    "icon": "GraduationCap"
+  }
+]

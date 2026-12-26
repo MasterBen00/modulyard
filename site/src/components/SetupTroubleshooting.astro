@@ -1,0 +1,34 @@
+---
+import CodeBlock from './CodeBlock.astro';
+---
+<section id="troubleshooting" class="guide-section" aria-labelledby="setup-help-title">
+  <h2 id="setup-help-title">Troubleshoot your local setup</h2>
+  <p>Run these checks from the generated app’s folder. The setup checker reports missing tools, incomplete settings, and ports used by other programs.</p>
+  <CodeBlock command="node cli/modulyard.mjs doctor" label="Run from your generated app" />
+  <a class="text-link" href="/how-it-works/windows/">See the Windows troubleshooting guide</a>
+  <div class="guide-faq">
+    <details id="docker-startup">
+      <summary>Docker isn’t running or startup fails</summary>
+      <p>Start Docker Desktop and wait for its engine. Run <code>node --version</code> to check that Node.js is at least version 24. Retry <code>node dev.mjs full</code> after the checks pass.</p>
+      <p>If Docker starts but the app still fails, check which service stopped and inspect its logs. Keep the first error from the terminal so you can identify which service needs attention.</p>
+      <CodeBlock command={'docker compose --profile full ps -a\ndocker compose --profile full logs --tail 100 backend web'} label="Check services and app logs" />
+    </details>
+    <details id="port-in-use">
+      <summary>A port is already in use</summary>
+      <p>Use <code>doctor</code> to find the setting for the busy port. Choose an unused port in this app’s <code>.env</code>, such as a free value for <code>WEB_PORT</code> if the browser port is busy. Rerun <code>node dev.mjs full</code> and open the address it prints.</p>
+    </details>
+    <details id="local-sign-in">
+      <summary>I can’t sign in or find the sample password</summary>
+      <p>Use the exact app address printed by <code>node dev.mjs full</code> and sign in as <code>owner@modulyard.test</code>. Copy the value after <code>MODULYARD_SAMPLE_PASSWORD=</code> from the <code>.env</code> in this generated folder. Each generated app has its own password.</p>
+      <p>If the file is missing, check that you ran <code>node dev.mjs full</code> from the generated folder and that it finished loading sample data.</p>
+    </details>
+    <details id="sample-records-missing">
+      <summary>I’m signed in but don’t see the expected sample records</summary>
+      <p>Check the company switcher. The Wholesale sample company is <strong>Harbour Wholesale</strong> and the Agency sample company is <strong>Bright Studio</strong>. If startup stopped before printing the sign-in instructions, fix the reported error and rerun <code>node dev.mjs full</code>.</p>
+    </details>
+    <details id="stop-local-app">
+      <summary>I want to stop the app and keep my practice data</summary>
+      <p>From the generated app folder, run <code>node dev.mjs down</code>. Start it again with <code>node dev.mjs full</code>.</p>
+    </details>
+  </div>
+</section>

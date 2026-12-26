@@ -1,0 +1,69 @@
+<article class="setup-plan" data-setup-plan hidden aria-labelledby="setup-plan-title">
+  <header>
+    <p class="plan-brand">Modulyard setup plan</p>
+    <h2 id="setup-plan-title" data-plan-name></h2>
+    <p>Starting point <strong data-plan-kit></strong></p>
+    <p data-plan-message></p>
+  </header>
+
+  <section class="plan-module-groups" aria-label="Module configuration">
+    <div>
+      <h2>Selected modules</h2>
+      <ul data-plan-modules></ul>
+    </div>
+    <div data-plan-automatic>
+      <h2>Added automatically</h2>
+      <ul data-plan-dependencies></ul>
+    </div>
+  </section>
+
+  <div data-plan-steps>
+    <section>
+      <h2>1. Prepare your computer</h2>
+      <p>Get a local copy of the Modulyard source, install Node.js 24 or newer, and start Docker Desktop. Open a terminal in the Modulyard source folder.</p>
+    </section>
+    <section>
+      <h2>2. Generate your app</h2>
+      <pre><code data-plan-command></code></pre>
+      <p>The command creates a new folder next to the Modulyard source folder.</p>
+    </section>
+    <section>
+      <h2>3. Start your app locally</h2>
+      <p>Open a terminal in the newly generated folder and run <code>node dev.mjs full</code>. Use the address printed in the terminal.</p>
+    </section>
+  </div>
+
+  <section>
+    <h2>Follow along</h2>
+    <ul>
+      <li><a href="/how-it-works/#before-you-start" data-plan-guide>Starter guide</a></li>
+      <li><a href="/demo/" data-plan-demo>Product walkthroughs</a></li>
+    </ul>
+  </section>
+</article>
+
+<style>
+  .setup-plan { display: none; }
+
+  @media print {
+    @page { margin: 15mm; }
+
+    .setup-plan { display: block; color: #172b48; font-size: 10.5pt; line-height: 1.4; }
+    .setup-plan header { border-bottom: 1pt solid #aebed3; padding-bottom: 10pt; margin-bottom: 10pt; }
+    .setup-plan .plan-brand { color: #174aa8; font-weight: 750; }
+    .setup-plan header h2 { font-size: 28pt; font-weight: 750; line-height: 1.14; margin-block: 3pt 5pt; overflow-wrap: anywhere; }
+    .setup-plan h2 { font-size: 13pt; line-height: 1.25; font-weight: 750; margin-bottom: 3pt; break-after: avoid; }
+    .setup-plan p { color: inherit; line-height: inherit; margin-top: 2pt; }
+    .setup-plan section { margin-bottom: 12pt; }
+    .setup-plan [data-plan-steps] section { break-inside: avoid; }
+    .setup-plan ul { list-style: disc; padding-inline-start: 15pt; }
+    .setup-plan li { margin-bottom: 2pt; break-inside: avoid; }
+    .setup-plan a { color: #174aa8; text-decoration: underline; }
+    .setup-plan pre { padding: 6pt 8pt; margin-block: 5pt; border: 1pt solid #aebed3; background: white; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .setup-plan code { font-size: 9.5pt; }
+    .plan-module-groups { display: flex; gap: 18pt; }
+    .plan-module-groups > div { flex: 1; min-width: 0; }
+    .plan-module-groups > div:has([data-plan-modules] > li:nth-child(11)) { flex: 2; }
+    [data-plan-modules]:has(> li:nth-child(11)) { columns: 2; column-gap: 18pt; }
+  }
+</style>

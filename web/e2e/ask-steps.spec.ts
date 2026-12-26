@@ -1,0 +1,38 @@
+import { expect, test } from '@playwright/test'
+import { create, noSidewaysScroll, SIGNED_IN, unique } from './help'
+
+test.use({ storageState: SIGNED_IN })
+
+test('a form from outside makes a task that goes through own steps', async ({ page, browser }, info) => {
+  await page.goto('/projects/ask')
+  await expect(page.getByRole('heading', { name: 'Ask for something' })).toBeVisible()
+  const flow = await create(page, 'projects.workflow', { name: unique('Repairs'), inOrder: true, steps: [{ name: 'New', state: 'TODO' }, { name: 'Parts ordered', state: 'DOING' }, { name: 'Being repaired', state: 'DOING' }, { name: 'Test', state: 'CHECKING' }, { name: 'Given back', state: 'DONE' }] })
+  const project = await create(page, 'projects.project', { name: unique('Workshop'), workflowId: flow })
+  const name = unique('Something is broken')
+  const id = await create(page, 'projects.request_form', { name, projectId: project, priority: 'HIGH', open: true, intro: 'Tell us what happened.', questions: [{ name: 'Where is it?', kind: 'CHOICE', choices: 'Hall, Kitchen', needed: true }, { name: 'Since when?', kind: 'DATE' }, { name: 'What happened?', kind: 'LONG' }] })
+  await page.goto(`/r/projects.request_form/${id}`)
+  const address = await page.getByLabel('Address of the form').inputValue()
+  const visitor = await (await browser.newContext({ viewport: page.viewportSize() })).newPage()
+  await visitor.goto(address)
+  const title = unique('Lamp')
+  await visitor.getByLabel('What do you need').fill(title)
+  await visitor.getByLabel('Your name').fill('Vera')
+  await visitor.getByLabel('Email').fill('vera@example.test')
+  await visitor.getByRole('button', { name: 'Send' }).click()
+  await expect(visitor.getByText('Fill this in.')).toBeVisible()
+  await visitor.screenshot({ path: `test-results/shots/ask-${info.project.name}.png`, fullPage: true })
+  await noSidewaysScroll(visitor)
+  await visitor.getByLabel('Where is it?').selectOption('Kitchen')
+  await visitor.getByRole('button', { name: 'Send' }).click()
+  await expect(visitor.getByRole('status')).toContainText('Thank you')
+
+  const task = await page.evaluate(async ([title]) => (await (await fetch(`/api/records/projects.task/options?search=${encodeURIComponent(title!)}`)).json())[0].id as string, [title])
+  await page.goto(`/r/projects.task/${task}`)
+  const steps = page.getByRole('group', { name: 'Step' })
+  await steps.getByRole('button', { name: 'Test' }).click()
+  await expect(page.getByText('No step may be left out').first()).toBeVisible()
+  await steps.getByRole('button', { name: 'Parts ordered' }).click()
+  await expect(steps.getByRole('button', { name: 'Parts ordered' })).toHaveAttribute('aria-pressed', 'true')
+  await page.screenshot({ path: `test-results/shots/steps-${info.project.name}.png`, fullPage: true })
+  await noSidewaysScroll(page)
+})

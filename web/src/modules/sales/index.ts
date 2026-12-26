@@ -1,0 +1,39 @@
+import { defineAsyncComponent } from 'vue'
+import type { WebModule } from '../../core/modules'
+
+const EdiPanel = defineAsyncComponent(() => import('./EdiPanel.vue'))
+const InsightPanel = defineAsyncComponent(() => import('./InsightPanel.vue'))
+
+export default {
+  key: 'sales',
+  title: 'Sales',
+  icon: 'i-lucide-handshake',
+  order: 220,
+  group: 'Sell',
+  icons: {
+    'sales.quote': 'i-lucide-file-signature',
+    'sales.order': 'i-lucide-handshake',
+    'sales.return': 'i-lucide-undo-2',
+    'sales.export_invoice': 'i-lucide-ship',
+    'sales.packing_list': 'i-lucide-package-open',
+    'sales.contract': 'i-lucide-handshake',
+    'sales.suggestion': 'i-lucide-lightbulb',
+    'sales.round': 'i-lucide-route',
+    'sales.visit': 'i-lucide-store',
+    'sales.dealer': 'i-lucide-store',
+    'sales.edi_partner': 'i-lucide-arrow-left-right',
+    'sales.edi_message': 'i-lucide-file-code',
+    'sales.dealer_stock': 'i-lucide-boxes',
+    'sales.dealer_claim': 'i-lucide-receipt-text',
+    'sales.build': 'i-lucide-blocks',
+    'sales.team': 'i-lucide-users',
+    'sales.area': 'i-lucide-map',
+    'sales.target': 'i-lucide-target',
+    'sales.offer': 'i-lucide-badge-percent',
+    'sales.commission': 'i-lucide-hand-coins',
+    'sales.commission_rule': 'i-lucide-percent',
+  },
+  panels: { 'sales.edi_message': EdiPanel, 'sales.quote': InsightPanel, 'sales.order': InsightPanel },
+  links: [{ to: '/sales/files', title: 'Orders as files', icon: 'i-lucide-file-up', permission: 'sales.edi_message.view' }, { to: '/sell', title: 'My round', icon: 'i-lucide-smartphone', permission: 'sales.visit.create' }, { to: '/sales/settings', title: 'Sales settings', icon: 'i-lucide-sliders-horizontal', permission: 'sales.settings.manage' }],
+  routes: [{ path: '/sales/files', component: () => import('./EdiPage.vue') }, { path: '/sell', meta: { full: true }, component: () => import('./RoadPage.vue') }, { path: '/sales/settings', component: () => import('./SettingsPage.vue') }],
+} satisfies WebModule

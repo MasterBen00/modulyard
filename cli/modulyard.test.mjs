@@ -1,0 +1,223 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
+import { after, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { filesOf } from './change.mjs'
+import { makeDirectory } from './packages.mjs'
+import { addModule, createApp, createConnector, createModule, createRecord, directory, installModule, kits, needs, packModule, readFields, resolveModules, takeOutModule, upgradeApp } from './modulyard.mjs'
+
+const temp = mkdtempSync(join(tmpdir(), 'modulyard-test-'))
+after(() => rmSync(temp, { recursive: true, force: true }))
+const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name)).sort()
+const print = (dir) => files(dir).map((f) => f.slice(dir.length) + createHash('sha256').update(readFileSync(f)).digest('hex'))
+
+test('needed modules are added with a reason, before the module that needs them', () => {
+  const all = needs()
+  assert.deepEqual([...resolveModules(['catalogue'], all)], [['contacts', 'catalogue needs it'], ['catalogue', 'you chose it']])
+  assert.throws(() => resolveModules(['nothing'], all), /no module called/)
+})
+
+test('the same answers make the same files, without modules left out, secrets or build results', () => {
+  const answers = { name: 'Repair Desk', modules: ['contacts'], brand: '#aa3300' }
+  const one = createApp({ ...answers, target: join(temp, 'one') }).app
+  const two = createApp({ ...answers, target: join(temp, 'two') }).app
+  assert.deepEqual(print(one), print(two))
+  const names = files(one).map((f) => f.slice(one.length).replaceAll('\\', '/'))
+  assert.deepEqual(names.filter((f) => /catalogue|node_modules|\/target\/|\/\.env$|PLAN\.md/i.test(f)), [])
+  assert.ok(names.includes('/web/src/modules/contacts/index.ts'))
+  assert.doesNotMatch(readFileSync(join(one, 'backend', 'pom.xml'), 'utf8') + readFileSync(join(one, 'backend', 'app', 'pom.xml'), 'utf8'), /catalogue/)
+  assert.match(readFileSync(join(one, 'LICENSE-MODULYARD'), 'utf8'), /^MIT License/)
+  assert.ok(!names.includes('/LICENSE'))
+  assert.match(readFileSync(join(one, 'compose.yaml'), 'utf8'), /^name: repair-desk$/m)
+  assert.match(readFileSync(join(one, '.env.example'), 'utf8'), /^POSTGRES_PASSWORD=$/m)
+  assert.notEqual(createApp({ name: 'Another', target: join(temp, 'three') }).port, JSON.parse(JSON.stringify(createApp({ ...answers, target: join(temp, 'four') }))).port)
+})
+
+test('a module is added once, and an app can be made from an app', () => {
+  const app = createApp({ name: 'Workshop App', target: join(temp, 'own'), package: 'com.example.shop' }).app
+  createModule({ name: 'workshop', record: 'Repair job' }, app)
+  assert.ok(existsSync(join(app, 'backend/modules/workshop/src/main/java/com/example/shop/workshop/internal/RepairJobType.java')))
+  assert.match(readFileSync(join(app, 'backend/app/pom.xml'), 'utf8'), /modulyard-workshop/)
+  assert.throws(() => createModule({ name: 'workshop' }, app), /already/)
+  assert.throws(() => createModule({ name: 'platform' }, app), /of its own/)
+  assert.match(readFileSync(join(app, 'mobile/android/app/src/main/AndroidManifest.xml'), 'utf8'), /android:label="(?!Modulyard")/)
+  assert.match(readFileSync(join(app, 'mobile/android/app/build.gradle.kts'), 'utf8'), /applicationId = "(?!app\.modulyard)[a-z.]+\.mobile"/)
+  assert.ok(!existsSync(join(app, 'mobile/build')))
+  const copy = createApp({ name: 'Second', target: join(temp, 'copy'), modules: ['workshop'] }, app).app
+  assert.match(readFileSync(join(copy, 'backend/app/src/main/java/com/modulyard/ModulyardApplication.java'), 'utf8'), /com\.example\.shop/)
+  assert.ok(existsSync(join(copy, 'backend/modules/workshop')) && !existsSync(join(copy, 'backend/modules/contacts')))
+})
+
+test('every kit names modules that exist, and leaves its roles and shortcuts in the app', () => {
+  for (const [key, kit] of Object.entries(kits())) {
+    resolveModules(kit.modules, needs())
+    const { app, chosen } = createApp({ name: `Kit ${key}`, target: join(temp, `kit-${key}`), kit: key, country: 'GB' })
+    assert.ok(kit.modules.every((m) => [...chosen.keys()].includes(m)))
+    assert.deepEqual(JSON.parse(readFileSync(join(app, 'backend/app/src/main/resources/kit.json'), 'utf8')).roles, kit.roles)
+    assert.equal(JSON.parse(readFileSync(join(app, 'web/src/app.json'), 'utf8')).country, 'GB')
+  }
+  assert.throws(() => createApp({ name: 'No kit', target: join(temp, 'nokit'), kit: 'nothing' }), /no kit called/)
+})
+
+test('fields become a table and a description, and a link adds what it needs', () => {
+  const { app } = createApp({ name: 'Fields App', target: join(temp, 'fields'), modules: ['contacts'], package: 'com.example.f' })
+  createModule({ name: 'garage', record: 'Repair job', fields: 'customer:link(contacts.contact), state:choice(Open|In work)!, price:money, notes:long' }, app)
+  const { file, migration } = createRecord({ module: 'garage', record: 'Spare part', fields: 'job:link(garage.repair_job), bought on:date' }, app)
+  assert.match(readFileSync(migration, 'utf8'), /bought_on +date,/)
+  assert.match(migration, /V2__spare_part/)
+  assert.match(readFileSync(file, 'utf8'), /Field\.link\("jobId", "Job", "garage\.repair_job"\)/)
+  const main = join(app, 'backend/modules/garage')
+  assert.match(readFileSync(join(main, 'pom.xml'), 'utf8'), /modulyard-contacts/)
+  assert.match(readFileSync(join(main, 'src/main/java/com/example/f/garage/internal/GarageModule.java'), 'utf8'), /NEEDS = List\.of\("contacts"\)/)
+  assert.throws(() => createRecord({ module: 'garage', record: 'Spare part' }, app), /already a spare part/)
+  assert.throws(() => createRecord({ module: 'contacts', record: 'Thing' }, app), /not a module of your own/)
+  for (const wrong of ['a:nothing', 'state:choice(One)', 'x:link(sales.order)', 'name', 'a, a', 'a";drop:text']) assert.throws(() => readFields(wrong, ['contacts']), undefined, wrong)
+})
+
+test('a connector comes with a test of the rules', () => {
+  const app = createApp({ name: 'Talks', target: join(temp, 'talks'), modules: [], package: 'com.example.talks' }).app
+  createModule({ name: 'messages', record: 'Text line' }, app)
+  const { file, test: made, key } = createConnector({ module: 'messages', name: 'Bright SMS', kind: 'sms' }, app)
+  assert.equal(key, 'bright-sms')
+  assert.match(readFileSync(file, 'utf8'), /class BrightSmsConnector implements Connector[\s\S]*Kind\.SMS/)
+  assert.match(readFileSync(made, 'utf8'), /extends ConnectorKit/)
+  assert.ok(existsSync(join(dirname(made), 'ConnectorKit.java')))
+  assert.throws(() => createConnector({ module: 'messages', name: 'Bright SMS', kind: 'sms' }, app), /already/)
+  assert.throws(() => createConnector({ module: 'messages', name: 'Other', kind: 'magic' }, app), /--kind/)
+  assert.throws(() => createConnector({ module: 'contacts', name: 'Other', kind: 'sms' }, app), /not a module of your own/)
+})
+
+test('nothing is written over, and odd names are refused', () => {
+  createApp({ name: 'Full', target: join(temp, 'full') })
+  assert.throws(() => createApp({ name: 'Full', target: join(temp, 'full') }), /already has files/)
+  for (const name of ['', '9', 'A"b', '$x']) assert.throws(() => createApp({ name, target: join(temp, 'bad') }))
+  assert.ok(!existsSync(join(temp, 'bad')))
+})
+
+const foundation = join(dirname(fileURLToPath(import.meta.url)), '..')
+const edit = (file, from, to) => { const text = readFileSync(file, 'utf8'); assert.ok(text.includes(from), `${file}: ${from}`); writeFileSync(file, text.replace(from, () => to)) }
+
+test('a module can be added and taken out again, and your own changes stay', async () => {
+  const app = createApp({ name: 'Growing', target: join(temp, 'growing'), modules: ['contacts'], package: 'com.example.growing', brand: '#0f766e' }).app
+  createModule({ name: 'workshop', record: 'Repair job' }, app)
+  edit(join(app, 'web/src/app.json'), '"Growing"', '"Growing fast"')
+  const before = filesOf(app)
+
+  await assert.rejects(() => addModule('rental', undefined, app), /Say where Modulyard is/)
+  const more = await addModule('crm', foundation, app)
+  assert.deepEqual(more.added, ['crm'])
+  assert.deepEqual([more.what.clash, more.what.kept], [[], []])
+  assert.deepEqual(filesOf(app), before, 'looking changes nothing')
+  more.go(more.what)
+  const pom = readFileSync(join(app, 'backend/pom.xml'), 'utf8')
+  assert.match(pom, /modules\/crm/)
+  assert.match(pom, /modules\/workshop/)
+  assert.match(readFileSync(join(app, 'web/src/app.json'), 'utf8'), /Growing fast/)
+  assert.ok(existsSync(join(app, 'web/src/modules/crm/index.ts')))
+
+  assert.throws(() => takeOutModule('contacts', app), /crm/)
+  assert.throws(() => takeOutModule('workshop', app), /of your own/)
+  writeFileSync(join(app, 'web/src/modules/crm/mine.ts'), 'export {}\n')
+  const less = takeOutModule('crm', app, true)
+  assert.deepEqual(less.lost, ['web/src/modules/crm/mine.ts'])
+  less.go(less.what)
+  const drop = 'backend/app/src/main/resources/db/migration/platform/R__without_crm.sql'
+  const { [drop]: sql, ...after } = filesOf(app)
+  assert.match(sql, /DROP SCHEMA IF EXISTS crm CASCADE/)
+  assert.deepEqual(after, before, 'everything is as before')
+  assert.ok(!JSON.parse(readFileSync(join(app, 'modulyard.json'), 'utf8')).modules.includes('crm'))
+
+  const again = await addModule('crm', foundation, app)
+  again.go(again.what)
+  assert.ok(!existsSync(join(app, drop)), 'its data is wanted again')
+})
+
+test('an upgrade brings what is new, keeps what is yours, and shows where both changed the same', async () => {
+  const next = join(temp, 'next')
+  const skip = new Set(['node_modules', 'target', 'dist', 'build', 'backups', 'test-results', '.idea', '.dart_tool', '.gradle', '.env', 'mobile'])
+  cpSync(foundation, next, { recursive: true, filter: (path) => !skip.has(basename(path)) })
+  const app = createApp({ name: 'Older', target: join(temp, 'older'), modules: ['contacts'] }, next).app
+  createModule({ name: 'workshop', record: 'Repair job' }, app)
+  edit(join(next, 'modulyard.json'), '"0.1.0"', '"0.2.0"')
+  writeFileSync(join(next, 'cli/updates/0.1.0.mjs'), "export default { notes: ['Old news.'] }")
+  writeFileSync(join(next, 'cli/updates/0.2.0.mjs'), "export default { notes: ['Better lists.'], warnings: [{ find: /order: \\d+/, say: 'Say where it stands.' }], update: (text) => text.replaceAll('Workshop', 'Work place') }")
+  edit(join(next, 'web/src/core/theme.ts'), "'system' | 'light' | 'dark'", "'system' | 'light' | 'dark' | 'dim'")
+  edit(join(next, 'web/src/core/NotFound.vue'), '<template>', '<template><!-- new -->')
+  writeFileSync(join(next, 'web/src/core/new.ts'), 'export {}\n')
+  rmSync(join(next, 'web/src/core/ui/ScanBox.vue'))
+  // Yours: another place of one file, the same place of the other.
+  writeFileSync(join(app, 'web/src/core/theme.ts'), `${readFileSync(join(app, 'web/src/core/theme.ts'), 'utf8')}export const mine = 1\n`)
+  edit(join(app, 'web/src/core/NotFound.vue'), '<template>', '<template><!-- mine -->')
+
+  const change = await upgradeApp(next, app)
+  assert.deepEqual([change.was, change.foundation], ['0.1.0', '0.2.0'])
+  assert.deepEqual(change.what.add.filter((f) => !f.startsWith('cli/')), ['web/src/core/new.ts'])
+  assert.deepEqual(change.what.merge, ['web/src/core/theme.ts'])
+  assert.deepEqual(change.what.clash, ['web/src/core/NotFound.vue'])
+  assert.deepEqual(change.what.remove, ['web/src/core/ui/ScanBox.vue'])
+  assert.deepEqual(change.notes, ['0.2.0: Better lists.'])
+  assert.match(change.places.join(), /^web\/src\/modules\/workshop\/index\.ts:\d+ {2}Say where it stands\.$/)
+  assert.ok(change.what.own.includes('web/src/modules/workshop/index.ts'))
+  change.go(change.what)
+  assert.match(readFileSync(join(app, 'web/src/modules/workshop/index.ts'), 'utf8'), /Work place/)
+  assert.match(readFileSync(join(app, 'web/src/core/theme.ts'), 'utf8'), /'dim'[\s\S]*mine = 1/)
+  assert.match(readFileSync(join(app, 'web/src/core/NotFound.vue'), 'utf8'), /<<<<<<< yours[\s\S]*>>>>>>> new/)
+  const nothing = (await upgradeApp(next, app)).what
+  assert.deepEqual(nothing.write, {})
+
+  const step = readdirSync(join(next, 'backend/modules/contacts/src/main/resources/db/migration/contacts')).find((f) => f.startsWith('V1_'))
+  const file = join(next, 'backend/modules/contacts/src/main/resources/db/migration/contacts', step)
+  writeFileSync(file, `${readFileSync(file, 'utf8')}-- changed\n`)
+  await assert.rejects(() => upgradeApp(next, app), /already ran/)
+})
+
+test('a module can be given to another app, signed, and brought up to date', async () => {
+  const maker = createApp({ name: 'Maker', target: join(temp, 'maker'), modules: ['contacts'], package: 'com.maker' }).app
+  createModule({ name: 'workshop', record: 'Repair job', fields: 'customer:link(contacts.contact)' }, maker)
+  const key = join(temp, 'keys', 'maker.pem'), to = join(temp, 'packages')
+  assert.throws(() => packModule({ name: 'workshop', version: '1.0.0', key: join(maker, 'key.pem'), to }, maker), /outside the app/)
+  const one = packModule({ name: 'workshop', version: '1.0.0', about: 'Repairs.', key, to }, maker)
+  assert.deepEqual(one.manifest.needs, ['contacts'])
+
+  const app = createApp({ name: 'Taker', target: join(temp, 'taker'), modules: ['contacts'], package: 'org.taker.app' }).app
+  const before = filesOf(app)
+  const first = readFileSync(one.file)
+  const change = installModule(first, app)
+  assert.deepEqual(change.abilities, [])
+  assert.deepEqual(filesOf(app), before)
+  change.go(change.what)
+  const type = readFileSync(join(app, 'backend/modules/workshop/src/main/java/org/taker/app/workshop/internal/RepairJobType.java'), 'utf8')
+  assert.match(type, /^package org\.taker\.app\.workshop\.internal;/)
+  assert.ok(!Object.entries(filesOf(app)).some(([f, t]) => !f.startsWith('cli/') && (t.includes('com.maker') || t.includes('{{package}}'))))
+  assert.match(readFileSync(join(app, 'backend/pom.xml'), 'utf8'), /modules\/workshop/)
+  assert.throws(() => installModule(first, app), /already has workshop 1\.0\.0/)
+
+  // The taker changed one file, and the maker another one.
+  const page = 'web/src/modules/workshop/index.ts'
+  writeFileSync(join(app, page), `${readFileSync(join(app, page), 'utf8')}// mine\n`)
+  const java = 'backend/modules/workshop/src/main/java/com/maker/workshop/internal/RepairJobType.java'
+  writeFileSync(join(maker, java), readFileSync(join(maker, java), 'utf8').replace('"Repair job"', '"Repair"'))
+  writeFileSync(join(maker, 'backend/modules/workshop/src/main/java/com/maker/workshop/internal/Hook.java'), 'package com.maker.workshop.internal;\n// "/api/open/repairs" java.net.http.HttpClient UPDATE contacts.contact SET\n')
+  const two = packModule({ name: 'workshop', version: '1.1.0', key, to }, maker)
+  const update = installModule(readFileSync(two.file), app)
+  assert.equal(update.was, '1.0.0')
+  assert.equal(update.abilities.length, 4, update.abilities.join())
+  update.go(update.what)
+  assert.match(readFileSync(join(app, page), 'utf8'), /mine/)
+  assert.match(readFileSync(join(app, 'backend/modules/workshop/src/main/java/org/taker/app/workshop/internal/RepairJobType.java'), 'utf8'), /"Repair"/)
+
+  // Somebody else's key, and changed bytes.
+  const other = packModule({ name: 'workshop', version: '2.0.0', key: join(temp, 'keys', 'other.pem'), to: join(temp, 'other') }, maker)
+  assert.throws(() => installModule(readFileSync(other.file), app), /somebody else/)
+  assert.throws(() => installModule(first.subarray(0, first.length - 40), app), /not a module package/)
+
+  assert.equal(makeDirectory(to)[0].version, '1.1.0')
+  assert.equal((await directory(to, app))[0].fits, 'installed')
+  const less = takeOutModule('workshop', app)
+  less.go(less.what)
+  assert.deepEqual(filesOf(app), before)
+  assert.equal((await directory(to, app))[0].fits, 'fits')
+})

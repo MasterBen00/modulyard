@@ -1,0 +1,22 @@
+---
+interface Props { kit: string }
+const { kit } = Astro.props;
+---
+<div class="save-kit" data-save-kit hidden>
+  <button class="button button-outline" type="button" value={kit}>Save kit to shortlist</button>
+  <p role="status"></p>
+</div>
+
+<script>
+  import { saveKit } from '../scripts/shortlist';
+  for (const item of document.querySelectorAll<HTMLElement>('[data-save-kit]')) {
+    const button = item.querySelector('button')!;
+    const status = item.querySelector('p')!;
+    button.addEventListener('click', () => { status.textContent = saveKit(button.value); });
+    item.hidden = false;
+  }
+</script>
+
+<style>
+  .save-kit p:not(:empty) { margin-top: .3rem; }
+</style>

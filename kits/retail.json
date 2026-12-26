@@ -1,0 +1,151 @@
+{
+  "title": "Retail shop",
+  "about": "Shops, pharmacies and food counters: sell at a till that also works offline, keep stock and buy in time.",
+  "modules": [
+    "accounting",
+    "inventory",
+    "purchasing",
+    "pos",
+    "marketing",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Harbour Wholesale"
+  ],
+  "roles": [
+    {
+      "name": "Shop manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "catalogue.item.*": "ALL",
+        "pos.*": "ALL",
+        "inventory.*": "ALL",
+        "purchasing.*": "ALL",
+        "marketing.*": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Cashier",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "catalogue.*.view": "ALL",
+        "pos.sell": "ALL",
+        "pos.till.view": "ALL",
+        "pos.cashier.view": "ALL",
+        "pos.method.view": "ALL",
+        "pos.reason.view": "ALL",
+        "pos.favourite.view": "ALL",
+        "pos.sale.view": "OWN",
+        "pos.shift.view": "OWN",
+        "inventory.stock.view": "ALL"
+      }
+    },
+    {
+      "name": "Store keeper",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "inventory.*": "ALL",
+        "inventory.settings.*": "NONE",
+        "purchasing.request.*": "OWN",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Buyer",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "catalogue.item.*": "ALL",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "inventory.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Marketer",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "marketing.*": "ALL",
+        "marketing.settings.*": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "inventory.*.view": "ALL",
+        "purchasing.*.view": "ALL",
+        "pos.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/till",
+      "title": "Open the till",
+      "icon": "i-lucide-store",
+      "permission": "pos.sell"
+    },
+    {
+      "to": "/r/pos.sale",
+      "title": "Sales",
+      "icon": "i-lucide-shopping-basket",
+      "permission": "pos.sale.view"
+    },
+    {
+      "to": "/purchasing/low",
+      "title": "What is running low",
+      "icon": "i-lucide-trending-down",
+      "permission": "purchasing.order.create"
+    },
+    {
+      "to": "/r/inventory.receipt",
+      "title": "Goods to receive",
+      "icon": "i-lucide-package-open",
+      "permission": "inventory.receipt.view"
+    },
+    {
+      "to": "/r/marketing.campaign",
+      "title": "Campaigns",
+      "icon": "i-lucide-megaphone",
+      "permission": "marketing.campaign.view"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    }
+  ]
+}

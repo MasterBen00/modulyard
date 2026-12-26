@@ -1,0 +1,211 @@
+{
+  "title": "Small factory",
+  "about": "Garments, food and furniture: plan the work, follow material and hours, check quality and look after machines.",
+  "modules": [
+    "accounting",
+    "inventory",
+    "purchasing",
+    "sales",
+    "hr",
+    "manufacturing",
+    "assets",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Harbour Wholesale"
+  ],
+  "roles": [
+    {
+      "name": "Production manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "manufacturing.*": "ALL",
+        "manufacturing.settings.*": "NONE",
+        "inventory.*.view": "ALL",
+        "purchasing.request.*": "ALL",
+        "sales.order.view": "ALL",
+        "assets.*.view": "ALL",
+        "assets.request.create": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Operator",
+      "permissions": {
+        "manufacturing.floor.create": "ALL",
+        "manufacturing.work_order.view": "ALL",
+        "manufacturing.order.view": "ALL",
+        "manufacturing.scrap_reason.view": "ALL",
+        "manufacturing.work_centre.view": "ALL",
+        "assets.request.create": "ALL",
+        "catalogue.*.view": "ALL",
+        "hr.self.create": "ALL"
+      }
+    },
+    {
+      "name": "Quality inspector",
+      "permissions": {
+        "catalogue.*.view": "ALL",
+        "manufacturing.*.view": "ALL",
+        "manufacturing.costs.see": "NONE",
+        "manufacturing.quality_check.*": "ALL",
+        "manufacturing.quality_plan.*": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Technician",
+      "permissions": {
+        "assets.*": "ALL",
+        "assets.money.*": "NONE",
+        "assets.settings.*": "NONE",
+        "assets.disposal.*": "NONE",
+        "inventory.stock.view": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Store keeper",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "inventory.*": "ALL",
+        "inventory.settings.*": "NONE",
+        "purchasing.request.*": "OWN",
+        "manufacturing.order.view": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Buyer",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "catalogue.item.*": "ALL",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "inventory.*.view": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Seller",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "sales.quote.*": "TEAM",
+        "sales.order.*": "TEAM",
+        "sales.order.release": "NONE",
+        "sales.return.*": "TEAM",
+        "sales.return.finish": "NONE",
+        "sales.team.view": "ALL",
+        "sales.area.view": "ALL",
+        "sales.target.view": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "HR manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "hr.*": "ALL",
+        "hr.settings.*": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "inventory.*.view": "ALL",
+        "purchasing.*.view": "ALL",
+        "sales.*.view": "ALL",
+        "manufacturing.*.view": "ALL",
+        "assets.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/manufacturing/floor",
+      "title": "Shop floor",
+      "icon": "i-lucide-hammer",
+      "permission": "manufacturing.floor.create"
+    },
+    {
+      "to": "/r/manufacturing.order",
+      "title": "Making orders",
+      "icon": "i-lucide-factory",
+      "permission": "manufacturing.order.view"
+    },
+    {
+      "to": "/manufacturing/to-make",
+      "title": "What to make",
+      "icon": "i-lucide-list-checks",
+      "permission": "manufacturing.order.create"
+    },
+    {
+      "to": "/purchasing/low",
+      "title": "What is running low",
+      "icon": "i-lucide-trending-down",
+      "permission": "purchasing.order.create"
+    },
+    {
+      "to": "/r/assets.work_order",
+      "title": "Repairs",
+      "icon": "i-lucide-wrench",
+      "permission": "assets.work_order.view"
+    },
+    {
+      "to": "/r/sales.order",
+      "title": "Sales orders",
+      "icon": "i-lucide-handshake",
+      "permission": "sales.order.view"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    }
+  ]
+}

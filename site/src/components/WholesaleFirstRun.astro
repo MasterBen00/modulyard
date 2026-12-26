@@ -1,0 +1,56 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import '../styles/first-run.css';
+import CodeBlock from './CodeBlock.astro';
+import { getKitExample } from '../data/kit-examples';
+
+const example = getKitExample('wholesale');
+---
+<section id="wholesale-first-run" class="guide-section checklist" data-first-run aria-labelledby="wholesale-checklist-title">
+  <h2 id="wholesale-checklist-title">Wholesale first-run checklist</h2>
+  <p>Use a local practice app to follow one sale from quote to payment. Check off each milestone as you go.</p>
+  <p class="checklist-progress" role="status" data-checklist-progress hidden>0 of 4 complete</p>
+  <ol>
+    <li>
+      <label><input type="checkbox" value="generate" /><span>1. Generate a Wholesale app</span></label>
+      <div class="checklist-content">
+        <p>With Docker Desktop running and Node.js 24 or newer installed, open a terminal in your Modulyard source folder. Use a new or empty destination folder.</p>
+        <CodeBlock command={example.generate} label="From the Modulyard source folder" />
+        <p class="milestone"><strong>Done when</strong> the terminal reports that it made the app in the sibling folder <code>../{example.folder}</code>.</p>
+      </div>
+    </li>
+    <li>
+      <label><input type="checkbox" value="sign-in" /><span>2. Start the app and sign in</span></label>
+      <div class="checklist-content">
+        <CodeBlock command={example.start} label="Enter the generated folder and start" />
+        <p>Open the address printed after startup. Sign in as <code>owner@modulyard.test</code> using <code>MODULYARD_SAMPLE_PASSWORD</code> in the generated app’s <code>.env</code> file.</p>
+        <p class="milestone"><strong>Done when</strong> you can open the <strong>Harbour Wholesale</strong> sample company.</p>
+      </div>
+    </li>
+    <li>
+      <label><input type="checkbox" value="samples" /><span>3. Find sample records</span></label>
+      <div class="checklist-content">
+        <p>Open <strong>Sales → Sales orders</strong> and inspect an existing order. Find the customer, items, delivery address, and invoicing rule. Check <strong>Stock → Deliveries</strong> for shipments and <strong>Accounting → Invoices</strong> for posted invoices.</p>
+        <p class="milestone"><strong>Done when</strong> you have picked a sample customer and an item with available stock in a specific warehouse. Try <strong>Karim Traders</strong> and <code>JUI-250</code> in <strong>Main warehouse</strong>. Check the available quantity, which excludes stock held for other orders.</p>
+      </div>
+    </li>
+    <li>
+      <label><input type="checkbox" value="sale" /><span>4. Complete a practice sale</span></label>
+      <div class="checklist-content">
+        <ol class="sale-steps">
+          <li><strong>Quote and order.</strong> In <strong>Sales → Quotes</strong>, start a quote for your sample customer. Add one unit of a stocked item, check the price, and choose <strong>After delivery</strong> for invoicing. Save, choose <strong>Finish quote</strong>, and then <strong>Customer accepted</strong> to create a draft order.</li>
+          <li><strong>Confirm and deliver.</strong> Open the draft in <strong>Sales → Sales orders</strong>. Set <strong>From warehouse</strong> to the warehouse you checked for stock and save before choosing <strong>Confirm order</strong>. Open the resulting record in <strong>Stock → Deliveries</strong>, check the quantity, and choose <strong>Deliver</strong>. Confirm that its state is <strong>Delivered</strong>.</li>
+          <li><strong>Invoice and record payment.</strong> Return to the order, choose <strong>Start an invoice</strong>, review it, and choose <strong>Post</strong>. In <strong>Accounting → Receipts</strong>, create a receipt for the same customer and select a sample cash or bank account. Add the invoice and its full open balance under <strong>Settles these invoices</strong>, then save and post the receipt.</li>
+        </ol>
+        <p class="milestone"><strong>Done when</strong> you can open the posted invoice and see <strong>Settled</strong> with a <strong>Still open</strong> balance of <strong>0.00</strong>.</p>
+      </div>
+    </li>
+  </ol>
+  <a class="text-link" href="/demo/#order-to-payment">See the Wholesale walkthrough <ArrowRight size={17} aria-hidden="true" /></a>
+</section>
+
+<script>
+  import { initFirstRunChecklist } from '../scripts/first-run';
+  const checklist = document.querySelector<HTMLElement>('[data-first-run]');
+  if (checklist) initFirstRunChecklist(checklist);
+</script>

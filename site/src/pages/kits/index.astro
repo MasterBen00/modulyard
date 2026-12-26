@@ -1,0 +1,31 @@
+---
+import { ArrowRight, ChevronDown } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import CatalogCard from '../../components/CatalogCard.astro';
+import DemoBand from '../../components/DemoBand.astro';
+import { kits } from '../../data/catalog';
+---
+<Site title="Starter kits" description="Explore ten Modulyard starter kits for wholesale, retail, agencies, manufacturing, and more.">
+  <div class="shell page-stack">
+    <header class="page-heading">
+      <h1>Start with your kind of business</h1>
+      <p>Start with the kind of work you do. If you’re unsure, answer three questions to get a recommendation.</p>
+      <div class="feature-actions">
+        <a class="button button-primary" href="/kits/find/">Find my kit <ArrowRight size={17} aria-hidden="true" /></a>
+        <a class="text-link" href="/kits/compare/">Compare starter kits <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+    </header>
+    <div class="catalog-grid grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {kits.map((item) => <CatalogCard item={item} type="kits" compact />)}
+    </div>
+    <details class="quiet-details">
+      <summary>More ways to choose a kit <ChevronDown size={17} aria-hidden="true" /></summary>
+      <div class="quiet-details-body feature-actions">
+        <a class="text-link" href="/kits/scenarios/">See mixed business scenarios</a>
+        <a class="text-link" href="/kits/shortlist/">My kit shortlist</a>
+        <a class="text-link" href="/kits/build/">Build your own kit</a>
+      </div>
+    </details>
+  </div>
+  <DemoBand />
+</Site>

@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test'
+import { create, dayAhead, noSidewaysScroll, SIGNED_IN, unique } from './help'
+
+test.use({ storageState: SIGNED_IN })
+
+test('a membership card is let in at the door and stops when it is blocked', async ({ page }, info) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
+  const plan = await create(page, 'subscriptions.plan', { name: unique('Gym'), kind: 'PLAN', every: 1, unit: 'MONTH' })
+  await create(page, 'subscriptions.price', { planId: plan, startsOn: dayAhead(-1), kind: 'FIXED', basePrice: 20 })
+  const contact = await create(page, 'contacts.contact', { name: unique('Mia'), kind: 'PERSON', customer: true })
+  const subscription = await create(page, 'subscriptions.subscription', { planId: plan, contactId: contact, startsOn: dayAhead(0), people: 1 })
+  await page.goto(`/r/subscriptions.subscription/${subscription}`)
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button').last().click()
+  await page.getByRole('link', { name: 'Add a card' }).click()
+  await page.getByRole('button', { name: /^(Save|Create|Add)/ }).first().click()
+  const card = page.getByRole('region', { name: 'Card' })
+  await expect(card.getByRole('img', { name: 'QR code of the card' })).toBeVisible()
+  const code = await card.locator('p').first().innerText()
+  await page.screenshot({ path: `test-results/shots/card-${info.project.name}.png`, fullPage: true })
+  const address = page.url()
+
+  const door = await create(page, 'subscriptions.door', { name: unique('Front door'), plans: [{ planId: plan, most: 8 }] })
+  await page.evaluate((id) => localStorage.setItem('modulyard-door', id), door)
+  await page.goto('/subscriptions/door')
+  await page.getByLabel('Barcode').fill(code)
+  await page.getByLabel('Barcode').press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: 'Come in' })).toContainText('7 visits left')
+  await expect(page.getByRole('region', { name: 'Last visits' }).getByRole('listitem')).toHaveCount(1)
+  await page.screenshot({ path: `test-results/shots/door-${info.project.name}.png`, fullPage: true })
+  await noSidewaysScroll(page)
+
+  await page.goto(address)
+  await page.getByRole('button', { name: 'Block', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Block' }).click()
+  await expect(card.getByText('This card is blocked.')).toBeVisible()
+  await page.goto('/subscriptions/door')
+  await page.getByLabel('Barcode').fill(code)
+  await page.getByLabel('Barcode').press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: 'Not today' })).toContainText('blocked')
+})

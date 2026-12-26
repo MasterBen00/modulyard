@@ -1,0 +1,19 @@
+{
+  "title": "Wholesale",
+  "about": "Distributors and importers: buy, store, sell, deliver and keep the books.",
+  "modules": ["accounting", "inventory", "purchasing", "sales", "reports"],
+  "samples": ["Harbour Wholesale"],
+  "roles": [
+    { "name": "Seller", "permissions": { "contacts.contact.*": "ALL", "contacts.contact.archive": "NONE", "contacts.contact.export": "NONE", "catalogue.*.view": "ALL", "sales.quote.*": "TEAM", "sales.order.*": "TEAM", "sales.order.release": "NONE", "sales.return.*": "TEAM", "sales.return.finish": "NONE", "sales.team.view": "ALL", "sales.area.view": "ALL", "sales.target.view": "ALL" } },
+    { "name": "Buyer", "permissions": { "contacts.contact.*": "ALL", "contacts.contact.archive": "NONE", "contacts.contact.export": "NONE", "catalogue.*.view": "ALL", "catalogue.item.*": "ALL", "purchasing.*": "ALL", "purchasing.settings.*": "NONE", "inventory.*.view": "ALL" } },
+    { "name": "Store keeper", "permissions": { "contacts.contact.view": "ALL", "catalogue.*.view": "ALL", "inventory.*": "ALL", "inventory.settings.*": "NONE", "purchasing.request.*": "OWN", "sales.return.view": "ALL", "sales.return.edit": "ALL", "sales.return.finish": "ALL" } },
+    { "name": "Accountant", "permissions": { "contacts.contact.*": "ALL", "catalogue.*.view": "ALL", "accounting.*": "ALL", "inventory.*.view": "ALL", "purchasing.*.view": "ALL", "sales.*.view": "ALL", "sales.order.release": "ALL" } }
+  ],
+  "shortcuts": [
+    { "to": "/r/sales.order/new", "title": "New sales order", "icon": "i-lucide-handshake", "permission": "sales.order.create" },
+    { "to": "/purchasing/low", "title": "What is running low", "icon": "i-lucide-trending-down", "permission": "purchasing.order.create" },
+    { "to": "/r/inventory.delivery", "title": "Deliveries to pack", "icon": "i-lucide-truck", "permission": "inventory.delivery.view" },
+    { "to": "/r/inventory.receipt", "title": "Goods to receive", "icon": "i-lucide-package-open", "permission": "inventory.receipt.view" },
+    { "to": "/r/accounting.invoice", "title": "Invoices", "icon": "i-lucide-receipt-text", "permission": "accounting.invoice.view" }
+  ]
+}

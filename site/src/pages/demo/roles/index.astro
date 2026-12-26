@@ -1,0 +1,72 @@
+---
+import { ArrowLeft, ArrowRight, Banknote, ClipboardList, Truck } from '@lucide/astro';
+import Site from '../../../layouts/Site.astro';
+
+const roles = [
+  {
+    id: 'seller', title: 'Seller', icon: ClipboardList, workspace: 'Sales → Sales orders',
+    summary: 'Prepare quotes and maintain the team’s customer orders.',
+    tasks: ['Create quotes and update sales orders for your team.', 'Look up customer contacts and items while putting together an order.', 'Ask the Accountant to review an order held for credit.'],
+    filename: 'order', width: 1184, height: 830,
+    alt: 'A Modulyard sales order showing the customer, items, billing rule, and billed quantities.',
+  },
+  {
+    id: 'store-keeper', title: 'Store keeper', icon: Truck, workspace: 'Stock → Deliveries',
+    summary: 'Use the stock workspace to receive inventory and fulfil deliveries.',
+    tasks: ['Record incoming goods and check the items that are ready to ship.', 'Confirm the quantities that actually went out on a delivery.', 'Review sales returns and record goods that come back.'],
+    filename: 'delivery', width: 1184, height: 860,
+    alt: 'The completed delivery screen with the recipient, warehouse, state, and shipped quantity.',
+  },
+  {
+    id: 'accountant', title: 'Accountant', icon: Banknote, workspace: 'Accounting → Invoices and Receipts',
+    summary: 'Review orders for release and keep customer billing and payments up to date.',
+    tasks: ['Review sales orders held for credit and use Allow on credit when appropriate.', 'Review and post customer invoices.', 'Record customer receipts and check the remaining invoice balance.'],
+    filename: 'payment', width: 1184, height: 1000,
+    alt: 'A settled Modulyard customer invoice with a zero remaining balance.',
+  },
+];
+---
+<Site title="Wholesale workspace by role" description="See how a seller, store keeper, and accountant share an order in the Modulyard Wholesale kit.">
+  <div class="shell page-stack role-preview">
+    <header class="page-heading">
+      <a class="text-link" href="/demo/"><ArrowLeft size={17} aria-hidden="true" /> Product demo</a>
+      <h1>Wholesale workspace by role</h1>
+      <p>See where each person starts and how they hand off work as an order moves from Sales to Stock and Accounting.</p>
+    </header>
+    <nav class="jump-links" aria-label="Preview a role">
+      {roles.map(({ id, title }) => <a href={`#${id}`}>{title}</a>)}
+    </nav>
+    <p class="role-note">The role descriptions follow the Wholesale kit defaults. Screenshots show the corresponding records from the sample owner workspace. Menus and actions depend on the signed-in user’s permissions.</p>
+    {roles.map(({ id, title, icon: Icon, workspace, summary, tasks, filename, width, height, alt }) => (
+      <section id={id} aria-labelledby={`${id}-title`} class="role-preview-card">
+        <div>
+          <h2 id={`${id}-title`}><span class="item-icon"><Icon size={22} aria-hidden="true" /></span>{title}</h2>
+          <p class="role-workspace">{workspace}</p>
+          <p>{summary}</p>
+          <ul>{tasks.map((task) => <li>{task}</li>)}</ul>
+        </div>
+        <figure>
+          <a href={`/images/wholesale/${filename}.webp`} aria-label={`Open the full ${title.toLowerCase()} reference screenshot`} target="_blank" rel="noopener">
+            <img src={`/images/wholesale/${filename}.webp`} alt={alt} width={width} height={height} loading="lazy" />
+          </a>
+          <figcaption>Sample record · Select the image to enlarge it</figcaption>
+        </figure>
+      </section>
+    ))}
+    <a class="text-link" href="/how-it-works/?kit=wholesale#wholesale-first-run">Try the Wholesale first-run checklist <ArrowRight size={17} aria-hidden="true" /></a>
+  </div>
+</Site>
+<style>
+  .role-preview { gap: 1.15rem; }
+  .role-note { max-width: 52rem; }
+  .role-preview-card { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: start; gap: clamp(.8rem, 3vw, 1.7rem); scroll-margin-top: 1rem; padding: clamp(.8rem, 3vw, 1.45rem); border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-ice); }
+  .role-preview-card h2 { display: flex; align-items: center; gap: .55rem; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 770; letter-spacing: -.04em; }
+  .role-workspace { color: #164499; font-weight: 720; margin-top: .25rem; }
+  .role-preview-card ul { display: grid; gap: .35rem; margin-top: .7rem; padding-left: 1.1rem; list-style: disc; color: var(--color-copy); }
+  .role-preview-card figure { overflow: hidden; border: 1px solid var(--color-rule); border-radius: 8px; background: white; }
+  .role-preview-card figure a { display: grid; justify-items: center; background: #f8f8f8; }
+  .role-preview-card figure a:focus-visible { outline-offset: -3px; }
+  .role-preview-card img { width: auto; max-width: 100%; height: auto; max-height: 27rem; object-fit: contain; }
+  .role-preview-card figcaption { padding: .5rem .75rem; font-size: .85rem; color: var(--color-copy); }
+  @media (max-width: 740px) { .role-preview-card { grid-template-columns: 1fr; } }
+</style>

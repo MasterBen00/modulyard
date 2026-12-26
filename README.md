@@ -1,0 +1,131 @@
+<div align="center">
+
+<img src="site/public/logo.svg" alt="" width="72" height="72">
+
+# Modulyard
+
+**The open source business suite you can turn into your own app.**
+
+Sales, stock, accounting, projects, staff and 22 more modules that work together.<br>
+Use it as it is, or generate your own app with only the parts you need.
+
+[Website](https://modulyard.baniamin.com) · [Try a sale in the browser](https://modulyard.baniamin.com/demo/) · [New here? Start with this](docs/using/README.md) · [All modules](https://modulyard.baniamin.com/modules/)
+
+[![Tests](https://github.com/MasterBen00/modulyard/actions/workflows/tests.yml/badge.svg)](https://github.com/MasterBen00/modulyard/actions/workflows/tests.yml)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-045ede)](LICENSE)
+![Java 25](https://img.shields.io/badge/Java-25-045ede)
+![Vue 3](https://img.shields.io/badge/Vue-3-045ede)
+
+<img src="docs/images/dispatch.webp" alt="The dispatch board: jobs to plan, a map with the routes of two drivers, and their stops" width="100%">
+
+</div>
+
+| | |
+|---|---|
+| ![Deals on a board by stage, with what each is worth](docs/images/deals.webp) | ![Rental calendar with reservations and a yearly service](docs/images/rental.webp) |
+| ![Tasks of several projects with owners and due dates](docs/images/tasks.webp) | ![Invoices with what is still open](docs/images/invoices.webp) |
+
+## Why Modulyard
+
+- **All of it is free.** Every module is here, under the MIT licence. No paid edition and no fee for each person.
+- **Make it your own app.** One command gives you a separate project with your name, your modules and your own code beside ours. Later updates leave your code alone.
+- **Runs on your server.** One script sets up HTTPS, backups and updates.
+- **Works without internet** where it matters: the till, the driver's route, stock counts and site checks.
+- **Bring your data** from your old software or spreadsheets.
+
+## What is in it
+
+| Part | Modules |
+|---|---|
+| Sell | CRM, sales, point of sale, website and online store, marketing, subscriptions |
+| Stock and supply | Catalogue, inventory, purchasing, manufacturing, delivery |
+| Services | Projects, bookings, rental, property, help desk, assets and maintenance |
+| Money | Accounting, reports, risk and compliance |
+| People | HR, payroll, learning |
+| Work together | Contacts, documents and wiki, team chat, automation, AI helper |
+
+Ten starter kits choose the modules, roles and sample data for you: wholesale, retail, online shop, agency, salon, courier, factory, rental, property and training.
+
+**What is not there yet.** This is a first version. Online payments, SMS, WhatsApp, courier companies, and Google and Microsoft calendars have no live connection: the sample app has stand-ins, so you can try the steps. The phone app has been built for Android only. Have an accountant check the tax and payroll rules for your country before you rely on them. The open points are the unticked lines in [docs/modules/](docs/modules/).
+
+## Start it
+
+**Never used a terminal, or only want one module such as CRM?** Follow [Set it up, step by step](docs/using/1-set-up.md).
+
+You need Git, Node 24 or newer, and Docker Desktop running.
+
+```shell
+git clone https://github.com/MasterBen00/modulyard.git
+cd modulyard
+node dev.mjs full
+```
+
+Then open http://localhost:8088 and sign in as `owner@modulyard.test`. The password is `MODULYARD_SAMPLE_PASSWORD` in `.env`, which the first start makes for you. That first start also downloads and builds everything, so it takes some minutes.
+
+`node dev.mjs down` stops it and keeps the data.
+
+**[Run it on your computer](docs/RUN-LOCALLY.md)** has the rest: live reload for work on the code, the website, the phone app, all commands and addresses, and help when something goes wrong.
+
+## Make your own app
+
+New here? Follow [Start in ten minutes](docs/guide/1-start.md).
+
+```powershell
+node cli/modulyard.mjs new ../repair-desk --name "Repair Desk" --kit wholesale
+```
+
+This makes a separate app with its own name, passwords, ports and database. Modules that yours need are added for you, and the rest are left out. In the new folder, this adds a module of your own with a table, permissions, screens and tests:
+
+```powershell
+node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"
+```
+
+`node cli/modulyard.mjs doctor` finds common setup problems.
+
+## What is in this folder
+
+| Folder | What it is |
+|---|---|
+| `backend` | The server, in Java with Spring Boot: the core and one folder for each module |
+| `web` | The web app, in Vue |
+| `mobile` | The [phone app](mobile/README.md), in Flutter |
+| `site` | The [public website](site/README.md), in Astro |
+| `cli`, `kits` | The generator and the ten starter kits |
+| `clients` | [Packages for other programs](clients/README.md), with those for Zapier and n8n |
+| `deploy` | What runs the app on a server |
+| `docs` | The guides below |
+
+## Documentation
+
+**For people who use the app**
+
+| Read | To |
+|---|---|
+| [New here?](docs/using/README.md) | choose where to start |
+| [Set it up](docs/using/1-set-up.md) | install it with one module, a ready kit, or everything |
+| [Your first day](docs/using/2-first-day.md) | make your company, buy, sell and get paid |
+| [How to do the everyday jobs](docs/using/README.md#how-to-do-the-everyday-jobs) | use each module |
+| [Word list](docs/using/10-words.md) | look up a word |
+
+**For developers**
+
+| Read | To |
+|---|---|
+| [Run it on your computer](docs/RUN-LOCALLY.md) | start, develop and fix problems locally |
+| [Start in ten minutes](docs/guide/1-start.md) | make your own app with the generator |
+| [A module of your own](docs/guide/2-your-own-module.md) and [extend the app](docs/guide/3-extend.md) | add your own parts |
+| [Testing](docs/guide/4-testing.md) | run and write tests |
+| [Change an app](docs/guide/6-change-an-app.md) and [versions](docs/guide/7-versions.md) | add or remove modules, and take in updates |
+| [Share a module](docs/guide/8-share-a-module.md) | give a module to another app |
+| [Put it on a server](docs/guide/9-on-a-server.md) | set up https, backups and updates |
+| [Host it without Docker](docs/guide/10-without-docker.md) | use AWS, Hostinger or another company, step by step |
+| [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/guide/5-decisions.md) | see how it is put together, and why |
+| [Feature lists](docs/modules/) and [the plan](PLAN.md) | see what each module does, and what is still open |
+
+## Licence
+
+Open source under the [MIT licence](LICENSE). Use it, change it and sell what you build with it, for free. Keep the copyright notice with copies of the code.
+
+If Modulyard is useful to you, a star helps others find it.
+
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [in private](SECURITY.md).

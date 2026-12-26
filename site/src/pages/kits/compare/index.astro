@@ -1,0 +1,229 @@
+---
+import { ArrowLeft, ArrowRight, Layers } from '@lucide/astro';
+import ModuleIcon from '../../../components/ModuleIcon.astro';
+import Site from '../../../layouts/Site.astro';
+import { getKitModules, kits } from '../../../data/catalog';
+import { getKitExample } from '../../../data/kit-examples';
+
+const defaultProfiles = [
+  {
+    id: 'wholesale',
+    fit: 'Distributors and importers supplying other businesses.',
+    channel: 'Sales staff enter quotes and orders for business customers.',
+    workflow: 'Quote → Confirm order → Deliver → Invoice',
+  },
+  {
+    id: 'retail',
+    fit: 'Shops, pharmacies, and counters serving customers in person.',
+    channel: 'Cashiers ring up purchases at a point of sale that can work offline.',
+    workflow: 'Sell at the till → Count stock → Reorder',
+  },
+  {
+    id: 'online-shop',
+    fit: 'Brands taking customer orders through their own website.',
+    channel: 'Customers browse your catalogue and check out on your website.',
+    workflow: 'Publish a product → Take an online order → Deliver',
+  },
+];
+
+const orderedKits = [
+  ...defaultProfiles.map(({ id }) => kits.find((kit) => kit.id === id)!),
+  ...kits.filter(({ id }) => !defaultProfiles.some((profile) => profile.id === id)),
+];
+const comparison = orderedKits.map((kit) => {
+  const profile = defaultProfiles.find(({ id }) => id === kit.id);
+  const example = getKitExample(kit.id);
+  return {
+    id: kit.id, kit, example, isDefault: Boolean(profile), modules: getKitModules(kit.modules),
+    fit: profile?.fit ?? example.audience,
+    channel: profile?.channel ?? kit.description,
+    workflow: profile?.workflow ?? example.flow,
+  };
+});
+const defaultComparison = comparison.filter(({ isDefault }) => isDefault);
+const commonModules = defaultComparison[0].modules.filter(({ id }) =>
+  defaultComparison.every(({ modules }) => modules.some((module) => module.id === id)),
+);
+const moduleOptions = [...new Map(comparison.flatMap(({ modules }) => modules.map((module) => [module.id, module] as const))).values()];
+const isCommon = (id: string) => commonModules.some((module) => module.id === id);
+
+const comparisons = [
+  { label: 'Best for', key: 'fit' },
+  { label: 'How the kit is used', key: 'channel' },
+  { label: 'Typical workflow', key: 'workflow' },
+] as const;
+---
+<Site title="Compare starter kits" description="Compare any two or three Modulyard starter kits by workflow, starter modules, and roles.">
+  <div class="shell page-stack compare-page">
+    <header class="page-heading">
+      <a class="text-link" href="/kits/"><ArrowLeft size={17} aria-hidden="true" /> All starter kits</a>
+      <h1>Compare starter kits</h1>
+      <p>Choose any two or three kits to compare their workflows, starter modules, and roles.</p>
+    </header>
+
+    <fieldset class="compare-picker" data-compare-picker hidden aria-describedby="compare-help">
+      <legend>Choose kits to compare</legend>
+      <div class="compare-picker-top">
+        <p id="compare-help">Pick two or three kits. To swap one out, deselect it first.</p>
+        <button class="button button-outline" type="button" data-compare-reset>Reset to default kits</button>
+      </div>
+      <div class="compare-options">
+        {comparison.map(({ id, kit, modules, isDefault }) => (
+          <label><input type="checkbox" value={id} checked={isDefault} data-kit-modules={modules.map((module) => module.id).join(',')} /> {kit.title}</label>
+        ))}
+      </div>
+      <p class="compare-status" role="status" data-compare-status></p>
+    </fieldset>
+
+    <section class="shared-modules" aria-labelledby="shared-heading">
+      <span class="item-icon"><Layers size={22} aria-hidden="true" /></span>
+      <div>
+        <h2 id="shared-heading" data-shared-heading>Included in all three kits</h2>
+        <ul aria-label="Shared starter modules">
+          {moduleOptions.map(({ id, title }) => <li data-shared-module={id} hidden={!isCommon(id)}><a href={`/modules/${id}/`}>{title}</a></li>)}
+        </ul>
+        <p data-shared-empty hidden={commonModules.length > 0}>These kits have no starter modules in common.</p>
+      </div>
+    </section>
+
+    <div class="compare-table">
+      <table>
+        <caption class="sr-only" data-compare-caption>Side-by-side comparison of Wholesale, Retail shop, and Online shop</caption>
+        <colgroup><col class="row-label-column" /></colgroup>
+        <thead>
+          <tr>
+            <th scope="col">What to compare</th>
+            {comparison.map(({ kit, isDefault }) => (
+              <th scope="col" data-compare-kit={kit.id} hidden={!isDefault}>
+                <a class="kit-title" href={`/kits/${kit.id}/`}>
+                  <span class="item-icon"><ModuleIcon name={kit.icon} size={21} /></span>{kit.title}
+                </a>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {comparisons.map(({ key, label }) => (
+            <tr>
+              <th scope="row">{label}</th>
+              {comparison.map((profile) => <td data-compare-kit={profile.id} hidden={!profile.isDefault} class:list={[{ workflow: key === 'workflow' }]}>{profile[key]}</td>)}
+            </tr>
+          ))}
+          <tr>
+            <th scope="row">Other starter modules</th>
+            {comparison.map(({ id: kitId, modules, isDefault }) => (
+              <td data-compare-kit={kitId} hidden={!isDefault} data-other-modules>
+                <ul class="module-links">
+                  {modules.map(({ id, title }) => <li data-other-module={id} hidden={isCommon(id)}><a class="text-link" href={`/modules/${id}/`}>{title}</a></li>)}
+                </ul>
+                <span data-other-empty hidden={modules.some(({ id }) => !isCommon(id))}>All listed above</span>
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">Starter roles</th>
+            {comparison.map(({ kit, isDefault }) => <td data-compare-kit={kit.id} hidden={!isDefault}>{kit.roles.join(', ')}</td>)}
+          </tr>
+          <tr>
+            <th scope="row">First thing to try</th>
+            {comparison.map(({ id, example, isDefault }) => <td data-compare-kit={id} hidden={!isDefault}>{example.firstTask}</td>)}
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Start here</th>
+            {comparison.map(({ kit, example, isDefault }) => (
+              <td data-compare-kit={kit.id} hidden={!isDefault}><a class="button button-primary" href={example.guide} aria-label={`Use the ${kit.title} kit`}>Use this kit <ArrowRight size={16} aria-hidden="true" /></a></td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="compare-cards">
+      {comparison.map((profile) => (
+        <article aria-labelledby={`compare-${profile.id}`} data-compare-kit={profile.id} hidden={!profile.isDefault}>
+          <h2 id={`compare-${profile.id}`}><a class="kit-title" href={`/kits/${profile.id}/`}><span class="item-icon"><ModuleIcon name={profile.kit.icon} size={21} /></span>{profile.kit.title}</a></h2>
+          <dl>
+            {comparisons.map(({ key, label }) => (
+              <div><dt>{label}</dt><dd class:list={[{ workflow: key === 'workflow' }]}>{profile[key]}</dd></div>
+            ))}
+            <div data-other-modules>
+              <dt>Other starter modules</dt>
+              <dd>
+                <ul class="module-links">
+                  {profile.modules.map(({ id, title }) => <li data-other-module={id} hidden={isCommon(id)}><a class="text-link" href={`/modules/${id}/`}>{title}</a></li>)}
+                </ul>
+                <span data-other-empty hidden={profile.modules.some(({ id }) => !isCommon(id))}>All listed above</span>
+              </dd>
+            </div>
+            <div><dt>Starter roles</dt><dd>{profile.kit.roles.join(', ')}</dd></div>
+            <div><dt>First thing to try</dt><dd>{profile.example.firstTask}</dd></div>
+          </dl>
+          <a class="button button-primary" href={profile.example.guide} aria-label={`Use the ${profile.kit.title} kit`}>Use this kit <ArrowRight size={16} aria-hidden="true" /></a>
+        </article>
+      ))}
+    </div>
+
+    <div class="compare-next">
+      <a class="text-link" href="/kits/find/">Find my kit <ArrowRight size={17} aria-hidden="true" /></a>
+      <a class="text-link" href="/demo/#order-to-payment">See the Wholesale walkthrough <ArrowRight size={17} aria-hidden="true" /></a>
+    </div>
+  </div>
+</Site>
+
+<script>
+  import { initKitComparison } from '../../../scripts/kit-comparison';
+
+  const page = document.querySelector<HTMLElement>('.compare-page');
+  if (page) initKitComparison(page);
+</script>
+
+<style>
+  .compare-page { gap: clamp(1.2rem, 3vw, 2rem); }
+  .compare-page .page-heading > a { justify-self: start; }
+  .compare-picker { width: 100%; min-width: 0; padding: .8rem 1rem 1rem; border: 1px solid var(--color-rule); border-radius: 12px; }
+  .compare-picker legend { padding-inline: .35rem; font-size: 1.15rem; font-weight: 760; }
+  .compare-picker-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+  .compare-options { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+  .compare-options label { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .35rem .65rem; border: 1px solid var(--color-rule); border-radius: 8px; font-weight: 650; cursor: pointer; }
+  .compare-options label:has(input:checked) { background: var(--color-ice); border-color: #b8cdf1; }
+  .compare-options input { accent-color: var(--color-brand); }
+  .compare-status { margin-top: .5rem; font-size: .9rem; }
+  .shared-modules { display: flex; align-items: flex-start; gap: .75rem; padding: .9rem 1rem; border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-ice); }
+  .shared-modules > .item-icon { flex: none; background: white; }
+  .shared-modules h2 { font-weight: 760; margin-bottom: .3rem; }
+  .shared-modules ul, .compare-next { display: flex; flex-wrap: wrap; gap: .35rem .75rem; }
+  .shared-modules a { display: inline-block; padding: .27rem .5rem; border: 1px solid var(--color-rule); border-radius: 6px; background: white; color: #164499; font-size: .88rem; font-weight: 650; }
+  .shared-modules a:hover { text-decoration: underline; }
+  .compare-table { border: 1px solid var(--color-rule); border-radius: 14px; }
+  .compare-table table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; text-align: left; }
+  .row-label-column { width: 17%; }
+  .compare-table th, .compare-table td { padding: .8rem clamp(.7rem, 1.6vw, 1.25rem); vertical-align: top; }
+  .compare-table th { font-weight: 740; }
+  .compare-table thead th { background: var(--color-ice); vertical-align: middle; }
+  .compare-table thead th:first-child { border-radius: 13px 0 0 0; }
+  .compare-table thead th:not([hidden]):not(:has(~ th:not([hidden]))) { border-radius: 0 13px 0 0; }
+  .compare-table tbody th, .compare-table tfoot th { background: #f8fbff; }
+  .compare-table tfoot th { border-radius: 0 0 0 13px; vertical-align: middle; }
+  .compare-table :is(tbody, tfoot) tr > * { border-top: 1px solid var(--color-rule); }
+  .compare-table tr > * + * { border-left: 1px solid var(--color-rule); }
+  .kit-title { display: inline-flex; align-items: center; gap: .55rem; font-size: 1.13rem; font-weight: 780; line-height: 1.2; }
+  .kit-title > .item-icon { flex: none; background: white; width: 2.4rem; height: 2.4rem; }
+  .kit-title:hover { color: var(--color-brand); }
+  .compare-table td, .compare-cards dd { color: var(--color-copy); line-height: 1.5; }
+  .compare-table .workflow, .compare-cards .workflow { color: var(--color-ink); font-weight: 700; }
+  .module-links { display: grid; gap: .24rem; }
+  .module-links a { font-weight: 650; }
+  .compare-next { column-gap: 1.25rem; }
+  .compare-cards { display: none; }
+  @media (max-width: 850px) {
+    .compare-table { display: none; }
+    .compare-cards { display: grid; gap: .85rem; }
+    .compare-cards article { overflow: hidden; border: 1px solid var(--color-rule); border-radius: 12px; }
+    .compare-cards h2 { background: var(--color-ice); padding: .65rem .9rem; }
+    .compare-cards dl > div { display: grid; gap: .15rem; padding: .65rem .9rem; border-top: 1px solid var(--color-rule); }
+    .compare-cards dt { font-weight: 740; }
+    .compare-cards article > .button { margin: .3rem .9rem .9rem; }
+  }
+</style>

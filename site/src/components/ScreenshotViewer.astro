@@ -1,0 +1,146 @@
+---
+import { ExternalLink, X, ZoomIn } from '@lucide/astro';
+---
+<dialog class="screenshot-viewer" aria-labelledby="screenshot-viewer-title" data-screenshot-viewer>
+  <header class="viewer-header">
+    <div><h2 id="screenshot-viewer-title">Screenshot</h2><p data-viewer-field hidden></p></div>
+    <div class="viewer-actions">
+      <button type="button" data-viewer-zoom disabled><ZoomIn size={18} aria-hidden="true" /><span>Zoom in</span></button>
+      <a data-viewer-original target="_blank" rel="noopener" aria-label="Open original image in a new tab"><ExternalLink size={17} aria-hidden="true" /><span>Original</span></a>
+    </div>
+    <button type="button" class="viewer-close" data-viewer-close autofocus><X size={20} aria-hidden="true" /><span>Close</span></button>
+  </header>
+  <div class="viewer-image" tabindex="0" role="region" aria-label="Screenshot preview" data-viewer-stage>
+    <img data-viewer-image alt="" />
+    <div class="viewer-highlight" data-viewer-highlight aria-hidden="true" hidden></div>
+  </div>
+</dialog>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('[data-screenshot-viewer]');
+  if (viewer && typeof viewer.showModal === 'function') {
+    for (const link of document.querySelectorAll('[data-screenshot-open]')) link.setAttribute('aria-haspopup', 'dialog');
+    const title = viewer.querySelector<HTMLElement>('h2')!;
+    const stage = viewer.querySelector<HTMLElement>('[data-viewer-stage]')!;
+    const image = viewer.querySelector<HTMLImageElement>('[data-viewer-image]')!;
+    const highlight = viewer.querySelector<HTMLElement>('[data-viewer-highlight]')!;
+    const field = viewer.querySelector<HTMLElement>('[data-viewer-field]')!;
+    const zoom = viewer.querySelector<HTMLButtonElement>('[data-viewer-zoom]')!;
+    const zoomLabel = zoom.querySelector<HTMLElement>('span')!;
+    const original = viewer.querySelector<HTMLAnchorElement>('[data-viewer-original]')!;
+    let trigger: HTMLAnchorElement | null = null;
+    let region: number[] = [];
+    let focusTarget = false;
+
+    function positionHighlight() {
+      if (region.length !== 4 || !image.naturalWidth || !viewer!.open) {
+        highlight.hidden = true;
+        return;
+      }
+      const [x, y, width, height] = region;
+      const picture = image.getBoundingClientRect();
+      const viewport = stage.getBoundingClientRect();
+      highlight.style.left = `${picture.left - viewport.left + stage.scrollLeft + picture.width * x / 100}px`;
+      highlight.style.top = `${picture.top - viewport.top + stage.scrollTop + picture.height * y / 100}px`;
+      highlight.style.width = `${picture.width * width / 100}px`;
+      highlight.style.height = `${picture.height * height / 100}px`;
+      highlight.hidden = false;
+    }
+
+    function fitImage() {
+      stage.removeAttribute('data-zoomed');
+      image.style.removeProperty('width');
+      zoomLabel.textContent = 'Zoom in';
+      stage.scrollTo(0, 0);
+      positionHighlight();
+    }
+
+    function zoomImage(width: number, centerTarget = false) {
+      stage.setAttribute('data-zoomed', '');
+      image.style.width = `${Math.ceil(width)}px`;
+      zoomLabel.textContent = 'Fit to screen';
+      positionHighlight();
+      if (centerTarget) {
+        stage.scrollTo(highlight.offsetLeft + highlight.offsetWidth / 2 - stage.clientWidth / 2,
+          highlight.offsetTop + highlight.offsetHeight / 2 - stage.clientHeight / 2);
+      }
+    }
+
+    function showImage() {
+      if (!viewer!.open || !image.complete || !image.naturalWidth) return;
+      zoom.disabled = false;
+      if (focusTarget) {
+        focusTarget = false;
+        const fitWidth = image.getBoundingClientRect().width;
+        zoomImage(Math.max(fitWidth * 1.18, Math.min(image.naturalWidth, stage.clientWidth * 2.2)), true);
+      } else positionHighlight();
+    }
+
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-screenshot-open]') : null;
+      const preview = link?.closest('figure')?.querySelector('img');
+      if (!link || !preview) return;
+      event.preventDefault();
+      trigger = link;
+      title.textContent = link.dataset.screenshotOpen || 'Screenshot';
+      field.textContent = link.dataset.screenshotField ? `Highlighted: ${link.dataset.screenshotField}` : '';
+      field.hidden = !link.dataset.screenshotField;
+      region = link.dataset.screenshotRegion?.split(',').map(Number) ?? [];
+      focusTarget = region.length === 4;
+      image.alt = preview.alt;
+      original.href = link.href;
+      zoom.disabled = true;
+      fitImage();
+      image.src = link.href;
+      viewer.showModal();
+      showImage();
+    });
+    image.addEventListener('load', showImage);
+    image.addEventListener('error', () => { zoom.disabled = true; });
+    new ResizeObserver(positionHighlight).observe(image);
+    zoom.addEventListener('click', () => {
+      if (stage.hasAttribute('data-zoomed')) {
+        fitImage();
+      } else {
+        const width = Math.max(image.naturalWidth, Math.ceil(image.getBoundingClientRect().width * 1.5));
+        zoomImage(width, region.length === 4);
+      }
+    });
+    viewer.querySelector('[data-viewer-close]')?.addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', (event) => { if (event.target === viewer) viewer.close(); });
+    viewer.addEventListener('close', () => {
+      fitImage();
+      trigger?.focus({ preventScroll: true });
+      trigger = null;
+    });
+  }
+</script>
+
+<style>
+  :global(html:has(.screenshot-viewer[open])) { overflow: hidden; }
+  .screenshot-viewer { box-sizing: border-box; inset: 0; margin: auto; padding: 0; width: min(95vw, 86rem); height: min(94dvh, 64rem); max-width: none; max-height: none; background: #f0f5fc; color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: 15px; box-shadow: 0 20px 64px #0b1e4666; overflow: hidden; }
+  .screenshot-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .screenshot-viewer::backdrop { background: #0e1b33c7; }
+  .viewer-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .3rem .6rem; padding: .5rem .75rem; background: white; border-bottom: 1px solid var(--color-rule); }
+  .viewer-header h2 { font-size: 1.05rem; font-weight: 780; overflow-wrap: anywhere; }
+  .viewer-header p { color: #174a9a; font-size: .86rem; font-weight: 700; }
+  .viewer-actions { display: flex; flex-wrap: wrap; gap: .2rem .35rem; }
+  .viewer-header :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 44px; padding: .3rem .55rem; border-radius: 7px; font-size: .875rem; font-weight: 720; white-space: nowrap; }
+  .viewer-header :is(button, a):hover { background: var(--color-ice); }
+  .viewer-header button:disabled { opacity: .55; cursor: default; }
+  .viewer-close { border: 1px solid var(--color-rule); }
+  .viewer-image { position: relative; display: flex; min-width: 0; min-height: 0; padding: clamp(.45rem, 1.5vw, 1.25rem); overflow: auto; overscroll-behavior: contain; }
+  .viewer-image:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -3px; }
+  .viewer-image img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; flex: none; margin: auto; object-fit: contain; }
+  .viewer-image[data-zoomed] { display: block; }
+  .viewer-image[data-zoomed] img { max-width: none; max-height: none; }
+  .viewer-highlight { position: absolute; pointer-events: none; border: 3px solid #215fd9; border-radius: 5px; box-shadow: 0 0 0 2px white; background: #215fd919; }
+  @media (max-width: 550px) {
+    .screenshot-viewer { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+    .viewer-header { grid-template-columns: minmax(0, 1fr) auto; }
+    .viewer-actions { grid-row: 2; grid-column: 1 / -1; }
+    .viewer-close { grid-row: 1; grid-column: 2; }
+    .viewer-image img { margin: .15rem auto auto; }
+  }
+</style>

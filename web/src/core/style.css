@@ -1,0 +1,90 @@
+@import '@fontsource-variable/inter/wght.css';
+@import 'tailwindcss';
+@import '@nuxt/ui';
+@import './look.css';
+
+@theme static {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Our own names for the library's colours, so they follow light and dark by themselves. */
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-raised: var(--ui-bg-elevated);
+  --color-line: var(--ui-border);
+  --color-edge: var(--ui-border-accented);
+  --color-ink: var(--ui-text-highlighted);
+  --color-quiet: var(--ui-text-muted);
+  --color-brand: var(--ui-primary);
+  --color-bad: var(--ui-error);
+}
+
+:root { --ui-primary: var(--ui-color-primary-600); --ui-error: var(--ui-color-error-600); color-scheme: light; }
+.dark { --ui-primary: var(--ui-color-primary-400); --ui-error: var(--ui-color-error-400); color-scheme: dark; }
+
+@layer base {
+  /* Dialogs and menus, drawn beside the app, always sit above it. */
+  #app { isolation: isolate; }
+  body { background: var(--page); color: var(--ui-text-highlighted); }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+  input[type='checkbox'] {
+    @apply size-4.5 shrink-0 cursor-pointer appearance-none rounded-[5px] align-middle border border-edge bg-panel bg-center bg-no-repeat transition-colors hover:border-brand disabled:cursor-default disabled:opacity-50;
+    &:checked {
+      border-color: var(--ui-primary);
+      background-color: var(--ui-primary);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+    }
+  }
+  .dark input[type='checkbox']:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230a244e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E"); }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+}
+
+@layer components {
+  .input { @apply min-h-9 w-full rounded-lg border border-edge bg-panel px-3 py-1.5 text-sm shadow-xs transition-colors placeholder:text-dimmed hover:border-(--ui-border-inverted)/40 disabled:border-line disabled:bg-raised disabled:text-quiet; }
+  .input:focus-visible { border-color: var(--ui-primary); outline: 3px solid color-mix(in oklab, var(--ui-primary) 22%, transparent); outline-offset: 0; }
+  .input[aria-invalid='true'] { @apply border-bad; }
+  select.input { @apply appearance-none pr-9; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378787f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 1rem; }
+  .panel { @apply rounded-xl border border-line bg-panel shadow-xs; }
+  .link { @apply font-medium text-brand underline-offset-4 hover:underline; }
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply px-4 py-3 font-medium whitespace-nowrap; }
+  .table td { @apply px-4 py-3; }
+  .table thead { @apply border-b border-line bg-raised/50 text-quiet; }
+  .table thead th { @apply py-2.5; }
+  .table tbody { @apply divide-y divide-line; }
+}
+
+/* The open list of a choice looks like the rest of the app where the browser allows it, and like the device elsewhere. */
+@supports (appearance: base-select) {
+  select.input, select.input::picker(select) { appearance: base-select; }
+  select.input { @apply flex items-center; background-image: none; padding-right: 0.75rem; }
+  select.input::picker-icon { content: ''; width: 1rem; height: 1rem; flex: none; background: currentColor; opacity: 0.55; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E") center / contain no-repeat; }
+  select.input::picker(select) { @apply rounded-xl border border-line bg-panel p-1 text-sm text-ink shadow-lg; margin-block: 0.25rem; max-height: 20rem; }
+  select.input option { @apply rounded-md px-2.5 py-2; }
+  select.input option:is(:hover, :focus-visible) { @apply bg-raised; outline: none; }
+  select.input option:checked { @apply font-medium text-brand; }
+  select.input option::checkmark { order: 1; margin-left: auto; }
+  select.input option:disabled { @apply text-quiet; }
+}
+
+/* Buttons: a soft rise from light to deep blue, held by a thin darker edge. Outside the layers, so it wins over the library. */
+.main-button {
+  color: #fff;
+  background: linear-gradient(var(--button-from), var(--button-to));
+  box-shadow: inset 0 0 0 1px var(--button-edge), inset 0 2px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.14);
+}
+.main-button:hover:not(:disabled) { background: linear-gradient(var(--button-to), var(--button-over)); }
+.main-button:active:not(:disabled) { background: var(--button-over); box-shadow: inset 0 0 0 1px var(--color-yard-700), inset 0 2px 3px rgb(0 0 0 / 0.18); }
+.quiet-button { background: var(--panel); box-shadow: 0 0 0 1px var(--ui-border), 0 1px 2px rgb(0 0 0 / 0.07); }
+.quiet-button:hover:not(:disabled) { background: var(--ui-bg-elevated); }
+
+/* Search, choices and small buttons joined into one bar inside a frame. */
+.bar { @apply rounded-2xl border border-line bg-raised/40 p-1.5; }
+.bar > div { @apply flex flex-wrap items-stretch overflow-hidden rounded-lg border border-line bg-panel shadow-sm sm:flex-nowrap; }
+.bar > div > * { @apply border-line; }
+.bar select.input { @apply min-h-10 w-auto rounded-none border-0 border-l border-line bg-transparent shadow-none; }
+
+/* Hidden labels inside a scrolling table are placed against it, so they cannot widen the page. */
+.overflow-x-auto { position: relative; }

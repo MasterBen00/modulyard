@@ -1,0 +1,47 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import Site from '../../../layouts/Site.astro';
+import { getModule, kits } from '../../../data/catalog';
+import { kitSetupHref } from '../../../data/kit-setup-paths';
+
+const scenarios = [
+  { id: 'trade-counter', title: 'Wholesale with a trade counter', base: 'wholesale', extras: ['pos'], reason: 'Keep business quotes and deliveries as the main workflow. Add a till for customers who buy or collect in person.', check: 'Complete one business order and one practice till sale against stock in the same warehouse. Check that each reduces the expected stock and that each sale has its own record.' },
+  { id: 'shop-and-website', title: 'A shop with website orders', base: 'retail', extras: ['website', 'delivery'], reason: 'Start with the counter and its staff roles. Add a storefront for online orders and Delivery if staff need to dispatch orders to customers.', check: 'Sell one unit at the till and one through the storefront. Check stock and make sure staff know which orders need dispatch.' },
+  { id: 'agency-and-appointments', title: 'Client projects and paid appointments', base: 'agency', extras: ['bookings'], reason: 'Keep project tasks and billable hours as the main workflow. Add Bookings when clients also need to reserve a consultation slot.', check: 'Book a sample appointment and log an hour on a client project. Check how each should be billed before using either workflow with customers.' },
+];
+---
+<Site title="Business scenarios" description="See which Modulyard starter kit and extra modules fit a business that uses more than one workflow.">
+  <div class="shell page-stack">
+    <header class="page-heading">
+      <a class="text-link" href="/kits/"><ArrowLeft size={17} aria-hidden="true" /> All starter kits</a>
+      <h1>When one starter kit isn’t enough</h1>
+      <p>Use the kit that fits your main workflow, then add the modules needed for the rest of the business. Try both workflows with sample data before deciding.</p>
+    </header>
+    <div class="scenario-list">
+      {scenarios.map(({ id, title, base, extras, reason, check }) => {
+        const kit = kits.find((candidate) => candidate.id === base)!;
+        const query = new URLSearchParams({ kit: kit.id, modules: [...new Set([...kit.modules, ...extras])].join(',') });
+        return <article class="detail-panel" id={id} aria-labelledby={`scenario-${id}`}>
+          <h2 id={`scenario-${id}`}>{title}</h2>
+          <p>{reason}</p>
+          <dl class="scenario-facts">
+            <div><dt>Start with</dt><dd><a class="text-link" href={kitSetupHref(base)}>{kit.title}</a></dd></div>
+            <div><dt>Add</dt><dd>{extras.map((module) => getModule(module)?.title ?? module).join(', ')}</dd></div>
+            <div><dt>Test first</dt><dd>{check}</dd></div>
+          </dl>
+          <a class="button button-primary" href={`/kits/build/?${query}`}>Customize this setup <ArrowRight size={16} aria-hidden="true" /></a>
+        </article>;
+      })}
+    </div>
+    <p>Review staff permissions for any modules you add. The starting kit provides its own sample records and roles.</p>
+  </div>
+</Site>
+
+<style>
+  .scenario-list { display: grid; width: 100%; gap: .9rem; }
+  .scenario-facts { display: grid; gap: .4rem; margin: .75rem 0 .9rem; }
+  .scenario-facts div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .15rem .55rem; }
+  .scenario-facts dt { font-weight: 740; }
+  .scenario-facts dd { color: var(--color-copy); }
+  @media (max-width: 500px) { .scenario-facts div { grid-template-columns: minmax(0, 1fr); } }
+</style>

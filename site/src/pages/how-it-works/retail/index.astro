@@ -1,0 +1,69 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import Site from '../../../layouts/Site.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { getKitExample } from '../../../data/kit-examples';
+import '../../../styles/first-run.css';
+
+const example = getKitExample('retail');
+---
+<Site title="Retail first-run guide" description="Open a sample till, make a cash sale, check stock, and close the shift in Modulyard Retail shop.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <a class="text-link" href="/how-it-works/"><ArrowLeft size={17} aria-hidden="true" /> Starter guide</a>
+      <h1>Retail first-run guide</h1>
+      <a class="text-link" href="/demo/retail-sandbox/">Try a checkout in the browser sandbox <ArrowRight size={16} aria-hidden="true" /></a>
+      <p>Open the till, ring up a practice cash sale, and check what changed in stock and in the drawer.</p>
+    </header>
+    <article class="guide-content retail-content">
+      <section class="guide-section checklist" id="retail-first-run" data-retail-checklist aria-labelledby="retail-checklist-title">
+        <h2 id="retail-checklist-title">Retail practice checklist</h2>
+        <p>Check off each milestone in your local sample app.</p>
+        <p class="checklist-progress" role="status" data-checklist-progress hidden>0 of 4 complete</p>
+        <ol>
+          <li>
+            <label><input type="checkbox" value="setup" /><span>1. Start a Retail shop app</span></label>
+            <div class="checklist-content">
+              <p>Follow the <a class="text-link" href="/how-it-works/#before-you-start">starter guide prerequisites</a>. Open a terminal in your Modulyard source folder and run these commands.</p>
+              <CodeBlock command={`${example.generate}\n${example.start}`} label="Generate and start Market Counter" />
+              <p>Open the address printed at startup and sign in as <code>owner@modulyard.test</code>. Find the password in <code>MODULYARD_SAMPLE_PASSWORD</code> in the generated app’s <code>.env</code>.</p>
+              <p class="milestone"><strong>Done when</strong> you are signed in to the <strong>Harbour Wholesale</strong> sample company with <strong>Point of sale</strong> available.</p>
+            </div>
+          </li>
+          <li>
+            <label><input type="checkbox" value="open" /><span>2. Set a cashier PIN and open the till</span></label>
+            <div class="checklist-content">
+              <p>Open <strong>Point of sale → Till settings</strong>. Under <strong>Tills</strong>, open the sample till and set <strong>Goods leave from</strong> to <strong>Main warehouse</strong>. Under <strong>Cashiers</strong>, choose <strong>Set a PIN</strong> for Rina. Then choose <strong>Open the till</strong>, select the till and Rina, enter a practice opening cash amount and the PIN, and choose <strong>Open</strong>.</p>
+              <p class="milestone"><strong>Done when</strong> you can see the <strong>Scan or search</strong> field in the open till.</p>
+            </div>
+          </li>
+          <li>
+            <label><input type="checkbox" value="sale" /><span>3. Sell one stocked item</span></label>
+            <div class="checklist-content">
+              <p>Choose a product with at least one unit available in the till’s warehouse. Try <code>JUI-250</code> in <strong>Main warehouse</strong> and note its on-hand quantity. In the till, search for the item, add one unit to the bill, choose <strong>Pay</strong>, enter the cash amount, and choose <strong>Finish the sale</strong>.</p>
+              <p class="milestone"><strong>Done when</strong> the till shows a receipt number. Keep it for the next step.</p>
+            </div>
+          </li>
+          <li>
+            <label><input type="checkbox" value="verify" /><span>4. Check the sale, stock, and drawer</span></label>
+            <div class="checklist-content">
+              <p>Match the receipt number to the record in <strong>Point of sale → Sales</strong>. After stock posting completes, check that the item’s balance at the till’s stock location is one unit lower. Back at the till, use <strong>More → Close the shift</strong> while connected. Enter the counted cash and review the result.</p>
+              <p class="milestone"><strong>Done when</strong> you can match the receipt to a sale, confirm the stock movement, and explain any difference in the drawer count.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+      <a class="text-link" href="/workflows/?q=till">Browse more till workflows <ArrowRight size={17} aria-hidden="true" /></a>
+    </article>
+  </div>
+</Site>
+
+<style>
+  .retail-content { width: 100%; }
+</style>
+
+<script>
+  import { initFirstRunChecklist } from '../../../scripts/first-run';
+  const checklist = document.querySelector<HTMLElement>('[data-retail-checklist]');
+  if (checklist) initFirstRunChecklist(checklist, 'retail');
+</script>

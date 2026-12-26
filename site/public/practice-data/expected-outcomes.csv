@@ -1,0 +1,4 @@
+workflow,customer,item_code,quantity_before,quantity_sold,quantity_after,total_usd,cash_received_usd,change_usd
+Wholesale cash settlement,Juniper Market,DEMO-TOTE,24,3,21,25.50,25.50,0.00
+Retail cash checkout,Walk-in,DEMO-DISPLAY,12,1,11,18.00,20.00,2.00
+Online Shop test order,Cedar Housewares,DEMO-BOX,40,2,38,7.50,,

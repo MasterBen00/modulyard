@@ -1,0 +1,129 @@
+# The app on a server of its own. Use it through deploy/server.sh, which reads deploy/server.env.
+# Only the gate can be reached from outside. It gets and renews the https certificate by itself.
+x-always: &always
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 20m, max-file: "5" }
+
+services:
+  db:
+    <<: *always
+    image: postgres:18.7
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run "deploy/server.sh setup" first}
+      MODULYARD_OWNER_PASSWORD: ${MODULYARD_OWNER_PASSWORD:?missing}
+      MODULYARD_APP_PASSWORD: ${MODULYARD_APP_PASSWORD:?missing}
+    shm_size: 256m
+    stop_grace_period: 1m
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ../docker/db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "modulyard"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  files:
+    <<: *always
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_ACCESS_KEY: ${FILES_ACCESS_KEY:?missing}
+      RUSTFS_SECRET_KEY: ${FILES_SECRET_KEY:?missing}
+    volumes: ["files-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pdf:
+    <<: *always
+    image: gotenberg/gotenberg:9.16.0
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    <<: *always
+    image: ${IMAGES}-backend:${VERSION:-latest}
+    build:
+      context: ../backend
+      args:
+        TEXT_LANGUAGES: ${TEXT_LANGUAGES:-}
+    mem_limit: ${BACKEND_MEMORY:-2g}
+    stop_grace_period: 1m
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65
+      MODULYARD_DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/modulyard}
+      MODULYARD_OWNER_PASSWORD: ${MODULYARD_OWNER_PASSWORD:?missing}
+      MODULYARD_APP_PASSWORD: ${MODULYARD_APP_PASSWORD:?missing}
+      MODULYARD_SECRET_KEY: ${MODULYARD_SECRET_KEY:?missing}
+      MODULYARD_WEB_URL: ${WEB_URL:?missing}
+      MODULYARD_SECURE_COOKIES: "true"
+      MODULYARD_SIGN_UP_OPEN: ${SIGN_UP_OPEN:-false}
+      MODULYARD_OPERATORS: ${OPERATORS:-}
+      MODULYARD_LEARNING_PLAY_URL: ${LEARNING_PLAY_URL:-}
+      MODULYARD_CALLS_FINDERS: ${CALL_FINDERS:-}
+      MODULYARD_CALLS_RELAYS: ${CALL_RELAYS:-}
+      MODULYARD_CALLS_RELAY_SECRET: ${CALL_RELAY_SECRET:-}
+      MODULYARD_MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM in deploy/server.env}
+      MODULYARD_SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in deploy/server.env}
+      MODULYARD_SMTP_PORT: ${SMTP_PORT:-587}
+      MODULYARD_SMTP_USER: ${SMTP_USER:-}
+      MODULYARD_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MODULYARD_SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      MODULYARD_FILES_URL: ${FILES_URL:-http://files:9000}
+      MODULYARD_FILES_ACCESS_KEY: ${FILES_ACCESS_KEY:?missing}
+      MODULYARD_FILES_SECRET_KEY: ${FILES_SECRET_KEY:?missing}
+      MODULYARD_PDF_URL: http://pdf:3000
+    depends_on:
+      db: { condition: service_healthy }
+      files: { condition: service_healthy }
+      pdf: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      start_period: 180s
+      start_interval: 2s
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  web:
+    <<: *always
+    image: ${IMAGES}-web:${VERSION:-latest}
+    build: ../web
+    volumes: ["./visitor.conf:/etc/nginx/conf.d/00-visitor.conf:ro"]
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+
+  gate:
+    <<: *always
+    image: caddy:2.11-alpine
+    environment:
+      SITE_HOSTS: ${SITE_HOSTS:?missing}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - gate-data:/data
+      - gate-config:/config
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  db-data:
+  files-data:
+  # Holds the certificates. Keep it, or new ones are asked for too often.
+  gate-data:
+  gate-config:

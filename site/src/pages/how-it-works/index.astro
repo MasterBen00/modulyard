@@ -1,0 +1,191 @@
+---
+import { ArrowRight, Check, ChevronDown } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import WholesaleFirstRun from '../../components/WholesaleFirstRun.astro';
+import SetupTroubleshooting from '../../components/SetupTroubleshooting.astro';
+import { kits } from '../../data/catalog';
+import { getKitExample } from '../../data/kit-examples';
+import { publicAccess, sourceUrl } from '../../data/release';
+
+const sections = [
+  { id: 'before-you-start', title: 'Before you start' },
+  { id: 'generate', title: 'Generate your app' },
+  { id: 'start', title: 'Start and sign in' },
+  { id: 'first-workflow', title: 'Try your first workflow' },
+  { id: 'troubleshooting', title: 'Troubleshooting' },
+];
+const starter = getKitExample('wholesale');
+const access = publicAccess();
+const source = sourceUrl();
+const firstWorkflowLinks: Record<string, { href: string; label: string }> = {
+  wholesale: { href: '/how-it-works/?kit=wholesale#wholesale-first-run', label: 'Open the Wholesale practice checklist' },
+  agency: { href: '/demo/#agency-workflow', label: 'Watch the Agency walkthrough' },
+  retail: { href: '/how-it-works/retail/', label: 'Open the Retail practice checklist' },
+};
+const workflowLibrary = { href: '/workflows/', label: 'Find a workflow to try' };
+---
+<Site title="Starter guide" description="Choose a kit, generate a branded Modulyard app, run it locally, and try your first workflow.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <h1>Starter guide</h1>
+      <p>Generate a starter kit, sign in to a sample company, and try your first workflow.</p>
+      <div class="feature-actions">
+        <a class="button button-primary" href="#before-you-start">Set up a practice app <ArrowRight size={17} aria-hidden="true" /></a>
+        <a class="text-link" href="/how-it-works/faq/">Before-you-install FAQ <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+    </header>
+    <div class="editorial-layout">
+      <nav class="jump-nav" aria-label="On this page">
+        <span>On this page</span>
+        {sections.map(({ id, title }) => <a href={`#${id}`}>{title}</a>)}
+      </nav>
+      <article class="guide-content">
+        <section id="before-you-start" class="guide-section">
+          <h2>Before you start</h2>
+          <ul class="detail-list guide-requirements" aria-label="What you need to run Modulyard">
+            <li><Check size={18} aria-hidden="true" /><span>The Modulyard source code, which is free and open source. Open a terminal in its folder.</span></li>
+            <li><Check size={18} aria-hidden="true" /><span>Node.js 24 or newer and Docker Desktop running.</span></li>
+          </ul>
+          {access && <a class="text-link" href={access.href}>{access.label} <ArrowRight size={17} aria-hidden="true" /></a>}
+          {source && <CodeBlock command={`git clone ${source} modulyard`} label="Get the code" />}
+          {!source && <p>The code is not published yet. In the meantime, you can <a class="text-link" href="/demo/">explore the screenshot walkthroughs</a> in your browser.</p>}
+          <details class="quiet-details guide-options">
+            <summary>Check your computer <ChevronDown size={17} aria-hidden="true" /></summary>
+            <div class="quiet-details-body">
+              <p>Start Docker Desktop and run the setup checker from the source folder. If you plan to run the Java backend directly, you also need Java 25 or newer.</p>
+              <CodeBlock command="node cli/modulyard.mjs doctor" label="From the Modulyard source folder" />
+            </div>
+          </details>
+        </section>
+        <section id="choose-a-kit" class="guide-section">
+          <h2>Choose a kit</h2>
+          <p>Choose the first job you want the app to handle. If you already know your kit, select it in the next section.</p>
+          <div class="feature-actions">
+            <a class="text-link" href="/kits/find/">Find my kit <ArrowRight size={17} aria-hidden="true" /></a>
+            <a class="text-link" href="/kits/">Browse all {kits.length} starter kits <ArrowRight size={17} aria-hidden="true" /></a>
+          </div>
+        </section>
+        <section id="generate" class="guide-section" aria-labelledby="generate-heading">
+          <h2 id="generate-heading">Generate your app</h2>
+          <p class="guide-prerequisite">You’ll need the Modulyard source folder, Node.js 24 or newer, and Docker Desktop. <a class="text-link" href="#before-you-start">Check the setup requirements <ArrowRight size={16} aria-hidden="true" /></a></p>
+          <p>From the Modulyard source folder, run the command below. Change the folder or app name to suit your project.</p>
+          <div class="guide-picker" data-kit-picker hidden>
+            <div class="guide-picker-field">
+              <label for="guide-kit">Starter kit</label>
+              <select id="guide-kit" aria-describedby="guide-kit-description">
+                {kits.map((kit) => {
+                  const example = getKitExample(kit.id);
+                  const firstWorkflow = firstWorkflowLinks[kit.id] ?? workflowLibrary;
+                  return <option value={kit.id} selected={kit.id === 'wholesale'} data-description={kit.description} data-name={example.name} data-folder={example.folder} data-generate={example.generate} data-start={example.start} data-first-task={example.firstTask} data-first-link={firstWorkflow.href} data-first-label={firstWorkflow.label}>{kit.title}</option>;
+                })}
+              </select>
+            </div>
+            <div class="guide-picker-summary">
+              <p id="guide-kit-description" aria-live="polite">{kits[0].description}</p>
+              <a class="text-link" data-selected-kit href="/kits/wholesale/">See what this kit includes <ArrowRight size={16} aria-hidden="true" /></a>
+            </div>
+          </div>
+          <CodeBlock command={starter.generate} label="From the Modulyard folder" />
+          <p>Your app will be in <code data-generated-folder>../{starter.folder}</code>, next to the Modulyard source folder.</p>
+          <details class="quiet-details guide-options">
+            <summary>Change the name or modules <ChevronDown size={17} aria-hidden="true" /></summary>
+            <div class="quiet-details-body">
+              <p><code>--name</code> sets the name shown on sign-in and in email. The example uses <strong data-generated-name>{starter.name}</strong>. <code>--kit</code> adds the kit’s modules, roles, and sample data.</p>
+              <p>Use <code>--modules contacts,sales</code> in place of the kit option to choose modules directly, or run <code>node cli/modulyard.mjs new</code> by itself for guided prompts.</p>
+              <a class="text-link" href="/kits/build/">Build a custom module list <ArrowRight size={17} aria-hidden="true" /></a>
+            </div>
+          </details>
+        </section>
+        <section id="start" class="guide-section">
+          <h2>Start and sign in</h2>
+          <p>With Docker Desktop running, switch to the new app folder and start the app. The startup command runs the app and its database in Docker.</p>
+          <CodeBlock command={starter.start} label="Start the generated app" />
+          <ol class="guide-numbered">
+            <li>Wait for the first download and build. The command prints the app address when startup completes.</li>
+            <li>Open that address and sign in as <code>owner@modulyard.test</code>. Look up <code>MODULYARD_SAMPLE_PASSWORD</code> in the generated app’s local <code>.env</code> file.</li>
+            <li>Open the sample company. Explore its records before entering real business data.</li>
+          </ol>
+        </section>
+        <section id="first-workflow" class="guide-section">
+          <h2>Try your first workflow</h2>
+          <div class="guide-first-task">
+            <span class="item-icon"><Check size={20} aria-hidden="true" /></span>
+            <div><h3>In the <span data-selected-kit-title>Wholesale</span> kit</h3><p data-first-task>{starter.firstTask}</p></div>
+          </div>
+          <p>Start by opening an existing record. Follow its links to see what was created by the next step, then repeat the flow with a draft record in the sample company.</p>
+          <div class="feature-actions">
+            <a class="text-link" data-first-workflow href={firstWorkflowLinks.wholesale.href}><span data-first-workflow-label>{firstWorkflowLinks.wholesale.label}</span> <ArrowRight size={17} aria-hidden="true" /></a>
+            <a class="text-link" href="/workflows/" data-workflow-library-link>Browse the workflow library <ArrowRight size={17} aria-hidden="true" /></a>
+            <a class="text-link" href="/how-it-works/sample-data/">Download practice data <ArrowRight size={17} aria-hidden="true" /></a>
+          </div>
+        </section>
+        <WholesaleFirstRun />
+        <section id="customize" class="guide-section">
+          <h2>Make it yours</h2>
+          <dl class="guide-facts">
+            <div><dt>Company settings</dt><dd>Change the logo, colours, and printed documents.</dd></div>
+            <div><dt>Roles</dt><dd>Decide what each person can see, edit, or approve.</dd></div>
+            <div><dt>Custom fields</dt><dd>Capture extra information such as pickup preferences on a customer record.</dd></div>
+          </dl>
+          <h3>Add a module for a workflow of your own</h3>
+          <p>From the generated app’s folder, create a Workshop module with a Repair job record. The generator adds a table, API, permissions, and list and form screens you can extend.</p>
+          <CodeBlock command={'node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"\nnode dev.mjs full'} label="From the generated app folder" />
+          <a class="text-link" href="/modules/developer-kit/">Explore the developer kit <ArrowRight size={17} aria-hidden="true" /></a>
+        </section>
+        <SetupTroubleshooting />
+        <section id="go-live" class="guide-callout">
+          <div><h2>Ready to use real data?</h2><p>Plan your company setup, migration, recovery, and deployment.</p></div>
+          <a class="button button-primary" href="/how-it-works/go-live/">Open the go-live guide <ArrowRight size={17} aria-hidden="true" /></a>
+          <a class="text-link" href="/how-it-works/migration/">Open the migration planner</a>
+        </section>
+      </article>
+    </div>
+  </div>
+</Site>
+
+<style>
+  .guide-options { margin-top: .7rem; }
+  .guide-options p + p { margin-top: .4rem; }
+</style>
+<style>
+  .guide-requirements { background: var(--color-ice); border: 1px solid #cddff4; border-radius: 12px; padding: .2rem .85rem; }
+  .guide-requirements svg { color: var(--color-brand); }
+  .guide-prerequisite { background: var(--color-ice); border-left: 3px solid var(--color-brand); border-radius: 8px; padding: .7rem .85rem; }
+</style>
+<script>
+  const picker = document.querySelector<HTMLElement>('[data-kit-picker]');
+  const select = document.querySelector<HTMLSelectElement>('#guide-kit');
+  if (picker && select) {
+    const renderKit = () => {
+      const option = select.selectedOptions[0];
+      if (!option) return;
+      const { description, name, folder, generate, start, firstTask, firstLink, firstLabel } = option.dataset;
+      const updates = [
+        ['#guide-kit-description', description],
+        ['#generate pre code', generate],
+        ['[data-generated-folder]', `../${folder}`],
+        ['[data-generated-name]', name],
+        ['#start pre code', start],
+        ['[data-selected-kit-title]', option.textContent],
+        ['p[data-first-task]', firstTask],
+        ['[data-first-workflow-label]', firstLabel],
+      ] as const;
+      for (const [selector, value] of updates) {
+        const field = document.querySelector(selector);
+        if (field && value != null) field.textContent = value;
+      }
+      const kitLink = picker.querySelector<HTMLAnchorElement>('[data-selected-kit]');
+      if (kitLink) kitLink.href = `/kits/${option.value}/`;
+      const workflowLink = document.querySelector<HTMLAnchorElement>('[data-first-workflow]');
+      const libraryLink = document.querySelector<HTMLAnchorElement>('[data-workflow-library-link]');
+      if (workflowLink && firstLink) workflowLink.href = firstLink;
+      if (libraryLink) libraryLink.hidden = firstLink === libraryLink.getAttribute('href');
+    };
+    const requestedKit = new URLSearchParams(window.location.search).get('kit');
+    if (requestedKit && [...select.options].some((option) => option.value === requestedKit)) select.value = requestedKit;
+    renderKit();
+    picker.hidden = false;
+    select.addEventListener('change', renderKit);
+  }
+</script>

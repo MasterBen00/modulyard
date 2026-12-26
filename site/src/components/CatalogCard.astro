@@ -1,0 +1,29 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import ModuleIcon from './ModuleIcon.astro';
+import { getKitExample } from '../data/kit-examples';
+
+interface Props {
+  item: { id: string; title: string; description: string; icon: string };
+  type: 'modules' | 'kits';
+  compact?: boolean;
+}
+const { item, type, compact = false } = Astro.props;
+const kit = type === 'kits' ? getKitExample(item.id) : undefined;
+---
+<a class:list={['catalog-card', kit && !compact && 'kit-card']} href={`/${type}/${item.id}/`}>
+  <span class="item-icon"><ModuleIcon size={24} name={item.icon} /></span>
+  <span class="card-copy">
+    <span class="card-title">{item.title}</span>
+    <span class="card-description">{kit?.audience ?? item.description}</span>
+  </span>
+  {kit && !compact ? (
+    <>
+      <span class="kit-flow">
+        <strong>First workflow</strong>
+        <span>{kit.flow}</span>
+      </span>
+      <span class="kit-action">Explore kit <ArrowRight size={17} aria-hidden="true" /></span>
+    </>
+  ) : <ArrowRight class="card-arrow" size={19} aria-hidden="true" />}
+</a>

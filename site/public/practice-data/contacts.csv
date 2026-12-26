@@ -1,0 +1,4 @@
+name,role,email,reference
+Juniper Market,Customer,buying@juniper-market.example,DEMO-C01
+Cedar Housewares,Customer,orders@cedar-housewares.example,DEMO-C02
+Northstar Supply,Supplier,sales@northstar-supply.example,DEMO-S01

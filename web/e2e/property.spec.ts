@@ -1,0 +1,172 @@
+import { expect, test, type Page } from '@playwright/test'
+import { create, emailedLink, noSidewaysScroll, SIGNED_IN, unique } from './help'
+
+test.use({ storageState: SIGNED_IN })
+const now = new Date()
+const month = (back: number) => new Date(Date.UTC(now.getFullYear(), now.getMonth() - back, 1)).toISOString().slice(0, 10)
+
+/** A house with two flats of one owner. */
+async function prepare(page: Page) {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
+  const person = async (word: string) => {
+    const name = unique(word)
+    const email = `${name.replace(' ', '.').toLowerCase()}@example.test`
+    return { name, email, id: await create(page, 'contacts.contact', { name, kind: 'PERSON', customer: true, email }) }
+  }
+  const owner = await person('Landlord')
+  const tenant = await person('Tenant')
+  const house = unique('House')
+  const property = await create(page, 'property.property', { name: house, kind: 'HOMES' })
+  const flat = unique('Flat')
+  const unit = (name: string, size: number) => create(page, 'property.unit', { name, propertyId: property, kind: 'HOME', size, rent: '800', owners: [{ contactId: owner.id, share: '100' }] })
+  return { owner, tenant, house, property, flat, one: await unit(flat, 60), two: await unit(`${flat}-2`, 40) }
+}
+async function lease(page: Page, unit: string, contact: string) {
+  const id = await create(page, 'property.lease', { unitId: unit, contactId: contact, startsOn: month(1), rent: '800', firstOfMonth: true, paysShared: true, deposit: '500' })
+  await page.goto(`/r/property.lease/${id}`)
+  await page.getByRole('button', { name: 'Start lease' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start lease' }).click()
+  await expect(page.getByRole('region', { name: 'Living there' })).toBeVisible()
+  return id
+}
+
+test('from an enquiry to a lease', async ({ page }) => {
+  const { flat, house, tenant } = await prepare(page)
+  await page.goto('/property/vacant')
+  await page.getByLabel('Only in this property').fill(house)
+  await page.getByRole('option', { name: house }).click()
+  await expect(page.getByRole('heading', { name: flat, exact: false }).first()).toBeVisible()
+  await noSidewaysScroll(page)
+  await page.getByRole('link', { name: `Add an enquiry for ${flat}`, exact: true }).click()
+  await page.getByLabel('Name (required)').fill(`New ${tenant.name}`)
+  await page.getByLabel('Phone').fill('+8801700000099')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Start a lease' }).click()
+  await expect(page).toHaveURL(/property\.lease/)
+  await page.getByRole('button', { name: 'Start lease' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start lease' }).click()
+  await expect(page.getByRole('region', { name: 'Living there' })).toContainText('Without an end')
+  await expect(page.getByRole('region', { name: 'Money' })).toContainText('Rent')
+})
+
+test('rent is charged, paid, changed and the lease ends', async ({ page }) => {
+  const { one, tenant } = await prepare(page)
+  await lease(page, one, tenant.id)
+  const money = page.getByRole('region', { name: 'Money' })
+  await money.getByRole('button', { name: 'Receive deposit' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Amount (required)')).toHaveValue('500')
+  await dialog.getByRole('button', { name: 'Record' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(money).toContainText('Received')
+
+  await money.getByRole('button', { name: 'Record payment' }).click()
+  await dialog.getByLabel('Amount (required)').fill('800')
+  await dialog.getByRole('button', { name: 'Record' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(money).toContainText('Paid ahead')
+
+  const living = page.getByRole('region', { name: 'Living there' })
+  await living.getByRole('button', { name: 'Change end or rent' }).click()
+  await dialog.getByLabel('New rent').fill('900')
+  await dialog.getByLabel('From').fill(month(0))
+  await dialog.getByRole('button', { name: 'Change', exact: true }).click()
+  await expect(dialog.getByText('Write down why.')).toBeVisible()
+  await dialog.getByLabel('Why (required)').fill('New windows')
+  await dialog.getByRole('button', { name: 'Change', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(living).toContainText('New windows')
+  await noSidewaysScroll(page)
+
+  await living.getByRole('button', { name: 'Give notice' }).click()
+  await dialog.getByRole('button', { name: 'Save notice' }).click()
+  await expect(living).toContainText('Leaves on')
+  await living.getByRole('button', { name: 'End lease' }).click()
+  await dialog.getByLabel('Why (required)').fill('Moved away')
+  await dialog.getByRole('button', { name: 'End lease' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(living.getByRole('link', { name: 'Move-out check' })).toBeVisible()
+  await expect(money.getByRole('button', { name: 'Give back' })).toBeVisible()
+})
+
+test('a shared cost shows who pays before and after it is charged', async ({ page }) => {
+  const { one, tenant, owner, property } = await prepare(page)
+  await lease(page, one, tenant.id)
+  const rule = await create(page, 'property.rule', { name: unique('By size'), by: 'SIZE', emptyPays: true })
+  const cost = await create(page, 'property.cost', { name: 'Lift service', propertyId: property, fromDate: month(1), toDate: month(1), amount: '100', ruleId: rule, receipt: 'R-9' })
+  await page.goto(`/r/property.cost/${cost}`)
+  const who = page.getByRole('region', { name: 'Who pays' })
+  await expect(who).toContainText(tenant.name)
+  await expect(who).toContainText(owner.name)
+  await expect(who).toContainText('60 m²')
+  await expect(who).toContainText('Nobody is charged yet')
+  for (const step of ['Approve', 'Charge everyone']) {
+    await page.getByRole('button', { name: step, exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: step, exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+  await expect(who).toContainText('Everyone was charged')
+  await who.getByRole('link', { name: tenant.name }).click()
+  const money = page.getByRole('region', { name: 'Money' })
+  await money.getByRole('button', { name: 'Lift service' }).click()
+  await expect(money).toContainText('60 of 100 m²')
+})
+
+test('invoices are made for many at once', async ({ page }) => {
+  const { one, tenant, flat, house } = await prepare(page)
+  const id = await lease(page, one, tenant.id)
+  await page.goto('/property/bills')
+  const ready = page.getByRole('region', { name: 'To invoice' })
+  // Only this tenant, so tests that run at the same time keep theirs.
+  await ready.getByLabel('Choose all').uncheck()
+  await ready.getByLabel(`Choose ${tenant.name}, ${flat}, ${house}`).check()
+  await noSidewaysScroll(page)
+  await ready.getByRole('button', { name: 'Post and email' }).click()
+  await expect(page.getByText('1 invoice posted', { exact: true }).first()).toBeVisible()
+  await expect(ready.getByRole('link', { name: tenant.name })).toBeHidden()
+  await page.goto(`/r/property.lease/${id}`)
+  await expect(page.getByRole('region', { name: 'Money' })).toContainText('Invoice')
+})
+
+test('a resident lets a visitor in from the email', async ({ page, browser }) => {
+  const { one, tenant } = await prepare(page)
+  await lease(page, one, tenant.id)
+  const name = unique('Guest')
+  await create(page, 'property.visitor', { name, unitId: one, why: 'A delivery' })
+  await page.goto('/property/gate')
+  await page.getByRole('button', { name: `Ask the resident, ${name}` }).click()
+  await expect(page.getByText(`${name}: The resident was asked`, { exact: true }).first()).toBeVisible()
+  const link = await emailedLink(tenant.email)
+  const phone = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage()
+  await phone.goto(link)
+  await phone.getByLabel('Your name (required)').fill(tenant.name)
+  await phone.getByRole('button', { name: 'Let them in', exact: true }).click()
+  await expect(phone.getByText('Thank you. Your answer was sent.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Came in, ${name}` })).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: `Came in, ${name}` }).click()
+  await page.getByRole('button', { name: `Left, ${name}` }).click()
+  await expect(page.getByRole('link', { name })).toBeHidden()
+})
+
+test('the front desk finds a vehicle and gives out a parcel', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
+  const house = await create(page, 'property.property', { name: unique('Desk house'), kind: 'HOMES' })
+  const flat = unique('Flat')
+  const unit = await create(page, 'property.unit', { name: flat, propertyId: house, kind: 'HOME' })
+  const plate = unique('GT').toUpperCase()
+  await create(page, 'property.vehicle_pass', { name: plate, unitId: unit, about: 'Red van', space: '12' })
+  await page.goto('/property/gate')
+  await page.getByLabel('Find a visitor or a vehicle').fill(plate.slice(3).toLowerCase())
+  const cars = page.getByRole('region', { name: 'Vehicles with a pass' })
+  await expect(cars).toContainText(`${flat}`)
+  await expect(cars).toContainText('Valid')
+  await noSidewaysScroll(page)
+  await page.screenshot({ path: `test-results/shots/gate-${page.viewportSize()!.width}.png` })
+  const parcel = await create(page, 'property.parcel', { name: unique('Courier'), unitId: unit })
+  await page.goto(`/r/property.parcel/${parcel}`)
+  await page.getByRole('button', { name: 'Picked up', exact: true }).click()
+  await expect(page.getByText('Write down who takes it first.').first()).toBeVisible()
+  await noSidewaysScroll(page)
+})

@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test'
+import { SIGNED_IN, create, noSidewaysScroll, unique } from './help'
+
+test.use({ storageState: SIGNED_IN })
+
+const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/shots/${name}-${page.viewportSize()!.width}.png`, fullPage: true })
+
+test('an asset under construction gets a cost and becomes ready', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
+  const category = await create(page, 'assets.category', { name: unique('Sheds'), method: 'STRAIGHT', lifeMonths: 12 })
+  const id = await create(page, 'assets.asset', { name: unique('Shed'), categoryId: category })
+  await page.goto(`/r/assets.asset/${id}`)
+  const value = page.getByRole('region', { name: 'Value', exact: true })
+  const pick = async (label: string, text: string) => {
+    await page.getByRole('dialog').getByLabel(label).fill(text)
+    await page.getByRole('option').filter({ hasText: text }).first().click()
+  }
+  await value.getByRole('button', { name: 'Record its value' }).click()
+  await page.getByRole('radio', { name: /An opening value/ }).check()
+  await page.getByLabel('Price when it was bought').fill('400')
+  await pick('Account the value was in until now', 'Opening balances')
+  await page.getByLabel(/It is still being built/).check()
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click()
+  await expect(value.getByText('It is still being built, so it loses no value yet.')).toBeVisible()
+  await value.getByRole('button', { name: 'Change its value' }).click()
+  await page.getByRole('radio', { name: /In another account/ }).check()
+  await pick('Account the cost is in until now', 'Salaries')
+  await page.getByLabel('Cost to add').fill('200')
+  await noSidewaysScroll(page)
+  await shot(page, 'adjust')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(value.getByText('Cost added')).toBeVisible()
+  await value.getByRole('button', { name: 'Change its value' }).click()
+  await page.getByLabel('What happened').selectOption('READY')
+  await page.getByLabel('Months of use').fill('6')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(value.getByText('Ready for use')).toBeVisible()
+  await expect(value.getByText(/Next: .*100\.00/)).toBeVisible()
+  await shot(page, 'ready')
+})
+
+test('a guarantee opens and a measuring tool is calibrated', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
+  const contact = await create(page, 'contacts.contact', { name: unique('Maker'), kind: 'ORGANISATION' })
+  const paper = await create(page, 'accounting.guarantee', { name: unique('Tender'), contactId: contact, bankName: 'City', direction: 'GIVEN', kind: 'TENDER', amount: 1000, startsOn: '2026-03-01' })
+  await page.goto(`/r/accounting.guarantee/${paper}`)
+  await page.getByRole('button', { name: 'The bank gave it', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'The bank gave it', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Not needed any more', exact: true })).toBeVisible()
+  await noSidewaysScroll(page)
+  const tool = await create(page, 'manufacturing.gauge', { name: unique('Caliper'), everyMonths: 12 })
+  await create(page, 'manufacturing.calibration', { gaugeId: tool, date: '2026-03-01', doneBy: 'Lab', result: 'ADJUSTED', lines: [{ real: 10, shown: 10.5, allowed: 0.1 }] })
+  await page.goto(`/r/manufacturing.gauge/${tool}`)
+  await expect(page.getByRole('main').getByText('Good', { exact: true })).toBeVisible()
+  await noSidewaysScroll(page)
+})

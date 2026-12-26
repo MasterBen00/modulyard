@@ -1,0 +1,174 @@
+{
+  "title": "Online shop",
+  "about": "Brands that sell online: a website with a store, stock, delivery and marketing.",
+  "modules": [
+    "accounting",
+    "inventory",
+    "purchasing",
+    "sales",
+    "website",
+    "delivery",
+    "marketing",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio",
+    "Harbour Wholesale"
+  ],
+  "roles": [
+    {
+      "name": "Shop manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "catalogue.item.*": "ALL",
+        "website.*": "ALL",
+        "sales.*": "ALL",
+        "inventory.*.view": "ALL",
+        "delivery.*.view": "ALL",
+        "marketing.*": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Order desk",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "website.*.view": "ALL",
+        "website.store_order.*": "ALL",
+        "website.store_order.money": "NONE",
+        "website.message.*": "ALL",
+        "sales.order.*": "ALL",
+        "sales.order.release": "NONE",
+        "sales.return.*": "ALL",
+        "inventory.delivery.*": "ALL",
+        "inventory.*.view": "ALL",
+        "delivery.job.*": "ALL",
+        "delivery.route.*": "ALL",
+        "delivery.plan": "ALL",
+        "delivery.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Content editor",
+      "permissions": {
+        "catalogue.*.view": "ALL",
+        "website.page.*": "ALL",
+        "website.product.*": "ALL",
+        "website.redirect.*": "ALL",
+        "website.*.view": "ALL",
+        "website.store_order.view": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Driver",
+      "permissions": {
+        "delivery.drive.view": "ALL"
+      }
+    },
+    {
+      "name": "Buyer",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "catalogue.item.*": "ALL",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "inventory.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Marketer",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "marketing.*": "ALL",
+        "marketing.settings.*": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "inventory.*.view": "ALL",
+        "purchasing.*.view": "ALL",
+        "sales.*.view": "ALL",
+        "website.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/r/website.store_order",
+      "title": "Online orders",
+      "icon": "i-lucide-package",
+      "permission": "website.store_order.view"
+    },
+    {
+      "to": "/r/website.page",
+      "title": "Pages",
+      "icon": "i-lucide-file-text",
+      "permission": "website.page.view"
+    },
+    {
+      "to": "/r/website.product",
+      "title": "Products in the store",
+      "icon": "i-lucide-shopping-bag",
+      "permission": "website.product.view"
+    },
+    {
+      "to": "/delivery/board",
+      "title": "Dispatch board",
+      "icon": "i-lucide-map",
+      "permission": "delivery.plan"
+    },
+    {
+      "to": "/driver",
+      "title": "My route",
+      "icon": "i-lucide-truck",
+      "permission": "delivery.drive.view"
+    },
+    {
+      "to": "/purchasing/low",
+      "title": "What is running low",
+      "icon": "i-lucide-trending-down",
+      "permission": "purchasing.order.create"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    }
+  ]
+}

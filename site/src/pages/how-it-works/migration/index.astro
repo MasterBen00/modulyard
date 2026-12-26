@@ -1,0 +1,91 @@
+---
+import { ArrowLeft, ArrowRight, Download } from '@lucide/astro';
+import Site from '../../../layouts/Site.astro';
+
+const datasets = [
+  { id: 'customers', title: 'Customers', prepare: 'Source ID, name, billing and delivery addresses, contact details, customer status, and payment terms where used.', target: 'Contacts', verify: 'Check duplicates, addresses, and customer flags on a small sample.' },
+  { title: 'Suppliers', prepare: 'Source ID, supplier name, contacts, supplier references, addresses, and payment terms where used.', target: 'Contacts', verify: 'Match the supplier to the right contact and confirm you can select it on a purchase order.' },
+  { title: 'Products and services', prepare: 'Item code, description, stock or service type, units, barcodes, prices, and any lot or serial requirements.', target: 'Items and prices', verify: 'Try one sale and one purchase for a few representative items to catch unit or price errors.' },
+  { title: 'Warehouses and opening stock', prepare: 'Item code, warehouse, storage location, unit, on-hand quantity, and lot or serial numbers as needed. Agree the count date and valuation approach first.', target: 'Stock', verify: 'Compare quantities by item and location with the signed-off count. Ask the person responsible for accounts to reconcile opening values.' },
+  { title: 'Open documents and balances', prepare: 'Agreed cutover date, customer and supplier references, open invoice or bill references, currencies, and open balances.', target: 'Accounting', verify: 'Have the accounting owner match receivables, payables, and the opening balances to the source system before launch.' },
+];
+const rows = [
+  ['Data set', 'Source file or report', 'Owner', 'Record count', 'Cutover date', 'Target area', 'Validation check', 'Status'],
+  ...datasets.map(({ title, target, verify }) => [title, '', '', '', '', target, verify, 'To do']),
+];
+const csv = rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(',')).join('\r\n');
+const download = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+---
+<Site title="Migration planner" description="Plan what to bring into Modulyard from a spreadsheet or another ERP and verify it before cutover.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <a class="text-link" href="/how-it-works/go-live/"><ArrowLeft size={17} aria-hidden="true" /> Go-live guide</a>
+      <h1>Migration planner</h1>
+      <p>Decide which records to bring over, who owns each set, and how you’ll verify the totals before the switch.</p>
+      <div class="migration-download">
+        <div><strong>Migration worksheet</strong><p>Track source files, owners, counts, and sign-off.</p></div>
+        <a class="button button-primary" href={download} download="modulyard-migration-plan.csv"><Download size={17} aria-hidden="true" /> Download CSV</a>
+      </div>
+    </header>
+    <div class="editorial-layout">
+      <nav class="jump-nav" aria-label="On this page">
+        <span>On this page</span>
+        <a href="#inventory">What to prepare</a>
+        <a href="#import">Verified import option</a>
+        <a href="#cutover">Cutover sequence</a>
+      </nav>
+      <article class="guide-content">
+        <section id="inventory" class="guide-section">
+          <h2>What to prepare</h2>
+          <p>Use the worksheet to track source files, owners, row counts, and sign-off. Put customer and supplier data in your own secured workspace. The worksheet is for planning the move.</p>
+          <div class="migration-datasets">
+            {datasets.map(({ id, title, prepare, target, verify }) => (
+              <section id={id} class="migration-dataset" aria-label={title}>
+                <header>
+                  <h3>{title}</h3>
+                  <p>Target <strong>{target}</strong></p>
+                </header>
+                <dl>
+                  <div><dt>Prepare</dt><dd>{prepare}</dd></div>
+                  <div><dt>Check</dt><dd>{verify}</dd></div>
+                </dl>
+              </section>
+            ))}
+          </div>
+        </section>
+        <section id="import" class="guide-section">
+          <h2>Import a supplier’s price list</h2>
+          <p>In <strong>Purchasing → Supplier’s price list</strong>, choose an existing supplier, set the effective date, and upload its <code>.csv</code> or <code>.xlsx</code> file. Match the columns, choose <strong>Compare rows</strong>, and resolve unmatched items. Save only the prices you reviewed.</p>
+          <p>This import updates supplier prices. Plan to enter other opening records through their normal screens unless your deployment has a separately verified import method. Keep source IDs in your mapping sheet so you can trace each record across systems.</p>
+        </section>
+        <section id="cutover" class="guide-section">
+          <h2>Rehearse the cutover</h2>
+          <ol class="guide-numbered">
+            <li>Choose a cutoff date and decide which closed history stays searchable in the old system.</li>
+            <li>Clean a sample of contacts, items, and opening records. Match duplicate contacts that are both customers and suppliers and standardize item codes and units.</li>
+            <li>Load the sample in staging. Bring across contacts and items before dependent transactions or stock. Reconcile counts and totals with the source, then test one real workflow on the copied records.</li>
+            <li>Schedule a final export, take a backup, and pause updates in the old system for the agreed window. Reconcile final differences and get sign-off before new transactions start.</li>
+          </ol>
+          <a class="text-link" href="/how-it-works/go-live/#launch">Return to the go-live checks <ArrowRight size={17} aria-hidden="true" /></a>
+        </section>
+      </article>
+    </div>
+  </div>
+</Site>
+
+<style>
+  .migration-download { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1.1rem; padding: .8rem 1rem; border: 1px solid #cadcf3; border-radius: 11px; background: var(--color-ice); }
+  .migration-download p { margin-top: .1rem; font-size: .93rem; }
+  .migration-datasets { display: grid; gap: .65rem; margin-top: .85rem; }
+  .migration-dataset { padding: .8rem 1rem; border: 1px solid var(--color-rule); border-radius: 9px; }
+  .migration-dataset header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem .75rem; border-bottom: 1px solid var(--color-rule); padding-bottom: .45rem; }
+  .migration-dataset header p { font-size: .88rem; }
+  .migration-dataset header strong { color: var(--color-ink); }
+  .migration-dataset dl { display: grid; gap: .4rem; margin-top: .45rem; }
+  .migration-dataset dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .35rem .65rem; }
+  .migration-dataset dt { font-weight: 710; }
+  .migration-dataset dd { color: var(--color-copy); }
+  @media (max-width: 500px) {
+    .migration-dataset dl > div { grid-template-columns: 1fr; gap: .1rem; }
+  }
+</style>

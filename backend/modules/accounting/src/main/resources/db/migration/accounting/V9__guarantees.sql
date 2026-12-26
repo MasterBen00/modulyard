@@ -1,0 +1,36 @@
+-- Promises of a bank to pay for somebody, and the money it keeps for them.
+CREATE TABLE accounting.guarantee (
+    id           uuid PRIMARY KEY DEFAULT uuidv7(),
+    company_id   uuid    NOT NULL REFERENCES platform.company,
+    name         text    NOT NULL CHECK (btrim(name) <> ''),
+    direction    text    NOT NULL CHECK (direction IN ('GIVEN', 'RECEIVED')),
+    kind         text    NOT NULL CHECK (kind IN ('LETTER', 'TENDER', 'PERFORMANCE', 'ADVANCE', 'PAYMENT', 'OTHER')),
+    contact_id   uuid    NOT NULL,
+    bank_name    text    NOT NULL,
+    reference    text,
+    state        text    NOT NULL DEFAULT 'DRAFT' CHECK (state IN ('DRAFT', 'OPEN', 'ENDED')),
+    amount       numeric NOT NULL CHECK (amount > 0),
+    starts_on    date    NOT NULL,
+    ends_on      date,
+    bank_id      uuid,
+    margin       numeric NOT NULL DEFAULT 0 CHECK (margin >= 0),
+    fee          numeric NOT NULL DEFAULT 0 CHECK (fee >= 0),
+    outcome      text CHECK (outcome IN ('RETURNED', 'USED')),
+    ended_on     date,
+    entry_id     uuid,
+    end_entry_id uuid,
+    note         text,
+    UNIQUE (company_id, id),
+    CHECK (ends_on >= starts_on),
+    CHECK (margin <= amount),
+    CHECK (direction = 'GIVEN' OR (margin = 0 AND fee = 0)),
+    CHECK (margin + fee = 0 OR bank_id IS NOT NULL),
+    CHECK ((state = 'ENDED') = (ended_on IS NOT NULL)),
+    CHECK ((state = 'ENDED') = (outcome IS NOT NULL)),
+    FOREIGN KEY (company_id, contact_id) REFERENCES contacts.contact (company_id, id),
+    FOREIGN KEY (company_id, bank_id) REFERENCES accounting.account (company_id, id),
+    FOREIGN KEY (company_id, entry_id) REFERENCES accounting.entry (company_id, id),
+    FOREIGN KEY (company_id, end_entry_id) REFERENCES accounting.entry (company_id, id)
+);
+CALL platform.make_record_table('accounting.guarantee');
+CALL platform.protect_company_table('accounting.guarantee');

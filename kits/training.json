@@ -1,0 +1,133 @@
+{
+  "title": "Training centre",
+  "about": "Coaching and courses: show them on your website, take bookings, teach, test and give certificates.",
+  "modules": [
+    "accounting",
+    "crm",
+    "bookings",
+    "website",
+    "learning",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Office",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "bookings.booking.*": "ALL",
+        "bookings.session.*": "ALL",
+        "bookings.waiting.*": "ALL",
+        "bookings.payments.record": "ALL",
+        "bookings.invoices.create": "ALL",
+        "bookings.*.view": "ALL",
+        "crm.lead.*": "ALL",
+        "crm.activity.*": "ALL",
+        "crm.*.view": "ALL",
+        "learning.enrolment.*": "ALL",
+        "learning.session.*": "ALL",
+        "learning.*.view": "ALL",
+        "website.message.*": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Trainer",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "bookings.*.view": "ALL",
+        "bookings.reports.view": "NONE",
+        "bookings.day_off.*": "OWN",
+        "learning.*": "ALL",
+        "learning.settings.*": "NONE",
+        "learning.reports.*": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Learner",
+      "permissions": {
+        "learning.own.edit": "ALL"
+      }
+    },
+    {
+      "name": "Website editor",
+      "permissions": {
+        "catalogue.*.view": "ALL",
+        "website.*": "ALL",
+        "website.settings.*": "NONE",
+        "website.store_order.money": "NONE",
+        "learning.course.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "bookings.*.view": "ALL",
+        "website.store_order.*": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/learning/my",
+      "title": "My learning",
+      "icon": "i-lucide-graduation-cap",
+      "permission": "learning.own.edit"
+    },
+    {
+      "to": "/bookings/calendar",
+      "title": "Calendar",
+      "icon": "i-lucide-calendar-days",
+      "permission": "bookings.booking.view"
+    },
+    {
+      "to": "/r/learning.course",
+      "title": "Courses",
+      "icon": "i-lucide-book-open",
+      "permission": "learning.course.view"
+    },
+    {
+      "to": "/learning/marking",
+      "title": "Marking",
+      "icon": "i-lucide-pencil-line",
+      "permission": "learning.assignment.edit"
+    },
+    {
+      "to": "/r/crm.lead",
+      "title": "New people",
+      "icon": "i-lucide-user-plus",
+      "permission": "crm.lead.view"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    }
+  ]
+}

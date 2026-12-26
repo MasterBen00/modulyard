@@ -1,0 +1,114 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import Site from '../../../layouts/Site.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+
+const sections = [
+  ['company', 'Company setup'],
+  ['access', 'Users and roles'],
+  ['deployment', 'Put it on a server'],
+  ['backups', 'Backup and recovery'],
+  ['updates', 'New versions'],
+  ['launch', 'Launch checks'],
+];
+---
+<Site title="Go-live guide" description="Prepare a Modulyard app for business use by configuring the company, users, backups, and deployment.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <a class="text-link" href="/how-it-works/"><ArrowLeft size={17} aria-hidden="true" /> Starter guide</a>
+      <h1>Go-live guide</h1>
+      <p>Get a real company ready for its first day in Modulyard. Set up the company and its people, put the app on a server, and practise restoring a backup before you bring in live data.</p>
+      <div class="feature-actions">
+        <a class="button button-primary" href="#company">Start with company setup <ArrowRight size={17} aria-hidden="true" /></a>
+        <a class="text-link" href="/how-it-works/migration/">Open the migration planner</a>
+      </div>
+    </header>
+    <div class="editorial-layout">
+      <nav class="jump-nav" aria-label="On this page"><span>On this page</span>
+        {sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+      </nav>
+      <article class="guide-content">
+        <section id="company" class="guide-section">
+          <h2>Set up the company</h2>
+          <ol class="guide-numbered">
+            <li>Create a clean company for live work. Keep the sample company as a practice workspace.</li>
+            <li>In <strong>Settings → Company</strong>, confirm the country, main currency, time zone, and financial year start. Check the company name, address and registration details used on printed documents.</li>
+            <li>Open <strong>Settings → Document numbers</strong> and review the sequences you’ll use for new records. Preview a sample invoice and any other document you send to customers.</li>
+            <li>Confirm the branches, warehouses, accounts, and taxes required by your chosen workflows with the people responsible for them. Use staging to review opening stock and balances before entering them in the live company.</li>
+          </ol>
+          <a class="text-link" href="/how-it-works/migration/">Plan the move from your old system <ArrowRight size={17} aria-hidden="true" /></a>
+        </section>
+
+        <section id="access" class="guide-section">
+          <h2>Invite users and verify roles</h2>
+          <ol class="guide-numbered">
+            <li>Map each person to a job before issuing invites. Write down who can create records, approve them, post payments, and change settings.</li>
+            <li>Review the starting permissions in <strong>Settings → Roles</strong>. In <strong>Settings → Members</strong>, choose <strong>Invite someone</strong> and assign the role that matches the person’s work.</li>
+            <li>Test with ordinary staff accounts in staging. For example, confirm a cashier can ring up a sale and that administrative settings stay unavailable to the cashier.</li>
+            <li>Turn on <strong>Two-step login</strong> in <strong>Settings → Your account</strong> for owners and administrators. Assign responsibility for membership changes when someone joins, moves roles, or leaves.</li>
+          </ol>
+          <a class="text-link" href="/demo/roles/">See an example of the Wholesale roles <ArrowRight size={17} aria-hidden="true" /></a>
+        </section>
+
+        <section id="deployment" class="guide-section">
+          <h2>Put it on a server</h2>
+          <p>Every generated app has a <code>deploy/</code> folder that runs it on one Linux server with Docker. The <code>node dev.mjs full</code> setup is only for trying the app on your own computer.</p>
+          <dl class="guide-facts">
+            <div><dt>Server</dt><dd>2 processors, 4 GB of memory, and 40 GB of disk, with <a class="text-link" href="https://docs.docker.com/engine/install/">Docker installed</a>. Building the app there needs 4 GB of free memory.</dd></div>
+            <div><dt>Address</dt><dd>A name such as <code>app.example.com</code> whose DNS record points to the server. Open ports 80 and 443, plus the one you use for SSH.</dd></div>
+            <div><dt>Email</dt><dd>A mail service that gives you an SMTP address, for invitations and password resets.</dd></div>
+          </dl>
+          <ol class="guide-numbered">
+            <li>Copy the app folder to the server. In that folder, create the settings file with new passwords:
+              <CodeBlock command="bash deploy/server.sh setup app.example.com" label="Run once, with your own address" />
+            </li>
+            <li>Open <code>deploy/server.env</code>. Add your mail service, and your own email address after <code>OPERATORS</code>. Then start the app:
+              <CodeBlock command="bash deploy/server.sh start" label="Start the app" />
+            </li>
+            <li>The first start takes some minutes. The HTTPS certificate is set up for you and renews itself. Open the address and create your account and company.</li>
+            <li>Set <code>SIGN_UP_OPEN=false</code> and run <code>start</code> again, unless anyone may create a company on your server. People you invite can still join.</li>
+          </ol>
+          <p>There are no sample companies on a server, and the pretend payment and SMS services are off. The file <code>docs/guide/9-on-a-server.md</code> in your app covers smaller servers, cloud databases, cloud file storage, and an existing web server.</p>
+        </section>
+
+        <section id="backups" class="guide-section">
+          <h2>Make a backup and practise a restore</h2>
+          <p>This saves the database and all files in <code>deploy/backups</code> while people keep working, and checks that both can be read.</p>
+          <CodeBlock command="bash deploy/server.sh backup" label="Back up the server" />
+          <ul class="guide-numbered">
+            <li>Run it every night. Add <code>--tidy</code> to delete the script’s own backups after 14 days.</li>
+            <li>Copy the backups to another place. A backup on the same server is lost with the server.</li>
+            <li>Keep a copy of <code>deploy/server.env</code> somewhere else, apart from the backups. Without it, stored passwords cannot be read. Anyone with both can read everything.</li>
+            <li>Practise a restore on another machine. Then sign in, open a recent record with an attachment, and write down how long it took.</li>
+          </ul>
+          <details class="recovery-details">
+            <summary>Show the restore command</summary>
+            <p>This replaces the data on the machine where you run it. Use the name of the backup folder you want to put back.</p>
+            <CodeBlock command={'bash deploy/server.sh restore deploy/backups/REPLACE-WITH-BACKUP-FOLDER --yes'} label="Replaces the data on this machine" />
+          </details>
+          <p><strong>Settings → Company → Download all data</strong> is a spreadsheet export. Use the backup for recovery, because it includes attachments.</p>
+        </section>
+
+        <section id="updates" class="guide-section">
+          <h2>Install a new version</h2>
+          <p>Bring the new files to the server and run the update. It saves a backup, builds, and starts. The app is away for about a minute.</p>
+          <CodeBlock command="bash deploy/server.sh update" label="Update the server" />
+          <p>Try each update on a copy first. The database changes when the new version starts, so the way back is the backup. Use <code>bash deploy/server.sh status</code> to see what is running.</p>
+        </section>
+
+        <section id="launch" class="guide-section">
+          <h2>Run a final rehearsal</h2>
+          <p>Use the deployed address with a small pilot group. Send an invitation, sign in as a regular user, complete one everyday workflow, and open its PDF or attachment. Verify that the intended people can run and repeat a restore. Schedule the data cutover after these checks pass.</p>
+          <a class="text-link" href="/workflows/">Pick a workflow to rehearse <ArrowRight size={17} aria-hidden="true" /></a>
+        </section>
+      </article>
+    </div>
+  </div>
+</Site>
+
+<style>
+  .recovery-details { margin-top: .7rem; padding: .65rem .85rem; border: 1px solid var(--color-rule); border-radius: 9px; background: var(--color-ice); }
+  .recovery-details summary { font-weight: 730; }
+  .recovery-details p { margin-top: .45rem; }
+  .guide-section ul.guide-numbered { list-style: disc; }
+</style>

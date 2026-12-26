@@ -1,0 +1,9 @@
+.env
+server.env
+.idea/
+node_modules/
+target/
+dist/
+test-results/
+playwright-report/
+backups/

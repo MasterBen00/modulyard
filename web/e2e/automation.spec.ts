@@ -1,0 +1,36 @@
+import { expect, test } from '@playwright/test'
+import { create, noSidewaysScroll, SIGNED_IN, unique } from './help'
+
+test.use({ storageState: SIGNED_IN })
+
+test('a rule gives a task by itself', async ({ page }) => {
+  await page.goto('/settings/automations/new')
+  const name = unique('Rule')
+  const unit = unique('Crate')
+  await page.getByLabel('Name of the rule').fill(name)
+  await page.getByLabel('Record', { exact: true }).selectOption({ label: 'Unit' })
+  await page.getByRole('button', { name: 'Add a condition' }).click()
+  await page.getByLabel('Field', { exact: true }).selectOption({ label: 'Name' })
+  await page.getByLabel('Rule', { exact: true }).selectOption({ label: 'is' })
+  await page.getByLabel('Value', { exact: true }).fill(unit)
+  await page.getByLabel('Task', { exact: true }).fill('Weigh ')
+  await page.getByLabel('Put in a field of the record').selectOption({ label: 'Name' })
+  await expect(page.getByLabel('Task', { exact: true })).toHaveValue('Weigh {name}')
+  await page.getByRole('button', { name: 'Try it' }).click()
+  await expect(page.getByRole('dialog')).toContainText('No record fits')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Save rule' }).click()
+  await expect(page.getByRole('heading', { name: 'What it did' })).toBeVisible()
+  await noSidewaysScroll(page)
+  const id = await create(page, 'catalogue.unit', { name: unit, symbol: 'cr' })
+  await expect(page.getByRole('link', { name: unit })).toBeVisible({ timeout: 20_000 })
+  await page.goto(`/r/catalogue.unit/${id}`)
+  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await expect(page.getByRole('tabpanel')).toContainText(`Weigh ${unit}`)
+  // Rules that stay on make every later run slower.
+  await page.goto('/settings/automations')
+  await page.getByRole('link', { name }).click()
+  await page.getByLabel('The rule is on').uncheck()
+  await page.getByRole('button', { name: 'Save rule' }).click()
+  await expect(page.getByLabel('The rule is on')).not.toBeChecked()
+})

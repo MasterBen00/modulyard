@@ -1,0 +1,78 @@
+import { expect, test, type Page } from '@playwright/test'
+import { create, noSidewaysScroll, SIGNED_IN, unique } from './help'
+
+test.use({ storageState: SIGNED_IN })
+
+const pin = async (page: Page, button: string) => { await page.getByLabel('PIN', { exact: true }).fill('8264'); await page.getByRole('button', { name: button }).click() }
+
+test('customers scan and pay alone, and only the staff get out', async ({ page }, info) => {
+  test.setTimeout(90_000)
+  await page.goto('/pos/settings')
+  const cashier = unique('Rina')
+  await create(page, 'pos.cashier', { name: cashier, manager: true })
+  const accountId = await page.evaluate(async () => { const id = (await (await fetch('/api/pos/start')).json()).tills[0].id; return (await (await fetch(`/api/records/pos.till/${id}`)).json()).record.values.accountId as string })
+  const till = unique('Self')
+  await create(page, 'pos.till', { name: till, code: Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, 'X'), accountId })
+  const unit = await create(page, 'catalogue.unit', { name: unique('Piece'), symbol: 'pc' })
+  const wines = unique('Wines')
+  const category = await create(page, 'catalogue.category', { name: wines })
+  const [tea, wine] = [unique('Tea'), unique('Wine')]
+  const code = () => String(Math.floor(1e11 + Math.random() * 8e11))
+  const [teaCode, wineCode] = [code(), code()]
+  await create(page, 'catalogue.item', { name: tea, kind: 'SERVICE', state: 'ACTIVE', unitId: unit, barcode: teaCode, salesPrice: 30 })
+  await create(page, 'catalogue.item', { name: wine, kind: 'SERVICE', state: 'ACTIVE', unitId: unit, barcode: wineCode, salesPrice: 12, categoryId: category })
+  await page.reload()
+  await page.getByRole('button', { name: `Set a PIN for ${cashier}` }).click()
+  await page.getByRole('dialog').getByLabel('PIN', { exact: true }).fill('8264')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: `New PIN for ${cashier}` })).toBeVisible()
+
+  await page.goto('/till')
+  await page.getByLabel('Till', { exact: true }).selectOption({ label: till })
+  await page.getByLabel('Cashier').selectOption({ label: cashier })
+  await page.getByLabel('Cash in the drawer now').fill('0')
+  await pin(page, 'Open')
+  await expect(page.getByLabel('Scan or search')).toBeVisible()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Self checkout' }).click()
+  await page.getByRole('checkbox', { name: wines }).check()
+  await page.getByRole('button', { name: 'Start self checkout' }).click()
+
+  // A scanner types, wherever the cursor is.
+  await expect(page.getByText('Scan your first thing')).toBeVisible()
+  await page.keyboard.type(teaCode)
+  await page.keyboard.press('Enter')
+  const mine = page.getByRole('region', { name: 'Your things' })
+  await expect(mine.getByText(tea)).toBeVisible()
+  await mine.getByRole('button', { name: `One ${tea} more` }).click()
+  await expect(mine.getByRole('button', { name: 'Pay for 2 things' })).toBeEnabled()
+  await page.keyboard.type(wineCode)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(`A member of staff has to look at “${wine}” first.`)).toBeVisible()
+  await page.getByLabel('Cashier').selectOption({ label: cashier })
+  await pin(page, 'This is fine')
+  await expect(mine.getByText(wine)).toBeVisible()
+  await noSidewaysScroll(page)
+  await page.screenshot({ path: `test-results/shots/self-shop-${info.project.name}.png` })
+
+  await page.reload()
+  await mine.getByRole('button', { name: 'Pay for 3 things' }).click()
+  await page.screenshot({ path: `test-results/shots/self-pay-${info.project.name}.png` })
+  await page.getByRole('button', { name: /Card/ }).first().click()
+  await page.getByLabel('Cashier').selectOption({ label: cashier })
+  await page.getByLabel('Number on the slip').fill('77', { timeout: 1000 }).catch(() => {})
+  await noSidewaysScroll(page)
+  await page.screenshot({ path: `test-results/shots/self-machine-${info.project.name}.png` })
+  await pin(page, 'The payment worked')
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByText('Scan your first thing')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Staff' }).click()
+  await page.getByLabel('Cashier').selectOption({ label: cashier })
+  await page.getByLabel('PIN', { exact: true }).fill('1111')
+  await page.getByRole('button', { name: 'Open the till' }).click()
+  await expect(page.getByText('This PIN is not right.')).toBeVisible()
+  await pin(page, 'Open the till')
+  await expect(page.getByLabel('Scan or search')).toBeVisible()
+})

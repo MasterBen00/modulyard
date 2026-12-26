@@ -1,0 +1,74 @@
+---
+import { Banknote, ClipboardList, FileText, Truck } from '@lucide/astro';
+import ProductWalkthrough from './ProductWalkthrough.astro';
+import { getKitExample } from '../data/kit-examples';
+
+const kit = getKitExample('wholesale');
+const steps = [
+  {
+    id: 'quote',
+    label: 'Quote',
+    icon: FileText,
+    workspace: 'Sales / Quotes',
+    title: 'Agree on the quote',
+    description: 'Add the items, quantities, and prices you’re offering. Once the customer accepts, the quote records what they agreed to and can be turned into a sales order.',
+    detail: 'Look for Accepted and the line items the customer approved. The total includes the optional line they chose.',
+    record: 'QT-2026-0004',
+    alt: 'Accepted quote QT-2026-0004 for Oak and Ash Cafe with 20 posters, an optional design line the customer chose, and a total of 480.00.',
+    width: 1184,
+    height: 1000,
+    callouts: [{ label: 'quote status', region: [3, 26.5, 14, 7] }, { label: 'approved option', region: [35, 51, 26, 27] }],
+  },
+  {
+    id: 'order',
+    label: 'Sales order',
+    icon: ClipboardList,
+    workspace: 'Sales / Sales orders',
+    title: 'Check what you owe the customer',
+    description: 'Use the sales order to review the items to deliver, the destination, and when to invoice. The Delivered and Billed columns show how much of each line is done.',
+    detail: 'This order came from quote QT-2026-0004 and is set to invoice After delivery. All 20 posters are delivered, and both lines are billed.',
+    record: 'SO-2026-0004',
+    alt: 'Finished sales order SO-2026-0004 made from the quote, with billing set to After delivery and both lines billed.',
+    width: 1184,
+    height: 830,
+    callouts: [{ label: 'billing rule', region: [33.5, 49, 17, 8] }, { label: 'billed quantities', region: [56, 69.5, 7.5, 28] }],
+  },
+  {
+    id: 'delivery',
+    label: 'Delivery',
+    icon: Truck,
+    workspace: 'Stock / Deliveries',
+    title: 'Record what shipped',
+    description: 'The warehouse team checks the items and quantities on the delivery record and confirms what went out.',
+    detail: 'The Delivered state and Goods table show that the 20 A2 posters on the order shipped from Studio store.',
+    record: 'DLV-2026-0002',
+    alt: 'Completed delivery DLV-2026-0002 for order SO-2026-0004 showing 20 Printed poster A2 items shipped from Studio store.',
+    width: 1184,
+    height: 860,
+    callouts: [{ label: 'delivery status', region: [3, 31, 14, 7.5] }, { label: 'shipped quantity', region: [47, 67, 16, 12] }],
+  },
+  {
+    id: 'payment',
+    label: 'Payment',
+    icon: Banknote,
+    workspace: 'Accounting / Invoices',
+    title: 'Confirm the invoice is paid',
+    description: 'Open the invoice linked from the sales order. After the customer’s payment is recorded, check the invoice state and any balance still owed.',
+    detail: 'This invoice is Settled. The 480.00 total and the 0.00 Still open balance show that nothing remains due.',
+    record: 'INV-2026-0032',
+    alt: 'Settled invoice INV-2026-0032 showing a total of 480.00 and a still-open balance of 0.00.',
+    width: 1184,
+    height: 1000,
+    callouts: [{ label: 'invoice status', region: [3, 26.5, 14, 7] }, { label: 'outstanding balance', region: [3, 79.5, 14, 7.5] }],
+  },
+];
+---
+<ProductWalkthrough
+  id="order-to-payment"
+  kitId="wholesale"
+  title="Wholesale walkthrough"
+  description="See how Sales, Inventory, and Accounting handle a sale from quote to payment."
+  source="Screenshots are from the Modulyard sample workspace. All four steps show the same sale."
+  guide={kit.guide}
+  steps={steps}
+/>

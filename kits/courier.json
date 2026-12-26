@@ -1,0 +1,131 @@
+{
+  "title": "Courier company",
+  "about": "Parcel and local delivery: plan routes, let drivers work offline, track parcels and count the cash.",
+  "modules": [
+    "accounting",
+    "hr",
+    "delivery",
+    "helpdesk",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Harbour Wholesale"
+  ],
+  "roles": [
+    {
+      "name": "Dispatcher",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "delivery.*": "ALL",
+        "delivery.settings.*": "NONE",
+        "delivery.cash.manage": "NONE",
+        "helpdesk.ticket.view": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Driver",
+      "permissions": {
+        "delivery.drive.view": "ALL",
+        "hr.self.create": "ALL"
+      }
+    },
+    {
+      "name": "Cash desk",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "delivery.*.view": "ALL",
+        "delivery.handover.*": "ALL",
+        "delivery.cash.manage": "ALL",
+        "hr.self.create": "ALL"
+      }
+    },
+    {
+      "name": "Support agent",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "helpdesk.*": "ALL",
+        "helpdesk.settings.*": "NONE",
+        "delivery.job.view": "ALL",
+        "delivery.route.view": "ALL",
+        "hr.self.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "HR manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "hr.*": "ALL",
+        "hr.settings.*": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "delivery.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/delivery/board",
+      "title": "Dispatch board",
+      "icon": "i-lucide-map",
+      "permission": "delivery.plan"
+    },
+    {
+      "to": "/driver",
+      "title": "My route",
+      "icon": "i-lucide-truck",
+      "permission": "delivery.drive.view"
+    },
+    {
+      "to": "/r/delivery.job/new",
+      "title": "New job",
+      "icon": "i-lucide-package-plus",
+      "permission": "delivery.job.create"
+    },
+    {
+      "to": "/delivery/cash",
+      "title": "Cash of the drivers",
+      "icon": "i-lucide-banknote",
+      "permission": "delivery.cash.manage"
+    },
+    {
+      "to": "/r/helpdesk.ticket",
+      "title": "Tickets",
+      "icon": "i-lucide-ticket",
+      "permission": "helpdesk.ticket.view"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    }
+  ]
+}

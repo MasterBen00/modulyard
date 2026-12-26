@@ -1,0 +1,11 @@
+{
+  "name": "modulyard-zapier",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Modulyard in Zapier: hear about records, find, add and change them",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "zapier-platform-core": "*" }
+}

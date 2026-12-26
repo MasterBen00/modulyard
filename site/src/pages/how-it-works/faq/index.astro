@@ -1,0 +1,34 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import Site from '../../../layouts/Site.astro';
+import { installFaq } from '../../../data/install-faq';
+
+const topics = ['Price and licence', 'Where it runs', 'Files and tools', 'Source code', 'Hosting', 'Backups', 'Updates', 'Outside services'];
+---
+<Site title="Before you install" description="Find out what Modulyard costs, what you need to run it, and who handles hosting, backups, and updates.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <a class="text-link" href="/how-it-works/"><ArrowLeft size={17} aria-hidden="true" /> Starter guide</a>
+      <h1>Before you install Modulyard</h1>
+      <p>Find out what you need for a local trial and who looks after the app once your team puts it to work.</p>
+    </header>
+    <div class="editorial-layout">
+      <nav class="jump-nav" aria-label="On this page"><span>On this page</span>
+        {installFaq.map(({ id }, index) => <a href={`#${id}`}>{topics[index]}</a>)}
+      </nav>
+      <div class="guide-content">
+        {installFaq.map(({ id, question, answer, href, label }) => (
+          <section id={id} class="guide-section" aria-labelledby={`faq-${id}`}>
+            <h2 id={`faq-${id}`}>{question}</h2>
+            <p>{answer}</p>
+            <a class="text-link" href={href}>{label} <ArrowRight size={16} aria-hidden="true" /></a>
+          </section>
+        ))}
+        <section class="guide-callout">
+          <div><h2>Try a sale in your browser</h2><p>Use a sample customer and products to follow a Wholesale order from quote to payment.</p></div>
+          <a class="button button-primary" href="/demo/wholesale-sandbox/">Open the Wholesale sandbox <ArrowRight size={16} aria-hidden="true" /></a>
+        </section>
+      </div>
+    </div>
+  </div>
+</Site>

@@ -1,0 +1,118 @@
+{
+  "title": "Property manager",
+  "about": "Homes, offices and markets: leases, rent, fair shared costs, repairs and the gate.",
+  "modules": [
+    "accounting",
+    "property",
+    "helpdesk",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Property manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "property.*": "ALL",
+        "property.settings.*": "NONE",
+        "property.money.*": "NONE",
+        "helpdesk.ticket.*": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Guard",
+      "permissions": {
+        "property.visitor.view": "ALL",
+        "property.visitor.create": "ALL",
+        "property.visitor.edit": "ALL",
+        "property.unit.view": "ALL",
+        "property.property.view": "ALL"
+      }
+    },
+    {
+      "name": "Caretaker",
+      "permissions": {
+        "property.repair.*": "ALL",
+        "property.repair.archive": "NONE",
+        "property.repair.export": "NONE",
+        "property.inspection.*": "ALL",
+        "property.inspection.archive": "NONE",
+        "property.reading.create": "ALL",
+        "property.*.view": "ALL",
+        "property.cost.view": "NONE",
+        "property.enquiry.view": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "property.*.view": "ALL",
+        "property.money.record": "ALL",
+        "property.charges.add": "ALL",
+        "property.invoices.create": "ALL",
+        "property.reports.see": "ALL",
+        "property.cost.*": "ALL",
+        "property.reading.*": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/property/bills",
+      "title": "Rent and bills",
+      "icon": "i-lucide-receipt-text",
+      "permission": "property.invoices.create"
+    },
+    {
+      "to": "/property/vacant",
+      "title": "Empty units",
+      "icon": "i-lucide-door-open",
+      "permission": "property.unit.view"
+    },
+    {
+      "to": "/r/property.lease",
+      "title": "Leases",
+      "icon": "i-lucide-file-signature",
+      "permission": "property.lease.view"
+    },
+    {
+      "to": "/r/property.repair",
+      "title": "Repairs",
+      "icon": "i-lucide-wrench",
+      "permission": "property.repair.view"
+    },
+    {
+      "to": "/property/gate",
+      "title": "Gate",
+      "icon": "i-lucide-shield-check",
+      "permission": "property.visitor.view"
+    },
+    {
+      "to": "/r/property.cost",
+      "title": "Shared costs",
+      "icon": "i-lucide-split",
+      "permission": "property.cost.view"
+    }
+  ]
+}

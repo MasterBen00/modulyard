@@ -1,0 +1,101 @@
+{
+  "accounting": [
+    "contacts",
+    "catalogue"
+  ],
+  "assets": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "bookings": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "catalogue": [
+    "contacts"
+  ],
+  "chat": [],
+  "contacts": [],
+  "crm": [
+    "contacts"
+  ],
+  "delivery": [
+    "contacts"
+  ],
+  "documents": [],
+  "helpdesk": [
+    "contacts"
+  ],
+  "hr": [
+    "contacts"
+  ],
+  "inventory": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "learning": [
+    "contacts",
+    "catalogue"
+  ],
+  "manufacturing": [
+    "inventory",
+    "catalogue",
+    "accounting"
+  ],
+  "marketing": [
+    "contacts"
+  ],
+  "payroll": [
+    "contacts",
+    "accounting",
+    "hr"
+  ],
+  "pos": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "projects": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "property": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "purchasing": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "rental": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "reports": [],
+  "risk": [
+    "contacts"
+  ],
+  "sales": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "subscriptions": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "website": [
+    "contacts",
+    "catalogue",
+    "accounting",
+    "sales"
+  ]
+}

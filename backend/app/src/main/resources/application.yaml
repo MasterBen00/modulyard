@@ -1,0 +1,91 @@
+spring:
+  application:
+    # Shown to people, in emails and two-step login apps.
+    name: Modulyard
+  datasource:
+    url: ${MODULYARD_DB_URL}
+    username: modulyard_app
+    password: ${MODULYARD_APP_PASSWORD}
+  flyway:
+    # Tables belong to a separate owner, so the running app cannot change them.
+    url: ${MODULYARD_DB_URL}
+    user: modulyard_owner
+    password: ${MODULYARD_OWNER_PASSWORD}
+    locations: classpath:db/migration/platform
+    default-schema: platform
+  jooq:
+    sql-dialect: postgres
+  task:
+    scheduling:
+      # Emails, morning work, other jobs, chat and clean-up do not wait for each other.
+      pool:
+        size: 7
+  jackson:
+    deserialization:
+      # Leaving out a number or yes/no in a request means 0 or no.
+      fail-on-null-for-primitives: false
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+  mail:
+    host: ${MODULYARD_SMTP_HOST}
+    port: ${MODULYARD_SMTP_PORT}
+    # Empty for a mail server that asks for no name, such as the local one.
+    username: ${MODULYARD_SMTP_USER:}
+    password: ${MODULYARD_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+modulyard:
+  files:
+    url: ${MODULYARD_FILES_URL}
+    access-key: ${MODULYARD_FILES_ACCESS_KEY}
+    secret-key: ${MODULYARD_FILES_SECRET_KEY}
+    bucket: ${MODULYARD_FILES_BUCKET:modulyard}
+  sample-password: ${MODULYARD_SAMPLE_PASSWORD:}
+  web-url: ${MODULYARD_WEB_URL}
+  pdf-url: ${MODULYARD_PDF_URL}
+  # Pretend payment, SMS and other services, for local work only.
+  fake-connectors: ${MODULYARD_FAKE_CONNECTORS:false}
+  # Remembers what the last requests did, for the menu Developer. For local work only.
+  developer: ${MODULYARD_DEVELOPER:false}
+  # Email addresses of who runs this server for many companies, with a comma between. They set the plan of each company.
+  operators: ${MODULYARD_OPERATORS:}
+  # Lets connections read addresses inside this network and without https. For tests only.
+  local-addresses: ${MODULYARD_LOCAL_ADDRESSES:false}
+  secret-key: ${MODULYARD_SECRET_KEY}
+  # How the mail server is spoken to: none, starttls (mostly port 587) or ssl (mostly port 465).
+  smtp-security: ${MODULYARD_SMTP_SECURITY:none}
+  mail-from: ${MODULYARD_MAIL_FROM:${spring.application.name} <no-reply@modulyard.test>}
+  sign-up-open: ${MODULYARD_SIGN_UP_OPEN:true}
+  # A read-only copy of the database for reports, such as jdbc:postgresql://db-copy:5432/modulyard. Empty: reports read the main one.
+  reports-db-url: ${MODULYARD_REPORTS_DB_URL:}
+  # Older than this many seconds, and reports read the main database.
+  reports-db-oldest-seconds: ${MODULYARD_REPORTS_DB_OLDEST_SECONDS:60}
+  # Turn this on wherever the app is served over https.
+  secure-cookies: ${MODULYARD_SECURE_COOKIES:false}
+  services:
+    files: ${MODULYARD_FILES_URL}/health
+    mail: smtp://${MODULYARD_SMTP_HOST}:${MODULYARD_SMTP_PORT}
+    pdf: ${MODULYARD_PDF_URL}/health
+
+logging:
+  level:
+    org.jooq.Constants: warn
+
+server:
+  shutdown: graceful
+  # Read the visitor's address from our own web server in front.
+  forward-headers-strategy: native
+management:
+  # A mail server that is away for a while must not stop the app. It would also be signed in to every few seconds.
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health

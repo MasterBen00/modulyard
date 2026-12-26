@@ -1,0 +1,136 @@
+{
+  "title": "Rental company",
+  "about": "Cars, cameras, tools and clothes: never promise a unit twice, sign on the screen, and bill what really happened.",
+  "modules": [
+    "accounting",
+    "inventory",
+    "assets",
+    "rental",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Counter",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "rental.contract.*": "ALL",
+        "rental.contract.archive": "NONE",
+        "rental.contract.export": "NONE",
+        "rental.contracts.handover": "ALL",
+        "rental.money.record": "ALL",
+        "rental.customer_document.*": "ALL",
+        "rental.damage.*": "ALL",
+        "rental.damage.archive": "NONE",
+        "rental.*.view": "ALL",
+        "assets.request.create": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Rental manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "rental.*": "ALL",
+        "rental.settings.*": "NONE",
+        "assets.asset.view": "ALL",
+        "assets.request.*": "ALL",
+        "inventory.*.view": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Workshop",
+      "permissions": {
+        "rental.item.view": "ALL",
+        "rental.unit.view": "ALL",
+        "rental.unit.edit": "ALL",
+        "rental.block.*": "ALL",
+        "rental.damage.view": "ALL",
+        "assets.*": "ALL",
+        "assets.money.*": "NONE",
+        "assets.settings.*": "NONE",
+        "inventory.*.view": "ALL",
+        "inventory.stock_count.create": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "rental.*.view": "ALL",
+        "rental.reports.see": "ALL",
+        "rental.money.record": "ALL",
+        "rental.invoices.create": "ALL",
+        "assets.*.view": "ALL",
+        "assets.money.*": "ALL",
+        "inventory.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/rental/calendar",
+      "title": "Rental calendar",
+      "icon": "i-lucide-calendar-range",
+      "permission": "rental.contract.view"
+    },
+    {
+      "to": "/r/rental.contract/new",
+      "title": "New rental",
+      "icon": "i-lucide-file-plus",
+      "permission": "rental.contract.create"
+    },
+    {
+      "to": "/r/rental.damage",
+      "title": "Damage",
+      "icon": "i-lucide-hammer",
+      "permission": "rental.damage.view"
+    },
+    {
+      "to": "/r/rental.unit",
+      "title": "Units",
+      "icon": "i-lucide-qr-code",
+      "permission": "rental.unit.view"
+    },
+    {
+      "to": "/r/assets.work_order",
+      "title": "Workshop",
+      "icon": "i-lucide-wrench",
+      "permission": "assets.work_order.view"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    }
+  ]
+}

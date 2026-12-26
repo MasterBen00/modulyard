@@ -1,0 +1,14 @@
+{
+  "name": "n8n-nodes-modulyard",
+  "version": "0.1.0",
+  "description": "Modulyard in n8n: hear about records, find, add and change them",
+  "keywords": ["n8n-community-node-package"],
+  "license": "MIT",
+  "files": ["credentials", "nodes"],
+  "scripts": { "test": "node --test" },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": ["credentials/ModulyardApi.credentials.js"],
+    "nodes": ["nodes/Modulyard/Modulyard.node.js", "nodes/ModulyardTrigger/ModulyardTrigger.node.js"]
+  }
+}

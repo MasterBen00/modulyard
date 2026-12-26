@@ -1,0 +1,117 @@
+{
+  "title": "Salon",
+  "about": "Salons, studios and tutors: take bookings online, remind people, and win them back.",
+  "modules": [
+    "accounting",
+    "crm",
+    "bookings",
+    "marketing",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Front desk",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "bookings.booking.*": "ALL",
+        "bookings.session.*": "ALL",
+        "bookings.waiting.*": "ALL",
+        "bookings.payments.record": "ALL",
+        "bookings.invoices.create": "ALL",
+        "bookings.*.view": "ALL",
+        "crm.lead.*": "ALL",
+        "crm.activity.*": "ALL",
+        "crm.*.view": "ALL",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Specialist",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "bookings.*.view": "ALL",
+        "bookings.reports.view": "NONE",
+        "bookings.booking.edit": "OWN",
+        "bookings.day_off.*": "OWN"
+      }
+    },
+    {
+      "name": "Marketer",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "marketing.*": "ALL",
+        "marketing.settings.*": "NONE",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "bookings.*.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/bookings/calendar",
+      "title": "Calendar",
+      "icon": "i-lucide-calendar-days",
+      "permission": "bookings.booking.view"
+    },
+    {
+      "to": "/r/bookings.booking/new",
+      "title": "New booking",
+      "icon": "i-lucide-calendar-plus",
+      "permission": "bookings.booking.create"
+    },
+    {
+      "to": "/r/bookings.waiting",
+      "title": "Waiting list",
+      "icon": "i-lucide-hourglass",
+      "permission": "bookings.waiting.view"
+    },
+    {
+      "to": "/r/crm.lead",
+      "title": "New people",
+      "icon": "i-lucide-user-plus",
+      "permission": "crm.lead.view"
+    },
+    {
+      "to": "/r/marketing.campaign",
+      "title": "Campaigns",
+      "icon": "i-lucide-megaphone",
+      "permission": "marketing.campaign.view"
+    },
+    {
+      "to": "/r/accounting.invoice",
+      "title": "Invoices",
+      "icon": "i-lucide-receipt-text",
+      "permission": "accounting.invoice.view"
+    }
+  ]
+}

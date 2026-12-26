@@ -1,0 +1,111 @@
+export const kitFinderGroups = [
+  {
+    id: 'goods',
+    title: 'Buy, sell, or make products',
+    description: 'Distribution, shops, ecommerce, and production',
+    icon: 'Package',
+    question: 'Which product workflow fits you best?',
+    kits: [
+      { id: 'wholesale', label: 'We supply other businesses' },
+      { id: 'retail', label: 'We sell at a shop or counter' },
+      { id: 'online-shop', label: 'Customers order from our website' },
+      { id: 'factory', label: 'We make the products we sell' },
+    ],
+  },
+  {
+    id: 'services',
+    title: 'Provide a service or teach',
+    description: 'Client projects, appointments, and courses',
+    icon: 'BriefcaseBusiness',
+    question: 'How do customers work with you?',
+    kits: [
+      { id: 'agency', label: 'They hire us for projects' },
+      { id: 'salon', label: 'They book appointments with us' },
+      { id: 'training', label: 'They enrol in our classes or courses' },
+    ],
+  },
+  {
+    id: 'operations',
+    title: 'Run deliveries, rentals, or properties',
+    description: 'Drivers, rentable assets, and leases',
+    icon: 'Truck',
+    question: 'What does your team manage?',
+    kits: [
+      { id: 'courier', label: 'Drivers, parcels, and delivery routes' },
+      { id: 'rental', label: 'Equipment or other items customers rent' },
+      { id: 'property', label: 'Properties, tenants, and leases' },
+    ],
+  },
+] as const;
+
+type FinderKit = (typeof kitFinderGroups)[number]['kits'][number]['id'];
+type FocusOption = { label: string; reason: string; firstTask?: string; example?: { href: string; label: string } };
+type FinderProfile = {
+  focuses: readonly [FocusOption, FocusOption];
+  demo?: { href: string; label: string };
+};
+
+export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
+  wholesale: {
+    focuses: [
+      { label: 'Quote, ship, and invoice customer orders', reason: 'Sales, Inventory, and Accounting let you follow a business order from quote through shipment and payment.' },
+      { label: 'Buy from suppliers and receive stock', reason: 'Purchasing and Inventory let you record what arrives against a supplier order and check it before paying the bill.', firstTask: 'Open a sample purchase order and compare the quantities ordered with the quantities received.', example: { href: '/workflows/#partial-receipt', label: 'See how to receive supplier stock' } },
+    ],
+    demo: { href: '/demo/#order-to-payment', label: 'Watch the Wholesale walkthrough' },
+  },
+  retail: {
+    focuses: [
+      { label: 'Ring up sales and returns at the till', reason: 'Point of sale gives counter staff a place to handle checkout and returns, including when the connection drops.', example: { href: '/how-it-works/retail/', label: 'See the Retail practice guide' } },
+      { label: 'Count stock and reorder from suppliers', reason: 'Inventory and Purchasing give shop staff tools to count what is on hand and order replacement stock.', firstTask: 'Open Stock → Stock counts and review which items and locations a count covers.', example: { href: '/workflows/#stock-count', label: 'See how to count stock' } },
+    ],
+  },
+  'online-shop': {
+    focuses: [
+      { label: 'Publish products and take orders online', reason: 'Website & online store gives customers a catalogue and checkout, and Sales gives your team a place to manage orders.' },
+      { label: 'Get online orders out to customers', reason: 'Inventory and Delivery cover stock and dispatch alongside the online storefront.' },
+    ],
+  },
+  factory: {
+    focuses: [
+      { label: 'Plan production and track materials', reason: 'Manufacturing & quality and Inventory connect production work with the materials it uses.' },
+      { label: 'Check quality and maintain equipment', reason: 'The kit pairs Manufacturing & quality with Assets & maintenance for inspections and equipment service.' },
+    ],
+  },
+  agency: {
+    focuses: [
+      { label: 'Plan projects and assign work', reason: 'CRM and Projects & timesheets let you track client deals and then plan and assign the work.' },
+      { label: 'Track billable time and invoice clients', reason: 'Projects & timesheets and Accounting give you a path from approved time to billing.' },
+    ],
+    demo: { href: '/demo/#agency-workflow', label: 'Watch the Agency walkthrough' },
+  },
+  salon: {
+    focuses: [
+      { label: 'Let clients book available times', reason: 'Bookings lets you publish availability and give clients a way to reserve a time.' },
+      { label: 'Manage appointments and reminders', reason: 'Bookings gives front-desk staff a place to manage schedules, reminders, and appointment changes.' },
+    ],
+  },
+  training: {
+    focuses: [
+      { label: 'Publish courses and take enrolments', reason: 'Website & online store, Bookings, and Learning cover publishing course information and getting learners into sessions.' },
+      { label: 'Assess learners and issue certificates', reason: 'Learning gives trainers tools for assessments, progress, and certificates.' },
+    ],
+  },
+  courier: {
+    focuses: [
+      { label: 'Assign drivers and plan routes', reason: 'Delivery gives dispatchers tools to assign jobs and drivers a route they can use offline.' },
+      { label: 'Capture proof of delivery and count cash', reason: 'Delivery can capture proof at the stop and reconcile the cash drivers hand over.' },
+    ],
+  },
+  rental: {
+    focuses: [
+      { label: 'Check availability and reserve items', reason: 'Rental helps staff check availability before promising equipment or other items to a customer.' },
+      { label: 'Manage handovers, extensions, and returns', reason: 'Rental tracks handovers and returns alongside changes to the rental period and related charges.' },
+    ],
+  },
+  property: {
+    focuses: [
+      { label: 'Track leases, rent, and shared costs', reason: 'Property brings units, tenants, leases, rent, and cost allocation into the same workflow.' },
+      { label: 'Manage tenant requests and repairs', reason: 'Property and Help desk give staff tools to connect repair requests and follow-up with the properties they manage.' },
+    ],
+  },
+};

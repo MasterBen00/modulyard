@@ -1,0 +1,77 @@
+package com.modulyard.platform.internal.files;
+
+import java.io.InputStream;
+import java.net.URI;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.S3Exception;
+
+/** Keeps file contents in S3-style storage. Files are private; the app checks access and passes them on. */
+@Component
+public class FileStore implements com.modulyard.platform.FileContents {
+
+    private final S3Client s3;
+    private final String bucket;
+
+    FileStore(@Value("${modulyard.files.url}") URI url, @Value("${modulyard.files.access-key}") String accessKey,
+            @Value("${modulyard.files.secret-key}") String secretKey, @Value("${modulyard.files.bucket}") String bucket) {
+        this.bucket = bucket;
+        this.s3 = S3Client.builder().endpointOverride(url).region(Region.US_EAST_1).forcePathStyle(true)
+                .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)))
+                .httpClient(UrlConnectionHttpClient.create()).build();
+    }
+
+    private static String key(UUID company, UUID file) {
+        return company + "/" + file;
+    }
+
+    @Override
+    public void save(UUID company, UUID file, byte[] content, String type) {
+        try {
+            put(company, file, content, type);
+        } catch (S3Exception firstUse) {
+            // Not always a NoSuchBucketException: for a large file the server can answer before it has read everything, without saying more than 404.
+            if (firstUse.statusCode() != 404) throw firstUse;
+            s3.createBucket(b -> b.bucket(bucket));
+            put(company, file, content, type);
+        }
+    }
+
+    private void put(UUID company, UUID file, byte[] content, String type) {
+        s3.putObject(b -> b.bucket(bucket).key(key(company, file)).contentType(type), RequestBody.fromBytes(content));
+    }
+
+    @Override
+    public InputStream open(UUID company, UUID file) {
+        return s3.getObject(b -> b.bucket(bucket).key(key(company, file)));
+    }
+
+    @Override
+    public void delete(UUID company, UUID file) {
+        s3.deleteObject(b -> b.bucket(bucket).key(key(company, file)));
+    }
+
+    /** All files of a company, up to 1,000 at a time, until the work says that it is enough. */
+    public void each(UUID company, java.util.function.Predicate<java.util.List<UUID>> work) {
+        try {
+            for (var page : s3.listObjectsV2Paginator(b -> b.bucket(bucket).prefix(company + "/"))) {
+                var files = page.contents().stream().map(o -> UUID.fromString(o.key().substring(37))).toList();
+                if (!files.isEmpty() && !work.test(files)) return;
+            }
+        } catch (S3Exception e) {
+            // Without a bucket nobody has kept a file yet.
+            if (e.statusCode() != 404) throw e;
+        }
+    }
+
+    public void copy(UUID company, UUID file, UUID toCompany, UUID toFile) {
+        s3.copyObject(b -> b.sourceBucket(bucket).sourceKey(key(company, file)).destinationBucket(bucket).destinationKey(key(toCompany, toFile)));
+    }
+}
