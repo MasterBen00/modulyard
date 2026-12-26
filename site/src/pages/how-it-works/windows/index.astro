@@ -3,18 +3,23 @@ import { ArrowLeft, ArrowRight } from '@lucide/astro';
 import CodeBlock from '../../../components/CodeBlock.astro';
 import Site from '../../../layouts/Site.astro';
 
-const topics = [['docker', 'Docker won’t start'], ['ports', 'Port in use'], ['browser', 'Browser won’t connect'], ['java', 'Java and Maven errors'], ['sign-in', 'Sign-in problems']];
+const topics = [['scripts', 'Scripts are disabled'], ['docker', 'Docker won’t start'], ['ports', 'Port in use'], ['browser', 'Browser won’t connect'], ['java', 'Java and Maven errors'], ['sign-in', 'Sign-in problems']];
 ---
 <Site title="Windows setup troubleshooting" description="Diagnose Docker, ports, browser connection, Java 25, and Maven problems when trying Modulyard in Windows PowerShell.">
   <div class="shell page-stack guide-page">
     <header class="page-heading">
       <a class="text-link" href="/how-it-works/"><ArrowLeft size={17} aria-hidden="true" /> Starter guide</a>
       <h1>Troubleshoot Modulyard on Windows</h1>
-      <p>Match what you see to the checks below. Use Windows PowerShell from your Modulyard source folder or the generated app folder, as indicated.</p>
+      <p>Match what you see to the checks below. Use Windows PowerShell in the folder of your app.</p>
     </header>
     <div class="editorial-layout">
       <nav class="jump-nav" aria-label="On this page"><span>On this page</span>{topics.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
       <article class="guide-content">
+        <section id="scripts" class="guide-section">
+          <h2>“Running scripts is disabled on this system”</h2>
+          <p>Windows PowerShell blocks <code>npx</code> on many computers. Type <code>npx.cmd</code> in its place. You don’t have to change a security setting.</p>
+          <CodeBlock command="npx.cmd create-modulyard@latest" label="Make an app when npx is blocked" />
+        </section>
         <section id="docker" class="guide-section">
           <h2>Docker won’t start or finish building</h2>
           <p>Start Docker Desktop and wait until its engine is ready. Use Node.js 24 or newer. Run these checks first.</p>

@@ -67,16 +67,16 @@ Wait until `ping app.example.com` shows the address of your server. That can tak
 
 ## Step 3: put the app on the server
 
-Do you want one module or a ready kit? Make that app on your own computer first, as [Set it up](../using/1-set-up.md) shows, put its folder in a git repository of your own, and use that address below.
+Your app has to be in a git repository of your own, for example a private one at GitHub. [Set it up](../using/1-set-up.md) shows how to make the app. The server downloads it from there.
 
-On the server, run these one after another. Use your own name in the last one:
+On the server, run these one after another. Use the address of your own repository in the second one, and your own name in the last one:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
 ```
 
 ```bash
-sudo git clone https://github.com/MasterBen00/modulyard.git /srv/app
+sudo git clone https://github.com/you/my-app.git /srv/app
 ```
 
 ```bash
@@ -86,6 +86,8 @@ cd /srv/app
 ```bash
 sudo bash deploy/plain.sh setup app.example.com
 ```
+
+For a private repository, GitHub asks for a name and a password. The password is an [access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/creating-a-personal-access-token), not the one you sign in with.
 
 Is there no `sudo` on your server? Then you are `root` already. Leave the word out.
 

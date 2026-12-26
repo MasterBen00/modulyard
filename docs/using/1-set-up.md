@@ -2,13 +2,16 @@
 
 You need a computer with Windows, macOS or Linux, about 15 GB of free disk space, and an internet connection for the first start.
 
-## 1. Install three free programs
+**Do you already have the folder of your app?** Do step 1 if you have not yet, then go on with [step 4](#4-start-it).
+
+## 1. Install two free programs
 
 | Program | What it is for | Get it |
 |---|---|---|
-| Git | downloads Modulyard | [git-scm.com](https://git-scm.com/downloads) |
 | Node.js, version 24 or newer | runs the commands below | [nodejs.org](https://nodejs.org/) |
 | Docker Desktop | runs the app and its database | [docker.com](https://www.docker.com/products/docker-desktop/) |
+
+[Git](https://git-scm.com/downloads) is not needed now. You want it later, to keep versions of your app and to add modules.
 
 The suggested choices in the installers are fine. Restart the computer if one of them asks for it.
 
@@ -25,45 +28,29 @@ A terminal is a window where you type commands.
 
 Copy each command below into it and press Enter. Wait until one is finished before you start the next. If you had a terminal open while you installed the programs, close it and open a new one.
 
-## 3. Download Modulyard
+## 3. Make your app
+
+Follow **one** of these: A, B or C. One command makes a folder with your own app in it. If it asks `Ok to proceed? (y)`, press Enter. If Windows says that running scripts is disabled, type `npx.cmd` instead of `npx`.
+
+Would you rather be asked what you want? Then run only this:
 
 ```powershell
-git clone https://github.com/MasterBen00/modulyard.git
+npx create-modulyard@latest
 ```
-
-```powershell
-cd modulyard
-```
-
-`cd` means "go into this folder". Check that everything is ready:
-
-```powershell
-node cli/modulyard.mjs doctor
-```
-
-Each line should begin with `OK`, or with `--` for things you do not need yet: Java is only for programmers, and `.env` is made later.
-
-## 4. Choose what you want
-
-Follow **one** of these: A, B or C.
 
 ### A. Only one module
 
 This example makes an app with just CRM:
 
 ```powershell
-node cli/modulyard.mjs new ../my-crm --name "My CRM" --modules crm
+npx create-modulyard@latest my-crm --name "My CRM" --modules crm
 ```
 
 ```powershell
-cd ../my-crm
+cd my-crm
 ```
 
-```powershell
-node dev.mjs full
-```
-
-Go on with [step 5](#5-sign-in).
+`cd` means "go into this folder". Go on with [step 4](#4-start-it).
 
 For another module, change `crm` to its name in this table. Parts it cannot work without are added by themselves.
 
@@ -105,18 +92,14 @@ Two modules? Put a comma between them, without a space: `--modules crm,projects`
 A kit is a set of modules, staff roles and sample data for one kind of business. This example is for a wholesale company:
 
 ```powershell
-node cli/modulyard.mjs new ../my-wholesale --name "My Wholesale" --kit wholesale
+npx create-modulyard@latest my-wholesale --name "My Wholesale" --kit wholesale
 ```
 
 ```powershell
-cd ../my-wholesale
+cd my-wholesale
 ```
 
-```powershell
-node dev.mjs full
-```
-
-Go on with [step 5](#5-sign-in).
+Go on with [step 4](#4-start-it).
 
 For another business, change `wholesale` to one of these:
 
@@ -139,19 +122,31 @@ Not sure? The [kit finder](https://modulyard.baniamin.com/kits/find/) asks a few
 
 ### C. The whole app
 
-This runs all modules in the folder you downloaded. It is good for looking around:
+This makes an app with every module:
+
+```powershell
+npx create-modulyard@latest my-business --name "My Business" --all
+```
+
+```powershell
+cd my-business
+```
+
+## 4. Start it
+
+In the folder of your app:
 
 ```powershell
 node dev.mjs full
 ```
-
-## 5. Sign in
 
 The first start downloads and builds everything. This can take many minutes. It is ready when you see a line such as:
 
 ```text
 My CRM is running: http://localhost:45688
 ```
+
+## 5. Sign in
 
 1. **Open that address** in your browser. Your number may be another one, because each app gets its own.
 2. **Email:** `owner@modulyard.test`
@@ -188,7 +183,7 @@ Opened a new terminal? Go into the folder first, for example `cd my-crm`.
 
 ## Add a module later
 
-Your app needs to be in git, and have no unsaved changes there, so you can always go back. The first time only, in the folder of your app:
+This needs [Git](https://git-scm.com/downloads). Your app needs to be in git, and have no unsaved changes there, so you can always go back. The first time only, in the folder of your app:
 
 ```powershell
 git init
@@ -202,10 +197,10 @@ git add .
 git commit -m "My app"
 ```
 
-Then see what would change:
+Then see what would change. The command downloads what it needs:
 
 ```powershell
-node cli/modulyard.mjs add-module projects --from ../modulyard
+node cli/modulyard.mjs add-module projects
 ```
 
 Run the same command with `--apply` at the end to do it, and start the app again with `node dev.mjs full`. More is in [Change an app](../guide/6-change-an-app.md).
@@ -221,7 +216,8 @@ Run the same command with `--apply` at the end to do it, and start the app again
 
 | What you see | What to do |
 |---|---|
-| `git`, `node` or `docker` "is not recognized" or "not found" | Install it, then close the terminal and open a new one |
+| `node`, `npx`, `git` or `docker` "is not recognized" or "not found" | Install it, then close the terminal and open a new one |
+| "running scripts is disabled on this system" | Type `npx.cmd` instead of `npx` |
 | "Cannot connect to the Docker daemon", or something about `docker_engine` | Open Docker Desktop and wait until it is running |
 | "port is already allocated" | Another program uses that number. Open `.env`, change the port, such as `WEB_PORT=8090`, and start again |
 | It stops halfway through the first start | Check the internet connection and the free disk space, then run the same command again |

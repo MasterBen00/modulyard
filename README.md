@@ -48,11 +48,36 @@ Ten starter kits choose the modules, roles and sample data for you: wholesale, r
 
 **What is not there yet.** This is a first version. Online payments, SMS, WhatsApp, courier companies, and Google and Microsoft calendars have no live connection: the sample app has stand-ins, so you can try the steps. The phone app has been built for Android only. Have an accountant check the tax and payroll rules for your country before you rely on them. The open points are the unticked lines in [docs/modules/](docs/modules/).
 
-## Start it
+## Make your own app
 
-**Never used a terminal, or only want one module such as CRM?** Follow [Set it up, step by step](docs/using/1-set-up.md).
+You need [Node 24 or newer](https://nodejs.org/), and [Docker Desktop](https://www.docker.com/products/docker-desktop/) running.
 
-You need Git, Node 24 or newer, and Docker Desktop running.
+```shell
+npx create-modulyard@latest
+```
+
+It asks for a name and what you want in it: a ready kit, single modules, or everything. You can also say it at once:
+
+```shell
+npx create-modulyard@latest my-shop --kit retail
+```
+
+Then start it:
+
+```shell
+cd my-shop
+node dev.mjs full
+```
+
+The first start downloads and builds everything, so it takes some minutes. It ends with the address of your app. Sign in as `owner@modulyard.test`. The password is `MODULYARD_SAMPLE_PASSWORD` in the file `.env`, which is made for you.
+
+Your app is a separate project with its own name, passwords, ports and database. Its README and `docs` folder explain how to use it, run its parts separately, add your own features, update it and put it on a server.
+
+**Never used a terminal?** Follow [Set it up, step by step](docs/using/1-set-up.md). In Windows PowerShell, type `npx.cmd` if it says that running scripts is disabled.
+
+## Work on Modulyard itself
+
+Only for changing Modulyard, not for making an app:
 
 ```shell
 git clone https://github.com/MasterBen00/modulyard.git
@@ -60,27 +85,7 @@ cd modulyard
 node dev.mjs full
 ```
 
-Then open http://localhost:8088 and sign in as `owner@modulyard.test`. The password is `MODULYARD_SAMPLE_PASSWORD` in `.env`, which the first start makes for you. That first start also downloads and builds everything, so it takes some minutes.
-
-`node dev.mjs down` stops it and keeps the data.
-
-**[Run it on your computer](docs/RUN-LOCALLY.md)** has the rest: live reload for work on the code, the website, the phone app, all commands and addresses, and help when something goes wrong.
-
-## Make your own app
-
-New here? Follow [Start in ten minutes](docs/guide/1-start.md).
-
-```powershell
-node cli/modulyard.mjs new ../repair-desk --name "Repair Desk" --kit wholesale
-```
-
-This makes a separate app with its own name, passwords, ports and database. Modules that yours need are added for you, and the rest are left out. In the new folder, this adds a module of your own with a table, permissions, screens and tests:
-
-```powershell
-node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"
-```
-
-`node cli/modulyard.mjs doctor` finds common setup problems.
+Then open http://localhost:8088. `node dev.mjs down` stops it and keeps the data. **[Run it on your computer](docs/RUN-LOCALLY.md)** has the rest: live reload, the website, the phone app, all commands and addresses, and help when something goes wrong.
 
 ## What is in this folder
 
@@ -91,6 +96,7 @@ node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"
 | `mobile` | The [phone app](mobile/README.md), in Flutter |
 | `site` | The [public website](site/README.md), in Astro |
 | `cli`, `kits` | The generator and the ten starter kits |
+| `create` | The `npx create-modulyard` command |
 | `clients` | [Packages for other programs](clients/README.md), with those for Zapier and n8n |
 | `deploy` | What runs the app on a server |
 | `docs` | The guides below |

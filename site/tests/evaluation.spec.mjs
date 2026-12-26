@@ -18,7 +18,7 @@ test('Agency hours become a draft only after approval', async ({ page }) => {
   await expect(page.locator('[data-agency-total]')).toHaveText('$406.25');
   await page.getByRole('link', { name: 'Use the Agency kit' }).click();
   await expect(page.getByRole('heading', { name: 'Agency setup path' })).toBeVisible();
-  await expect(page.getByText(/new ..\/studio-desk/)).toBeVisible();
+  await expect(page.getByText(/create-modulyard@latest studio-desk/)).toBeVisible();
 });
 
 test('a kit saves from its page with one button that then opens the list', async ({ page }) => {
@@ -112,7 +112,7 @@ test('keyboard navigation and automated accessibility checks cover evaluation pa
     ['/', 'One app for the whole business'],
     ['/how-it-works/go-live/', 'Make a backup and practise a restore'],
     ['/kits/find/', 'What kind of work do you do?'],
-    ['/kits/build/', 'Your generator command'],
+    ['/kits/build/', 'Your setup command'],
     ['/search/?q=count+stock', 'Search results'],
     ['/demo/wholesale-sandbox/', 'Sale summary'],
     ['/demo/retail-sandbox/', 'Sale summary'],

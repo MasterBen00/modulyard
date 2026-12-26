@@ -2,11 +2,10 @@
 import { ArrowRight, BookOpen, Check, CirclePlay, Layers, Maximize2 } from '@lucide/astro';
 import Site from '../layouts/Site.astro';
 import CatalogCard from '../components/CatalogCard.astro';
-import CodeBlock from '../components/CodeBlock.astro';
 import ModuleIcon from '../components/ModuleIcon.astro';
 import ScreenshotViewer from '../components/ScreenshotViewer.astro';
 import { categories, kits, modules } from '../data/catalog';
-import { publicAccess, sourceUrl } from '../data/release';
+import { publicAccess } from '../data/release';
 
 const tour = [
   { image: 'deals', module: 'crm', title: 'Win the work', text: 'See every deal by stage, what it is worth, and which ones have no next step.', alt: 'The Deals board with four stages from New to Agreeing, the value of each deal, and its next step.' },
@@ -28,7 +27,6 @@ const reasons = [
   { title: 'Bring your old data', text: 'Import spreadsheets, or move over from other business software.' },
 ];
 const access = publicAccess();
-const source = sourceUrl();
 ---
 <Site>
   <section class="hero" aria-labelledby="hero-heading">
@@ -41,10 +39,6 @@ const source = sourceUrl();
           <a class="button button-outline" href="/demo/"><CirclePlay size={17} aria-hidden="true" /> See a demo</a>
           {access && <a class="text-link" href={access.href}>{access.label} <ArrowRight size={17} aria-hidden="true" /></a>}
         </div>
-        {source && <div class="hero-code">
-          <CodeBlock command={`git clone ${source}.git`} label="Get the code" />
-          <p>Then <a class="text-link" href="/how-it-works/">follow the starter guide</a>, or <a class="text-link" href={source}>look at the code on GitHub</a>.</p>
-        </div>}
       </div>
       <figure class="hero-product">
         <div class="hero-window">
@@ -143,8 +137,6 @@ const source = sourceUrl();
 </Site>
 
 <style>
-  .hero-code { max-width: 34rem; margin-top: 1.3rem; }
-  .hero .hero-code p { margin-top: .5rem; font-size: .95rem; }
   h3 { font-size: 1.05rem; font-weight: 720; letter-spacing: -.02em; }
   .home-modules { display: grid; gap: 1.1rem; }
   .home-module-group { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .4rem 1rem; padding-top: 1.1rem; border-top: 1px solid var(--color-rule); }

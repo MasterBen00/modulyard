@@ -18,7 +18,7 @@ export const installFaq = [
   {
     id: 'requirements',
     question: 'What files and tools do I need before installing?',
-    answer: 'Get the Modulyard source code, including its generator and starter kit definitions. Use Node.js 24 or newer and have Docker Desktop running. Open a terminal in the source folder and follow the starter guide. Docker builds and runs the backend for the sample setup. You need a local Java 25 or newer installation if you run the Java backend directly.',
+    answer: 'Install Node.js 24 or newer and Docker Desktop. One command downloads Modulyard and makes your app, so there is nothing else to get first. Docker builds and runs the backend for the sample setup. You need a local Java 25 or newer installation if you run the Java backend directly.',
     href: '/how-it-works/#before-you-start',
     label: 'Check your computer and run the setup checker',
     keywords: 'prerequisites requirements files install java jdk docker node source download setup',
@@ -26,9 +26,9 @@ export const installFaq = [
   {
     id: 'source-code',
     question: 'Do I get the source code of the app I generate?',
-    answer: 'Yes. The generator writes a separate project folder containing the app source and its setup files. The app is yours: change it, keep it private, or sell it. Keep the Modulyard licence file that comes with it.',
+    answer: 'Yes. The setup command makes a project folder with all the code of your app, its setup files, and its guides. The app is yours: change it, keep it private, or sell it. Keep the Modulyard licence file that comes with it.',
     href: '/how-it-works/#generate',
-    label: 'See how the generator creates your project',
+    label: 'See how your project is made',
     keywords: 'ownership source repository download code files generated folder customize',
   },
   {
@@ -50,7 +50,7 @@ export const installFaq = [
   {
     id: 'updates',
     question: 'How are updates applied?',
-    answer: 'The team maintaining the generated app decides when to apply updates. Keep track of the Modulyard revision you use and of your own changes. On a server, one command saves a backup, builds the new version, and starts it. Try the update on a copy first and check the workflows your staff rely on. The way back is the backup.',
+    answer: 'The team maintaining the generated app decides when to apply updates. One command shows what a new version of Modulyard would change in your app and keeps your own changes. On a server, one command saves a backup, builds the new version, and starts it. Try the update on a copy first and check the workflows your staff rely on. The way back is the backup.',
     href: '/how-it-works/go-live/#updates',
     label: 'See how to rehearse a release',
     keywords: 'upgrade versions release deployment maintenance patches new updates staging',

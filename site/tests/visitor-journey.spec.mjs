@@ -35,7 +35,7 @@ test('a visitor can pick, try, customize, and share Wholesale', async ({ page, b
   await page.getByLabel('App name').fill('Northwind Supply');
   const extraModule = page.getByRole('checkbox', { name: 'Delivery', exact: true });
   await extraModule.check();
-  const command = 'node cli/modulyard.mjs new ../northwind-supply --name "Northwind Supply" --kit wholesale --modules delivery';
+  const command = 'npx create-modulyard@latest northwind-supply --name "Northwind Supply" --kit wholesale --modules delivery';
   await expect(page.locator('[data-builder-command] code')).toHaveText(command);
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -88,7 +88,7 @@ test('the print view shows the current plan and explains automatic modules', asy
   await expect(plan.getByText('Start from scratch')).toBeVisible();
   await expect(plan.getByText('Inventory', { exact: true })).toBeVisible();
   await expect(plan.getByText('Accounting — required by Inventory')).toBeVisible();
-  await expect(plan.locator('[data-plan-command]')).toHaveText('node cli/modulyard.mjs new ../warehouse-desk --name "Warehouse Desk" --modules inventory');
+  await expect(plan.locator('[data-plan-command]')).toHaveText('npx create-modulyard@latest warehouse-desk --name "Warehouse Desk" --modules inventory');
   await expect(plan.getByRole('link', { name: 'Starter guide' })).toHaveAttribute('href', '/how-it-works/#before-you-start');
   await expect(page.getByRole('button', { name: 'Copy configuration link' })).toBeHidden();
   await expect(page.getByRole('banner')).toBeHidden();

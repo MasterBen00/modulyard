@@ -12,6 +12,7 @@ Modulyard is a business app that runs on your own computer or server. These guid
 | use **a ready kit** for my kind of business | [A ready kit](1-set-up.md#b-a-ready-kit) |
 | see everything it can do | [The whole app](1-set-up.md#c-the-whole-app) |
 | start with my own company | [Your first day](2-first-day.md) |
+| run the parts of my app separately, to work on them | [Work on the code](../guide/1-start.md#work-on-the-code) |
 | change the code of my app | [Which folder do I work in?](../guide/1-start.md#which-folder-do-i-work-in) |
 | know what the buttons and lists do | [Find your way around](3-around-the-app.md) |
 | let my team use it every day | [Put it on a server](../guide/9-on-a-server.md), or [host it without Docker](../guide/10-without-docker.md) at AWS, Hostinger and others |

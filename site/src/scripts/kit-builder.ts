@@ -30,7 +30,7 @@ export function buildKitCommand(name: string, selected: Set<string>, kit: string
   const kitOption = keepsKit ? ` --kit ${kit}` : '';
   const moduleOption = modules.length ? ` --modules ${modules.join(',')}` : '';
   return {
-    command: `node cli/modulyard.mjs new ../${folder} --name "${safeName}"${kitOption}${moduleOption}`,
+    command: `npx create-modulyard@latest ${folder} --name "${safeName}"${kitOption}${moduleOption}`,
     keepsKit,
     message: keepsKit
       ? 'This command includes the kit’s roles, shortcuts, and sample company.'

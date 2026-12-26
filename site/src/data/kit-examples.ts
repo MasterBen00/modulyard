@@ -64,8 +64,8 @@ export function getKitExample(id: string) {
   if (!example) throw new Error(`No starter example for kit ${id}`);
   return {
     ...example,
-    generate: `node cli/modulyard.mjs new ../${example.folder} --name "${example.name}" --kit ${id}`,
-    start: `cd ../${example.folder}\nnode dev.mjs full`,
+    generate: `npx create-modulyard@latest ${example.folder} --name "${example.name}" --kit ${id}`,
+    start: `cd ${example.folder}\nnode dev.mjs full`,
     guide: `/how-it-works/?kit=${id}#generate`,
   };
 }
