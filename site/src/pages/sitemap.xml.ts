@@ -1,11 +1,13 @@
 import type { APIRoute } from 'astro';
 import { kits, modules } from '../data/catalog';
+import { docs } from '../data/docs';
 import { allowIndexing } from '../data/release';
 import { kitSetupPaths, kitSetupHref } from '../data/kit-setup-paths';
 
 const pages = Object.keys(import.meta.glob('./**/index.astro')).map((path) => '/' + path.slice(2, -'index.astro'.length));
 const paths = [
   ...pages,
+  ...docs.map(({ href }) => href),
   ...kits.map(({ id }) => `/kits/${id}/`),
   ...modules.map(({ id }) => `/modules/${id}/`),
   ...Object.keys(kitSetupPaths).map(kitSetupHref),

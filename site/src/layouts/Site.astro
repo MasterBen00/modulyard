@@ -25,6 +25,7 @@ const nav = [
   { title: 'Product demo', href: '/demo/' },
   { title: 'Setup guides', href: '/how-it-works/' },
   { title: 'Modules', href: '/modules/' },
+  { title: 'Docs', href: '/docs/' },
 ];
 ---
 <!doctype html>
@@ -98,7 +99,7 @@ const nav = [
           <a href="/how-it-works/">Starter guide</a>
           <a href="/how-it-works/faq/">Before-you-install FAQ</a>
           <a href="/how-it-works/go-live/">Go-live guide</a>
-          {source && <a href={`${source}/blob/main/docs/using/README.md`} target="_blank" rel="noopener">User guides</a>}
+          <a href="/docs/">Documentation</a>
           {source && <a href={source} target="_blank" rel="noopener">Source code on GitHub</a>}
           {access && <a href={access.href}>{access.label}</a>}
         </nav>

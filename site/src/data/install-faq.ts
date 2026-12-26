@@ -51,8 +51,8 @@ export const installFaq = [
     id: 'updates',
     question: 'How are updates applied?',
     answer: 'The team maintaining the generated app decides when to apply updates. One command shows what a new version of Modulyard would change in your app and keeps your own changes. On a server, one command saves a backup, builds the new version, and starts it. Try the update on a copy first and check the workflows your staff rely on. The way back is the backup.',
-    href: '/how-it-works/go-live/#updates',
-    label: 'See how to rehearse a release',
+    href: '/how-it-works/#latest-version',
+    label: 'See the update steps',
     keywords: 'upgrade versions release deployment maintenance patches new updates staging',
   },
   {

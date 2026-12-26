@@ -20,7 +20,7 @@ Rent out equipment, vehicles, clothes or spaces, and get them back in good condi
 - [x] Block items for maintenance
 - [x] Reports: use, income per item, late returns and damage
 
-### How V1 works
+### How it works
 
 - **Items** are single units with their own number, counted pieces, or kits of both. What belongs to an item can go along for free.
 - **Price**: a price list has prices for an hour, day, week and month, and other prices for a season. The app finds the cheapest mix that covers the time, and shows each part.

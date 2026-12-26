@@ -22,11 +22,11 @@ One backend app is simpler to run, debug and generate than many services. Sales,
 
 ## Versions
 
-Latest stable versions on 24 December 2026, pinned and tested together in Stage 0. Library versions not listed are chosen by Spring Boot.
+The latest stable versions on 24 December 2026, pinned and tested together. Library versions not listed are chosen by Spring Boot.
 
 | Part | Version | Note |
 |---|---|---|
-| Java | 25 | Long-term support version. This PC has 26, which can build for 25 |
+| Java | 25 | Long-term support version. A newer Java can build for it too |
 | Spring Boot | 4.2.1 | |
 | Spring Modulith | 2.2.0 | Checks module boundaries |
 | jOOQ | 3.21.10 | SQL in Java. The free edition supports PostgreSQL 18. Record types describe their own tables, so no classes are generated |
@@ -51,7 +51,7 @@ Latest stable versions on 24 December 2026, pinned and tested together in Stage 
 
 - **Daily work:** these four run in Docker. The backend and web app run directly on Windows, because live reload across Docker's Windows file sharing is slow.
 - **Full check:** `node dev.mjs full` also builds and runs the backend and web app in Docker.
-- Maven is not installed on this PC. The project includes the Maven wrapper, so it does not need to be.
+- You do not need to install Maven. The project includes the Maven wrapper.
 - Ports listen on `127.0.0.1` only. Passwords are created at random in a local `.env` file.
 - No separate cache or message broker at first. PostgreSQL does both jobs until measurements show a need.
 
@@ -137,6 +137,6 @@ Changing our module source is possible but unsupported for updates. The guide sa
 | Rule tests | Money, tax, stock and pay calculations, including random inputs |
 | Database tests | Real PostgreSQL, company separation, many users at once |
 | Module tests | Boundaries, and each module running with only what it needs |
-| Browser tests | The main journeys in each stage's check |
+| Browser tests | The main journeys through the app |
 | Generator tests | Every kit is generated, built and started |
 | Update tests | The example custom app still works after a new version |

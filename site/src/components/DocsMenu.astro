@@ -1,0 +1,27 @@
+---
+import { ChevronDown } from '@lucide/astro';
+import { docGroups } from '../data/docs';
+
+const { pathname } = Astro.url;
+---
+<details class="docs-menu" data-docs-menu open>
+  <summary>All documentation <ChevronDown size={17} aria-hidden="true" /></summary>
+  <nav aria-label="Documentation">
+    {docGroups.map(({ title, pages }) => (
+      <details open={pages.some(({ href }) => href === pathname) || pages.length < 8}>
+        <summary>{title} <ChevronDown size={15} aria-hidden="true" /></summary>
+        <ul>{pages.map((page) => <li><a href={page.href} aria-current={page.href === pathname ? 'page' : undefined}>{page.title}</a></li>)}</ul>
+      </details>
+    ))}
+  </nav>
+</details>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('[data-docs-menu]');
+  if (menu) {
+    // On a phone the page itself comes first.
+    if (window.matchMedia('(max-width: 880px)').matches) menu.open = false;
+    else menu.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    if (window.scrollY && !window.location.hash) window.scrollTo(0, 0);
+  }
+</script>

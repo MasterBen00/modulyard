@@ -1,6 +1,6 @@
 # 00 Platform core
 
-The shared base. It should feel complete before any business module is added.
+The shared base that every app has: sign-in, companies, roles, lists, forms, files and history.
 
 **Used by:** everyone. **Needs:** nothing.
 

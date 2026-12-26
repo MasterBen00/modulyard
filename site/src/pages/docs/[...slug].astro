@@ -1,0 +1,41 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import DocsMenu from '../../components/DocsMenu.astro';
+import { docs, docGroups } from '../../data/docs';
+import { sourceUrl } from '../../data/release';
+import '../../styles/docs.css';
+
+export const getStaticPaths = () => docs.map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
+const { doc } = Astro.props;
+const order = docGroups.flatMap(({ pages }) => pages);
+const at = order.indexOf(order.find(({ slug }) => slug === doc.slug)!);
+const before = order[at - 1];
+const after = order[at + 1];
+const source = sourceUrl();
+---
+<Site title={doc.title} description={doc.summary}>
+  <div class="shell docs-layout">
+    <DocsMenu />
+    <article class="docs-page">
+      <p class="docs-path"><a href="/docs/">Documentation</a></p>
+      <h1>{doc.title}</h1>
+      {doc.headings.length > 2 && (
+        <nav class="docs-contents" aria-label="On this page">
+          <span>On this page</span>
+          <ul>{doc.headings.map(({ id, text }) => <li><a href={`#${id}`}>{text}</a></li>)}</ul>
+        </nav>
+      )}
+      <div class="docs-text" set:html={doc.html} />
+      {source && <p class="docs-source"><a href={`${source}/blob/main/docs/${doc.file}`} target="_blank" rel="noopener">See or improve this page on GitHub</a></p>}
+      <nav class="docs-next" aria-label="Previous and next page">
+        {before && <a href={before.href}><span><ArrowLeft size={15} aria-hidden="true" /> Previous</span><strong>{before.title}</strong></a>}
+        {after && <a class="docs-after" href={after.href}><span>Next <ArrowRight size={15} aria-hidden="true" /></span><strong>{after.title}</strong></a>}
+      </nav>
+    </article>
+  </div>
+</Site>
+
+<script>
+  import '../../scripts/copy-code';
+</script>

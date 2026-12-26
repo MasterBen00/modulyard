@@ -12,7 +12,7 @@ const NAMES = { point: 'pos', team: 'chat', developer: 'developer-kit' }
 export const pageOf = (module) => SHARED[module] ?? module
 
 /** From the feature list of Modulyard, with what is still open, to a page for people who use it. */
-function forPeople(text) {
+export function forPeople(text) {
   return `${text.replaceAll('\r\n', '\n')
     .replace(/^# \d+ /, '# ')
     .replace(/ ?\*\*Needs:\*\*.*$/m, '')

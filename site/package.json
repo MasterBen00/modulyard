@@ -19,6 +19,7 @@
     "node": ">=24.0.0"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.1",
     "@fontsource-variable/dm-sans": "5.3.1",
     "@lucide/astro": "1.96.0",
     "@tailwindcss/vite": "4.3.5",
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5"
   }
 }

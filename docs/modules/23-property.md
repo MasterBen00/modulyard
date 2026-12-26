@@ -20,7 +20,7 @@ Manage homes, offices, markets and apartment buildings.
 - [x] Visitor approval and gate log
 - [x] Reports: occupancy, income, overdue, expenses and lease expiry
 
-### How V1 works
+### How it works
 
 - **Units** belong to a property and maybe a building. The shares of their owners have to be 100 together, and the database checks it.
 - **Leases**: a unit has one lease at a time. The database refuses a second one, also when two people click at once. A running lease is not changed like a form: notice, a new end or a new rent are steps with a reason.

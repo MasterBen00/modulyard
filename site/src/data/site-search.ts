@@ -1,4 +1,5 @@
 import { kits, modules } from './catalog';
+import { docs } from './docs';
 import { installFaq } from './install-faq';
 import { getKitExample } from './kit-examples';
 import { kitSetupPaths, kitSetupHref, type GuidedKit } from './kit-setup-paths';
@@ -7,12 +8,12 @@ import { workflows } from './workflows';
 type SearchEntry = {
   title: string;
   summary: string;
-  kind: 'Guide' | 'Demo' | 'Workflow' | 'Module' | 'Starter kit';
+  kind: 'Documentation' | 'Guide' | 'Demo' | 'Workflow' | 'Module' | 'Starter kit';
   href: string;
   keywords: string;
 };
 
-export const searchKinds = ['Guide', 'Demo', 'Workflow', 'Module', 'Starter kit'] as const;
+export const searchKinds = ['Documentation', 'Guide', 'Demo', 'Workflow', 'Module', 'Starter kit'] as const;
 
 export const siteSearch: SearchEntry[] = [
   { title: 'Count stock in a warehouse', summary: 'Follow the stock count workflow and review differences before posting a correction.', kind: 'Workflow', href: '/workflows/#stock-count', keywords: 'count stock inventory audit cycle count warehouse shelves stock take stocktake stocktaking' },
@@ -39,6 +40,7 @@ export const siteSearch: SearchEntry[] = [
   { title: 'First Wholesale sale checklist', summary: 'Try your first sale with sample data in a running Wholesale app.', kind: 'Guide', href: '/how-it-works/?kit=wholesale#wholesale-first-run', keywords: 'first run install practice wholesale invoice shipment order payment' },
   { title: 'Retail first-run checklist', summary: 'Start the Retail kit and practise ringing up a sale at the till.', kind: 'Guide', href: '/how-it-works/retail/#retail-first-run', keywords: 'retail install setup check cashier pos register till' },
   ...installFaq.map(({ id, question, answer, keywords }) => ({ title: question, summary: `${answer.split('. ')[0].replace(/\.$/, '')}.`, kind: 'Guide' as const, href: `/how-it-works/faq/#${id}`, keywords })),
+  ...docs.map(({ title, summary, href, headings, module }) => ({ title: module ? `${title}: all functions` : title, summary, kind: 'Documentation' as const, href, keywords: `docs manual ${headings.map(({ text }) => text).join(' ')}` })),
   ...workflows.filter(({ id }) => id !== 'stock-count').map(({ id, title, summary, keywords }) => ({ title, summary, kind: 'Workflow' as const, href: `/workflows/#${id}`, keywords })),
   ...kits.map(({ id, title, description, roles }) => ({ title, summary: description, kind: 'Starter kit' as const, href: `/kits/${id}/`, keywords: [getKitExample(id).flow, ...roles].join(' ') })),
   ...modules.map(({ id, title, description, category, features }) => ({ title, summary: description, kind: 'Module' as const, href: `/modules/${id}/`, keywords: [category, ...features].join(' ') })),

@@ -1,0 +1,39 @@
+---
+import { ArrowRight, Search } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import { docGroups } from '../../data/docs';
+import '../../styles/docs.css';
+
+const jobs = [
+  { title: 'Install it for the first time', href: '/docs/set-up/' },
+  { title: 'Update my app to the latest version', href: '/docs/update-your-app/#get-the-latest-version' },
+  { title: 'Add my own module', href: '/docs/your-own-module/' },
+  { title: 'Put it on a server', href: '/docs/on-a-server/' },
+];
+---
+<Site title="Documentation" description="Everything about Modulyard: install it, use each module, build your own app, keep it up to date, and put it online.">
+  <div class="shell page-stack">
+    <header class="page-heading">
+      <h1>Documentation</h1>
+      <p>Everything you need to install, use, change, and host your app.</p>
+    </header>
+    <form class="docs-search" role="search" aria-label="Search the documentation" action="/search/">
+      <input type="hidden" name="kind" value="Documentation" />
+      <label class="sr-only" for="docs-query">Search the documentation</label>
+      <input id="docs-query" name="q" type="search" maxlength="120" placeholder="Search the documentation" autocomplete="off" />
+      <button type="submit" class="button button-primary"><Search size={17} aria-hidden="true" /> Search</button>
+    </form>
+    <nav class="docs-jobs" aria-label="Often needed">
+      {jobs.map(({ title, href }) => <a class="text-link" href={href}>{title} <ArrowRight size={16} aria-hidden="true" /></a>)}
+    </nav>
+    {docGroups.map(({ id, title, text, pages }) => (
+      <section id={id} class="docs-group" aria-labelledby={`${id}-heading`}>
+        <h2 id={`${id}-heading`}>{title}</h2>
+        <p>{text}</p>
+        <ul class="docs-cards">
+          {pages.map((page) => <li><a href={page.href}><strong>{page.title}</strong><span>{page.summary}</span></a></li>)}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Site>
