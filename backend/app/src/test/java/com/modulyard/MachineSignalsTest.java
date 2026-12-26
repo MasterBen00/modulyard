@@ -11,8 +11,9 @@ class MachineSignalsTest extends IntegrationTest {
 
     private static final String STOP = "manufacturing.stop";
 
+    /** With more digits than the database keeps, which some machines and servers send. */
     private static Map<String, Object> signal(int minutesAgo, Object... more) {
-        var all = new java.util.HashMap<String, Object>(Map.of("at", OffsetDateTime.now().minusMinutes(minutesAgo).toString()));
+        var all = new java.util.HashMap<String, Object>(Map.of("at", OffsetDateTime.now().minusMinutes(minutesAgo).withNano(123_456_123).toString()));
         for (int i = 0; i < more.length; i += 2) all.put((String) more[i], more[i + 1]);
         return all;
     }

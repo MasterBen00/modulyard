@@ -10,6 +10,7 @@ import com.modulyard.platform.Problem;
 import com.modulyard.platform.records.Records;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -67,7 +68,7 @@ class Signals {
         records.get(CENTRE, centre);
         if (batch.signals() == null || batch.signals().isEmpty() || batch.signals().size() > MOST) throw Problem.invalid("Send 1 to " + MOST + " signals.");
         db.fetch("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "machine " + centre);
-        var now = OffsetDateTime.now();
+        var now = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
         var all = batch.signals().stream().map(s -> check(s, now)).sorted(Comparator.comparing(Signal::at)).toList();
         var last = db.fetchOne("SELECT at FROM manufacturing.machine_signal WHERE centre_id = ?::uuid ORDER BY at DESC LIMIT 1", centre);
         var at = last == null ? null : last.get(0, OffsetDateTime.class);
@@ -101,7 +102,8 @@ class Signals {
         if (s.counter() != null && (s.counter().signum() < 0 || s.counter().precision() - s.counter().scale() > 15 || s.counter().scale() > 6)) throw Problem.invalidField("counter", "This is not a counter.");
         if (s.at() != null && s.at().isAfter(now.plusMinutes(5))) throw Problem.invalidField("at", "This time has not come yet. Check the clock of the machine.");
         if (s.at() != null && s.at().isBefore(now.minusDays(KEEP_DAYS))) throw Problem.invalidField("at", "This is too long ago.");
-        return new Signal(state, s.counter(), s.why() == null || s.why().isBlank() ? null : s.why().strip(), s.at() == null || s.at().isAfter(now) ? now : s.at());
+        // As exact as the database keeps it. Otherwise a signal that is sent again looks newer than the one that was kept.
+        return new Signal(state, s.counter(), s.why() == null || s.why().isBlank() ? null : s.why().strip(), s.at() == null || s.at().isAfter(now) ? now : s.at().truncatedTo(ChronoUnit.MICROS));
     }
 
     private void stop(UUID centre, boolean running, Signal s) {
