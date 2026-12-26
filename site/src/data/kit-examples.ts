@@ -8,7 +8,7 @@ type KitExample = {
 
 const kitExamples: Record<string, KitExample> = {
   wholesale: {
-    name: 'Repair Desk', folder: 'repair-desk', flow: 'Purchase → Receive → Sell → Invoice',
+    name: 'Wholesale Desk', folder: 'wholesale-desk', flow: 'Purchase → Receive → Sell → Invoice',
     audience: 'Distributors and importers selling to businesses',
     firstTask: 'Open Sales → Sales orders, inspect a finished sale, then look for its linked invoice and delivery.',
   },

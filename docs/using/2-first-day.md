@@ -8,6 +8,8 @@ You need a running app. If you have none, [set it up](1-set-up.md) first.
 
 ## 1. Make your company
 
+Is your app made with `--empty`? Then you made your company when you created your account. Do only step 3.
+
 1. Click the name of the company at the top left and choose **New company**.
 2. Type the name, choose your country, and go on.
 3. Check the currency, the time zone and the start of your financial year. Choose **Finish setup**.

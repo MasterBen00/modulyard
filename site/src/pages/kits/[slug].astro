@@ -61,10 +61,12 @@ const example = getKitExample(kit.id);
     </section>
     <section class="detail-panel" aria-labelledby="generate-heading">
       <h2 id="generate-heading">Generate an app with this kit</h2>
-      <p>Run this command from a local copy of Modulyard.</p>
+      <p>Run this command in the folder where the app should go. You need Node 24 and Docker Desktop. “{example.name}” is only an example, so put your own name there.</p>
       <CodeBlock command={example.generate} />
-      <a class="text-link" href={example.guide}>See the startup steps <ArrowRight size={18} aria-hidden="true" /></a>
-      <a class="text-link" href={`/kits/build/?kit=${kit.id}`}>Customize this kit’s modules <ArrowRight size={18} aria-hidden="true" /></a>
+      <div class="feature-actions">
+        <a class="text-link" href={example.guide}>See the startup steps <ArrowRight size={18} aria-hidden="true" /></a>
+        <a class="text-link" href={`/kits/build/?kit=${kit.id}`}>Customize this kit’s modules <ArrowRight size={18} aria-hidden="true" /></a>
+      </div>
     </section>
   </div>
 </Site>

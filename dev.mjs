@@ -15,7 +15,7 @@ const windows = process.platform === 'win32'
 const mvnw = windows ? '.\\mvnw.cmd' : './mvnw'
 
 const commands = {
-  full: ['Build and start everything in Docker, with sample data', full],
+  full: [`Build and start everything in Docker${app.samples === false ? '' : ', with sample data'}`, full],
   up: ['Start only the database, files, mail and PDF services', up],
   backend: ['Run the backend on this computer (needs `up`)', backend],
   web: ['Run the web app with live reload (needs `backend`)', web],
@@ -92,9 +92,12 @@ function backendEnv() {
 async function full() {
   const s = settings()
   await compose('--profile', 'full', ...(s.REPORTS_DB_URL ? ['--profile', 'reports'] : []), 'up', '--build', '--wait')
-  await compose('run', '--rm', '--no-deps', 'backend', 'sample-data')
+  // Made with --empty: people create their own account and company.
+  const samples = app.samples !== false
+  if (samples) await compose('run', '--rm', '--no-deps', 'backend', 'sample-data')
   console.log(`\n${app.name} is running: http://localhost:${s.WEB_PORT}`)
-  console.log('Sign in as:           owner@modulyard.test (the password is MODULYARD_SAMPLE_PASSWORD in .env)')
+  if (samples) console.log('Sign in as:           owner@modulyard.test (the password is MODULYARD_SAMPLE_PASSWORD in .env)')
+  else console.log('The first time:       choose "Create an account"')
   console.log(`Test emails:          http://localhost:${s.MAIL_PORT}`)
 }
 

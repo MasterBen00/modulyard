@@ -14,6 +14,7 @@ const HELP = `Makes a business app of your own.
   npx create-modulyard@latest my-business --all                 every module
   npx create-modulyard@latest kits                              shows the kits
 
+No sample companies: add --empty
 More choices: --name "My Shop"  --country GB  --package com.example.shop  --brand "#0b6cff"
 Guide: https://modulyard.baniamin.com/how-it-works/`
 

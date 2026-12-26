@@ -52,6 +52,16 @@ Select-String SAMPLE_PASSWORD .env
 
 On a Mac or Linux: \`grep SAMPLE_PASSWORD .env\`. Copy what comes after the \`=\` sign.`
 
+const FIRST = (mail) => `No sample companies are in it, so the first thing you do is make your own account:
+
+1. Choose **Create an account** on the sign-in page.
+2. Fill in your name, an email address, a password, and your company. You are its owner, and signed in at once.
+3. Check the settings it shows and choose **Finish setup**. [Your first day](LINK) goes on from there.
+
+Emails do not leave your computer. All emails of this app, such as one for a forgotten password, arrive at http://localhost:${mail}.
+
+Do you want sample companies after all? Change \`"samples": false\` to \`true\` in \`modulyard.json\`, and run \`node dev.mjs full\`.`
+
 const LIVE = `\`\`\`powershell
 node dev.mjs down
 \`\`\`
@@ -75,13 +85,12 @@ const row = (module, why, pages) => {
   return `| \`${module}\` | ${why} | ${title ? `[${title}](docs/modules/${pageOf(module)}.md)` : ''} |`
 }
 
-export const readme = (name, port, chosen, pages) => `# ${name}
+export const readme = (name, ports, chosen, pages, empty) => `# ${name}
 
 A business app of your own, made with [Modulyard](https://github.com/MasterBen00/modulyard). This folder is the whole project: change anything you like.
 
 - [Start it](#start-it)
-- [Start with your own company](#start-with-your-own-company)
-- [Work on the code](#work-on-the-code)
+${empty ? '' : '- [Start with your own company](#start-with-your-own-company)\n'}- [Work on the code](#work-on-the-code)
 - [Add your own features](#add-your-own-features)
 - [Put it on a server](#put-it-on-a-server)
 - [Get updates](#get-updates)
@@ -98,7 +107,7 @@ node dev.mjs full
 
 This starts everything: the server, the web app and the database. The first time it downloads and builds them, so it takes some minutes.
 
-Then open **http://localhost:${port}** and sign in as \`owner@modulyard.test\`. ${PASSWORD}
+${empty ? `Then open **http://localhost:${ports.WEB_PORT}**. ${FIRST(ports.MAIL_PORT).replace('LINK', 'docs/using/2-first-day.md')}` : `Then open **http://localhost:${ports.WEB_PORT}** and sign in as \`owner@modulyard.test\`. ${PASSWORD}`}
 
 | To | Run |
 |---|---|
@@ -107,11 +116,11 @@ Then open **http://localhost:${port}** and sign in as \`owner@modulyard.test\`. 
 | find out why it does not start | \`node cli/modulyard.mjs doctor\` |
 | see every command | \`node dev.mjs\` |
 
-## Start with your own company
+${empty ? '' : `## Start with your own company
 
 You first see a sample company with made-up data, to try things in. Click its name at the top left and choose **New company** to begin with an empty one. [Your first day](docs/using/2-first-day.md) goes on from there.
 
-## Work on the code
+`}## Work on the code
 
 To see changes of screens at once, run the parts separately. For this you also need Java 25 or newer.
 
@@ -214,7 +223,7 @@ The app is yours, under any licence you choose. The parts that come from Modulya
 `
 
 /** @param ports what .env.example says */
-export const runGuide = (name, ports) => `# Run ${name} on your computer
+export const runGuide = (name, ports, empty) => `# Run ${name} on your computer
 
 Run all commands in the folder of this app. On a Mac or Linux they are the same.
 
@@ -244,8 +253,8 @@ node dev.mjs full
 
 This starts the Java backend, the web app, the database and the other services together. You do not start any of them yourself, and you do not need Java.
 
-1. Open http://localhost:${ports.WEB_PORT}
-2. Sign in as \`owner@modulyard.test\`. ${PASSWORD.replaceAll('\n', '\n   ').replaceAll(/^ +$/gm, '')}
+${empty ? `Open http://localhost:${ports.WEB_PORT}. ${FIRST(ports.MAIL_PORT).replace('LINK', 'using/2-first-day.md')}` : `1. Open http://localhost:${ports.WEB_PORT}
+2. Sign in as \`owner@modulyard.test\`. ${PASSWORD.replaceAll('\n', '\n   ').replaceAll(/^ +$/gm, '')}`}
 
 After you change code, run \`node dev.mjs full\` again. It builds what changed and keeps your data.
 
@@ -263,13 +272,13 @@ ${LIVE}
 
 The last command shows an address, normally http://localhost:5173. Open it and sign in as above.
 
-Did you never run \`full\` in this app? Then there is no sample company yet. Add it once, after \`up\`:
+${empty ? '' : `Did you never run \`full\` in this app? Then there is no sample company yet. Add it once, after \`up\`:
 
 \`\`\`powershell
 node dev.mjs sample-data
 \`\`\`
 
-| You changed | What to do |
+`}| You changed | What to do |
 |---|---|
 | a screen, in \`web/\` | nothing, it shows at once |
 | Java code, in \`backend/\` | press Ctrl+C in the terminal of \`backend\`, and start it again |
@@ -301,14 +310,14 @@ The ports and the random passwords are in \`.env\`. Is a port used by another pr
 
 | Command | What it does |
 |---|---|
-| \`node dev.mjs full\` | builds and starts everything in Docker, with sample data |
+| \`node dev.mjs full\` | builds and starts everything in Docker${empty ? '' : ', with sample data'} |
 | \`node dev.mjs up\` | starts only the database, files, mail and PDF services |
 | \`node dev.mjs backend\` | runs the backend on this computer. Needs \`up\` and Java |
 | \`node dev.mjs web\` | runs the web app with live reload. Needs \`backend\` |
 | \`node dev.mjs phone\` | runs the phone app. Needs Flutter |
 | \`node dev.mjs sample-data\` | adds the sample companies. Safe to repeat. Needs \`up\` and Java |
 | \`node dev.mjs test\` | runs all tests. Needs Docker and Java |
-| \`node dev.mjs e2e\` | runs the browser tests against \`full\`. Add a file name to run only that one |
+| \`node dev.mjs e2e\` | runs the browser tests against \`full\`. They use the sample companies. Add a file name to run only that one |
 | \`node dev.mjs types\` | writes the TypeScript names of all records and fields again |
 | \`node dev.mjs backup\` | saves the database and files in \`backups/\` |
 | \`node dev.mjs restore <folder> --yes\` | puts a backup back. **This replaces all data you have now** |

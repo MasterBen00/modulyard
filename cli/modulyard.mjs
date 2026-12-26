@@ -127,7 +127,7 @@ const commitOf = (source) => (existsSync(join(source, '.commit')) ? read(source,
 /** Always the same for the same name, so two apps can usually run side by side. */
 const portStep = (slug) => 10_000 + (createHash('sha256').update(slug).digest().readUInt16BE() % 290) * 100
 
-export function createApp({ name, target, modules, kit: kitName, country, package: base, brand }, source = root) {
+export function createApp({ name, target, modules, kit: kitName, country, package: base, brand, empty }, source = root) {
   const slug = kebab(name ?? '')
   if (!/^[a-z][a-z0-9-]{1,39}$/.test(slug)) throw new Mistake('Give the app a name that starts with a letter, such as "Repair Desk".')
   if (/["\\<>&{}$`\n]/.test(name)) throw new Mistake('Leave these out of the name: " \\ < > & { } $ `')
@@ -172,15 +172,15 @@ export function createApp({ name, target, modules, kit: kitName, country, packag
   }
   const step = portStep(slug) - (before.slug === 'modulyard' ? 0 : portStep(before.slug))
   write(read(app, '.env.example').replace(/^(\w+_PORT)=(\d+)$/gm, (_, key, port) => `${key}=${Number(port) + step}`), app, '.env.example')
-  saveSettings(app, { name, slug, package: javaPackage, modules: [...chosen.keys()].filter((m) => !own.includes(m)), own, ...((kitName ?? before.kit) && { kit: kitName ?? before.kit }), ...((country ?? before.country) && { country: country ?? before.country }), ...((brand ?? before.brand) && { brand: brand ?? before.brand }), foundation: before.foundation, ...((commitOf(source) ?? before.commit) && { commit: commitOf(source) ?? before.commit }) })
+  saveSettings(app, { name, slug, package: javaPackage, modules: [...chosen.keys()].filter((m) => !own.includes(m)), own, ...((kitName ?? before.kit) && { kit: kitName ?? before.kit }), ...((country ?? before.country) && { country: country ?? before.country }), ...((brand ?? before.brand) && { brand: brand ?? before.brand }), ...(empty && { samples: false }), foundation: before.foundation, ...((commitOf(source) ?? before.commit) && { commit: commitOf(source) ?? before.commit }) })
   // The licence asks for this notice. Under another name, so nobody takes it for the licence of the new app.
   if (before.slug === 'modulyard') cpSync(join(source, 'LICENSE'), join(app, 'LICENSE-MODULYARD'))
   const ports = Object.fromEntries([...read(app, '.env.example').matchAll(/^(\w+_PORT)=(\d+)$/gm)].map((m) => [m[1], m[2]]))
   const port = ports.WEB_PORT
   const pages = modulePages(source, [...chosen.keys()])
   for (const [page, text] of Object.entries(pages)) write(text, app, 'docs', 'modules', `${page}.md`)
-  write(runGuide(name, ports), app, 'docs', 'RUN.md')
-  write(readme(name, port, chosen, pages), app, 'README.md')
+  write(runGuide(name, ports, empty), app, 'docs', 'RUN.md')
+  write(readme(name, ports, chosen, pages, empty), app, 'README.md')
   // An app made from another app has things in it that no foundation knows, so it cannot be upgraded from one.
   if (!before.own.length && before.slug === 'modulyard') remember(app)
   return { app, slug, chosen, port }
@@ -614,10 +614,10 @@ function inTemp(work) {
 /** The files as the foundation in another folder would make them for this app today, with its own generator. */
 async function madeBy(from, app, modules) {
   if (!from || !existsSync(join(from, 'kits')) || !existsSync(join(from, 'modulyard.json'))) throw new Mistake('Say where Modulyard is, such as --from ../modulyard. Without --from it is downloaded.')
-  const { name, package: base, kit, country, brand } = settings(app)
+  const { name, package: base, kit, country, brand, samples } = settings(app)
   const theirs = await import(pathToFileURL(join(resolve(from), 'cli', 'modulyard.mjs')).href)
   return inTemp((target) => {
-    const { chosen } = theirs.createApp({ name, target, modules, package: base, kit, country, brand }, resolve(from))
+    const { chosen } = theirs.createApp({ name, target, modules, package: base, kit, country, brand, empty: samples === false }, resolve(from))
     return { next: filesOf(target), chosen: [...chosen.keys()], foundation: settings(from).foundation }
   })
 }
@@ -868,7 +868,7 @@ function finish(app, change, done, applied) {
 // ---- command line --------------------------------------------------------
 
 const HELP = `Usage:
-  node cli/modulyard.mjs new [folder] --name "Repair Desk" [--kit wholesale] [--modules contacts,catalogue] [--all] [--country BD] [--package com.example.repairs] [--brand #0b6cff]
+  node cli/modulyard.mjs new [folder] --name "Repair Desk" [--kit wholesale] [--modules contacts,catalogue] [--all] [--empty] [--country BD] [--package com.example.repairs] [--brand #0b6cff]
   node cli/modulyard.mjs kits
   node cli/modulyard.mjs module workshop [--title Workshop] [--record "Repair job"] [--plural "Repair jobs"] [--fields "..."]
   node cli/modulyard.mjs record workshop "Spare part" [--plural "Spare parts"] [--fields "..."]
@@ -883,7 +883,7 @@ const HELP = `Usage:
   node cli/modulyard.mjs make-directory ../packages
   node cli/modulyard.mjs doctor
 
-Give no answers to "new" and it asks. Without --from, Modulyard is downloaded from GitHub.
+Give no answers to "new" and it asks. With --empty the app has no sample companies. Without --from, Modulyard is downloaded from GitHub.
 
 Fields: "code, bought on:date, price:money, state:choice(In use|Sold), customer:link(contacts.contact), notes:long"
 Kinds: ${Object.keys(KINDS).join(', ')}, choice(...), link(...). Every record has a name already. Put ! behind a kind that must be filled in.`
@@ -914,6 +914,7 @@ async function ask(values, folder) {
   }
   values.country = (await answer('\nWhich country will it mostly be used in? Two letters, such as BD or GB. Press Enter to skip. '))?.toUpperCase()
   values.brand = await answer('Brand colour, such as #0b6cff? Press Enter to keep blue. ')
+  if (!values.empty) values.empty = /^n/i.test((await answer('Start with a sample company to try things in? (y/n) Press Enter for yes. ')) ?? 'y')
   prompt.close()
   console.log('')
   return true
@@ -940,7 +941,7 @@ async function withModulyard(from, commit, work) {
 }
 
 async function main([command, ...rest]) {
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data', 'all'].map((k) => [k, { type: 'boolean' }]))) })
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data', 'all', 'empty'].map((k) => [k, { type: 'boolean' }]))) })
   if (command === 'new') {
     const asked = await ask(values, positionals[0])
     if (!values.name) throw new Mistake('Say how the app is called, such as: my-shop --kit retail')

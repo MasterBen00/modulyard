@@ -132,6 +132,16 @@ npx create-modulyard@latest my-business --name "My Business" --all
 cd my-business
 ```
 
+### Without the sample company
+
+Every app starts with a sample company full of made-up data, so you can try things. Do you want an empty app instead? Add `--empty` to any of the commands above:
+
+```powershell
+npx create-modulyard@latest my-shop --kit retail --empty
+```
+
+The kit's staff roles are still there.
+
 ## 4. Start it
 
 In the folder of your app:
@@ -147,6 +157,10 @@ My CRM is running: http://localhost:45688
 ```
 
 ## 5. Sign in
+
+Did you make the app with `--empty`? Then open that address, choose **Create an account**, and fill in yourself and your company. You are signed in at once, and can go to [Your first day](2-first-day.md).
+
+Otherwise:
 
 1. **Open that address** in your browser. Your number may be another one, because each app gets its own.
 2. **Email:** `owner@modulyard.test`

@@ -142,7 +142,7 @@ test('an upgrade brings what is new, keeps what is yours, and shows where both c
   const next = join(temp, 'next')
   const skip = new Set(['node_modules', 'target', 'dist', 'build', 'backups', 'test-results', '.idea', '.dart_tool', '.gradle', '.env', 'mobile'])
   cpSync(foundation, next, { recursive: true, filter: (path) => !skip.has(basename(path)) })
-  const app = createApp({ name: 'Older', target: join(temp, 'older'), modules: ['contacts'] }, next).app
+  const app = createApp({ name: 'Older', target: join(temp, 'older'), modules: ['contacts'], empty: true }, next).app
   createModule({ name: 'workshop', record: 'Repair job' }, app)
   edit(join(next, 'modulyard.json'), '"0.1.0"', '"0.2.0"')
   writeFileSync(join(next, 'cli/updates/0.1.0.mjs'), "export default { notes: ['Old news.'] }")
@@ -157,6 +157,8 @@ test('an upgrade brings what is new, keeps what is yours, and shows where both c
 
   const change = await upgradeApp(next, app)
   assert.deepEqual([change.was, change.foundation], ['0.1.0', '0.2.0'])
+  assert.equal(JSON.parse(readFileSync(join(app, 'modulyard.json'), 'utf8')).samples, false)
+  assert.match(readFileSync(join(app, 'docs/RUN.md'), 'utf8'), /Create an account/)
   assert.deepEqual(change.what.add.filter((f) => !f.startsWith('cli/')), ['web/src/core/new.ts'])
   assert.deepEqual(change.what.merge, ['web/src/core/theme.ts'])
   assert.deepEqual(change.what.clash, ['web/src/core/NotFound.vue'])
@@ -269,6 +271,19 @@ test('a README follows the modules, and keeps what you wrote', async () => {
   assert.doesNotMatch(readFileSync(file, 'utf8'), /`crm`/)
   assert.match(readFileSync(file, 'utf8'), /Our own words\./)
   assert.ok(!existsSync(join(app, 'docs/modules/crm.md')))
+})
+
+test('an app made empty says so in its guides', () => {
+  const made = (name, answers) => createApp({ name, target: join(temp, name.toLowerCase()), modules: ['contacts'], ...answers }).app
+  const [empty, full] = [made('Bare', { empty: true }), made('Filled', {})]
+  const text = (app, file) => readFileSync(join(app, file), 'utf8')
+  for (const file of ['README.md', 'docs/RUN.md']) {
+    assert.match(text(empty, file), /Create an account/)
+    assert.doesNotMatch(text(empty, file), /owner@modulyard|#start-with-your-own-company|LINK/)
+    assert.match(text(full, file), /owner@modulyard/)
+  }
+  assert.equal(JSON.parse(text(empty, 'modulyard.json')).samples, false)
+  assert.ok(!('samples' in JSON.parse(text(full, 'modulyard.json'))))
 })
 
 test('a download from GitHub is unpacked, remembers its commit, and stays in its folder', () => {

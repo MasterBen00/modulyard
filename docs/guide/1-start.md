@@ -16,16 +16,17 @@ Install these, and start Docker Desktop:
 ## 1. Make the app
 
 ```powershell
-npx create-modulyard@latest repair-desk --name "Repair Desk" --kit wholesale --country BD --package com.example.repairs
+npx create-modulyard@latest wholesale-desk --name "Wholesale Desk" --kit wholesale --country BD --package com.example.wholesale
 ```
 
 | Part | What it does |
 |---|---|
-| `repair-desk` | the new folder |
+| `wholesale-desk` | the new folder |
 | `--name` | shown to people, in emails and on the sign-in page |
 | `--kit` | a ready choice of modules, roles, shortcuts and a sample company. `npx create-modulyard@latest kits` lists them |
 | `--modules contacts,sales` | instead of a kit, or on top of one. Modules they need come along, and the command says why |
 | `--all` | every module |
+| `--empty` | no sample companies. The first person chooses **Create an account** |
 | `--country` | chosen first when someone signs up |
 | `--package` | the Java package for your own code |
 | `--brand "#0b6cff"` | the colour a new company starts with |
@@ -37,20 +38,20 @@ In the folder of the app, `node cli/modulyard.mjs doctor` tells you if something
 ## 2. Start it
 
 ```powershell
-cd repair-desk
+cd wholesale-desk
 ```
 
 ```powershell
 node dev.mjs full
 ```
 
-The first start downloads and builds everything, so give it some minutes. It ends with the address of your app. Sign in as `owner@modulyard.test`. The password is `MODULYARD_SAMPLE_PASSWORD` in the file `.env`, made at random for this app only.
+The first start downloads and builds everything, so give it some minutes. It ends with the address of your app. Sign in as `owner@modulyard.test`. The password is `MODULYARD_SAMPLE_PASSWORD` in the file `.env`, made at random for this app only. An app made with `--empty` has no such account: choose **Create an account**.
 
 Look around. The sample company already bought, sold and was paid.
 
 ## Which folder do I work in?
 
-In the folder of **your app**, such as `repair-desk`. Everything is in there: the server, the web app, the phone app and these guides. You do not need the code of Modulyard itself.
+In the folder of **your app**, such as `wholesale-desk`. Everything is in there: the server, the web app, the phone app and these guides. You do not need the code of Modulyard itself.
 
 Your app is a complete project of its own. Put it in your own git repository before you change anything:
 

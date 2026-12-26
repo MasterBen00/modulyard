@@ -27,6 +27,7 @@ node dev.mjs full
 | `--kit retail` | a ready set of modules, roles and sample data. `npx create-modulyard@latest kits` lists them |
 | `--modules crm,projects` | only these, or on top of a kit. What they need comes along |
 | `--all` | every module |
+| `--empty` | no sample companies. You create your own account and company |
 | `--name "My Shop"` | the name people see |
 | `--country GB` | chosen first when someone signs up |
 | `--package com.example.shop` | the Java package for your own code |

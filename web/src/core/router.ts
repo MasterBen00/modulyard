@@ -13,6 +13,8 @@ declare module 'vue-router' {
 
 export const router = createRouter({
   history: createWebHistory(),
+  // Back returns to where you were. A new page starts at the top, and a filter in the address moves nothing.
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path || to.hash ? false : { top: 0 }),
   routes: [
     ...webModules.flatMap((m) => m.routes ?? []),
     { path: '/r/:type/:id?', component: () => import('./records/RecordRoute.vue') },
