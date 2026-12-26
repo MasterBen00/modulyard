@@ -9,7 +9,7 @@
 Sales, stock, accounting, projects, staff and 22 more modules that work together.<br>
 Use it as it is, or generate your own app with only the parts you need.
 
-[Website](https://modulyard.baniamin.com) · [Try a sale in the browser](https://modulyard.baniamin.com/demo/) · [Start in ten minutes](docs/guide/1-start.md) · [All modules](https://modulyard.baniamin.com/modules/)
+[Website](https://modulyard.baniamin.com) · [Try a sale in the browser](https://modulyard.baniamin.com/demo/) · [New here? Start with this](docs/using/README.md) · [All modules](https://modulyard.baniamin.com/modules/)
 
 [![Tests](https://github.com/MasterBen00/modulyard/actions/workflows/tests.yml/badge.svg)](https://github.com/MasterBen00/modulyard/actions/workflows/tests.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-045ede)](LICENSE)
@@ -50,7 +50,9 @@ Ten starter kits choose the modules, roles and sample data for you: wholesale, r
 
 ## Start it
 
-You need Docker Desktop running, and Node 24 or newer.
+**Never used a terminal, or only want one module such as CRM?** Follow [Set it up, step by step](docs/using/1-set-up.md).
+
+You need Git, Node 24 or newer, and Docker Desktop running.
 
 ```shell
 git clone https://github.com/MasterBen00/modulyard.git
@@ -95,6 +97,18 @@ node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"
 
 ## Documentation
 
+**For people who use the app**
+
+| Read | To |
+|---|---|
+| [New here?](docs/using/README.md) | choose where to start |
+| [Set it up](docs/using/1-set-up.md) | install it with one module, a ready kit, or everything |
+| [Your first day](docs/using/2-first-day.md) | make your company, buy, sell and get paid |
+| [How to do the everyday jobs](docs/using/README.md#how-to-do-the-everyday-jobs) | use each module |
+| [Word list](docs/using/10-words.md) | look up a word |
+
+**For developers**
+
 | Read | To |
 |---|---|
 | [Run it on your computer](docs/RUN-LOCALLY.md) | start, develop and fix problems locally |
@@ -104,6 +118,7 @@ node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"
 | [Change an app](docs/guide/6-change-an-app.md) and [versions](docs/guide/7-versions.md) | add or remove modules, and take in updates |
 | [Share a module](docs/guide/8-share-a-module.md) | give a module to another app |
 | [Put it on a server](docs/guide/9-on-a-server.md) | set up https, backups and updates |
+| [Host it without Docker](docs/guide/10-without-docker.md) | use AWS, Hostinger or another company, step by step |
 | [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/guide/5-decisions.md) | see how it is put together, and why |
 | [Feature lists](docs/modules/) and [the plan](PLAN.md) | see what each module does, and what is still open |
 

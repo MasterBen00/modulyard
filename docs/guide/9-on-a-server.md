@@ -1,5 +1,7 @@
 # Put it on a server
 
+Rather no Docker, or not sure where to host it? See [Host it without Docker](10-without-docker.md).
+
 The folder `deploy/` runs the app on one Linux server with Docker. That is enough for many companies with hundreds of people. You need:
 
 - a server with 2 processors, 4 GB of memory and 40 GB of disk, with [Docker](https://docs.docker.com/engine/install/). Building there needs 4 GB free. Less? See "A small server" below.

@@ -1,5 +1,7 @@
 # Run Modulyard on your computer
 
+New to this? [Set it up, step by step](using/1-set-up.md) explains every step.
+
 There are two ways. To try the app, use [everything in Docker](#everything-in-docker). To change the code, use [live reload](#work-on-the-code).
 
 Run all commands in the `modulyard` folder, unless a step says otherwise. On a Mac or Linux they are the same.
@@ -8,6 +10,7 @@ Run all commands in the `modulyard` folder, unless a step says otherwise. On a M
 
 | Program | Needed for |
 |---|---|
+| [Git](https://git-scm.com/downloads) | downloading the code |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | everything. Start it before you run a command |
 | [Node 24 or newer](https://nodejs.org/) | everything |
 | Java 25 or newer (a JDK, such as [Temurin](https://adoptium.net/)) | working on the backend, and running its tests |
@@ -157,3 +160,4 @@ The browser tests leave made-up records in the sample companies.
 - [Start in ten minutes](guide/1-start.md): make an app of your own with the generator
 - [Testing](guide/4-testing.md): which tests there are and how to write one
 - [Put it on a server](guide/9-on-a-server.md)
+- [Host it without Docker](guide/10-without-docker.md)

@@ -1,0 +1,233 @@
+# Set it up, step by step
+
+You need a computer with Windows, macOS or Linux, about 15 GB of free disk space, and an internet connection for the first start.
+
+## 1. Install three free programs
+
+| Program | What it is for | Get it |
+|---|---|---|
+| Git | downloads Modulyard | [git-scm.com](https://git-scm.com/downloads) |
+| Node.js, version 24 or newer | runs the commands below | [nodejs.org](https://nodejs.org/) |
+| Docker Desktop | runs the app and its database | [docker.com](https://www.docker.com/products/docker-desktop/) |
+
+The suggested choices in the installers are fine. Restart the computer if one of them asks for it.
+
+Then **open Docker Desktop** and wait until it says that it is running. It has to be open whenever you use the app.
+
+If Docker Desktop on Windows says that WSL is missing or old, open PowerShell as administrator, run `wsl --install`, and restart. If it says that virtualization is off, follow [Docker's own help](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/).
+
+## 2. Open a terminal
+
+A terminal is a window where you type commands.
+
+- **Windows:** open the Start menu, type `PowerShell`, press Enter.
+- **Mac:** press Cmd and Space, type `Terminal`, press Enter.
+
+Copy each command below into it and press Enter. Wait until one is finished before you start the next. If you had a terminal open while you installed the programs, close it and open a new one.
+
+## 3. Download Modulyard
+
+```powershell
+git clone https://github.com/MasterBen00/modulyard.git
+```
+
+```powershell
+cd modulyard
+```
+
+`cd` means "go into this folder". Check that everything is ready:
+
+```powershell
+node cli/modulyard.mjs doctor
+```
+
+Each line should begin with `OK`, or with `--` for things you do not need yet: Java is only for programmers, and `.env` is made later.
+
+## 4. Choose what you want
+
+Follow **one** of these: A, B or C.
+
+### A. Only one module
+
+This example makes an app with just CRM:
+
+```powershell
+node cli/modulyard.mjs new ../my-crm --name "My CRM" --modules crm
+```
+
+```powershell
+cd ../my-crm
+```
+
+```powershell
+node dev.mjs full
+```
+
+Go on with [step 5](#5-sign-in).
+
+For another module, change `crm` to its name in this table. Parts it cannot work without are added by themselves.
+
+| Module | Write | Comes with it |
+|---|---|---|
+| Accounting | `accounting` | Contacts, Items and prices |
+| Assets and maintenance | `assets` | Contacts, Items and prices, Accounting |
+| Bookings | `bookings` | Contacts, Items and prices, Accounting |
+| Contacts | `contacts` | nothing |
+| CRM | `crm` | Contacts |
+| Delivery | `delivery` | Contacts |
+| Documents and wiki | `documents` | nothing |
+| Help desk | `helpdesk` | Contacts |
+| HR | `hr` | Contacts |
+| Items and prices | `catalogue` | Contacts |
+| Learning | `learning` | Contacts, Items and prices |
+| Manufacturing | `manufacturing` | Contacts, Items and prices, Accounting, Stock |
+| Marketing | `marketing` | Contacts |
+| Payroll | `payroll` | Contacts, Items and prices, Accounting, HR |
+| Point of sale | `pos` | Contacts, Items and prices, Accounting |
+| Projects | `projects` | Contacts, Items and prices, Accounting |
+| Property | `property` | Contacts, Items and prices, Accounting |
+| Purchasing | `purchasing` | Contacts, Items and prices, Accounting |
+| Rental | `rental` | Contacts, Items and prices, Accounting |
+| Reports | `reports` | nothing |
+| Risk and compliance | `risk` | Contacts |
+| Sales | `sales` | Contacts, Items and prices, Accounting |
+| Stock | `inventory` | Contacts, Items and prices, Accounting |
+| Subscriptions | `subscriptions` | Contacts, Items and prices, Accounting |
+| Team chat | `chat` | nothing |
+| Website and online store | `website` | Contacts, Items and prices, Accounting, Sales |
+
+Two modules? Put a comma between them, without a space: `--modules crm,projects`. You can [add more later](#add-a-module-later).
+
+![The CRM-only app: its menu has just CRM, Contacts and the settings](images/crm-only.webp)
+
+### B. A ready kit
+
+A kit is a set of modules, staff roles and sample data for one kind of business. This example is for a wholesale company:
+
+```powershell
+node cli/modulyard.mjs new ../my-wholesale --name "My Wholesale" --kit wholesale
+```
+
+```powershell
+cd ../my-wholesale
+```
+
+```powershell
+node dev.mjs full
+```
+
+Go on with [step 5](#5-sign-in).
+
+For another business, change `wholesale` to one of these:
+
+| Kit | For |
+|---|---|
+| `wholesale` | distributors and importers |
+| `retail` | shops, pharmacies and food counters |
+| `online-shop` | brands that sell online |
+| `agency` | software, design and consulting |
+| `salon` | salons, studios and tutors |
+| `courier` | parcel and local delivery |
+| `factory` | garments, food and furniture |
+| `rental` | cars, cameras, tools and clothes |
+| `property` | homes, offices and markets |
+| `training` | coaching and courses |
+
+Not sure? The [kit finder](https://modulyard.baniamin.com/kits/find/) asks a few questions. To add a module to a kit, put both in the command: `--kit wholesale --modules crm`.
+
+![The home page of an app made from the wholesale kit](images/kit-home.webp)
+
+### C. The whole app
+
+This runs all modules in the folder you downloaded. It is good for looking around:
+
+```powershell
+node dev.mjs full
+```
+
+## 5. Sign in
+
+The first start downloads and builds everything. This can take many minutes. It is ready when you see a line such as:
+
+```text
+My CRM is running: http://localhost:45688
+```
+
+1. **Open that address** in your browser. Your number may be another one, because each app gets its own.
+2. **Email:** `owner@modulyard.test`
+3. **Password:** it was made for you, in a file called `.env` in the folder of your app. This shows it:
+
+   Windows:
+
+   ```powershell
+   Select-String SAMPLE_PASSWORD .env
+   ```
+
+   Mac or Linux:
+
+   ```shell
+   grep SAMPLE_PASSWORD .env
+   ```
+
+   Copy everything after the `=` sign.
+
+You are now in a **sample company** with made-up customers and documents. Try anything here. When you are ready for your own, go to [Your first day](2-first-day.md).
+
+## 6. Stop, start again, remove
+
+Run these in the folder of your app.
+
+| To | Run |
+|---|---|
+| stop the app and keep the data | `node dev.mjs down` |
+| start it again, much faster now | `node dev.mjs full` |
+| save a copy of all data | `node dev.mjs backup` |
+| delete **all data** of this app for good | `node dev.mjs reset --yes` |
+
+Opened a new terminal? Go into the folder first, for example `cd my-crm`.
+
+## Add a module later
+
+Your app needs to be in git, and have no unsaved changes there, so you can always go back. The first time only, in the folder of your app:
+
+```powershell
+git init
+```
+
+```powershell
+git add .
+```
+
+```powershell
+git commit -m "My app"
+```
+
+Then see what would change:
+
+```powershell
+node cli/modulyard.mjs add-module projects --from ../modulyard
+```
+
+Run the same command with `--apply` at the end to do it, and start the app again with `node dev.mjs full`. More is in [Change an app](../guide/6-change-an-app.md).
+
+## Good to know
+
+- **Give each app a different name.** Two apps with the same `--name` share one place in Docker, and starting the second stops the first.
+- **Only your computer can open it.** Other people cannot reach a `localhost` address. For a team, [put it on a server](../guide/9-on-a-server.md) or [host it without Docker](../guide/10-without-docker.md).
+- **Emails do not leave your computer.** The start message shows an address for "Test emails", where you can read them.
+- **Keep `.env` private.** It holds the passwords of your app.
+
+## Something went wrong
+
+| What you see | What to do |
+|---|---|
+| `git`, `node` or `docker` "is not recognized" or "not found" | Install it, then close the terminal and open a new one |
+| "Cannot connect to the Docker daemon", or something about `docker_engine` | Open Docker Desktop and wait until it is running |
+| "port is already allocated" | Another program uses that number. Open `.env`, change the port, such as `WEB_PORT=8090`, and start again |
+| It stops halfway through the first start | Check the internet connection and the free disk space, then run the same command again |
+| The password is not accepted | Copy it from the `.env` in the folder of **this** app, without a space at the end |
+| Anything else | Run `node cli/modulyard.mjs doctor`, or see [Windows help](https://modulyard.baniamin.com/how-it-works/windows/) |
+
+Still stuck? [Open an issue](https://github.com/MasterBen00/modulyard/issues) and say what you did and what you saw. Never paste your `.env`.
+
+Next: [Your first day](2-first-day.md)

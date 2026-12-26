@@ -1,6 +1,6 @@
 # Start in ten minutes
 
-You will make your own app from Modulyard, open it, and add something of your own. You do not need to know Java or Vue for this page.
+You will make your own app from Modulyard, open it, and add something of your own. You do not need to know Java or Vue for this page. Never used a terminal? Take [the slower guide](../using/1-set-up.md) instead.
 
 ## Before you begin
 

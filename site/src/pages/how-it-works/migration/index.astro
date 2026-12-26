@@ -31,7 +31,7 @@ const download = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
       <nav class="jump-nav" aria-label="On this page">
         <span>On this page</span>
         <a href="#inventory">What to prepare</a>
-        <a href="#import">Verified import option</a>
+        <a href="#import">Import your files</a>
         <a href="#cutover">Cutover sequence</a>
       </nav>
       <article class="guide-content">
@@ -54,9 +54,18 @@ const download = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
           </div>
         </section>
         <section id="import" class="guide-section">
-          <h2>Import a supplier’s price list</h2>
+          <h2>Import your files</h2>
+          <p>Open <strong>Settings → Move in</strong>. It takes you through contacts, items and prices, goods in stock, and open balances, in that order. Any <code>.csv</code> or <code>.xlsx</code> file works.</p>
+          <ol class="guide-numbered">
+            <li>Choose <strong>Empty file with headings</strong> on the import page if you want a file with the right columns.</li>
+            <li>Choose your file and check which column goes where.</li>
+            <li>Read the problems it found. Nothing has been added yet.</li>
+            <li>Import. If something is wrong, choose <strong>Undo this import</strong>.</li>
+          </ol>
+          <p>Every other list takes a file too: open the list and choose <strong>Import a file</strong> in its menu. Start with five rows as a test.</p>
+          <h3>A supplier’s price list</h3>
           <p>In <strong>Purchasing → Supplier’s price list</strong>, choose an existing supplier, set the effective date, and upload its <code>.csv</code> or <code>.xlsx</code> file. Match the columns, choose <strong>Compare rows</strong>, and resolve unmatched items. Save only the prices you reviewed.</p>
-          <p>This import updates supplier prices. Plan to enter other opening records through their normal screens unless your deployment has a separately verified import method. Keep source IDs in your mapping sheet so you can trace each record across systems.</p>
+          <p>Keep source IDs in your mapping sheet so you can trace each record across systems.</p>
         </section>
         <section id="cutover" class="guide-section">
           <h2>Rehearse the cutover</h2>

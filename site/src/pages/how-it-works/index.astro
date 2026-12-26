@@ -45,9 +45,10 @@ const workflowLibrary = { href: '/workflows/', label: 'Find a workflow to try' }
           <h2>Before you start</h2>
           <ul class="detail-list guide-requirements" aria-label="What you need to run Modulyard">
             <li><Check size={18} aria-hidden="true" /><span>The Modulyard source code, which is free and open source. Open a terminal in its folder.</span></li>
-            <li><Check size={18} aria-hidden="true" /><span>Node.js 24 or newer and Docker Desktop running.</span></li>
+            <li><Check size={18} aria-hidden="true" /><span>Git, Node.js 24 or newer, and Docker Desktop running.</span></li>
           </ul>
           {access && <a class="text-link" href={access.href}>{access.label} <ArrowRight size={17} aria-hidden="true" /></a>}
+          {source && <p>New to the terminal, or only want one module such as CRM? <a class="text-link" href={`${source}/blob/main/docs/using/1-set-up.md`}>Follow the step-by-step setup <ArrowRight size={16} aria-hidden="true" /></a></p>}
           {source && <CodeBlock command={`git clone ${source} modulyard`} label="Get the code" />}
           {!source && <p>The code is not published yet. In the meantime, you can <a class="text-link" href="/demo/">explore the screenshot walkthroughs</a> in your browser.</p>}
           <details class="quiet-details guide-options">

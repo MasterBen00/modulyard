@@ -211,6 +211,11 @@ Run \`node dev.mjs\` to see the other commands, and \`node cli/modulyard.mjs doc
 | platform | every app has it: sign-in, companies, roles, lists, forms, files, history |
 ${[...chosen].map(([module, why]) => `| ${module} | ${why} |`).join('\n')}
 
+## Use it
+
+- [New here? Start with this page](docs/using/README.md)
+- [Your first day](docs/using/2-first-day.md)
+
 ## Make it yours
 
 - [Start in ten minutes](docs/guide/1-start.md)
@@ -222,6 +227,7 @@ ${[...chosen].map(([module, why]) => `| ${module} | ${why} |`).join('\n')}
 - [Versions, and what you can count on](docs/guide/7-versions.md)
 - [Give a module to others, or take one](docs/guide/8-share-a-module.md)
 - [Put it on a server](docs/guide/9-on-a-server.md)
+- [Host it without Docker](docs/guide/10-without-docker.md)
 - [Use the app from your own program](clients/README.md)
 
 Keep your code in your own modules, and the foundation can be updated without touching it.
