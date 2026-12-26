@@ -22,11 +22,47 @@ It shows how many rows the module keeps in the database of this computer. They s
 
 A module that others need cannot go before them. If your own modules use it, their tests or the build will tell you.
 
-## Upgrade
+## Get the latest version
+
+Modulyard gets better after you made your app. Your app stays as it is until you bring the changes in. Run these in the folder of your app, one after the other.
+
+**1. Put your work in git.** So you can always go back. If your app is not in git yet, run `git init` first.
+
+```powershell
+git add -A
+```
+
+```powershell
+git commit -m "Before the update"
+```
+
+**2. Make a backup of your data.** The app must be running.
+
+```powershell
+node dev.mjs backup
+```
+
+**3. See what is new.** This downloads the newest version and shows what would change. Nothing is changed yet.
 
 ```powershell
 node cli/modulyard.mjs upgrade
 ```
+
+**4. Bring it in.**
+
+```powershell
+node cli/modulyard.mjs upgrade --apply
+```
+
+**5. Build and start.** The database is brought up to date by itself, and your data stays.
+
+```powershell
+node dev.mjs full
+```
+
+Look around in the app. When all is well, commit again. If it is not, `git reset --hard` brings your files back to step 1, and `git clean -fd` removes files the update added. A database that was already brought up to date does not go back with them, so put the backup of step 2 back with `node dev.mjs restore <folder> --yes`. That replaces all data you have now.
+
+What it may say in step 3:
 
 | What it says | What to do |
 |---|---|

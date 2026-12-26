@@ -177,7 +177,7 @@ Both commands download what they need and first only show what would change. Add
 | bring in the newest Modulyard | \`node cli/modulyard.mjs upgrade\` |
 | add another module | \`node cli/modulyard.mjs add-module projects\` |
 
-More is in [Change an app](docs/guide/6-change-an-app.md).
+Your data and your own modules stay. [Get the latest version](docs/guide/6-change-an-app.md#get-the-latest-version) shows it step by step.
 
 ## What is inside
 
