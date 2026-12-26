@@ -136,7 +136,7 @@ export const docGroups = [
   { id: 'modules', title: 'Every module', text: 'All functions of each module, and what is not built yet.', pages: docs.filter(({ module }) => module) },
 ];
 
-const plain = (html: string) => html.replace(/<div class="code-bar">[\s\S]*?<\/div>/g, ' ').replace(/<a class="docs-anchor"[^>]*>#<\/a>/g, '').replace(/<[^>]+>/g, ' ')
+const plain = (html: string) => html.replace(/<div class="code-bar">[\s\S]*?<\/div>/g, ' ').replace(/<a class="docs-anchor"[^>]*>#<\/a>/g, '').replace(/<\/?(?:span|strong|em|a|code)\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ')
   .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&#x27;', "'").replaceAll('&amp;', '&').replace(/\s+/g, ' ').trim();
 /** Each part of each page, for the quick search. */
 export const docParts = docs.flatMap(({ title, href, html, summary }) => {
