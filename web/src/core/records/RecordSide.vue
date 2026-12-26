@@ -67,9 +67,10 @@ const plain = (v: unknown) => (v === null || v === undefined || v === '' ? 'empt
 
 <template>
   <aside class="panel" aria-label="About this record">
-    <div class="flex overflow-x-auto border-b border-line px-2" role="tablist">
-      <button v-for="t in tabs" :key="t" type="button" role="tab" :aria-selected="tab === t" class="-mb-px flex items-center gap-1 border-b-2 px-2 py-3 text-sm transition-colors" :class="tab === t ? 'border-brand font-medium text-brand' : 'border-transparent text-quiet hover:text-ink'" @click="tab = t"><UIcon :name="icons[t]" class="hidden size-4 2xl:block" />{{ t }}</button>
-    </div>
+    <!-- All of them stay in sight: side by side, or in two rows where there is little room. -->
+    <div class="@container border-b border-line"><div class="grid grid-cols-3 px-1 @xs:grid-cols-6" role="tablist" aria-label="About this record">
+      <button v-for="t in tabs" :key="t" type="button" role="tab" :aria-selected="tab === t" class="-mb-px flex min-w-0 flex-col items-center gap-1 border-b-2 py-2.5 text-xs transition-colors" :class="tab === t ? 'border-brand font-medium text-brand' : 'border-transparent text-quiet hover:text-ink'" @click="tab = t"><UIcon :name="icons[t]" class="size-4" />{{ t }}</button>
+    </div></div>
     <div class="p-4 text-sm" role="tabpanel" :aria-label="tab">
       <template v-if="tab === 'Comments'">
         <form class="space-y-2" @submit.prevent="comment">
