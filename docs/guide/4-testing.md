@@ -18,7 +18,31 @@ On a Mac or Linux:
 ./mvnw verify -Dtest=ContactsTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-`-Dtest=Contacts*` runs all that begin with that word. Look for `BUILD SUCCESS` at the end.
+`-Dtest=Contacts*` runs all that begin with that word, and `-Dtest=Store*Test,Website*Test` runs several groups.
+
+## Run all backend tests
+
+In the `backend` folder, on Windows:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+On a Mac or Linux:
+
+```shell
+./mvnw verify
+```
+
+- It can take 15 minutes or more. Do not start a second one meanwhile, because they disturb each other.
+- Your data is safe. The tests make their own database in Docker and remove it afterwards.
+- `BUILD SUCCESS` at the end means that all passed. After `BUILD FAILURE`, the lines above it name the test and what it expected.
+
+## Let GitHub run the tests
+
+GitHub can run them after every push, so you see when a change broke something. The file [tests.yml](https://github.com/MasterBen00/modulyard/blob/main/.github/workflows/tests.yml) of Modulyard shows how. A new app does not have this file. Copy only the parts `backend` and `web` into `.github/workflows/tests.yml` of your app, because the others test Modulyard itself.
+
+The results are on the page **Actions** of your repository. To stop a run, open it and choose **Cancel workflow**. A failed test there does not change your app or your server.
 
 ## What you can use
 
