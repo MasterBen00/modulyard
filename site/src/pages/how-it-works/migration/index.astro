@@ -83,7 +83,7 @@ const download = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
 </Site>
 
 <style>
-  .migration-download { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1.1rem; padding: .8rem 1rem; border: 1px solid #cadcf3; border-radius: 11px; background: var(--color-ice); }
+  .migration-download { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1.1rem; padding: .8rem 1rem; border: 1px solid var(--color-line); border-radius: 11px; background: var(--color-ice); }
   .migration-download p { margin-top: .1rem; font-size: .93rem; }
   .migration-datasets { display: grid; gap: .65rem; margin-top: .85rem; }
   .migration-dataset { padding: .8rem 1rem; border: 1px solid var(--color-rule); border-radius: 9px; }
@@ -92,7 +92,7 @@ const download = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
   .migration-dataset header strong { color: var(--color-ink); }
   .migration-dataset dl { display: grid; gap: .4rem; margin-top: .45rem; }
   .migration-dataset dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .35rem .65rem; }
-  .migration-dataset dt { font-weight: 710; }
+  .migration-dataset dt { font-weight: 600; }
   .migration-dataset dd { color: var(--color-copy); }
   @media (max-width: 500px) {
     .migration-dataset dl > div { grid-template-columns: 1fr; gap: .1rem; }

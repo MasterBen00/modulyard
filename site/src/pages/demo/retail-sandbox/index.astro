@@ -73,10 +73,10 @@ import { openingCash, retailProducts, formatRetailMoney } from '../../../scripts
   .retail-workspace { width: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: start; gap: .85rem; }
   .retail-panel { min-width: 0; padding: clamp(.85rem, 2.5vw, 1.4rem); border: 1px solid var(--color-rule); border-radius: 12px; }
   .retail-heading, .retail-next { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .35rem .7rem; }
-  .retail-panel h2 { font-size: 1.38rem; line-height: 1.25; font-weight: 780; }
+  .retail-panel h2 { font-size: 1.38rem; line-height: 1.25; font-weight: 700; }
   .retail-panel h2:focus { outline-offset: 4px; }
   .retail-heading + p { margin-top: .35rem; }
-  .retail-register { color: #174a9a; font-size: .87rem; font-weight: 720; }
+  .retail-register { color: var(--color-brand); font-size: .87rem; font-weight: 600; }
   .retail-reset { min-height: 44px; }
   .retail-status { margin-top: .6rem; padding: .55rem .7rem; background: var(--color-ice); border-left: 3px solid var(--color-brand); border-radius: 0 7px 7px 0; }
   .retail-status:empty { display: none; }
@@ -85,20 +85,20 @@ import { openingCash, retailProducts, formatRetailMoney } from '../../../scripts
   .retail-products > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem; padding: .6rem 0; border-bottom: 1px solid var(--color-rule); }
   .retail-products p { font-size: .9rem; }
   .retail-quantity { display: flex; align-items: center; gap: .35rem; }
-  .retail-quantity button { width: 44px; min-height: 44px; border: 1px solid var(--color-rule); border-radius: 8px; color: var(--color-brand); font-size: 1.15rem; font-weight: 760; }
+  .retail-quantity button { width: 44px; min-height: 44px; border: 1px solid var(--color-rule); border-radius: 8px; color: var(--color-brand); font-size: 1.15rem; font-weight: 650; }
   .retail-quantity button:hover { background: var(--color-ice); }
   .retail-quantity button:disabled, .retail-payment button:disabled { opacity: .55; cursor: default; }
-  .retail-quantity output { min-width: 1.4rem; text-align: center; font-weight: 740; }
-  .retail-payment label { display: block; margin-bottom: .25rem; font-weight: 720; }
+  .retail-quantity output { min-width: 1.4rem; text-align: center; font-weight: 600; }
+  .retail-payment label { display: block; margin-bottom: .25rem; font-weight: 600; }
   .retail-payment > div { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-  .retail-payment input { width: 8rem; min-height: 45px; padding: .45rem .55rem; border: 1px solid #b8cde6; border-radius: 8px; }
-  .retail-payment p { margin-top: .3rem; color: #a32623; }
+  .retail-payment input { width: 8rem; min-height: 45px; padding: .45rem .55rem; border: 1px solid var(--color-line); border-radius: 8px; }
+  .retail-payment p { margin-top: .3rem; color: var(--color-bad); }
   .retail-payment .retail-due { margin-bottom: .3rem; color: var(--color-ink); }
   .retail-next { justify-content: flex-start; }
-  .retail-summary { background: #f8fbff; }
+  .retail-summary { background: var(--color-soft); }
   .retail-summary h2 + p, .retail-summary [data-retail-empty] { margin-top: .35rem; }
   .retail-summary dl, .retail-lines { margin-top: .4rem; }
   .retail-summary dl > div, .retail-lines :global(li) { display: flex; justify-content: space-between; gap: .55rem; padding: .43rem 0; border-bottom: 1px solid var(--color-rule); }
-  .retail-summary dd { font-weight: 740; }
+  .retail-summary dd { font-weight: 600; }
   @media (max-width: 760px) { .retail-workspace { grid-template-columns: minmax(0, 1fr); } }
 </style>

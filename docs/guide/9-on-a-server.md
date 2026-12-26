@@ -17,7 +17,7 @@ Copy the folder of the app to the server, for example with git, and run in it:
 bash deploy/server.sh setup app.example.com
 ```
 
-This makes `deploy/server.env` with new passwords. Open it, put in your mail service and your email address after `OPERATORS`, then:
+This makes `deploy/server.env` with new passwords. Open it, put in your [mail service](11-email.md) and your email address after `OPERATORS`, then:
 
 ```bash
 bash deploy/server.sh start

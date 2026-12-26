@@ -39,13 +39,13 @@ const { image, width, height, alt, label, caption, eager = false, bounded = fals
 </figure>
 
 <style>
-  .screenshot-frame { min-width: 0; align-self: start; margin: 0; border: 1px solid #c8d9ed; border-radius: 13px; background: #fff; }
-  .screenshot-preview { display: grid; justify-items: center; background: #f7f8fa; border-radius: 12px 12px 0 0; overflow: hidden; }
+  .screenshot-frame { min-width: 0; align-self: start; margin: 0; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-panel); }
+  .screenshot-preview { display: grid; justify-items: center; background: var(--color-soft); border-radius: 12px 12px 0 0; overflow: hidden; }
   .screenshot-preview img { display: block; width: 100%; height: auto; object-fit: contain; }
   .screenshot-bounded img { width: auto; max-height: 32rem; max-width: 100%; }
   .screenshot-frame figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .7rem; border-top: 1px solid var(--color-rule); padding: .6rem .8rem; font-size: .9rem; }
   .screenshot-frame figcaption p { margin-top: .15rem; color: var(--color-copy); font-size: .86rem; }
-  .screenshot-frame figcaption a { display: inline-flex; align-items: center; gap: .35rem; color: var(--color-brand); min-height: 44px; padding-inline: .3rem; font-size: .85rem; font-weight: 740; }
+  .screenshot-frame figcaption a { display: inline-flex; align-items: center; gap: .35rem; color: var(--color-brand); min-height: 44px; padding-inline: .3rem; font-size: .85rem; font-weight: 600; }
   .screenshot-frame figcaption a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .screenshot-callouts { display: flex; flex-wrap: wrap; gap: .3rem; width: 100%; }
   .screenshot-callouts a { border: 1px solid var(--color-rule); border-radius: 7px; background: var(--color-ice); padding-inline: .55rem; }

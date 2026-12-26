@@ -22,7 +22,7 @@ The app is a program that runs all the time, with a database next to it. So it n
 
 - **A server with Debian 13**, 2 processors, 4 GB of memory and 40 GB of disk. Use it only for this app: the script sets up its web server and database.
 - **A domain name**, such as `example.com`. The app gets a name under it, such as `app.example.com`.
-- **A mail service** that gives you an SMTP address, a user and a password. Your email company may have one. Others are Amazon SES, Brevo, Mailgun and Postmark. Use port 587 or 465: many hosting companies block port 25. Without mail nobody can confirm an account.
+- **[A mail service](11-email.md)** that gives you an SMTP address, a user and a password. Your email company may have one. Others are Amazon SES, Brevo, Mailgun and Postmark. Use port 587 or 465: many hosting companies block port 25. Without mail nobody can confirm an account.
 
 ## Step 1: get the server
 

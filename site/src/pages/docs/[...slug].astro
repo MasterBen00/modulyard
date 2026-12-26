@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ArrowRight } from '@lucide/astro';
+import { ArrowLeft, ArrowRight, ChevronRight, SquarePen } from '@lucide/astro';
 import Site from '../../layouts/Site.astro';
 import DocsMenu from '../../components/DocsMenu.astro';
 import { docs, docGroups } from '../../data/docs';
@@ -9,33 +9,60 @@ import '../../styles/docs.css';
 export const getStaticPaths = () => docs.map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
 const { doc } = Astro.props;
 const order = docGroups.flatMap(({ pages }) => pages);
-const at = order.indexOf(order.find(({ slug }) => slug === doc.slug)!);
+const at = order.findIndex(({ slug }) => slug === doc.slug);
 const before = order[at - 1];
 const after = order[at + 1];
+const group = docGroups.find(({ pages }) => pages.some(({ slug }) => slug === doc.slug))!;
+// A module page begins with its own summary.
+const repeated = doc.html.trimStart().startsWith(`<p>${doc.summary.slice(0, 40)}`);
 const source = sourceUrl();
+// A page with very many small parts lists only the large ones.
+const parts = doc.headings.length > 16 ? doc.headings.filter(({ depth }) => depth === 2) : doc.headings;
 ---
-<Site title={doc.title} description={doc.summary}>
-  <div class="shell docs-layout">
+<Site wide title={doc.title} description={doc.summary}>
+  <div class="shell-wide mx-auto docs-layout">
     <DocsMenu />
     <article class="docs-page">
-      <p class="docs-path"><a href="/docs/">Documentation</a></p>
+      <nav class="docs-path" aria-label="Where you are"><a href="/docs/">Docs</a><ChevronRight size={14} aria-hidden="true" /><a href={`/docs/#${group.id}`}>{group.title}</a></nav>
       <h1>{doc.title}</h1>
-      {doc.headings.length > 2 && (
-        <nav class="docs-contents" aria-label="On this page">
-          <span>On this page</span>
-          <ul>{doc.headings.map(({ id, text }) => <li><a href={`#${id}`}>{text}</a></li>)}</ul>
-        </nav>
+      {!repeated && <p class="docs-lead">{doc.summary}</p>}
+      {parts.length > 1 && (
+        <details class="docs-parts-small"><summary>On this page <ChevronRight size={15} aria-hidden="true" /></summary><ul>{parts.map(({ id, text, depth }) => <li class:list={[{ deeper: depth === 3 }]}><a href={`#${id}`}>{text}</a></li>)}</ul></details>
       )}
       <div class="docs-text" set:html={doc.html} />
-      {source && <p class="docs-source"><a href={`${source}/blob/main/docs/${doc.file}`} target="_blank" rel="noopener">See or improve this page on GitHub</a></p>}
       <nav class="docs-next" aria-label="Previous and next page">
-        {before && <a href={before.href}><span><ArrowLeft size={15} aria-hidden="true" /> Previous</span><strong>{before.title}</strong></a>}
-        {after && <a class="docs-after" href={after.href}><span>Next <ArrowRight size={15} aria-hidden="true" /></span><strong>{after.title}</strong></a>}
+        {before && <a href={before.href}><span><ArrowLeft size={14} aria-hidden="true" /> Previous</span><strong>{before.short}</strong></a>}
+        {after && <a class="docs-after" href={after.href}><span>Next <ArrowRight size={14} aria-hidden="true" /></span><strong>{after.short}</strong></a>}
       </nav>
     </article>
+    <aside class="docs-side">
+      {parts.length > 1 && (
+        <nav aria-label="On this page" data-docs-parts>
+          <h2>On this page</h2>
+          <ul>{parts.map(({ id, text, depth }) => <li class:list={[{ deeper: depth === 3 }]}><a href={`#${id}`}>{text}</a></li>)}</ul>
+        </nav>
+      )}
+      {source && <a class="docs-edit" href={`${source}/blob/main/docs/${doc.file}`} target="_blank" rel="noopener"><SquarePen size={14} aria-hidden="true" /> Improve this page</a>}
+    </aside>
   </div>
 </Site>
 
 <script>
   import '../../scripts/copy-code';
+
+  // Marks the part that is being read.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-docs-parts] a')];
+  const parts = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1)))!);
+  let waiting = false;
+  function mark() {
+    waiting = false;
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    const now = atEnd ? parts.length - 1 : parts.findLastIndex((part) => part.getBoundingClientRect().top < 140);
+    links.forEach((link, index) => { if (index === Math.max(now, 0)) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current'); });
+  }
+  if (links.length) {
+    window.addEventListener('scroll', () => { if (!waiting) { waiting = true; requestAnimationFrame(mark); } }, { passive: true });
+    mark();
+  }
+  for (const link of document.querySelectorAll('.docs-parts-small a')) link.addEventListener('click', () => link.closest('details')!.removeAttribute('open'));
 </script>

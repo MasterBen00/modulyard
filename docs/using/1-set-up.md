@@ -225,7 +225,7 @@ Run the same command with `--apply` at the end to do it, and start the app again
 
 - **Give each app a different name.** Two apps with the same `--name` share one place in Docker, and starting the second stops the first.
 - **Only your computer can open it.** Other people cannot reach a `localhost` address. For a team, [put it on a server](../guide/9-on-a-server.md) or [host it without Docker](../guide/10-without-docker.md).
-- **Emails do not leave your computer.** The start message shows an address for "Test emails", where you can read them.
+- **Emails do not leave your computer.** The start message shows an address for "Test emails", where you can read them. When you are ready for real ones, [connect a mail service](../guide/11-email.md).
 - **Keep `.env` private.** It holds the passwords of your app.
 
 ## Something went wrong

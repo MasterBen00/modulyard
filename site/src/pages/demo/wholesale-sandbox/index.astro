@@ -82,15 +82,15 @@ const kit = getKitExample('wholesale');
   .sandbox { gap: 1.65rem; }
   .sandbox-workspace { width: 100%; min-width: 0; }
   .sandbox-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-bottom: .85rem; }
-  .sandbox-progress li { min-width: 0; display: flex; align-items: center; gap: .45rem; padding: .45rem .6rem; border: 1px solid var(--color-rule); border-radius: 9px; color: var(--color-copy); font-size: .89rem; font-weight: 700; line-height: 1.3; }
-  .sandbox-progress li > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; flex: none; border-radius: 50%; background: #f0f5fc; color: var(--color-ink); }
-  .sandbox-progress li[aria-current="step"] { border-color: #9cbcec; background: var(--color-ice); color: var(--color-ink); }
-  .sandbox-progress li[aria-current="step"] > span { background: var(--color-brand); color: white; }
-  .sandbox-progress li[data-done] > span { background: #def2e8; color: #165638; }
+  .sandbox-progress li { min-width: 0; display: flex; align-items: center; gap: .45rem; padding: .45rem .6rem; border: 1px solid var(--color-rule); border-radius: 9px; color: var(--color-copy); font-size: .89rem; font-weight: 600; line-height: 1.3; }
+  .sandbox-progress li > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; flex: none; border-radius: 50%; background: var(--color-soft); color: var(--color-ink); }
+  .sandbox-progress li[aria-current="step"] { border-color: var(--color-line); background: var(--color-ice); color: var(--color-ink); }
+  .sandbox-progress li[aria-current="step"] > span { background: var(--color-fill); color: white; }
+  .sandbox-progress li[data-done] > span { background: var(--color-good-soft); color: var(--color-good); }
   .sandbox-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: .85rem; align-items: start; }
   .sandbox-panel { min-width: 0; padding: clamp(.85rem, 2.5vw, 1.4rem); border: 1px solid var(--color-rule); border-radius: 12px; }
   .sandbox-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .75rem; }
-  .sandbox-panel h2 { font-size: 1.35rem; line-height: 1.25; font-weight: 780; }
+  .sandbox-panel h2 { font-size: 1.35rem; line-height: 1.25; font-weight: 700; }
   .sandbox-panel h2 + p, .sandbox-heading + p { margin-top: .35rem; }
   .reset-sandbox { min-height: 44px; }
   .sample-customer { display: flex; flex-wrap: wrap; gap: .25rem .65rem; margin-top: .9rem; padding: .5rem .65rem; border-radius: 7px; background: var(--color-ice); }
@@ -99,15 +99,15 @@ const kit = getKitExample('wholesale');
   .sandbox-product { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: center; padding: .65rem .1rem; border-bottom: 1px solid var(--color-rule); }
   .sandbox-product p { font-size: .9rem; }
   .sandbox-inventory { display: flex; flex-wrap: wrap; gap: .15rem .8rem; }
-  .sandbox-product label { display: grid; gap: .12rem; font-weight: 700; font-size: .87rem; }
-  .sandbox-product input { width: 4.75rem; min-height: 44px; border: 1px solid #b9cde5; border-radius: 7px; padding: .4rem; background: white; color: var(--color-ink); }
-  .sandbox-product input:disabled { border-color: var(--color-rule); background: #f6f9fe; opacity: 1; }
-  .sandbox-error { margin-bottom: .65rem; color: #a32623; }
-  .sandbox-records { background: #f8fbff; }
+  .sandbox-product label { display: grid; gap: .12rem; font-weight: 600; font-size: .87rem; }
+  .sandbox-product input { width: 4.75rem; min-height: 44px; border: 1px solid var(--color-line); border-radius: 7px; padding: .4rem; background: var(--color-panel); color: var(--color-ink); }
+  .sandbox-product input:disabled { border-color: var(--color-rule); background: var(--color-soft); opacity: 1; }
+  .sandbox-error { margin-bottom: .65rem; color: var(--color-bad); }
+  .sandbox-records { background: var(--color-soft); }
   .sandbox-records dl { margin-block: .5rem .9rem; }
   .sandbox-records dl > div { display: flex; justify-content: space-between; gap: .55rem; padding: .48rem 0; border-bottom: 1px solid var(--color-rule); }
   .sandbox-records dt { color: var(--color-copy); }
-  .sandbox-records dd { text-align: right; font-weight: 720; }
+  .sandbox-records dd { text-align: right; font-weight: 600; }
   .sandbox-change { margin-top: .65rem; padding: .55rem .7rem; border-left: 3px solid var(--color-brand); border-radius: 0 7px 7px 0; background: var(--color-ice); color: var(--color-ink); }
   .sandbox-change:empty { display: none; }
   .sandbox-submit { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1rem; }

@@ -1,0 +1,38 @@
+---
+import { Search } from '@lucide/astro';
+---
+<dialog class="quick-search" aria-label="Quick search" data-quick-dialog>
+  <div class="quick-field">
+    <Search size={18} aria-hidden="true" />
+    <input type="search" role="combobox" aria-label="Search everything" aria-expanded="false" aria-controls="quick-results" aria-autocomplete="list" placeholder="Search the docs, kits, and modules" maxlength="120" autocomplete="off" spellcheck="false" />
+    <button type="button" data-quick-close>Esc</button>
+  </div>
+  <div id="quick-results" class="quick-results" role="listbox" aria-label="Results"></div>
+  <p class="quick-note" role="status">Type what you want to do, such as “update my app” or “send email”.</p>
+</dialog>
+
+<script>
+  import '../scripts/quick-search';
+</script>
+
+<style is:global>
+  .quick-search { width: min(calc(100vw - 2rem), 40rem); max-height: min(38rem, 80dvh); margin: 10dvh auto auto; padding: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); color: var(--color-ink); box-shadow: 0 24px 60px #0005; }
+  .quick-search[open] { display: flex; flex-direction: column; }
+  .quick-search::backdrop { background: #0b0d1180; backdrop-filter: blur(2px); }
+  .quick-field { display: flex; align-items: center; gap: .7rem; padding-inline: 1rem .7rem; border-bottom: 1px solid var(--color-rule); }
+  .quick-field > svg { flex: none; color: var(--color-copy); }
+  .quick-field input { flex: 1; min-width: 0; height: 54px; background: none; outline: 0; }
+  .quick-field input:focus-visible { outline: 0; }
+  .quick-field input::-webkit-search-cancel-button { display: none; }
+  .quick-field button { padding: .2rem .45rem; border: 1px solid var(--color-rule); border-radius: 6px; color: var(--color-copy); font-size: .74rem; }
+  .quick-results { overflow-y: auto; overscroll-behavior: contain; }
+  .quick-results:not(:empty) { padding: .5rem; }
+  .quick-results a { display: block; padding: .6rem .75rem; border-radius: 9px; }
+  .quick-results a[aria-selected="true"] { background: var(--color-ice); }
+  .quick-results span { display: block; }
+  .quick-where { color: var(--color-copy); font-size: .77rem; }
+  .quick-title { margin-top: .1rem; font-weight: 600; font-size: .95rem; }
+  .quick-text { margin-top: .1rem; overflow: hidden; color: var(--color-copy); font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
+  .quick-results mark { background: none; color: var(--color-brand); font-weight: 600; }
+  .quick-note { padding: 1rem 1.1rem; font-size: .9rem; }
+</style>

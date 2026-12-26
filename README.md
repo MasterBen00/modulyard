@@ -124,6 +124,8 @@ Then open http://localhost:8088. `node dev.mjs down` stops it and keeps the data
 | [Change an app](docs/guide/6-change-an-app.md) and [versions](docs/guide/7-versions.md) | add or remove modules, and take in updates |
 | [Share a module](docs/guide/8-share-a-module.md) | give a module to another app |
 | [Put it on a server](docs/guide/9-on-a-server.md) | set up https, backups and updates |
+| [Send real email](docs/guide/11-email.md) | connect your mail service, so customers and colleagues get their emails |
+| [Commands and settings](docs/guide/12-commands-and-settings.md) | look up every command and every setting |
 | [Host it without Docker](docs/guide/10-without-docker.md) | use AWS, Hostinger or another company, step by step |
 | [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/guide/5-decisions.md) | see how it is put together, and why |
 | [Feature lists](docs/modules/) and [the plan](PLAN.md) | see what each module does, and what is still open |

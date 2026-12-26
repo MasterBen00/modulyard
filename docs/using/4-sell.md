@@ -92,7 +92,7 @@ For the till to work without internet, open it once with internet on that device
 3. **Add products:** tick the items you want to sell and add them.
 4. New orders appear under **Online orders**. Deliver and bill them like any order.
 
-**Before you sell for real:** turn off **Test payment**. It counts orders as paid although no money moves. There is no live card payment yet; bank transfer and cash work.
+**Before you sell for real:** turn off **Test payment**. It counts orders as paid although no money moves. There is no live card payment yet; bank transfer and cash work. [Open your online store](11-online-store.md) goes through every step.
 
 ## Subscriptions
 

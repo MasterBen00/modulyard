@@ -195,6 +195,7 @@ ${[...chosen].map(([module, why]) => row(module, why, pages)).join('\n')}
 - [Your first day](docs/using/2-first-day.md)
 - [Find your way around](docs/using/3-around-the-app.md)
 - [Sell](docs/using/4-sell.md)
+- [Open your online store](docs/using/11-online-store.md)
 - [Buy, store, make and deliver](docs/using/5-stock.md)
 - [Services](docs/using/6-services.md)
 - [People](docs/using/7-people.md)
@@ -215,6 +216,8 @@ ${[...chosen].map(([module, why]) => row(module, why, pages)).join('\n')}
 - [Give a module to others, or take one](docs/guide/8-share-a-module.md)
 - [Put it on a server](docs/guide/9-on-a-server.md)
 - [Host it without Docker](docs/guide/10-without-docker.md)
+- [Send real email](docs/guide/11-email.md)
+- [Commands and settings](docs/guide/12-commands-and-settings.md)
 - [Use the app from your own program](clients/README.md)
 
 ## Licence

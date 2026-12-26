@@ -1,6 +1,7 @@
 ---
-import { ArrowRight, BookOpen, Check, CirclePlay, Layers, Maximize2 } from '@lucide/astro';
+import { ArrowRight, BookOpen, Check, Layers, Maximize2 } from '@lucide/astro';
 import Site from '../layouts/Site.astro';
+import CodeBlock from '../components/CodeBlock.astro';
 import CatalogCard from '../components/CatalogCard.astro';
 import ModuleIcon from '../components/ModuleIcon.astro';
 import ScreenshotViewer from '../components/ScreenshotViewer.astro';
@@ -30,27 +31,27 @@ const access = publicAccess();
 ---
 <Site>
   <section class="hero" aria-labelledby="hero-heading">
-    <div class="shell hero-inner">
+    <div class="shell">
       <div class="hero-copy">
         <h1 id="hero-heading">Build your own business app</h1>
         <p>Sales, stock, accounting, projects, staff, and more in one app. Free and open source. Start from a ready-made kit, try it with sample data, and run it as your own.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="/kits/find/">Find my starter kit <ArrowRight size={18} aria-hidden="true" /></a>
-          <a class="button button-outline" href="/demo/"><CirclePlay size={17} aria-hidden="true" /> See a demo</a>
+          <a class="button button-primary" href="/kits/find/">Find my starter kit <ArrowRight size={17} aria-hidden="true" /></a>
+          <a class="button button-outline" href="/docs/"><BookOpen size={17} aria-hidden="true" /> Read the docs</a>
           {access && <a class="text-link" href={access.href}>{access.label} <ArrowRight size={17} aria-hidden="true" /></a>}
         </div>
+        <CodeBlock command="npx create-modulyard@latest" label="Or make one now" />
       </div>
       <figure class="hero-product">
         <div class="hero-window">
-          <div class="hero-window-bar">
-            <strong>Sales order preview</strong>
-            <a href="/images/wholesale/order.webp" target="_blank" rel="noopener" data-screenshot-open="Sales order preview"><Maximize2 size={16} aria-hidden="true" /> View screenshot</a>
-          </div>
           <div class="hero-window-image">
-            <img src="/images/wholesale/order.webp" width="1184" height="830" alt="A finished sales order in Modulyard showing the items ordered and when to send the invoice." fetchpriority="high" decoding="async" />
+            <img src="/docs/images/sales-order.webp" width="1280" height="760" alt="A sales order in Modulyard with the items ordered, the menu of the app, and what is still to do." fetchpriority="high" decoding="async" />
           </div>
         </div>
-        <figcaption><a class="text-link" href="/demo/#order-to-payment">See the sales walkthrough <ArrowRight size={16} aria-hidden="true" /></a></figcaption>
+        <figcaption>
+          <a class="text-link" href="/demo/#order-to-payment">See the sales walkthrough <ArrowRight size={16} aria-hidden="true" /></a>
+          <a class="text-link" href="/docs/images/sales-order.webp" target="_blank" rel="noopener" data-screenshot-open="Sales order preview"><Maximize2 size={15} aria-hidden="true" /> View screenshot</a>
+        </figcaption>
       </figure>
     </div>
   </section>
@@ -66,7 +67,7 @@ const access = publicAccess();
           <h3>{category}</h3>
           <ul>
             {modules.filter((item) => item.category === category).map((item) => (
-              <li><a href={`/modules/${item.id}/`}><span class="item-icon"><ModuleIcon size={19} name={item.icon} /></span>{item.title}</a></li>
+              <li><a href={`/modules/${item.id}/`}><ModuleIcon size={18} name={item.icon} />{item.title}</a></li>
             ))}
           </ul>
         </div>
@@ -137,31 +138,40 @@ const access = publicAccess();
 </Site>
 
 <style>
-  h3 { font-size: 1.05rem; font-weight: 720; letter-spacing: -.02em; }
-  .home-modules { display: grid; gap: 1.1rem; }
-  .home-module-group { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .4rem 1rem; padding-top: 1.1rem; border-top: 1px solid var(--color-rule); }
-  .home-module-group h3 { padding-top: .75rem; }
-  .home-module-group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .2rem .6rem; }
-  .home-module-group a { display: flex; align-items: center; gap: .65rem; min-height: 48px; padding: .25rem .5rem; border-radius: 10px; font-weight: 600; }
-  .home-module-group a:hover { background: var(--color-ice); }
-  .home-tour { border-block: 1px solid var(--color-rule); background: #f8fbff; }
+  .hero { overflow: clip; border-bottom: 1px solid var(--color-rule); background: linear-gradient(var(--color-paper) 30%, var(--color-ice)); }
+  .hero > div { padding-top: clamp(2.6rem, 6vw, 5rem); }
+  .hero h1 { max-width: 16ch; font-size: clamp(2.35rem, 5.2vw, 3.75rem); font-weight: 680; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; }
+  .hero-copy { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.4rem clamp(1.5rem, 5vw, 5rem); align-items: end; }
+  .hero-copy p { font-size: 1.08rem; line-height: 1.65; }
+  .hero-actions { align-self: start; display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+  .hero-copy :global(.code-block) { margin: 0; background: var(--color-panel); }
+  .hero-product { display: flex; flex-direction: column-reverse; margin-top: clamp(1.8rem, 4vw, 3rem); }
+  .hero-window { max-height: 36rem; overflow: hidden; border: 1px solid var(--color-line); border-bottom: 0; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 -2px 50px light-dark(#0b3a8a1f, #0006); }
+  .hero-window img { display: block; width: 100%; height: auto; }
+  .hero-product figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1.2rem; padding-bottom: .7rem; font-size: .9rem; }
+  h3 { font-size: 1rem; font-weight: 600; letter-spacing: -.012em; }
+  .home-modules { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+  .home-module-group h3 { padding-bottom: .6rem; margin-bottom: .5rem; border-bottom: 1px solid var(--color-rule); font-size: .9rem; }
+  .home-module-group a { display: flex; align-items: center; gap: .6rem; min-height: 38px; color: var(--color-copy); font-size: .92rem; font-weight: 500; line-height: 1.3; }
+  .home-module-group a:hover { color: var(--color-ink); }
+  .home-module-group a :global(svg) { flex: none; color: var(--color-brand); }
+  .home-tour { border-block: 1px solid var(--color-rule); background: var(--color-soft); }
   .home-tour-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1.4rem; }
-  .home-tour-image { display: block; overflow: hidden; margin-bottom: .8rem; border: 1px solid #b1c9e9; border-radius: 12px; background: #fff; }
+  .home-tour-image { display: block; overflow: hidden; margin-bottom: .8rem; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-panel); }
   .home-tour-image:hover { border-color: var(--color-brand); }
   .home-tour-image img { display: block; width: 100%; height: auto; }
   .home-tour p, .home-steps p, .home-reasons p { margin-top: .2rem; color: var(--color-copy); }
   .home-steps-section, .home-reasons-section { padding-top: 0; }
   .home-steps, .home-reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem 1.6rem; }
   .home-steps li, .home-reasons li { display: flex; align-items: flex-start; gap: .75rem; }
-  .home-steps li > span { display: grid; flex: none; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--color-brand); color: #fff; font-weight: 700; }
+  .home-steps li > span { display: grid; flex: none; place-items: center; width: 1.8rem; height: 1.8rem; font-size: .85rem; border-radius: 50%; background: var(--color-fill); color: #fff; font-weight: 600; }
   .home-reasons li > svg { flex: none; margin-top: .15rem; color: var(--color-brand); }
   .home-own-kit { grid-column: span 2; background: var(--color-ice); }
+  @media (max-width: 1050px) { .home-modules { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 620px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1rem; } }
   @media (max-width: 800px) {
     .home-own-kit { grid-column: auto; }
     .home-tour-grid, .home-steps, .home-reasons { grid-template-columns: minmax(0, 1fr); }
-    .home-module-group { grid-template-columns: minmax(0, 1fr); }
-    .home-module-group h3 { padding-top: 0; }
-    .home-module-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .home-module-group a { padding-inline: 0; font-size: .95rem; }
+    .hero-copy { grid-template-columns: minmax(0, 1fr); align-items: start; }
   }
 </style>

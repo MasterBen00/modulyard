@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.5.1",
-    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/inter": "6.0.0",
     "@lucide/astro": "1.96.0",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.3",

@@ -1,27 +1,32 @@
 ---
-import { ChevronDown } from '@lucide/astro';
+import { ChevronRight, Menu } from '@lucide/astro';
 import { docGroups } from '../data/docs';
 
 const { pathname } = Astro.url;
+const here = docGroups.find(({ pages }) => pages.some(({ href }) => href === pathname));
 ---
 <details class="docs-menu" data-docs-menu open>
-  <summary>All documentation <ChevronDown size={17} aria-hidden="true" /></summary>
+  <summary><Menu size={17} aria-hidden="true" /> Menu {here && <><ChevronRight size={14} aria-hidden="true" /> <span>{here.title}</span></>}</summary>
   <nav aria-label="Documentation">
-    {docGroups.map(({ title, pages }) => (
-      <details open={pages.some(({ href }) => href === pathname) || pages.length < 8}>
-        <summary>{title} <ChevronDown size={15} aria-hidden="true" /></summary>
-        <ul>{pages.map((page) => <li><a href={page.href} aria-current={page.href === pathname ? 'page' : undefined}>{page.title}</a></li>)}</ul>
-      </details>
-    ))}
+    <a class="docs-home" href="/docs/" aria-current={pathname === '/docs/' ? 'page' : undefined}>Overview</a>
+    {docGroups.map((group) => {
+      const items = <ul>{group.pages.map((page) => <li><a href={page.href} aria-current={page.href === pathname ? 'page' : undefined}>{page.short}</a></li>)}</ul>;
+      return group.id === 'modules'
+        ? <details class="docs-more" open={group === here}><summary>{group.title} <ChevronRight size={15} aria-hidden="true" /></summary>{items}</details>
+        : <section><h2>{group.title}</h2>{items}</section>;
+    })}
   </nav>
 </details>
 
 <script>
   const menu = document.querySelector<HTMLDetailsElement>('[data-docs-menu]');
   if (menu) {
-    // On a phone the page itself comes first.
-    if (window.matchMedia('(max-width: 880px)').matches) menu.open = false;
-    else menu.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-    if (window.scrollY && !window.location.hash) window.scrollTo(0, 0);
+    // On a small screen the page itself comes first. On a large one the menu always stays.
+    const small = window.matchMedia('(max-width: 960px)');
+    const fit = () => { menu.open = !small.matches; };
+    fit();
+    small.addEventListener('change', fit);
+    const current = menu.querySelector<HTMLElement>('[aria-current]');
+    if (current && !small.matches && current.offsetTop > menu.clientHeight - 80) menu.scrollTop = current.offsetTop - menu.clientHeight / 2;
   }
 </script>

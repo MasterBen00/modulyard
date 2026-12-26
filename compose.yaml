@@ -95,8 +95,14 @@ services:
       MODULYARD_FAKE_CONNECTORS: "true"
       MODULYARD_DEVELOPER: "true"
       MODULYARD_OPERATORS: ${MODULYARD_OPERATORS:-}
-      MODULYARD_SMTP_HOST: mail
-      MODULYARD_SMTP_PORT: 1025
+      # The test mailbox, unless .env names a real mail service. See docs/guide/11-email.md.
+      MODULYARD_SMTP_HOST: ${MODULYARD_SMTP_HOST:-mail}
+      MODULYARD_SMTP_PORT: ${MODULYARD_SMTP_PORT:-1025}
+      MODULYARD_SMTP_USER: ${MODULYARD_SMTP_USER:-}
+      MODULYARD_SMTP_PASSWORD: ${MODULYARD_SMTP_PASSWORD:-}
+      MODULYARD_SMTP_SECURITY: ${MODULYARD_SMTP_SECURITY:-none}
+      # Without a value it is left out, and the app uses its own name.
+      MODULYARD_MAIL_FROM:
       MODULYARD_FILES_ACCESS_KEY: ${FILES_ACCESS_KEY:?missing}
       MODULYARD_FILES_SECRET_KEY: ${FILES_SECRET_KEY:?missing}
       MODULYARD_FILES_URL: http://files:9000

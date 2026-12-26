@@ -123,25 +123,25 @@ const headingId = `${id}-title`;
 <style>
   .walkthrough-demo { display: grid; gap: 1rem; }
   .walkthrough-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .35rem; }
-  .walkthrough-heading h2 { font-size: clamp(1.75rem, 3.2vw, 2.65rem); font-weight: 770; letter-spacing: -.055em; line-height: 1.13; }
+  .walkthrough-heading h2 { font-size: clamp(1.75rem, 3.2vw, 2.65rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.13; }
   .walkthrough-heading p { margin-top: .4rem; }
   .walkthrough-setup { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem; }
 
   .walkthrough-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; }
-  .walkthrough-steps a { display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .55rem .75rem; border: 1px solid var(--color-rule); border-radius: 9px; font-size: .92rem; font-weight: 710; line-height: 1.15; }
+  .walkthrough-steps a { display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .55rem .75rem; border: 1px solid var(--color-rule); border-radius: 9px; font-size: .92rem; font-weight: 600; line-height: 1.15; }
   .walkthrough-steps svg { flex: none; color: var(--color-brand); }
   .walkthrough-steps a:not([aria-current="step"]):hover { background: var(--color-ice); }
-  .walkthrough-steps [aria-current="step"] { color: #fff; background: var(--color-brand); border-color: var(--color-brand); }
-  .walkthrough-steps a[aria-current="step"]:hover { background: #174aa8; }
+  .walkthrough-steps [aria-current="step"] { color: #fff; background: var(--color-fill); border-color: var(--color-brand); }
+  .walkthrough-steps a[aria-current="step"]:hover { background: var(--color-fill-strong); }
   .walkthrough-steps [aria-current="step"] svg { color: currentColor; }
 
-  .walkthrough-panel { padding: clamp(.65rem, 2.3vw, 1.55rem); background: var(--color-ice); border: 1px solid var(--color-rule); border-radius: 16px; }
+  .walkthrough-panel { padding: clamp(.65rem, 2.3vw, 1.55rem); background: var(--color-ice); border: 1px solid var(--color-rule); border-radius: 12px; }
   .walkthrough-panel-body { display: grid; grid-template-columns: minmax(14rem, .68fr) minmax(0, 1.32fr); gap: clamp(.85rem, 2.5vw, 1.75rem); padding-top: .85rem; }
-  .walkthrough-explanation h3 { font-size: clamp(1.42rem, 2.8vw, 2.12rem); line-height: 1.12; font-weight: 770; letter-spacing: -.045em; margin: .45rem 0 .65rem; scroll-margin-top: 6rem; }
-  .walkthrough-workspace { color: #284e7e; font-size: .86rem; font-weight: 720; }
-  .walkthrough-look { border: 1px solid var(--color-rule); border-radius: 10px; padding: .78rem .95rem; margin-top: 1rem; background: #fff; }
+  .walkthrough-explanation h3 { font-size: clamp(1.42rem, 2.8vw, 2.12rem); line-height: 1.12; font-weight: 650; letter-spacing: -.022em; margin: .45rem 0 .65rem; scroll-margin-top: 6rem; }
+  .walkthrough-workspace { color: var(--color-brand); font-size: .86rem; font-weight: 600; }
+  .walkthrough-look { border: 1px solid var(--color-rule); border-radius: 10px; padding: .78rem .95rem; margin-top: 1rem; background: var(--color-panel); }
   .walkthrough-look p { margin-top: .2rem; font-size: .94rem; }
-  .walkthrough-controls { position: sticky; z-index: 2; top: .5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .65rem; padding: .45rem .6rem; border: 1px solid #c7d9ee; border-radius: 11px; background: #fff; box-shadow: 0 3px 12px #18365d12; }
+  .walkthrough-controls { position: sticky; z-index: 2; top: 4.2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .65rem; padding: .45rem .6rem; border: 1px solid var(--color-line); border-radius: 11px; background: var(--color-panel); box-shadow: 0 3px 12px #18365d12; }
   .walkthrough-position { display: grid; line-height: 1.2; }
   .walkthrough-position span { color: var(--color-copy); font-size: .78rem; }
   .walkthrough-position strong { margin-top: .15rem; font-size: .96rem; }

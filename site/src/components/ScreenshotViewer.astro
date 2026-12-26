@@ -119,14 +119,14 @@ import { ExternalLink, X, ZoomIn } from '@lucide/astro';
 
 <style>
   :global(html:has(.screenshot-viewer[open])) { overflow: hidden; }
-  .screenshot-viewer { box-sizing: border-box; inset: 0; margin: auto; padding: 0; width: min(95vw, 86rem); height: min(94dvh, 64rem); max-width: none; max-height: none; background: #f0f5fc; color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: 15px; box-shadow: 0 20px 64px #0b1e4666; overflow: hidden; }
+  .screenshot-viewer { box-sizing: border-box; inset: 0; margin: auto; padding: 0; width: min(95vw, 86rem); height: min(94dvh, 64rem); max-width: none; max-height: none; background: var(--color-soft); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: 12px; box-shadow: 0 20px 64px #0b1e4666; overflow: hidden; }
   .screenshot-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
   .screenshot-viewer::backdrop { background: #0e1b33c7; }
-  .viewer-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .3rem .6rem; padding: .5rem .75rem; background: white; border-bottom: 1px solid var(--color-rule); }
-  .viewer-header h2 { font-size: 1.05rem; font-weight: 780; overflow-wrap: anywhere; }
-  .viewer-header p { color: #174a9a; font-size: .86rem; font-weight: 700; }
+  .viewer-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .3rem .6rem; padding: .5rem .75rem; background: var(--color-panel); border-bottom: 1px solid var(--color-rule); }
+  .viewer-header h2 { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+  .viewer-header p { color: var(--color-brand); font-size: .86rem; font-weight: 600; }
   .viewer-actions { display: flex; flex-wrap: wrap; gap: .2rem .35rem; }
-  .viewer-header :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 44px; padding: .3rem .55rem; border-radius: 7px; font-size: .875rem; font-weight: 720; white-space: nowrap; }
+  .viewer-header :is(button, a) { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 44px; padding: .3rem .55rem; border-radius: 7px; font-size: .875rem; font-weight: 600; white-space: nowrap; }
   .viewer-header :is(button, a):hover { background: var(--color-ice); }
   .viewer-header button:disabled { opacity: .55; cursor: default; }
   .viewer-close { border: 1px solid var(--color-rule); }
@@ -135,7 +135,7 @@ import { ExternalLink, X, ZoomIn } from '@lucide/astro';
   .viewer-image img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; flex: none; margin: auto; object-fit: contain; }
   .viewer-image[data-zoomed] { display: block; }
   .viewer-image[data-zoomed] img { max-width: none; max-height: none; }
-  .viewer-highlight { position: absolute; pointer-events: none; border: 3px solid #215fd9; border-radius: 5px; box-shadow: 0 0 0 2px white; background: #215fd919; }
+  .viewer-highlight { position: absolute; pointer-events: none; border: 3px solid var(--color-brand); border-radius: 5px; box-shadow: 0 0 0 2px white; background: #215fd919; }
   @media (max-width: 550px) {
     .screenshot-viewer { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
     .viewer-header { grid-template-columns: minmax(0, 1fr) auto; }

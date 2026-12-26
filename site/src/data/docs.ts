@@ -8,38 +8,42 @@ import { sourceUrl } from './release';
 /** The app is next to the site. The build runs in the folder of the site. */
 export const docsFolder = resolve(process.cwd(), '../docs');
 
-type Listed = { file: string; slug: string; title?: string; summary: string };
+/** `short` is the name in the menu, when the title is long. */
+type Listed = { file: string; slug: string; title?: string; short?: string; summary: string };
 export const groups: { title: string; text: string; pages: Listed[] }[] = [
   { title: 'Start here', text: 'Install it, sign in, and find your way.', pages: [
     { file: 'using/README.md', slug: 'start-here', title: 'New here?', summary: 'What Modulyard is, and which guide to open for what you want.' },
-    { file: 'using/1-set-up.md', slug: 'set-up', summary: 'From an empty computer to a running app: one module, a kit, or everything.' },
+    { file: 'using/1-set-up.md', slug: 'set-up', short: 'Set it up', summary: 'From an empty computer to a running app: one module, a kit, or everything.' },
     { file: 'using/2-first-day.md', slug: 'your-first-day', summary: 'Your company, your people, and your first records.' },
-    { file: 'using/3-around-the-app.md', slug: 'around-the-app', summary: 'Lists, forms, search, files, and bringing in your data.' },
+    { file: 'using/3-around-the-app.md', slug: 'around-the-app', short: 'Around the app', summary: 'Lists, forms, search, files, and bringing in your data.' },
     { file: 'using/10-words.md', slug: 'words', summary: 'What the words in the app mean.' },
   ] },
   { title: 'Everyday work', text: 'Do the daily jobs of your business.', pages: [
     { file: 'using/4-sell.md', slug: 'sell', summary: 'Deals, quotes, orders, the till, the online store, and subscriptions.' },
-    { file: 'using/5-stock.md', slug: 'buy-store-make-deliver', summary: 'Purchasing, stock, manufacturing, and delivery.' },
+    { file: 'using/11-online-store.md', slug: 'online-store', short: 'Online store', summary: 'Products, payment, delivery, and going online with your own shop.' },
+    { file: 'using/5-stock.md', slug: 'buy-store-make-deliver', short: 'Stock and delivery', summary: 'Purchasing, stock, manufacturing, and delivery.' },
     { file: 'using/6-services.md', slug: 'services', summary: 'Projects, bookings, rental, property, assets, and the help desk.' },
     { file: 'using/7-people.md', slug: 'people', summary: 'Employees, leave, payroll, and learning.' },
-    { file: 'using/8-money.md', slug: 'money', summary: 'Invoices, payments, the books, reports, and compliance.' },
+    { file: 'using/8-money.md', slug: 'money', short: 'Money', summary: 'Invoices, payments, the books, reports, and compliance.' },
     { file: 'using/9-work-together.md', slug: 'work-together', summary: 'Contacts, documents, team chat, automation, and connections.' },
   ] },
   { title: 'Build your own app', text: 'Work on the code, and stay up to date.', pages: [
-    { file: 'guide/1-start.md', slug: 'start-in-ten-minutes', summary: 'Make an app, run it, and know which folder to work in.' },
-    { file: 'RUN-LOCALLY.md', slug: 'run-locally', summary: 'All in Docker, or each part apart while you change code.' },
-    { file: 'guide/2-your-own-module.md', slug: 'your-own-module', summary: 'Build a workshop module step by step.' },
-    { file: 'guide/3-extend.md', slug: 'extend', summary: 'Records, fields, screens, rules, reports, and connections of your own.' },
+    { file: 'guide/1-start.md', slug: 'start-in-ten-minutes', short: 'Quick start', summary: 'Make an app, run it, and know which folder to work in.' },
+    { file: 'RUN-LOCALLY.md', slug: 'run-locally', short: 'Run it locally', summary: 'All in Docker, or each part apart while you change code.' },
+    { file: 'guide/2-your-own-module.md', slug: 'your-own-module', short: 'Tutorial: your module', summary: 'Build a workshop module step by step.' },
+    { file: 'guide/3-extend.md', slug: 'extend', short: 'Extend the app', summary: 'Records, fields, screens, rules, reports, and connections of your own.' },
     { file: 'guide/4-testing.md', slug: 'testing', summary: 'Run all tests or only some, and write your own.' },
     { file: 'guide/6-change-an-app.md', slug: 'update-your-app', title: 'Update or change your app', summary: 'Get the latest version, add a module, or change the look.' },
-    { file: 'guide/7-versions.md', slug: 'versions', summary: 'What stays the same between versions.' },
-    { file: 'guide/8-share-a-module.md', slug: 'share-a-module', summary: 'Pack a module for others, or put theirs in your app.' },
+    { file: 'guide/7-versions.md', slug: 'versions', short: 'Versions', summary: 'What stays the same between versions.' },
+    { file: 'guide/8-share-a-module.md', slug: 'share-a-module', short: 'Share a module', summary: 'Pack a module for others, or put theirs in your app.' },
+    { file: 'guide/12-commands-and-settings.md', slug: 'commands-and-settings', summary: 'Every command and every setting, in one place.' },
     { file: 'ARCHITECTURE.md', slug: 'architecture', summary: 'The parts, the tools, and how they work together.' },
-    { file: 'guide/5-decisions.md', slug: 'decisions', summary: 'The reasons behind the main choices.' },
+    { file: 'guide/5-decisions.md', slug: 'decisions', short: 'Design decisions', summary: 'The reasons behind the main choices.' },
   ] },
   { title: 'Put it online', text: 'Let your team and customers use it.', pages: [
-    { file: 'guide/9-on-a-server.md', slug: 'on-a-server', summary: 'One server with Docker, https, backups, and updates.' },
-    { file: 'guide/10-without-docker.md', slug: 'without-docker', summary: 'AWS, Hostinger, and others, without Docker.' },
+    { file: 'guide/9-on-a-server.md', slug: 'on-a-server', short: 'On a server with Docker', summary: 'One server with Docker, https, backups, and updates.' },
+    { file: 'guide/10-without-docker.md', slug: 'without-docker', short: 'Without Docker', summary: 'AWS, Hostinger, and others, without Docker.' },
+    { file: 'guide/11-email.md', slug: 'email', summary: 'Connect your mail service, so emails reach real inboxes.' },
   ] },
 ];
 
@@ -65,9 +69,12 @@ function drawing(code: string) {
 
 const escaped = (text: string) => text.replace(/[&"]/g, (sign) => (sign === '&' ? '&amp;' : '&quot;'));
 const source = sourceUrl();
+const HERE = 'https://modulyard.baniamin.com';
 
 /** Links between the files become links between the pages. Everything else opens where it is. */
 function link(href: string, file: string) {
+  // Guides that go along with an app name this site by its full address.
+  if (href.startsWith(HERE)) return `href="${href.slice(HERE.length)}"`;
   if (/^(https?:|mailto:)/.test(href)) return `href="${href}" target="_blank" rel="noopener"`;
   if (href.startsWith('#')) return `href="${href}"`;
   const [path, hash] = href.split('#');
@@ -87,9 +94,12 @@ function sizeOf(name: string) {
 }
 
 const LABELS: Record<string, string> = { powershell: 'Terminal', shell: 'Terminal', bash: 'Server or Mac terminal', java: 'Java', sql: 'SQL', ts: 'TypeScript', vue: 'Vue', json: 'JSON', text: 'Text' };
-const block = (language: string, code: string) => `<div class="code-block" data-code-block><div class="code-bar"><span>${LABELS[language] ?? 'Text'}</span><button class="copy-command" type="button" aria-label="Copy" data-copy hidden><span data-copy-label>Copy</span></button><span class="sr-only" role="status" data-copy-status></span></div><pre><code>${code.trimEnd()}</code></pre></div>`;
+const block = (language: string, code: string) => `<div class="code-block" data-code-block><div class="code-bar"><span>${LABELS[language] ?? 'Text'}</span><button class="copy-command" type="button" data-copy hidden><span data-copy-label>Copy</span></button><span class="sr-only" role="status" data-copy-status></span></div><pre tabindex="0"><code>${code.trimEnd()}</code></pre></div>`;
 
-const markdown = await createSatteriMarkdownProcessor({ syntaxHighlight: false, features: { smartPunctuation: false } });
+const markdown = await createSatteriMarkdownProcessor({ syntaxHighlight: { type: 'shiki' },
+  // Each colour has a light and a dark side, and follows the page.
+  shikiConfig: { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: 'light-dark()' },
+  features: { smartPunctuation: false } });
 async function page(file: string, slug: string, given?: Partial<Listed>) {
   const module = file.startsWith('modules/');
   const written = readFileSync(join(docsFolder, file), 'utf8').replaceAll('\r\n', '\n');
@@ -104,15 +114,16 @@ async function page(file: string, slug: string, given?: Partial<Listed>) {
   const { code, metadata } = await markdown.render(text);
   let tables = 0;
   const html = code
-    .replace(/<pre[^>]*><code(?: class="language-(\w+)")?[^>]*>([\s\S]*?)<\/code><\/pre>/g, (_, language, inside) => block(language, inside))
+    .replace(/<pre([^>]*)><code[^>]*>([\s\S]*?)<\/code><\/pre>/g, (_, about, inside) => block(/data-language="(\w+)"/.exec(about)?.[1] ?? 'text', inside))
     // An address on the reader's own computer is something to read, not a link.
     .replace(/<a href="https?:\/\/localhost[^"]*">([\s\S]*?)<\/a>/g, '<code>$1</code>')
     .replace(/<a href="([^"]+)"/g, (_, href) => `<a ${link(href, file)}`)
+    .replace(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g, (_, level, id, inside) => `<h${level} id="${id}">${inside}<a class="docs-anchor" href="#${id}" aria-label="Link to this part">#</a></h${level}>`)
     .replace(/src="\/docs\/images\/([^"]+)"/g, (src, name) => `loading="lazy" ${sizeOf(name)} ${src}`)
     .replace(/<thead>\s*<tr>(?:\s*<th[^>]*>\s*<\/th>)+\s*<\/tr>\s*<\/thead>/g, '')
     .replace(/<table>/g, () => `<div class="doc-table" role="region" aria-label="Table ${(tables += 1)}" tabindex="0"><table>`).replace(/<\/table>/g, '</table></div>');
   const summary = given?.summary ?? /^(?!#|\*\*|\n)(.+)$/m.exec(text.trim())?.[1].replace(/\[([^\]]+)\]\([^)]*\)|[*`]/g, '$1') ?? title;
-  return { file, slug, title, summary, html, module, href: `/docs/${slug}/`, headings: metadata.headings.filter(({ depth }) => depth === 2).map(({ slug: id, text: name }) => ({ id, text: name })) };
+  return { file, slug, title, short: given?.short ?? title, summary, html, module, href: `/docs/${slug}/`, headings: metadata.headings.filter(({ depth }) => depth === 2 || depth === 3).map(({ depth, slug: id, text: name }) => ({ depth, id, text: name })) };
 }
 
 export const docs = await Promise.all([
@@ -124,3 +135,14 @@ export const docGroups = [
   ...groups.map(({ title, text, pages }) => ({ id: title.toLowerCase().replaceAll(' ', '-'), title, text, pages: pages.map(({ file }) => docs.find((doc) => doc.file === file)!) })),
   { id: 'modules', title: 'Every module', text: 'All functions of each module, and what is not built yet.', pages: docs.filter(({ module }) => module) },
 ];
+
+const plain = (html: string) => html.replace(/<div class="code-bar">[\s\S]*?<\/div>/g, ' ').replace(/<a class="docs-anchor"[^>]*>#<\/a>/g, '').replace(/<[^>]+>/g, ' ')
+  .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&#x27;', "'").replaceAll('&amp;', '&').replace(/\s+/g, ' ').trim();
+/** Each part of each page, for the quick search. */
+export const docParts = docs.flatMap(({ title, href, html, summary }) => {
+  const [start, ...parts] = html.split(/(?=<h[23] id=")/);
+  return [{ title, heading: '', href, text: `${summary} ${plain(start)}` }, ...parts.map((part) => {
+    const [, id, name] = /^<h[23] id="([^"]+)">([\s\S]*?)<\/h[23]>/.exec(part)!;
+    return { title, heading: plain(name), href: `${href}#${id}`, text: plain(part.replace(/^<h[23][\s\S]*?<\/h[23]>/, '')) };
+  })];
+});

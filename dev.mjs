@@ -66,6 +66,13 @@ function settings() {
       .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
 }
 
+/** The test mailbox, unless .env names a real mail service. */
+function mail(s) {
+  if (!s.MODULYARD_SMTP_HOST) return { MODULYARD_SMTP_HOST: '127.0.0.1', MODULYARD_SMTP_PORT: s.SMTP_PORT }
+  // Docker takes the quotes away by itself.
+  return Object.fromEntries(Object.entries(s).filter(([key]) => /^MODULYARD_(SMTP_|MAIL_FROM$)/.test(key)).map(([key, value]) => [key, value.replace(/^(['"])(.*)\1$/, '$2')]))
+}
+
 function backendEnv() {
   const s = settings()
   return {
@@ -80,8 +87,7 @@ function backendEnv() {
     MODULYARD_FAKE_CONNECTORS: 'true',
     MODULYARD_DEVELOPER: 'true',
     MODULYARD_OPERATORS: s.MODULYARD_OPERATORS ?? '',
-    MODULYARD_SMTP_HOST: '127.0.0.1',
-    MODULYARD_SMTP_PORT: s.SMTP_PORT,
+    ...mail(s),
     MODULYARD_FILES_ACCESS_KEY: s.FILES_ACCESS_KEY,
     MODULYARD_FILES_SECRET_KEY: s.FILES_SECRET_KEY,
     MODULYARD_FILES_URL: `http://127.0.0.1:${s.FILES_PORT}`,
@@ -98,7 +104,7 @@ async function full() {
   console.log(`\n${app.name} is running: http://localhost:${s.WEB_PORT}`)
   if (samples) console.log('Sign in as:           owner@modulyard.test (the password is MODULYARD_SAMPLE_PASSWORD in .env)')
   else console.log('The first time:       choose "Create an account"')
-  console.log(`Test emails:          http://localhost:${s.MAIL_PORT}`)
+  console.log(s.MODULYARD_SMTP_HOST ? `Emails are real:      they go out through ${s.MODULYARD_SMTP_HOST}` : `Test emails:          http://localhost:${s.MAIL_PORT}`)
 }
 
 async function up() {
