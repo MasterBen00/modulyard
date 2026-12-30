@@ -82,6 +82,7 @@ We do not compete on module count. We compete on these five points:
 | 36 | [Charity](docs/modules/36-charity.md) | 01, 02 | 19 |
 | 37 | [Car workshop](docs/modules/37-garage.md) | 01, 02, 31 | 07, 19 |
 | 38 | [Farm](docs/modules/38-farm.md) | 01, 02, 03 | 05, 13 |
+| 39 | [Law office](docs/modules/39-law.md) | 01, 02 | 05, 21 |
 
 Modules 16, 17, 18, 21 and 24 connect to every module, so they are not repeated in each row.
 

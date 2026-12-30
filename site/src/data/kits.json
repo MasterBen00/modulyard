@@ -487,5 +487,22 @@
       "Accountant"
     ],
     "icon": "Tractor"
+  },
+  {
+    "id": "law-office",
+    "title": "Law office",
+    "description": "Open matters with a conflict check, keep court dates, record time and expenses, issue bills, and hold client money apart from office money. Clients get a link to sign an engagement letter and see shared files and dates.",
+    "modules": [
+      "accounting",
+      "law",
+      "reports"
+    ],
+    "roles": [
+      "Lawyer",
+      "Assistant",
+      "Office manager",
+      "Accountant"
+    ],
+    "icon": "Scale"
   }
 ]
