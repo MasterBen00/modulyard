@@ -158,7 +158,10 @@ test('Retail publishes and sells offline, returns across stores, and reviews a s
     await expect(settlement.getByRole('status')).toHaveText('Reviewed')
     await noSidewaysScroll(accountant)
     await accountant.goto(`${base}/pos/settlement`)
-    await expect(accountant.getByRole('link', { name: new RegExp(westShift) })).toHaveCount(0)
+    // Only in the list: the menu also links to it, as a page that was opened last.
+    const waiting = accountant.getByRole('region', { name: 'Shift settlement differences' })
+    await expect(waiting).toBeVisible()
+    await expect(waiting.getByRole('link', { name: new RegExp(westShift) })).toHaveCount(0)
   } finally {
     await Promise.all(colleagues.map((colleague) => colleague.context().close()))
   }
