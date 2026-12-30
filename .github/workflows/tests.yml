@@ -311,6 +311,20 @@ jobs:
           node dev.mjs full
           node dev.mjs e2e events-kit.spec.ts --workers=1
 
+  charity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Charity kit and rehearse a week
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-charity" --name "Charity Release Check" --kit charity
+          cd "$RUNNER_TEMP/modulyard-charity"
+          node dev.mjs full
+          node dev.mjs e2e charity-kit.spec.ts --workers=1
+
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15

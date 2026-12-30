@@ -1,0 +1,93 @@
+{
+  "title": "Charity",
+  "about": "Appeals with a page for giving, gifts once and regularly, funds for one purpose, givers with their receipts and statements, collection boxes, grants with their reports, tax back on gifts, requests for help decided by two people, and volunteers who choose when they come, next to a website and newsletters.",
+  "modules": ["accounting", "charity", "website", "marketing", "hr", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Charity manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*.view": "ALL",
+        "charity.*": "ALL",
+        "charity.settings.*": "NONE",
+        "website.*": "ALL",
+        "website.settings.*": "NONE",
+        "marketing.*": "ALL",
+        "marketing.settings.*": "NONE",
+        "accounting.payment.view": "ALL"
+      }
+    },
+    {
+      "name": "Gifts office",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "charity.appeal.view": "ALL",
+        "charity.fund.view": "ALL",
+        "charity.fundraiser.view": "ALL",
+        "charity.grant_won.view": "ALL",
+        "charity.gift.view": "ALL",
+        "charity.gift.edit": "ALL",
+        "charity.giver.*": "ALL",
+        "charity.giver.archive": "NONE",
+        "charity.promise.view": "ALL",
+        "charity.promise.edit": "ALL",
+        "charity.box.view": "ALL",
+        "charity.box.edit": "ALL",
+        "charity.gifts.take": "ALL"
+      }
+    },
+    {
+      "name": "Help worker",
+      "permissions": {
+        "charity.help.view": "ALL",
+        "charity.help.create": "ALL",
+        "charity.help.edit": "ALL",
+        "charity.given.view": "ALL"
+      }
+    },
+    {
+      "name": "Volunteer coordinator",
+      "permissions": {
+        "charity.appeal.view": "ALL",
+        "charity.volunteer.*": "ALL",
+        "charity.volunteer.archive": "NONE",
+        "charity.shift.*": "ALL",
+        "charity.shift.archive": "NONE",
+        "charity.signup.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "charity.appeal.view": "ALL",
+        "charity.fund.*": "ALL",
+        "charity.gift.view": "ALL",
+        "charity.giver.view": "ALL",
+        "charity.grant_won.view": "ALL",
+        "charity.claim.view": "ALL",
+        "charity.claim.edit": "ALL",
+        "charity.help.view": "ALL",
+        "charity.given.view": "ALL",
+        "charity.given.edit": "ALL",
+        "charity.gifts.take": "ALL",
+        "charity.money.change": "ALL",
+        "charity.reports.see": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/charity/today", "title": "Charity today", "icon": "i-lucide-heart-handshake", "permission": "charity.appeal.view" },
+    { "to": "/charity/take", "title": "Write down gifts", "icon": "i-lucide-hand-coins", "permission": "charity.gifts.take" },
+    { "to": "/r/charity.appeal", "title": "Appeals", "icon": "i-lucide-megaphone", "permission": "charity.appeal.view" },
+    { "to": "/r/charity.giver", "title": "Givers", "icon": "i-lucide-heart", "permission": "charity.giver.view" },
+    { "to": "/r/charity.help", "title": "Requests for help", "icon": "i-lucide-life-buoy", "permission": "charity.help.view" },
+    { "to": "/r/charity.shift", "title": "Times to help", "icon": "i-lucide-calendar-clock", "permission": "charity.shift.view" }
+  ]
+}

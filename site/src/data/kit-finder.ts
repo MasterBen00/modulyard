@@ -29,6 +29,7 @@ export const kitFinderGroups = [
       { id: 'construction', label: 'We build or renovate for them' },
       { id: 'pharmacy', label: 'We hand out medicines' },
       { id: 'events', label: 'We sell tickets for events' },
+      { id: 'charity', label: 'We collect gifts and help people' },
     ],
   },
   {
@@ -160,6 +161,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Seats, tickets and a door', reason: 'Events and tickets draws the hall, sells each seat once, and scans at the door.' },
       { label: 'Conferences with questions and badges', reason: 'Events and tickets asks each guest your questions and prints the badges.' },
+    ],
+  },
+  'charity': {
+    focuses: [
+      { label: 'Appeals and regular gifts', reason: 'Charity gives each appeal a page, takes gifts by card or bank, and thanks the givers.' },
+      { label: 'Help and volunteers', reason: 'Charity decides about requests with two people, and lets volunteers choose their times.' },
     ],
   },
   courier: {

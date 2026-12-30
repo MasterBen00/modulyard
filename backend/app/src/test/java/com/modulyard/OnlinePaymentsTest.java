@@ -46,6 +46,10 @@ class OnlinePaymentsTest extends IntegrationTest {
                             if (KNOWN.containsKey("no refunds")) throw new Refused("The money is not there any more.");
                             yield Map.of("id", "re_" + call.reference());
                         }
+                        case "charge" -> {
+                            if (String.valueOf(data.get("to")).startsWith("bad")) throw new Refused("The card was refused.");
+                            yield Map.of("payment", "pi_" + call.reference());
+                        }
                         case TEST -> Map.of();
                         default -> throw new Refused("Unknown");
                     };

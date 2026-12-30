@@ -420,5 +420,26 @@
       "Accountant"
     ],
     "icon": "Ticket"
+  },
+  {
+    "id": "charity",
+    "title": "Charity",
+    "description": "Appeals with a page for giving, gifts once and regularly, funds for one purpose, givers with their receipts and statements, collection boxes, grants with their reports, tax back on gifts, requests for help decided by two people, and volunteers who choose when they come, next to a website and newsletters.",
+    "modules": [
+      "accounting",
+      "charity",
+      "website",
+      "marketing",
+      "hr",
+      "reports"
+    ],
+    "roles": [
+      "Charity manager",
+      "Gifts office",
+      "Help worker",
+      "Volunteer coordinator",
+      "Accountant"
+    ],
+    "icon": "HeartHandshake"
   }
 ]

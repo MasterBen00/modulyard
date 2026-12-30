@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity)
 
 ## Projects
 
@@ -187,5 +187,19 @@ Count controlled medicines under **Controlled medicines**, and write down fridge
 When all places are gone, guests can join the waiting list. Whoever is first gets the next free places for some hours.
 
 [All about events and tickets](../modules/35-events.md).
+
+## Charity
+
+1. In **Charity settings**, show your page, write how to give by bank, and choose the usual amounts.
+2. Under **Funds**, add one for each purpose people give for. General purposes are there already.
+3. Under **Appeals**, enter a goal and a few words, and press **Open it**. The address of its page is shown beside it.
+4. To take cards, connect a payment service under **Connections**.
+5. Enter cash and bank transfers under **Write down gifts**, many at a time. Everybody with an email gets a receipt.
+6. Under **Requests for help**, one person writes it down, another one decides. Then press **Give something**.
+7. Under **Times to help**, plan when you need people. Volunteers choose on their own page, and you write down who was there.
+
+Once a year, send all givers their statement under **Statements and tax**.
+
+[All about charity](../modules/36-charity.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

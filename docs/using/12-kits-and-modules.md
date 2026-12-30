@@ -161,6 +161,16 @@ Follow [Pharmacy](6-services.md#pharmacy), [Stock and Purchasing](5-stock.md) an
 
 Follow [Events and tickets](6-services.md#events-and-tickets) and [Sell](4-sell.md).
 
+## Charity
+
+1. The **Charity manager** opens appeals, asks for grants and decides about help.
+2. The **Gifts office** writes down gifts, counts the boxes and says thank you.
+3. The **Help worker** writes down what people need.
+4. The **Volunteer coordinator** plans the times and who comes.
+5. The **Accountant** pays the help, moves money between funds and claims tax back.
+
+Follow [Charity](6-services.md#charity) and [Sell](4-sell.md).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -217,3 +227,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Construction | [Construction](6-services.md#construction) |
 | Pharmacy | [Pharmacy](6-services.md#pharmacy) |
 | Events and tickets | [Events and tickets](6-services.md#events-and-tickets) |
+| Charity | [Charity](6-services.md#charity) |

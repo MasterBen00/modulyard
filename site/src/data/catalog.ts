@@ -131,6 +131,9 @@ export const modules = [
   module('events', 'Events and tickets', 'Operations', 'Ticket',
     'Plan events, sell tickets with or without seats, and let guests in.',
     ['Draw the rows of your hall, and let guests choose their seats.', 'Sell on your own page, at the counter and on the phone from the same places.', 'Give discount codes, and offer free places to the waiting list by itself.', 'Scan tickets at the door, also when the connection is gone.', 'Tell all guests when the time changes, and give card payments back.', 'See what each event brought after its costs.']),
+  module('charity', 'Charity', 'Operations', 'HeartHandshake',
+    'Collect gifts, keep each fund for its purpose, help people and plan volunteers.',
+    ['Open a page for each appeal, with a goal, news and amounts that say what they buy.', 'Take gifts once or regularly, by card or by bank, with a receipt and a thank you.', 'Count money for one purpose apart, and never pay out more than is in it.', 'Give each giver a page with a statement of the year.', 'Decide about requests for help with two people.', 'Let volunteers choose when they come, and count their hours.']),
 ];
 
 export const kits = kitsData;
