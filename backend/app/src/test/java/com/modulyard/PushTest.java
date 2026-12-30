@@ -39,8 +39,9 @@ class PushTest extends IntegrationTest {
     void aNotificationReachesThePhoneUntilItIsGone() throws IOException {
         var sent = new CopyOnWriteArrayList<Map<String, String>>();
         var code = new java.util.concurrent.atomic.AtomicInteger(201);
+        // Only our own device: other tests leave notices for other addresses in the queue.
         Mockito.doAnswer(c -> { sent.add(c.getArgument(1)); return new OutsideWeb.Reply(code.get(), "", new byte[0]); })
-                .when(web).tell(ArgumentMatchers.startsWith("https://push.example.net/"), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.anyInt());
+                .when(web).tell(ArgumentMatchers.eq("https://push.example.net/1"), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.anyInt());
         var owner = signUp("Push");
         assertThat(owner.get("/api/push").ok().body().get("key").asString()).hasSize(87).startsWith("B");
         owner.post("/api/push", device("http://push.example.net/1")).is(422);
