@@ -83,8 +83,11 @@ class PersonalDataTest extends IntegrationTest {
             })); }
         }
         var left = new TreeSet<String>();
-        for (var person : people) if (person.email() != null && people.stream().filter(p -> person.email().equals(p.email())).count() == 1)
-            for (var table : tables()) if (hits(table, owner.companyId(), person.email()) > 0) left.add(table + ": " + person.email());
+        var emails = people.stream().map(Person::email).filter(e -> e != null && people.stream().filter(p -> e.equals(p.email())).count() == 1).toList();
+        assertThat(emails).isNotEmpty();
+        // All emails in one question for each table: one question for each email and table takes many minutes.
+        for (var table : tables()) for (var email : everything().sql("SELECT e FROM unnest(string_to_array(?, ' ')) e WHERE EXISTS (SELECT 1 FROM " + table + " t WHERE company_id = ? AND t::text ILIKE '%' || e || '%')")
+                .params(String.join(" ", emails), owner.companyId()).query(String.class).list()) left.add(table + ": " + email);
         // Kept on purpose: what was signed, and the list of who never wants an email again.
         left.removeIf(l -> l.startsWith("rental.signed") || l.startsWith("crm.email_choice"));
         assertThat(left).isEmpty();
