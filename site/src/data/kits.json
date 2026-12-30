@@ -441,5 +441,28 @@
       "Accountant"
     ],
     "icon": "HeartHandshake"
+  },
+  {
+    "id": "car-workshop",
+    "title": "Car workshop",
+    "description": "A plan of the lifts without double bookings, booking online in free time, a check of each car with photos and prices that the owner answers on the phone, work that was put off, inspection reminders, stored tyres and courtesy cars, next to repairs, parts from the stock and invoices.",
+    "modules": [
+      "accounting",
+      "garage",
+      "repairs",
+      "inventory",
+      "purchasing",
+      "hr",
+      "marketing",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Service desk",
+      "Mechanic",
+      "Workshop manager",
+      "Accountant"
+    ],
+    "icon": "Car"
   }
 ]

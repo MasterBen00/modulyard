@@ -80,6 +80,7 @@ We do not compete on module count. We compete on these five points:
 | 34 | [Pharmacy](docs/modules/34-pharmacy.md) | 01, 02 | 03, 04, 11, 19 |
 | 35 | [Events and tickets](docs/modules/35-events.md) | 01, 02 | 19 |
 | 36 | [Charity](docs/modules/36-charity.md) | 01, 02 | 19 |
+| 37 | [Car workshop](docs/modules/37-garage.md) | 01, 02, 31 | 07, 19 |
 
 Modules 16, 17, 18, 21 and 24 connect to every module, so they are not repeated in each row.
 

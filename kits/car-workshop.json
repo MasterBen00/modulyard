@@ -1,0 +1,110 @@
+{
+  "title": "Car workshop",
+  "about": "A plan of the lifts without double bookings, booking online in free time, a check of each car with photos and prices that the owner answers on the phone, work that was put off, inspection reminders, stored tyres and courtesy cars, next to repairs, parts from the stock and invoices.",
+  "modules": ["accounting", "garage", "repairs", "inventory", "purchasing", "hr", "marketing", "website", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Service desk",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "repairs.*.view": "ALL",
+        "repairs.desk.work": "ALL",
+        "repairs.money.record": "ALL",
+        "repairs.job.create": "ALL",
+        "repairs.job.edit": "ALL",
+        "repairs.device.create": "ALL",
+        "repairs.device.edit": "ALL",
+        "garage.*.view": "ALL",
+        "garage.plan.work": "ALL",
+        "garage.desk.work": "ALL",
+        "garage.money.record": "ALL",
+        "garage.check_up.edit": "ALL",
+        "garage.vehicle.edit": "ALL",
+        "garage.later.create": "ALL",
+        "garage.later.edit": "ALL",
+        "garage.tyres.create": "ALL",
+        "garage.tyres.edit": "ALL",
+        "garage.courtesy.edit": "ALL",
+        "garage.drive.create": "ALL",
+        "garage.drive.edit": "ALL",
+        "inventory.*.view": "ALL",
+        "accounting.invoice.view": "ALL"
+      }
+    },
+    {
+      "name": "Mechanic",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "repairs.*.view": "ALL",
+        "repairs.bench.work": "ALL",
+        "repairs.job.edit": "ALL",
+        "repairs.device.edit": "ALL",
+        "repairs.work.create": "ALL",
+        "repairs.work.edit": "OWN",
+        "garage.bay.view": "ALL",
+        "garage.sheet.view": "ALL",
+        "garage.vehicle.view": "ALL",
+        "garage.check_up.view": "ALL",
+        "garage.check_up.edit": "ALL",
+        "garage.later.view": "ALL",
+        "garage.tyres.view": "ALL",
+        "garage.tyres.create": "ALL",
+        "garage.tyres.edit": "ALL",
+        "garage.floor.work": "ALL",
+        "inventory.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Workshop manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*": "ALL",
+        "garage.*": "ALL",
+        "garage.settings.*": "NONE",
+        "repairs.*": "ALL",
+        "repairs.settings.*": "NONE",
+        "inventory.*": "ALL",
+        "inventory.settings.*": "NONE",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "accounting.invoice.view": "ALL",
+        "marketing.*": "ALL",
+        "hr.employee.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "repairs.job.view": "ALL",
+        "repairs.device.view": "ALL",
+        "repairs.fault.view": "ALL",
+        "repairs.kind.view": "ALL",
+        "repairs.money.record": "ALL",
+        "repairs.reports.see": "ALL",
+        "garage.drive.view": "ALL",
+        "garage.courtesy.view": "ALL",
+        "garage.money.record": "ALL",
+        "garage.reports.see": "ALL",
+        "purchasing.*.view": "ALL",
+        "inventory.*.view": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/garage/today", "title": "Workshop today", "icon": "i-lucide-car", "permission": "garage.check_up.view" },
+    { "to": "/garage/plan", "title": "Plan of the lifts", "icon": "i-lucide-calendar-range", "permission": "garage.check_up.view" },
+    { "to": "/repairs/new", "title": "Take a car in", "icon": "i-lucide-package-plus", "permission": "repairs.desk.work" },
+    { "to": "/repairs/board", "title": "Board", "icon": "i-lucide-square-kanban", "permission": "repairs.job.view" },
+    { "to": "/r/garage.tyres", "title": "Tyres we keep", "icon": "i-lucide-circle-dot", "permission": "garage.tyres.view" },
+    { "to": "/r/garage.drive", "title": "Courtesy cars", "icon": "i-lucide-key-round", "permission": "garage.drive.view" }
+  ]
+}

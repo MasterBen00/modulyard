@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop)
 
 ## Projects
 
@@ -201,5 +201,20 @@ When all places are gone, guests can join the waiting list. Whoever is first get
 Once a year, send all givers their statement under **Statements and tax**.
 
 [All about charity](../modules/36-charity.md).
+
+## Car workshop
+
+1. In the **Repair shop**, add a kind such as Car that has a number plate, and your work with prices and minutes.
+2. In **Car workshop settings**, press **Add lifts and a sheet**, and enter when you are open.
+3. Under **Lifts and places**, change the names and say where customers may book online.
+4. Take a car in. On its repair, press **Plan a time**, or drag it to a lift under **Plan of the lifts**.
+5. Press **Check the car**, and go around it with a phone: a colour, a photo and a price for what you find.
+6. Press **Finish the check**. The owner answers on their phone, and a yes goes into the repair.
+7. Under **Tyres we keep**, add each set with its place, and print the labels.
+8. Under **Courtesy cars**, add your own cars. Promise one on the page of a repair.
+
+To take bookings online, show the page in the settings and put its address on your website.
+
+[All about car workshop](../modules/37-garage.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

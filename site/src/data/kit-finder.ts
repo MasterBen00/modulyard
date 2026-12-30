@@ -30,6 +30,7 @@ export const kitFinderGroups = [
       { id: 'pharmacy', label: 'We hand out medicines' },
       { id: 'events', label: 'We sell tickets for events' },
       { id: 'charity', label: 'We collect gifts and help people' },
+      { id: 'car-workshop', label: 'We repair cars' },
     ],
   },
   {
@@ -167,6 +168,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Appeals and regular gifts', reason: 'Charity gives each appeal a page, takes gifts by card or bank, and thanks the givers.' },
       { label: 'Help and volunteers', reason: 'Charity decides about requests with two people, and lets volunteers choose their times.' },
+    ],
+  },
+  'car-workshop': {
+    focuses: [
+      { label: 'Lifts and online booking', reason: 'Car workshop plans each lift, and lets customers book only free time.' },
+      { label: 'Checks with photos', reason: 'Car workshop shows owners what you found, and puts their yes into the repair.' },
     ],
   },
   courier: {
