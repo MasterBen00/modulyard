@@ -79,14 +79,14 @@ public final class Values {
     /** The PostgreSQL type for a value of this kind. */
     static String sqlType(Field field) {
         return switch (field.kind()) {
-            case TEXT, LONG_TEXT, EMAIL, PHONE, CHOICE, FILE -> "text";
+            case TEXT, LONG_TEXT, EMAIL, PHONE, CHOICE -> "text";
             case WHOLE_NUMBER -> "integer";
             case DECIMAL, MONEY -> "numeric";
             case DATE -> "date";
             case MOMENT -> "timestamptz";
             case YES_NO -> "boolean";
             case TAGS -> "text[]";
-            case LINK -> "uuid";
+            case LINK, FILE -> "uuid";
             case LINES -> throw new IllegalArgumentException("Lines have no single type");
         };
     }
