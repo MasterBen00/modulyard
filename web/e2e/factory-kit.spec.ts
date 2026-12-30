@@ -77,7 +77,8 @@ test('the Factory kit recovers stock and publishes a maintenance-aware start to 
     const arrival = keeper.getByRole('region', { name: 'Transfer arrival' })
     await arrival.getByLabel('Expected arrival').fill(lateArrival)
     await arrival.getByRole('button', { name: 'Update arrival' }).click()
-    await expect(arrival.getByRole('button', { name: 'Update arrival' })).toBeDisabled()
+    // The button is also grey while it saves, so wait for the message.
+    await expect(keeper.getByText('Expected arrival updated', { exact: true }).first()).toBeVisible()
 
     await planner.goto(`${origin}/manufacturing/schedule`)
     await expect(planner.getByRole('region', { name: 'Work centres' })).toContainText(maintenance)
