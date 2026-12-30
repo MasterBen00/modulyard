@@ -46,8 +46,8 @@ async function save() {
         <h2 class="font-semibold">Rules for sellers</h2>
         <UCheckbox v-model="s.open" label="Businesses can ask to sell" :description="data.sell ? `On ${data.sell}` : 'On a page of your website.'" />
         <div class="grid gap-4 sm:grid-cols-2"><TextField v-model="s.percent as string" label="Your commission, in percent" inputmode="decimal" :error="form.fields.percent" /><TextField v-model="s.holdDays as string" label="Pay out after how many days" inputmode="numeric" help="Counted from when it was sent, so a customer has time to say that something is wrong." :error="form.fields.holdDays" /></div>
-        <FormField v-slot="x" label="Account for what sellers sold" :error="form.fields.account" help="The payout is a draft bill on this account, with your commission taken off."><LinkInput :id="x.id" v-model="s.account" link-to="accounting.account" where="kind=COST_OF_SALES" label="Account for what sellers sold" /></FormField>
-        <FormField v-slot="x" label="Unit of what they offer" :error="form.fields.unit"><LinkInput :id="x.id" v-model="s.unit" link-to="catalogue.unit" label="Unit of what they offer" /></FormField>
+        <FormField v-slot="x" label="Account for what sellers sold" :error="form.fields.account" help="The payout is a draft bill on this account, with your commission taken off."><LinkInput :id="x.id" v-model="s.account" link-to="accounting.account" where="kind=COST_OF_SALES" /></FormField>
+        <FormField v-slot="x" label="Unit of what they offer" :error="form.fields.unit"><LinkInput :id="x.id" v-model="s.unit" link-to="catalogue.unit" /></FormField>
         <FormField v-slot="x" label="Your terms for sellers" help="Shown where they ask to sell, and in their portal."><textarea :id="x.id" v-model="s.terms" class="input min-h-24" :aria-describedby="x.describedby" /></FormField>
         <p v-if="form.problem && !Object.keys(form.fields).length" role="alert" class="text-sm text-bad">{{ form.problem }}</p>
         <UButton type="submit" :loading="form.busy">Save</UButton>

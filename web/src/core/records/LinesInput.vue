@@ -37,13 +37,13 @@ const problem = (row: number, name: string) => props.errors[`${props.field.name}
       <UButton v-if="!disabled" color="neutral" variant="outline" icon="i-lucide-plus" @click="add">Add a line</UButton>
     </div>
     <div v-else class="overflow-x-auto pb-1" :class="!disabled && lines.length > 0 && 'min-h-40'">
-      <table v-if="lines.length" class="table">
-        <thead><tr><th v-for="f in columns" :key="f.name" scope="col" :class="isNumber(f) && 'text-right'">{{ titleOf(f, record) }}</th><th v-if="!disabled"><span class="sr-only">Remove</span></th></tr></thead>
-        <tbody>
+      <table v-if="lines.length" class="table stack" role="table">
+        <thead class="max-sm:sr-only!" role="rowgroup"><tr role="row"><th v-for="f in columns" :key="f.name" scope="col" role="columnheader" :class="isNumber(f) && 'text-right'">{{ titleOf(f, record) }}</th><th v-if="!disabled"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody role="rowgroup">
           <template v-for="(line, row) in lines" :key="keyOf(line)">
-          <tr v-if="heading(row)"><th :colspan="columns.length" scope="colgroup" class="pt-4 text-left font-semibold text-ink">{{ heading(row) }}</th></tr>
-          <tr class="align-top">
-            <td v-for="f in columns" :key="f.name" :class="[isNumber(f) ? ['text-right tabular-nums', !disabled && 'min-w-28'] : disabled ? 'min-w-24' : 'min-w-44']">
+          <tr v-if="heading(row)" role="row"><th role="rowheader" :colspan="columns.length" scope="colgroup" class="pt-4 text-left font-semibold text-ink">{{ heading(row) }}</th></tr>
+          <tr class="align-top" role="row">
+            <td v-for="(f, i) in columns" :key="f.name" role="cell" :data-label="disabled && !i ? undefined : titleOf(f, record)" :class="[isNumber(f) ? ['text-right tabular-nums', !disabled && 'min-w-28'] : disabled ? 'min-w-24' : 'min-w-44']">
               <RouterLink v-if="itemInText && f.name === 'description' && line.itemId && itemType" :to="`/r/${itemType}/${line.itemId}`" class="link">{{ line.description }}</RouterLink>
               <template v-else-if="disabled || f.readOnly">{{ show(f, line[f.name], line[`${f.name}Label`] as string, record) }}</template>
               <template v-else>
@@ -51,7 +51,7 @@ const problem = (row: number, name: string) => props.errors[`${props.field.name}
                 <p v-if="problem(row, f.name)" class="mt-1 text-left text-sm text-bad">{{ problem(row, f.name) }}</p>
               </template>
             </td>
-            <td v-if="!disabled"><UButton color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Remove line ${row + 1}`" @click="drop(row)" /></td>
+            <td v-if="!disabled" role="cell" class="max-sm:ml-auto"><UButton color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Remove line ${row + 1}`" @click="drop(row)" /></td>
           </tr>
           </template>
         </tbody>

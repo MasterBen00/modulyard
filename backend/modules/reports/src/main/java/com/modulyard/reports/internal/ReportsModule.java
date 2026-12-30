@@ -13,6 +13,7 @@ class ReportsModule {
 
     /** Everybody can make reports and dashboards for themselves. These are for what others see. */
     static final String SHARE = "reports.share";
+    static final String UNUSUAL = "reports.unusual.view";
     static final String TARGETS = "reports.targets.edit";
 
     @Bean
@@ -24,6 +25,7 @@ class ReportsModule {
     ModuleManifest reportsManifest() {
         return new ModuleManifest("reports", "Reports", List.of(), List.of(
                 new Permission(SHARE, "Share reports and dashboards, and send reports to others", false).forStaff(Staff.NOTHING),
+                new Permission(UNUSUAL, "Hear about figures that are far from usual", false).forStaff(Staff.NOTHING),
                 new Permission(TARGETS, "Set targets", false).forStaff(Staff.NOTHING)));
     }
 }

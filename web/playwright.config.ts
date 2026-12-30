@@ -9,8 +9,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
-    // Recents in the menu would show many records a second time, and the tests look for them by name.
-    storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'recents-closed', value: 'yes' }] }] },
+    // Recents in the menu would show many records a second time, and the tests look for them by name. Long forms are open, as most people keep them.
+    storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'recents-closed', value: 'yes' }, { name: 'all-fields', value: 'yes' }] }] },
   },
   projects: [
     { name: 'sign in', testMatch: 'sign-in.setup.ts' },

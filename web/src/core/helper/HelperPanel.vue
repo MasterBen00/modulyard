@@ -9,11 +9,12 @@ import { attempt } from '../ui/toast'
 import { blocks } from './answer'
 import PieceText from './PieceText.vue'
 
-interface Suggestion { id: string; kind: 'CREATE' | 'CHANGE' | 'ACTION'; type: string; record: string | null; title: string; lines: { title: string; before: string | null; after: string }[]; status: 'WAITING' | 'DONE' | 'REFUSED' }
+interface Suggestion { id: string; kind: 'CREATE' | 'CHANGE' | 'ACTION' | 'REPORT'; type: string; record: string | null; title: string; lines: { title: string; before: string | null; after: string }[]; status: 'WAITING' | 'DONE' | 'REFUSED' }
 interface Talk { id: string; title: string; said: { by: 'PERSON' | 'HELPER'; text: string; at: string; suggestions: string[] }[]; suggestions: Suggestion[]; working: boolean; step: string | null; error: string | null }
 const emit = defineEmits<{ close: [] }>()
 const route = useRoute()
 const router = useRouter()
+const placeOf = (type: string, id: string) => (type === 'reports.saved' ? `/reports/own/${id}` : `/r/${type}/${id}`)
 const client = useQueryClient()
 const talk = ref<string | null>(null)
 const older = ref(false)
@@ -58,7 +59,7 @@ async function decide(s: Suggestion, yes: boolean) {
     const done = await post<{ type: string; id: string } | undefined>(`/api/helper/suggestions/${s.id}/${yes ? 'accept' : 'refuse'}`)
     // Lists and pages behind the panel show the change at once.
     if (yes) await client.invalidateQueries()
-    if (done && s.kind === 'CREATE') await router.push(`/r/${done.type}/${done.id}`)
+    if (done && (s.kind === 'CREATE' || s.kind === 'REPORT')) await router.push(placeOf(done.type, done.id))
   }, yes ? 'Done' : undefined)
   await client.invalidateQueries({ queryKey: ['helper'] })
   busy.value = false
@@ -91,7 +92,7 @@ async function forget(id: string) {
           <template v-if="can('platform.connections.manage')" #actions><UButton to="/settings/connections" icon="i-lucide-plug">Connections</UButton></template>
         </UEmpty>
         <template v-else-if="!talk && overview.data.value">
-          <p>It finds and explains what is in the app, and drafts texts and changes. It sees what you may see, without wages and other private details. Nothing changes before you accept it.</p>
+          <p>It finds and explains what is in the app, builds reports, and drafts texts and changes. It sees what you may see, without wages and other private details. Nothing changes before you accept it.</p>
           <div class="flex flex-col items-start gap-2"><button v-for="idea in ideas" :key="idea" type="button" class="rounded-full border border-line px-3 py-1.5 text-left hover:border-edge hover:bg-raised/60" @click="ask(idea)">{{ idea }}</button></div>
         </template>
         <template v-for="(s, i) in now?.said" :key="i">
@@ -106,8 +107,8 @@ async function forget(id: string) {
           <template v-if="s.suggestions.length"><div v-for="x in of(s.suggestions)" :key="x.id" class="panel p-3" role="group" :aria-label="x.title">
             <p class="font-medium">{{ x.title }}</p>
             <dl class="mt-2 space-y-2"><div v-for="line in x.lines" :key="line.title"><dt class="text-quiet">{{ line.title }}</dt><dd class="break-words whitespace-pre-line"><template v-if="line.before"><del class="text-quiet">{{ line.before }}</del>{{ ' ' }}</template>{{ line.after || 'Empty' }}</dd></div></dl>
-            <div v-if="x.status === 'WAITING'" class="mt-3 flex gap-2"><UButton size="sm" icon="i-lucide-check" :disabled="busy" @click="decide(x, true)">Accept</UButton><UButton size="sm" color="neutral" variant="outline" :disabled="busy" @click="decide(x, false)">Refuse</UButton></div>
-            <p v-else class="mt-3 text-quiet">{{ x.status === 'REFUSED' ? 'Refused' : 'Done' }}<template v-if="x.status === 'DONE' && x.record">. <RouterLink :to="`/r/${x.type}/${x.record}`" class="link">Open it</RouterLink></template></p>
+            <div v-if="x.status === 'WAITING'" class="mt-3 flex gap-2"><UButton size="sm" icon="i-lucide-check" :disabled="busy" @click="decide(x, true)">{{ x.kind === 'REPORT' ? 'Keep this report' : 'Accept' }}</UButton><UButton size="sm" color="neutral" variant="outline" :disabled="busy" @click="decide(x, false)">Refuse</UButton></div>
+            <p v-else class="mt-3 text-quiet">{{ x.status === 'REFUSED' ? 'Refused' : 'Done' }}<template v-if="x.status === 'DONE' && x.record">. <RouterLink :to="placeOf(x.type, x.record)" class="link">Open it</RouterLink></template></p>
           </div></template>
         </template>
         <p v-if="loose.length && !working" class="text-quiet">It also suggested: {{ loose.map((s) => s.title).join(', ') }}. Ask again to decide about it.</p>

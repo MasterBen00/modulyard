@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { get } from '../api'
 
 const props = defineProps<{ id?: string; linkTo: string; where?: string | null; label?: string; disabled?: boolean; invalid?: boolean; describedby?: string; name?: string; placeholder?: string }>()
@@ -15,6 +15,15 @@ const list = `${props.id ?? 'link'}-options`
 let timer = 0
 let asked = 0
 
+// A page that knows only which one was chosen still shows its name.
+onMounted(async () => {
+  if (!model.value || props.label !== undefined) return
+  const asked = model.value
+  try {
+    const { record } = await get<{ record: { values: Record<string, unknown> } }>(`/api/records/${props.linkTo}/${asked}`)
+    if (model.value === asked && !text.value) text.value = chosen.value = String(record.values.name ?? '')
+  } catch { /* Without its name it can still be changed. */ }
+})
 watch(() => props.label, (label) => { text.value = chosen.value = label ?? '' })
 
 async function search() {

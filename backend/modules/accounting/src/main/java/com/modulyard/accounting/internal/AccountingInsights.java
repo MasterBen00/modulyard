@@ -96,6 +96,11 @@ class AccountingInsights {
                         SELECT c.name || ': ' || a.number || ' and ' || b.number || ', ' || b.total, b.id FROM accounting.bill a JOIN accounting.bill b ON b.contact_id = a.contact_id AND b.total = a.total AND b.id > a.id AND b.kind = 'NORMAL' AND b.state <> 'DRAFT' AND b.archived_at IS NULL
                           JOIN contacts.contact c ON c.id = a.contact_id WHERE a.kind = 'NORMAL' AND a.state <> 'DRAFT' AND a.archived_at IS NULL AND abs(b.date - a.date) <= 7 AND b.total > 0
                            AND NOT EXISTS (SELECT 1 FROM accounting.bill x WHERE x.against_id IN (a.id, b.id) AND x.state <> 'DRAFT') ORDER BY b.id DESC""")),
+                new Watch("accounting.odd_bill", "Bills far above what is usual", Watch.Kind.UNUSUAL, "The bill is more than 3 times what this supplier usually asks. Check the paper before you pay: a comma may be in the wrong place, or somebody else may have sent it.", AccountingTypes.REPORTS, day -> Watch.rows(db, Accounting.BILL, """
+                        SELECT c.name || ': ' || b.total || ', usually about ' || round(u.middle, 2), b.id FROM accounting.bill b JOIN contacts.contact c ON c.id = b.contact_id
+                          JOIN LATERAL (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY x.total)::numeric AS middle, count(*) AS bills FROM accounting.bill x
+                                         WHERE x.contact_id = b.contact_id AND x.id <> b.id AND x.kind = 'NORMAL' AND x.state <> 'DRAFT' AND x.archived_at IS NULL AND x.date BETWEEN b.date - 365 AND b.date) u ON u.bills >= 4
+                         WHERE b.kind = 'NORMAL' AND b.archived_at IS NULL AND b.date > ?::date - 14 AND u.middle > 0 AND b.total > 3 * u.middle ORDER BY b.total / u.middle DESC, b.id""", day)),
                 new Watch("accounting.bank_lines", "Bank lines without a match", Watch.Kind.CHECK, "These are on the bank statement and not in the books. Match them, so that both say the same.", AccountingTypes.REPORTS, day -> db.fetch("""
                         SELECT to_char(date, 'FMDD Mon YYYY') || ', ' || description || ': ' || amount, account_id FROM accounting.bank_line WHERE state = 'NEW' ORDER BY date, id LIMIT\s""" + Watch.MOST)
                         .map(r -> new Finding(r.get(0, String.class), "/accounting/bank?account=" + r.get(1))))),

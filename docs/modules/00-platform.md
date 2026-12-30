@@ -96,6 +96,7 @@ An owner connects Claude under Settings, Connections, with a key from platform.c
 - It runs in this app, not at Anthropic: the model asks for a list, a record, a total or a report, and the app answers with the rights that person has at that moment.
 - Wages, papers of staff, job applications, leave requests and private fields never go out, even for people who may see them. A module closes its own types and reports with a `KeptPrivate` bean.
 - A change is only a suggestion. It is tried out and taken back first, so only what can be saved is shown. Accepting does exactly what was shown, once, and stops when the record changed meanwhile.
+- A report it builds is only described to the person: columns, period and filters. The model hears the columns and the number of rows, not what is in them. Accepting saves an ordinary report that only this person sees.
 - Conversations are encrypted, seen only by the person who had them, and deleted after 90 days. A copy of the company (what-if mode) leaves them out.
 - It uses `claude-opus-5-6`, or `claude-sonnet-5-6` when chosen. Anthropic keeps what was sent for up to 30 days. When the model refuses a question, Anthropic may answer with another of its models.
 - Not tested with a real key yet: the tests use a small server that plays Anthropic.

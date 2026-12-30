@@ -30,6 +30,8 @@ Every kind of thing, such as customers, items or invoices, has a list. All lists
 
 ![A list of sales orders](images/list.webp)
 
+A long form starts with the fields that matter. **Show more fields** opens the rest, and the app remembers that on this device. **Save** follows you while you scroll.
+
 ## One record
 
 Buttons at the top do the next step, such as **Post** or **Confirm order**. At the bottom are these tabs:

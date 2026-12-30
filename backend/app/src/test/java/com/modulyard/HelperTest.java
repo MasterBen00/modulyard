@@ -119,6 +119,31 @@ class HelperTest extends IntegrationTest {
     }
 
     @Test
+    void itBuildsAReportThatThePersonKeeps() {
+        var owner = signUp("Report by question");
+        connect(owner, "5");
+        Fill.add(owner, DEPARTMENT, Map.of("name", "Secret name"));
+        var use = "use build_report {\"name\": \"Departments each month\", \"definition\": {\"source\": \"" + DEPARTMENT + "\", \"columns\": [\"name\"], \"filters\": [{\"field\": \"name\", \"operator\": \"filled\"}]}}";
+        var view = ask(owner, null, use);
+        // It hears how the report looks, not what is in it.
+        assertThat(last(view)).contains("\"rows\":1").doesNotContain("Secret name");
+        var one = view.get("suggestions").get(0);
+        assertThat(one.get("kind").asString()).isEqualTo("REPORT");
+        assertThat(one.get("lines").toString()).contains("Departments", "Name filled");
+        assertThat(owner.get("/api/saved-reports").ok().body()).isEmpty();
+        var done = owner.post("/api/helper/suggestions/" + one.get("id").asString() + "/accept").ok().body();
+        assertThat(owner.get("/api/saved-reports/" + done.get("id").asString() + "/made").ok().body().toString()).contains("Secret name");
+        assertThat(owner.get("/api/saved-reports").ok().body().get(0).get("shared").asBoolean()).isFalse();
+
+        var wrong = ask(owner, null, use.replace("[\"name\"]", "[\"salary\"]"));
+        assertThat(wrong.get("suggestions")).isEmpty();
+        assertThat(wrong.toString()).contains("gone: salary");
+        wrong = ask(owner, null, "use build_report {\"name\": \"Wages\", \"definition\": {\"source\": \"payroll.payslip\", \"columns\": [\"number\"]}}");
+        assertThat(wrong.get("suggestions")).isEmpty();
+        assertThat(wrong.toString()).contains("private");
+    }
+
+    @Test
     void itStopsAtTheMonthlyLimit() {
         var owner = signUp("Thrifty");
         var connection = connect(owner, "0.03");

@@ -143,6 +143,7 @@ const more = computed(() => [
   props.type.canExport ? [{ label: 'Export to Excel', icon: 'i-lucide-file-spreadsheet', onSelect: () => save(true) }, { label: 'Export to CSV', icon: 'i-lucide-file-down', onSelect: () => save(false) }, ...(can('platform.connections.manage') ? [{ label: 'Send to another system', icon: 'i-lucide-share', onSelect: () => { sendingOut.value = true } }] : [])] : [],
   [{ label: state.archived ? 'Show active' : 'Show archived', icon: 'i-lucide-archive', onSelect: () => { state.archived = !state.archived } }],
 ])
+const isBlank = (v: unknown) => v === null || v === undefined || v === '' || v === false || (Array.isArray(v) && !v.length)
 const pictured = computed(() => hasPictures(props.type.key))
 const thumb = useThumbs(computed(() => props.type.key), computed(() => data.value?.rows.map((r) => r.id) ?? []), pictured)
 </script>
@@ -188,19 +189,19 @@ const thumb = useThumbs(computed(() => props.type.key), computed(() => data.valu
   <CalendarView v-else-if="look.startsWith('calendar')" :key="look" :type :field="byField" :query />
   <p v-else-if="error" role="alert" class="panel p-5 text-bad">{{ error.message }}</p>
   <div v-else class="panel overflow-hidden" :aria-busy="isFetching"><div class="overflow-x-auto">
-    <table class="table">
-      <thead>
-        <tr>
-          <th class="w-10"><input type="checkbox" class="size-4 accent-brand" aria-label="Choose all on this page" :checked="allPicked" @change="pickAll" /></th>
-          <th v-for="c in columns" :key="c.name" scope="col" :aria-sort="sortedBy(c.name)" :class="isNumber(c) && 'text-right'">
+    <table class="table stack" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th class="w-10" role="columnheader"><input type="checkbox" class="size-4 accent-brand" aria-label="Choose all on this page" :checked="allPicked" @change="pickAll" /></th>
+          <th v-for="c in columns" :key="c.name" scope="col" role="columnheader" :aria-sort="sortedBy(c.name)" :class="isNumber(c) && 'text-right'">
             <button type="button" class="group inline-flex items-center gap-1 font-medium hover:text-ink" @click="sort(c.name)">{{ c.title }}<UIcon :name="sortedBy(c.name) === 'descending' ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'" class="size-3.5" :class="sortedBy(c.name) === 'none' && 'opacity-0 group-hover:opacity-50'" /></button>
           </th>
         </tr>
       </thead>
-      <tbody>
-        <tr v-for="row in data?.rows" :key="row.id" class="cursor-pointer transition-colors hover:bg-raised/60" :class="picked.has(row.id) && 'bg-brand/6'" @click="router.push(`/r/${type.key}/${row.id}`)">
-          <td @click.stop><input type="checkbox" class="size-4 accent-brand" :aria-label="`Choose ${row.values[type.nameField]}`" :checked="picked.has(row.id)" @change="pick(row.id)" /></td>
-          <td v-for="(c, i) in columns" :key="c.name" class="max-w-80 truncate" :class="isNumber(c) && 'text-right tabular-nums'">
+      <tbody role="rowgroup">
+        <tr v-for="row in data?.rows" :key="row.id" role="row" class="cursor-pointer transition-colors hover:bg-raised/60" :class="picked.has(row.id) && 'bg-brand/6'" @click="router.push(`/r/${type.key}/${row.id}`)">
+          <td role="cell" @click.stop><input type="checkbox" class="size-4 accent-brand" :aria-label="`Choose ${row.values[type.nameField]}`" :checked="picked.has(row.id)" @change="pick(row.id)" /></td>
+          <td v-for="(c, i) in columns" :key="c.name" role="cell" class="max-w-80 truncate" :data-label="i ? c.title : undefined" :class="[isNumber(c) && 'text-right tabular-nums', i && isBlank(row.values[c.name]) && 'max-sm:hidden']">
             <template v-if="i === 0 && pictured"><img v-if="thumb(row.id)" :src="thumb(row.id)!" alt="" loading="lazy" class="mr-3 inline-block size-9 rounded-md border border-line object-cover" /><span v-else class="mr-3 inline-grid size-9 place-items-center rounded-md border border-line bg-raised align-middle text-quiet"><UIcon name="i-lucide-image" class="size-4" /></span></template>
             <RouterLink v-if="i === 0" :to="`/r/${type.key}/${row.id}`" class="font-medium hover:underline" @click.stop>{{ show(c, row.values[c.name], row.labels[c.name]) || 'No name' }}</RouterLink>
             <CellValue v-else :field="c" :value="row.values[c.name]" :label="row.labels[c.name]" :record="row.values" />
