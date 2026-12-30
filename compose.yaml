@@ -84,6 +84,10 @@ services:
       MODULYARD_SECRET_KEY: ${MODULYARD_SECRET_KEY:?missing}
       MODULYARD_SAMPLE_PASSWORD: ${MODULYARD_SAMPLE_PASSWORD:?missing}
       MODULYARD_WEB_URL: http://localhost:${WEB_PORT:-8088}
+      DELIVERY_ROUTING_URL: ${DELIVERY_ROUTING_URL:-}
+      MAP_TILES_URL: ${MAP_TILES_URL:-}
+      MAP_FIND_URL: ${MAP_FIND_URL:-}
+      MAP_CREDIT: ${MAP_CREDIT:-}
       # Bought courses run under another host name, where nobody signs in. It leads to the same computer.
       MODULYARD_LEARNING_PLAY_URL: ${LEARNING_PLAY_URL:-http://127.0.0.1:${WEB_PORT:-8088}}
       # Calls in team chat between different networks need helpers, such as coturn. See docs/modules/24-team-chat.md.

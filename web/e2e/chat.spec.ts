@@ -98,6 +98,73 @@ test('an owner of the company cannot open a private chat of others', async ({ pa
   await olivia.context().close()
 })
 
+test('a room catches up with a message sent while its first page loads', async ({ page, browser }) => {
+  const name = unique('While opening')
+  const id = await channel(page, name, 'Private', ['Olivia Hart'])
+  const reader = await colleague(browser, 'olivia.hart')
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let captured!: () => void
+  const firstPage = new Promise<void>((resolve) => { captured = resolve })
+  try {
+    await reader.route('**/api/chat/live', (route) => route.abort())
+    await reader.reload()
+    await reader.route(`**/api/chat/channels/${id}/messages`, async (route) => {
+      const response = await route.fetch()
+      captured()
+      await held
+      await route.fulfill({ response })
+    }, { times: 1 })
+    await reader.goto(`/chat/${id}`)
+    await firstPage
+    const message = `Sent during ${name}`
+    await say(page, message)
+    release()
+    await expect(row(reader, message)).toHaveCount(1)
+  } finally {
+    release()
+    await reader.context().close()
+  }
+})
+
+test('a lost connection loses no message and doubles none', async ({ page, browser }) => {
+  const name = unique('Train ride')
+  const id = await channel(page, name, 'Private', ['Olivia Hart'])
+  const olivia = await colleague(browser, 'olivia.hart')
+  await olivia.goto(`/chat/${id}`)
+  await say(page, 'Before the tunnel')
+  await expect(row(olivia, 'Before the tunnel')).toHaveCount(1)
+  await expect(olivia.getByRole('combobox', { name: `Message ${name}` })).toBeVisible()
+
+  await olivia.context().setOffline(true)
+  for (const text of ['First while away', 'Second while away']) await say(page, text)
+  await olivia.getByRole('combobox', { name: `Message ${name}` }).fill('Written in the tunnel')
+  await olivia.keyboard.press('Enter')
+  await expect(row(olivia, 'Written in the tunnel').getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(row(page, 'Written in the tunnel')).toHaveCount(0)
+
+  await olivia.context().setOffline(false)
+  // What the others wrote comes by itself.
+  for (const text of ['First while away', 'Second while away']) await expect(row(olivia, text)).toHaveCount(1, { timeout: 45_000 })
+  // The message arrives, but its answer is lost. The second try must not make a second message.
+  await olivia.route(`**/api/chat/channels/${id}/messages`, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    await route.fetch()
+    await route.abort()
+  }, { times: 1 })
+  const again = row(olivia, 'Written in the tunnel').getByRole('button', { name: 'Try again' })
+  await again.click()
+  await expect(row(page, 'Written in the tunnel')).toHaveCount(1)
+  if (await again.isVisible()) await again.click()
+  await expect(again).toHaveCount(0)
+  await page.reload()
+  for (const text of ['Before the tunnel', 'First while away', 'Second while away', 'Written in the tunnel']) {
+    await expect(row(page, text)).toHaveCount(1)
+    await expect(row(olivia, text)).toHaveCount(1)
+  }
+  await olivia.context().close()
+})
+
 test('mentions, reactions, saved and pinned messages, search', async ({ page }) => {
   const name = unique('ideas')
   await channel(page, name, 'Public', ['Tom Reed'])

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,5 +34,13 @@ class IncomingController {
         var headers = new HashMap<String, String>();
         request.getHeaderNames().asIterator().forEachRemaining(name -> headers.put(name.toLowerCase(Locale.ROOT), request.getHeader(name)));
         messages.take(company, connection, headers, body);
+    }
+
+    @GetMapping(path = "/api/open/incoming/{company}/{connection}", produces = "text/plain")
+    String greeted(@PathVariable UUID company, @PathVariable UUID connection, HttpServletRequest request) {
+        throttle.use("incoming greeting", request.getRemoteAddr(), 60);
+        var query = new HashMap<String, String>();
+        request.getParameterMap().forEach((name, values) -> query.put(name, values[0]));
+        return messages.greeted(company, connection, query);
     }
 }

@@ -143,6 +143,16 @@ class TogetherController {
         notifications.chooseEmails(body.about());
     }
 
+    @GetMapping("/api/notifications/push")
+    public List<Notifications.Kind> pushChoices() {
+        return notifications.pushChoices();
+    }
+
+    @PutMapping("/api/notifications/push")
+    public void choosePush(@RequestBody EmailChoices body) {
+        notifications.choosePush(body.about());
+    }
+
     @PostMapping("/api/notifications/read")
     @Transactional
     public Map<String, Integer> read() {

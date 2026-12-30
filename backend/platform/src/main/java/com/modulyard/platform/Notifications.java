@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tells people about something in the app, and by email for the kinds they chose. */
+/** Tells people about something in the app, and by email and on their phone for the kinds they chose. */
 @Component
 public class Notifications {
 
@@ -18,11 +18,13 @@ public class Notifications {
 
     private final DSLContext db;
     private final Jobs jobs;
+    private final Push push;
     private final String webUrl;
 
-    Notifications(DSLContext db, Jobs jobs, @Value("${modulyard.web-url}") String webUrl) {
+    Notifications(DSLContext db, Jobs jobs, Push push, @Value("${modulyard.web-url}") String webUrl) {
         this.db = db;
         this.jobs = jobs;
+        this.push = push;
         this.webUrl = webUrl;
     }
 
@@ -42,13 +44,14 @@ public class Notifications {
 
     private void deliver(Kind kind, UUID person, String text, String recordType, UUID recordId) {
         var member = db.fetchOne("""
-                SELECT u.email, u.email_confirmed_at IS NOT NULL AND ? = ANY(m.email_about), c.name
+                SELECT u.email, u.email_confirmed_at IS NOT NULL AND ? = ANY(m.email_about), c.name, ? = ANY(m.push_about)
                   FROM platform.membership m JOIN platform.app_user u ON u.id = m.user_id JOIN platform.company c ON c.id = m.company_id
                  WHERE m.company_id = ?::uuid AND m.user_id = ?::uuid AND m.active
-                """, kind.name(), Actor.current().requireCompany(), person);
+                """, kind.name(), kind.name(), Actor.current().requireCompany(), person);
         if (member == null) return;
         db.execute("INSERT INTO platform.notification (company_id, user_id, text, record_type, record_id) VALUES (?::uuid, ?::uuid, ?, ?, ?::uuid)",
                 Actor.current().companyId(), person, text, recordType, recordId);
+        if (member.get(3, Boolean.class)) push.send(person, text, "/r/" + recordType + "/" + recordId);
         if (!member.get(1, Boolean.class)) return;
         var line = text.replaceAll("\\s+", " ");
         jobs.add(Email.KIND, new Email(member.get(0, String.class), line.length() > 120 ? line.substring(0, 117) + "..." : line, """
@@ -65,6 +68,20 @@ public class Notifications {
         var actor = Actor.current();
         return List.of(db.fetchSingle("SELECT email_about FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid",
                 actor.requireCompany(), actor.userId()).get(0, String[].class)).stream().map(Kind::valueOf).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Kind> pushChoices() {
+        var actor = Actor.current();
+        return List.of(db.fetchSingle("SELECT push_about FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid",
+                actor.requireCompany(), actor.userId()).get(0, String[].class)).stream().map(Kind::valueOf).toList();
+    }
+
+    @Transactional
+    public void choosePush(Set<Kind> kinds) {
+        var actor = Actor.current();
+        db.execute("UPDATE platform.membership SET push_about = ?::text[] WHERE company_id = ?::uuid AND user_id = ?::uuid",
+                kinds.stream().map(Enum::name).toArray(String[]::new), actor.requireCompany(), actor.userId());
     }
 
     @Transactional

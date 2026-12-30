@@ -8,7 +8,9 @@ test('the words in a photo are found, and details are suggested', async ({ page 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
   const folder = await create(page, 'documents.folder', { name: unique('Post') })
-  const word = `Harbour${Math.floor(Math.random() * 9000 + 1000)}`
+  // Real words, as those are what a reader of photos knows.
+  const pick = () => ['Garden', 'Bridge', 'Station', 'Market', 'Castle', 'Forest', 'Window', 'Winter', 'Summer', 'Silver', 'Orange', 'Travel'][Math.floor(Math.random() * 12)]
+  const word = `${pick()} ${pick()}`
   // Drawn here, so there is a real picture to read.
   const id = await page.evaluate(async ({ folder, word }) => {
     const c = document.createElement('canvas')

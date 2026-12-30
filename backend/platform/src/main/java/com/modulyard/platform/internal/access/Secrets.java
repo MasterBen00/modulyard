@@ -74,6 +74,17 @@ public class Secrets {
         }
     }
 
+    /** Always the same 32 bytes for one purpose, made from the secret key of this installation. */
+    public byte[] derived(String purpose) {
+        try {
+            var mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key.getEncoded(), "HmacSHA256"));
+            return mac.doFinal(purpose.getBytes(StandardCharsets.UTF_8));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     static String base32(byte[] bytes) {
         var out = new StringBuilder();
         int buffer = 0, bits = 0;

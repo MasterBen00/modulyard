@@ -38,6 +38,10 @@ class SecurityConfig {
                 // token every time. Requests sent at the same moment would then be refused, so the token is left alone.
                 .csrf(c -> c.spa().ignoringRequestMatchers(keys::isKeyRequest).ignoringRequestMatchers("/api/open/incoming/**")
                         // The booking page and the chat window may stand inside another website, where browsers keep the token cookie away. They use no sign-in, so there is nothing to misuse.
+                        // Some payment services send the customer back with a form. It only makes us ask the service what happened.
+                        .ignoringRequestMatchers("/api/open/paid/**")
+                        // The sign-in service of a company answers with a form too. What it says is signed.
+                        .ignoringRequestMatchers("/api/open/sso/*/back")
                         .ignoringRequestMatchers("/api/open/bookings/page/**", "/api/open/helpdesk/**", "/api/open/chat/**", "/api/open/learning/play/**")
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

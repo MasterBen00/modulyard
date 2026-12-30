@@ -24,6 +24,8 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +38,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 /** Files attached to a record. Whoever may see the record may see its files. */
 @RestController
-class FileController {
+class FileController implements com.modulyard.platform.records.RecordFiles {
 
     private static final Map<String, String> TYPES = Map.ofEntries(Map.entry("pdf", "application/pdf"), Map.entry("png", "image/png"),
             Map.entry("jpg", "image/jpeg"), Map.entry("jpeg", "image/jpeg"), Map.entry("gif", "image/gif"), Map.entry("webp", "image/webp"),
@@ -109,29 +111,40 @@ class FileController {
         var actor = Actor.current();
         actor.require(type + ".edit");
         records.get(type, id);
-        var name = String.valueOf(file.getOriginalFilename()).replaceAll("^.*[/\\\\]", "").replaceAll("\\p{Cntrl}", "").strip();
+        return Map.of("id", transaction.execute(s -> kept(type, id, String.valueOf(file.getOriginalFilename()), bytes(file))));
+    }
+
+    private static byte[] bytes(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    @Override
+    public UUID add(String type, UUID record, String name, byte[] content) { return kept(type, record, name, content); }
+
+    private UUID kept(String type, UUID id, String written, byte[] content) {
+        var actor = Actor.current();
+        var name = written.replaceAll("^.*[/\\\\]", "").replaceAll("\\p{Cntrl}", "").strip();
         var ending = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
         var contentType = TYPES.get(ending);
         if (contentType == null || name.length() > 255) throw Problem.invalidField("file", "This kind of file is not accepted.");
-        var content = file.getBytes();
         if (content.length == 0) throw Problem.invalidField("file", "This file is empty.");
         if (!looksRight(ending, content)) throw Problem.invalidField("file", "The contents do not match the file name ending ." + ending + ".");
-        transaction.executeWithoutResult(s -> room.oneFileMore(content.length));
+        room.oneFileMore(content.length);
         var fileId = db.fetchSingle("SELECT uuidv7()").get(0, UUID.class);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCompletion(int status) { if (status != STATUS_COMMITTED) store.delete(actor.companyId(), fileId); }
+        });
         store.save(actor.companyId(), fileId, content, contentType);
-        try {
-            transaction.executeWithoutResult(s -> {
-                db.execute("""
-                        INSERT INTO platform.stored_file (id, company_id, record_type, record_id, name, content_type, size, sha256, user_id)
-                        VALUES (?::uuid, ?::uuid, ?, ?::uuid, ?, ?, ?, ?, ?::uuid)
-                        """, fileId, actor.companyId(), type, id, name, contentType, (long) content.length, sha256(content), actor.userId());
-                history.add(type, id, "file added", Map.of("File", new History.Change(null, name)));
-            });
-        } catch (RuntimeException e) {
-            store.delete(actor.companyId(), fileId);
-            throw e;
-        }
-        return Map.of("id", fileId);
+        db.execute("""
+                INSERT INTO platform.stored_file (id, company_id, record_type, record_id, name, content_type, size, sha256, user_id)
+                VALUES (?::uuid, ?::uuid, ?, ?::uuid, ?, ?, ?, ?, ?::uuid)
+                """, fileId, actor.companyId(), type, id, name, contentType, (long) content.length, sha256(content), actor.userId());
+        history.add(type, id, "file added", Map.of("File", new History.Change(null, name)));
+        return fileId;
     }
 
     private static byte[] sha256(byte[] content) {

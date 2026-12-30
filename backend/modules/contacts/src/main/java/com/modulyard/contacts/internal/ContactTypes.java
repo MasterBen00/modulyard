@@ -39,6 +39,7 @@ class ContactTypes {
                 Field.text("currencyCode", "Currency").hiddenInList(),
                 Field.of("paymentDays", "Days to pay", Kind.WHOLE_NUMBER).hiddenInList(),
                 Field.of("creditLimit", "Credit limit", Kind.MONEY).hiddenInList(),
+                Field.of("sharedCredit", "Share this credit limit with child sites", Kind.YES_NO).hiddenInList(),
                 Field.of("blocked", "Block new orders", Kind.YES_NO).hiddenInList(),
                 Field.text("blockReason", "Reason for blocking").hiddenInList(),
                 Field.link("mergedIntoId", "Merged into", Contacts.CONTACT).asReadOnly().hiddenInList(),
@@ -56,7 +57,8 @@ class ContactTypes {
                         Field.text("district", "District or county"),
                         Field.text("division", "Division or state"),
                         Field.text("postcode", "Postcode"),
-                        Field.text("countryCode", "Country code")))
+                        Field.text("countryCode", "Country code"),
+                        Field.of("lat", "On the map: latitude", Kind.DECIMAL), Field.of("lng", "On the map: longitude", Kind.DECIMAL)))
                 .beforeSave(d -> check(db, d));
     }
 
@@ -81,11 +83,24 @@ class ContactTypes {
         var days = (Integer) draft.get("paymentDays");
         if (days != null && (days < 0 || days > 3650)) draft.problem("paymentDays", "Enter between 0 and 3650 days.");
         if (draft.number("creditLimit") != null && draft.number("creditLimit").signum() < 0) draft.problem("creditLimit", "This cannot be below zero.");
+        if (draft.yes("sharedCredit") && (person || !draft.yes("customer") || draft.number("creditLimit") == null))
+            draft.problem("sharedCredit", "Use a customer organisation with a credit limit.");
         var addresses = draft.lines("addresses");
         for (int i = 0; i < addresses.size(); i++) {
             var line = addresses.get(i);
             code(draft, "addresses." + i + ".countryCode", (String) line.get("countryCode"), 2, "Use a two-letter code, such as BD.", v -> line.put("countryCode", v));
+            var lat = (java.math.BigDecimal) line.get("lat");
+            var lng = (java.math.BigDecimal) line.get("lng");
+            if ((lat == null) != (lng == null)) draft.problem("addresses." + i + (lat == null ? ".lat" : ".lng"), "Fill in both, or neither.");
+            place(draft, line, "addresses." + i, "lat", lat, 90);
+            place(draft, line, "addresses." + i, "lng", lng, 180);
         }
+    }
+
+    private static void place(Draft draft, java.util.Map<String, Object> line, String at, String field, java.math.BigDecimal value, int most) {
+        if (value == null) return;
+        if (value.abs().compareTo(java.math.BigDecimal.valueOf(most)) > 0) draft.problem(at + "." + field, "Enter between -" + most + " and " + most + ".");
+        else line.put(field, value.setScale(6, java.math.RoundingMode.HALF_UP));
     }
 
     /** A company cannot be part of itself, not even around a few corners. */

@@ -9,9 +9,10 @@ import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
+import { shrink } from '../../core/ui/pictures'
 
 /** Where customers and suppliers sign in and find what the company shares with them. */
-interface Ask { key: string; title: string; kind: 'TEXT' | 'LONG' | 'DATE' | 'NUMBER' | 'TABLE'; required: boolean; value: string | null }
+interface Ask { key: string; title: string; kind: 'TEXT' | 'LONG' | 'DATE' | 'NUMBER' | 'TABLE' | 'CHOICE' | 'PHOTO'; required: boolean; value: string | null; choices: { value: string; title: string }[] }
 interface Act { key: string; title: string; asks: Ask[] }
 interface Item { id: string; title: string; date: string | null; amount: string | null; state: string; waiting: boolean; about: string[]; document: string | null; acts: Act[] }
 interface View { company: string; name: string | null; contacts: { id: string; name: string }[]; contact: string | null; parts: { key: string; title: string; items: Item[] }[]; charts: { title: string; address: string }[] }
@@ -55,6 +56,14 @@ async function readFile(key: string, event: Event) {
   const input = event.target as HTMLInputElement
   if (input.files?.[0]) values.value[key] = await input.files[0].text()
   input.value = ''
+}
+async function readPhoto(key: string, event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  work.fields.value = {}
+  try { values.value[key] = await shrink(file, 1600) } catch { work.fields.value = { [key]: 'This is not a photo we can read. Try a JPEG or PNG.' } }
 }
 async function act() {
   const { item, act: chosen } = doing.value!
@@ -134,6 +143,13 @@ async function open(item: Item) {
             <textarea :id="x.id" v-model="values[a.key]" class="input min-h-40 font-mono text-xs whitespace-pre" maxlength="200000" :aria-invalid="x.invalid" :aria-describedby="x.describedby" />
             <FileButton class="mt-2" accept=".csv,.txt,text/csv,text/plain" label="Choose a CSV file" @change="readFile(a.key, $event)" />
           </FormField>
+          <FormField v-else-if="a.kind === 'CHOICE'" v-slot="x" :label="a.title" :required="a.required" :error="work.fields.value[a.key]"><select :id="x.id" v-model="values[a.key]" class="input" :aria-invalid="x.invalid" :aria-describedby="x.describedby"><option value="">{{ a.required ? 'Choose' : 'No answer' }}</option><option v-for="c in a.choices" :key="c.value" :value="c.value">{{ c.title }}</option></select></FormField>
+          <div v-else-if="a.kind === 'PHOTO'" class="space-y-2">
+            <p class="text-sm font-medium">{{ a.title }}</p>
+            <img v-if="values[a.key]" :src="`data:image/jpeg;base64,${values[a.key]}`" alt="The photo you chose" class="max-h-48 rounded-lg border border-line" />
+            <div class="flex flex-wrap gap-2"><FileButton accept="image/*" :label="values[a.key] ? 'Choose another photo' : 'Choose a photo'" @change="readPhoto(a.key, $event)" /><UButton v-if="values[a.key]" color="neutral" variant="ghost" @click="values[a.key] = ''">Take it out</UButton></div>
+            <p v-if="work.fields.value[a.key]" role="alert" class="text-sm text-bad">{{ work.fields.value[a.key] }}</p>
+          </div>
           <TextField v-else :model-value="values[a.key] ?? ''" :label="a.title" :type="a.kind === 'DATE' ? 'date' : 'text'" :inputmode="a.kind === 'NUMBER' ? 'decimal' : undefined" :required="a.required" maxlength="200" :error="work.fields.value[a.key]" @update:model-value="values[a.key] = String($event ?? '')" />
         </template>
         <p v-if="work.problem.value && !Object.keys(work.fields.value).length" role="alert" class="text-sm text-bad">{{ work.problem.value }}</p>

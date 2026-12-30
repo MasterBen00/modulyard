@@ -49,6 +49,20 @@ class IncomingMessages implements Jobs.Handler<IncomingMessages.Payload> {
         this.jobs = jobs;
     }
 
+    String greeted(UUID company, UUID id, Map<String, String> query) {
+        try (var ignored = Actor.enter(Actor.system(company))) {
+            ConnectionService.Connection connection;
+            try {
+                connection = transaction.execute(s -> connections.byId(id));
+            } catch (Problem e) {
+                throw notOurs();
+            }
+            var answer = connection.active() && connection.connector().listens() ? connection.connector().greeted(query, connection.settings()) : null;
+            if (answer == null) throw notOurs();
+            return answer;
+        }
+    }
+
     /** The answer is the same for a wrong address and a wrong signature, so nobody learns which connections exist. */
     void take(UUID company, UUID id, Map<String, String> headers, byte[] body) {
         try (var ignored = Actor.enter(Actor.system(company))) {

@@ -32,7 +32,7 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
 
     record Fake(Kind kind) implements Connector {
         @Override public String key() { return "fake-" + kind.name().toLowerCase(java.util.Locale.ROOT); }
-        @Override public String title() { return "Practice " + (kind == Kind.SMS || kind == Kind.AI ? kind.name() : kind.name().toLowerCase(java.util.Locale.ROOT)) + " service"; }
+        @Override public String title() { return "Practice " + (kind == Kind.WHATSAPP ? "WhatsApp" : kind == Kind.SMS || kind == Kind.AI ? kind.name() : kind.name().toLowerCase(java.util.Locale.ROOT)) + " service"; }
         @Override public List<Setting> settings() {
             var all = List.of(new Setting("account", "Account name", false), new Setting("key", "Key", true));
             return kind != Kind.AI ? all : List.of(all.get(0), all.get(1), new Setting(Claude.LIMIT, "Most to spend in a month, in US dollars", false));
@@ -42,12 +42,56 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
         public Map<String, Object> call(Call call) throws IOException {
             if (call.live()) throw new Refused("This practice service has no live mode.");
             if (call.settings().get("key").startsWith("wrong")) throw new KeyRefused("The key " + call.settings().get("key") + " is not valid.");
+            if (kind == Kind.CALENDAR && !call.operation().equals(TEST)) return calendar(call);
             if (kind == Kind.AI && !call.operation().equals(TEST)) return talk(call.data());
+            if (kind == Kind.PAYMENT && !call.operation().equals(TEST) && !call.operation().equals("charge")) return pay(call.operation(), call.data(), call.reference());
+            if (kind == Kind.WHATSAPP && call.operation().equals("file")) return Map.of("content", java.util.Base64.getEncoder().encodeToString("%PDF-1.4 practice".getBytes()));
             var to = String.valueOf(call.data().get("to"));
             if (to.endsWith("000")) throw new Refused("This number cannot be reached.");
             if (to.endsWith("999")) throw new IOException("The service did not answer.");
             // The same reference gives the same id, like services that ignore repeats.
             return Map.of("id", UUID.nameUUIDFromBytes(call.reference().getBytes()).toString(), "status", "accepted");
+        }
+
+        /** One calendar for everybody: a lunch of an hour at noon UTC tomorrow, and whatever was written into it. */
+        private static final Map<String, Map<String, Object>> CALENDAR = new java.util.concurrent.ConcurrentHashMap<>();
+
+        private static Map<String, Object> calendar(Call call) {
+            switch (call.operation()) {
+                case "put" -> {
+                    var id = call.data().get("id") != null ? String.valueOf(call.data().get("id")) : UUID.nameUUIDFromBytes(call.reference().getBytes()).toString();
+                    CALENDAR.put(id, Map.of("id", id, "from", call.data().get("from"), "to", call.data().get("to")));
+                    return Map.of("id", id);
+                }
+                case "remove" -> {
+                    CALENDAR.remove(String.valueOf(call.data().get("id")));
+                    return Map.of();
+                }
+                case "busy" -> {
+                    var noon = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1).atTime(12, 0).atOffset(java.time.ZoneOffset.UTC);
+                    var all = new java.util.ArrayList<Map<String, Object>>(CALENDAR.values());
+                    all.add(Map.of("id", "lunch", "from", noon.toString(), "to", noon.plusHours(1).toString()));
+                    return Map.of("events", all);
+                }
+                default -> throw new Refused("The practice calendar cannot do this.");
+            }
+        }
+
+        /** The page is skipped: the customer comes straight back and has paid. With an email that starts with "nopay" they did not, and with "later" the bank needs some days. */
+        private static Map<String, Object> pay(String operation, Map<String, Object> data, String reference) {
+            var email = String.valueOf(data.get("email"));
+            return switch (operation) {
+                case "page" -> Map.of("id", "practice_" + (email.startsWith("nopay") ? "ENDED" : email.startsWith("later") ? "PENDING" : "PAID") + "_" + data.get("amount") + "_" + data.get("currency") + "_" + data.get("reference") + (Boolean.TRUE.equals(data.get("save")) ? "_save" : ""), "url", data.get("back"));
+                case "look" -> {
+                    var part = String.valueOf(data.get("id")).split("_");
+                    var answer = new java.util.HashMap<String, Object>(Map.of("state", part[1], "amount", part[2], "currency", part[3], "payment", "practice-" + part[4]));
+                    if (part.length > 5) answer.put("payRef", "practice-card");
+                    yield answer;
+                }
+                case "refund" -> Map.of("id", "refund-" + UUID.nameUUIDFromBytes(reference.getBytes()), "status", "done");
+                case "payouts" -> Map.of("payouts", List.of());
+                default -> throw new Refused("The practice service has no payouts.");
+            };
         }
 
         /** Write "use", the name of a tool and its input as JSON. It uses that tool and repeats what came back. */
@@ -73,6 +117,7 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
             return settings.get("key").startsWith("live") && !live ? "This is a live key. Use a test key, or say that these are live keys." : null;
         }
 
+        @Override public boolean personal() { return kind == Kind.CALENDAR; }
         @Override public boolean listens() { return true; }
 
         /** Signed like many real services do it: the time, a dot and the message. */
@@ -88,7 +133,7 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
         /** Only the marketplace needs a sign-in and has a list, so both ways can be tried. */
         @Override
         public SignIn signIn() {
-            return kind != Kind.MARKETPLACE ? null : new SignIn() {
+            return kind != Kind.MARKETPLACE && kind != Kind.CALENDAR ? null : new SignIn() {
                 @Override
                 public URI start(Map<String, String> settings, boolean live, String state, String challenge, URI back) {
                     return URI.create(back + "?state=" + state + "&code=practice");

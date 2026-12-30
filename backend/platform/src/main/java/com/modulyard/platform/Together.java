@@ -11,4 +11,7 @@ public interface Together {
 
     /** @param assignee who does it, or null for the person themselves; @param dueOn may be null */
     void task(String recordType, UUID recordId, String title, UUID assignee, LocalDate dueOn);
+
+    /** Adds the task once while a follow-up with this key is open. */
+    void followUp(String recordType, UUID recordId, String key, String title, UUID assignee, LocalDate dueOn);
 }

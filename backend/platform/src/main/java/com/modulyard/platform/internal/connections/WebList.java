@@ -21,6 +21,8 @@ class WebList implements Connector {
 
     private static final int MOST_BYTES = 10_000_000;
     private static final int MOST_ITEMS = 20_000;
+    /** Many programs write an order as one row for each item. */
+    static final Setting TOGETHER = new Setting("together", "Write yes when rows with the same number are the lines of one item", false, true);
     private final OutsideWeb web;
     private final JsonMapper json;
 
@@ -36,7 +38,7 @@ class WebList implements Connector {
     @Override
     public List<Setting> settings() {
         return List.of(new Setting("address", "Address of a CSV or JSON list", false), new Setting("number", "Column with a number or code that never changes", false),
-                new Setting("token", "Key, if the address needs one", true, true));
+                new Setting("token", "Key, if the address needs one", true, true), TOGETHER);
     }
 
     @Override public List<Feed> feeds() { return List.of(new Feed("rows", "Rows of the list", null)); }
@@ -54,14 +56,17 @@ class WebList implements Connector {
     private List<Item> read(Map<String, String> settings) throws Exception {
         var token = settings.get("token");
         var answer = web.get(settings.get("address"), token == null ? Map.of() : Map.of("Authorization", "Bearer " + token), MOST_BYTES);
-        return items(json, answer.body(), settings.get("number"));
+        return items(json, answer.body(), settings);
     }
 
     /** Reads a CSV or JSON list, wherever it came from. */
-    static List<Item> items(JsonMapper json, byte[] file, String column) {
+    static List<Item> items(JsonMapper json, byte[] file, Map<String, String> settings) {
+        var column = settings.get("number");
+        boolean together = "yes".equalsIgnoreCase(java.util.Objects.toString(settings.get("together"), "").strip());
         var text = new String(file, java.nio.charset.StandardCharsets.UTF_8).replaceFirst("^\uFEFF", "");
         var rows = text.stripLeading().startsWith("[") || text.stripLeading().startsWith("{") ? json(json, text) : csv(text);
         if (rows.size() > MOST_ITEMS) throw new Refused("The list has more than " + MOST_ITEMS + " rows.");
+        if (together) return together(rows, column);
         var items = new ArrayList<Item>();
         var seen = new HashSet<String>();
         for (var row : rows) {
@@ -71,6 +76,29 @@ class WebList implements Connector {
             items.add(new Item(id, row));
         }
         return items;
+    }
+
+    /** One item for each number. It has the first value of every column, and all its rows under "rows". */
+    private static List<Item> together(List<Map<String, Object>> rows, String column) {
+        var groups = new LinkedHashMap<String, List<Map<String, Object>>>();
+        String last = null;
+        for (var row : rows) {
+            var id = row.get(column) == null ? "" : String.valueOf(row.get(column)).strip();
+            // Some programs write the number only in the first row of each.
+            if (id.isEmpty()) id = last;
+            if (id == null) throw new Refused("The first row has nothing in \"" + column + "\".");
+            groups.computeIfAbsent(last = id, k -> new ArrayList<>()).add(row);
+        }
+        return groups.entrySet().stream().map(e -> {
+            var values = new LinkedHashMap<String, Object>();
+            for (var row : e.getValue()) row.forEach((name, value) -> {
+                if (value != null && !String.valueOf(value).isBlank()) values.putIfAbsent(name, value);
+            });
+            e.getValue().getFirst().forEach(values::putIfAbsent);
+            values.put(column, e.getKey());
+            values.put("rows", e.getValue());
+            return new Item(e.getKey(), values);
+        }).toList();
     }
 
     private static List<Map<String, Object>> csv(String text) {

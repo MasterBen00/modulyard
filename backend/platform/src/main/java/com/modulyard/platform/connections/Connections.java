@@ -36,6 +36,9 @@ public interface Connections {
      */
     UUID queue(Connector.Kind kind, String operation, Map<String, Object> data, String reference);
 
+    /** Starts work again that was queued under this reference and was given up because the service never answered. @return false when there is none */
+    boolean retry(Connector.Kind kind, String operation, String reference);
+
     /** Asks now and waits, for questions that change nothing, such as a delivery price. Not inside a transaction. */
     Map<String, Object> ask(Connector.Kind kind, String operation, Map<String, Object> data);
 }

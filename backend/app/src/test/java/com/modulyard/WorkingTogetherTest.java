@@ -108,6 +108,36 @@ class WorkingTogetherTest extends IntegrationTest {
         owner.post(run + "/undo").is(409);
     }
 
+    /** The database goes away in the middle, as it does when a server restarts. */
+    @Test
+    void aLargeImportThatIsCutOffGoesOnWhereItStopped() throws Exception {
+        var owner = signUp("Large import");
+        int rows = 5000;
+        var csv = new StringBuilder("Name,Kind,Email\n");
+        for (int i = 0; i < rows; i++) csv.append(i % 1000 == 7 ? "" : "Contact " + i).append(",Person,person").append(i).append("@example.test\n");
+        var uploaded = owner.upload("/api/imports/contacts.contact", "contacts.csv", csv.toString().getBytes(StandardCharsets.UTF_8)).ok().body();
+        var run = "/api/imports/run/" + uploaded.get("id").asString();
+        owner.post(run + "/start", Map.of("mapping", uploaded.get("suggested"))).ok();
+        var next = "SELECT next_row FROM platform.import_run WHERE id = ?::uuid";
+        var id = uploaded.get("id").asString();
+        for (int cut = 1; cut <= 3; cut++) {
+            int until = cut * 1000;
+            var working = Thread.ofPlatform().start(worker::runWaiting);
+            while (working.isAlive() && everything().sql(next).param(id).query(Integer.class).single() < until) Thread.sleep(5);
+            everything().sql("SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND datname = current_database() AND usename <> current_user AND backend_type = 'client backend'").query(Integer.class).single();
+            working.join();
+            assertThat(everything().sql(next).param(id).query(Integer.class).single()).isBetween(until, rows - 1);
+            everything().sql("UPDATE platform.job SET run_at = now() WHERE company_id = ?::uuid AND status = 'waiting'").param(owner.companyId().toString()).update();
+        }
+        worker.runWaiting();
+        var status = owner.get(run).ok().body();
+        assertThat(status.get("status").asString()).isEqualTo("done");
+        assertThat(status.get("added").asInt()).as(status.toString().substring(0, Math.min(600, status.toString().length()))).isEqualTo(rows - 5);
+        // Nobody twice, and nobody forgotten.
+        var kept = everything().sql("SELECT count(*)::int || ' ' || count(DISTINCT email)::int FROM contacts.contact WHERE company_id = ?::uuid AND email LIKE 'person%'").param(owner.companyId().toString()).query(String.class).single();
+        assertThat(kept).isEqualTo((rows - 5) + " " + (rows - 5));
+    }
+
     @Test
     void exportsOpenAgainAsImportsAndCannotRunFormulas() {
         var owner = signUp("Exporter");

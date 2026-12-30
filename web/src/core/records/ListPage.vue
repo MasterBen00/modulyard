@@ -10,7 +10,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { download, get, post, remove } from '../api'
 import { formatNumber } from '../format'
-import { company } from '../session'
+import { can, company } from '../session'
 import { iconOf } from '../menu'
 import ModalDialog from '../ui/ModalDialog.vue'
 import PageHeader from '../ui/PageHeader.vue'
@@ -24,6 +24,7 @@ import CellValue from './CellValue.vue'
 import { useThumbs } from './thumbs'
 import { hasPictures } from '../modules'
 import FilterDialog from './FilterDialog.vue'
+import SendListOut from './SendListOut.vue'
 import GroupedRows from './GroupedRows.vue'
 import PageSwitch from './PageSwitch.vue'
 import { isNumber, linkedFields, operators, show, type Rec, type RecordType } from './types'
@@ -130,6 +131,7 @@ async function archive() {
     await client.invalidateQueries({ queryKey: ['list', props.type.key] })
   }
 }
+const sendingOut = ref(false)
 const exporting = ref(false)
 async function save(excel: boolean) {
   exporting.value = true
@@ -138,7 +140,7 @@ async function save(excel: boolean) {
 }
 const more = computed(() => [
   props.type.canCreate ? [{ label: 'Import a file', icon: 'i-lucide-upload', to: `/import/${props.type.key}` }] : [],
-  props.type.canExport ? [{ label: 'Export to Excel', icon: 'i-lucide-file-spreadsheet', onSelect: () => save(true) }, { label: 'Export to CSV', icon: 'i-lucide-file-down', onSelect: () => save(false) }] : [],
+  props.type.canExport ? [{ label: 'Export to Excel', icon: 'i-lucide-file-spreadsheet', onSelect: () => save(true) }, { label: 'Export to CSV', icon: 'i-lucide-file-down', onSelect: () => save(false) }, ...(can('platform.connections.manage') ? [{ label: 'Send to another system', icon: 'i-lucide-share', onSelect: () => { sendingOut.value = true } }] : [])] : [],
   [{ label: state.archived ? 'Show active' : 'Show archived', icon: 'i-lucide-archive', onSelect: () => { state.archived = !state.archived } }],
 ])
 const pictured = computed(() => hasPictures(props.type.key))
@@ -146,6 +148,7 @@ const thumb = useThumbs(computed(() => props.type.key), computed(() => data.valu
 </script>
 
 <template>
+  <SendListOut v-if="sendingOut" :type="type" :fields="columns.map((c) => c.name)" :query="query" @close="sendingOut = false" />
   <PageHeader :title="state.archived ? `Archived ${type.pluralTitle.toLowerCase()}` : type.pluralTitle">
     <template #beside><UBadge v-if="data" color="neutral" variant="outline" class="rounded-full bg-panel tabular-nums">{{ formatNumber(data.total) }}</UBadge></template>
     <UDropdownMenu :items="more" :content="{ align: 'end' }"><UButton color="neutral" variant="outline" icon="i-lucide-ellipsis" aria-label="More" :loading="exporting" /></UDropdownMenu>

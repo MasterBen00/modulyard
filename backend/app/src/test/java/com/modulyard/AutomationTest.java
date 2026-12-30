@@ -27,6 +27,37 @@ class AutomationTest extends IntegrationTest {
     private static Map<String, Object> is(String field, Object value) { return Map.of("field", field, "operator", "is", "value", value); }
 
     @Test
+    void trialsAndEarlierVersionsCanBePublishedWithoutRunningStaleWork() {
+        var owner = signUp("Versioned rollout");
+        var target = Fill.add(owner, DEPARTMENT, Map.of("name", "Sales"));
+        var sector = Map.of("field", "name", "operator", "contains", "value", "Sales");
+        var first = rule(DEPARTMENT, "SAVED", "TASK", Map.of("title", "First rollout"), false, sector);
+        var second = rule(DEPARTMENT, "SAVED", "TASK", Map.of("title", "Second rollout"), false, sector);
+        var id = owner.post("/api/automations", first).ok().body().get("id").asString();
+        var path = "/api/automations/" + id;
+        owner.post("/api/automations/preview", second).ok();
+        assertThat(owner.get(path + "/revisions").ok().body()).hasSize(1);
+        owner.put(path + "?revision=1", second).ok();
+        owner.put(path + "?revision=1", first).is(409);
+        everything().sql("""
+                INSERT INTO platform.job (company_id, kind, payload) VALUES (?, 'automation', jsonb_build_object(
+                    'automation', ?::uuid, 'record', ?::uuid, 'key', uuidv7(), 'revision', 1))
+                """).params(owner.companyId(), id, target).update();
+        worker.runWaiting();
+        var tasks = "/api/records/" + DEPARTMENT + "/" + target + "/tasks";
+        assertThat(owner.get(tasks).ok().body()).isEmpty();
+        var revisions = owner.get(path + "/revisions").ok().body();
+        assertThat(revisions).hasSize(2);
+        assertThat(revisions.get(1).get("config").get("settings").get("title").asString()).isEqualTo("First rollout");
+        owner.put(path + "?revision=2", revisions.get(1).get("config")).ok();
+        Fill.add(owner, DEPARTMENT, Map.of("name", "Support"));
+        owner.put("/api/records/" + DEPARTMENT + "/" + target, Map.of("version", 1, "values", Map.of("name", "Sales West"))).ok();
+        worker.runWaiting();
+        assertThat(owner.get(tasks).ok().body().toString()).contains("First rollout").doesNotContain("Second rollout");
+        assertThat(owner.get(path + "/revisions").ok().body()).hasSize(3);
+    }
+
+    @Test
     void addsATaskOnlyForRecordsThatFitAndOnlyOnce() {
         var owner = signUp("Rules");
         var id = owner.post("/api/automations", rule(DEPARTMENT, "SAVED", "TASK", Map.of("title", "Welcome {name}", "days", 2), true, is("name", "Sales"))).ok().body().get("id").asString();

@@ -55,18 +55,24 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Signing in through the company's own service, such as Microsoft Entra ID, Google Workspace, Okta or Keycloak, with OpenID Connect
- * (authorization code, PKCE, state and nonce). The service can say that somebody is anybody, so whoever comes this way is only in this company.
+ * (authorization code, PKCE, state and nonce) or SAML 2.0 (see {@link Saml}). The service can say that somebody is anybody, so whoever comes this way is only in this company.
  * Only owners set it up, because whoever holds the service can be every member, owners included.
  */
 @RestController
 class CompanySignIn {
 
     record Settings(boolean active, String issuer, String clientId, boolean hasSecret, List<String> domains, UUID roleId, boolean required,
-            boolean directory, OffsetDateTime directoryAt, String signInAddress, String backAddress, String directoryAddress) {}
-    record Change(Boolean active, String issuer, String clientId, String secret, List<String> domains, UUID roleId, Boolean required) {}
-    private record Stored(boolean active, String issuer, String clientId, byte[] sealed, List<String> domains, UUID roleId, byte[] directory, OffsetDateTime directoryAt, boolean required) {}
+            boolean directory, OffsetDateTime directoryAt, String signInAddress, String backAddress, String directoryAddress,
+            String kind, String metadata, String samlIssuer, String samlName, String samlBack) {}
+    record Change(Boolean active, String issuer, String clientId, String secret, List<String> domains, UUID roleId, Boolean required, String kind, String metadata) {}
+    private record Stored(boolean active, String issuer, String clientId, byte[] sealed, List<String> domains, UUID roleId, byte[] directory, OffsetDateTime directoryAt, boolean required,
+            String kind, String metadata, String address, List<String> certificates, OffsetDateTime readAt) {
+        boolean saml() { return kind.equals("SAML"); }
+    }
+    /** @param unsure the service says that it did not check the email */
+    private record Known(String subject, String email, boolean unsure, String name) {}
     private record Service(String signIn, String token, String keys) {}
-    private record Try(String nonce, String verifier, String next) {}
+    private record Try(String nonce, String verifier, String next, Saml.Person answer) {}
     /** Why somebody could not come in. The sign-in page has a sentence for each. */
     private static final class Stop extends RuntimeException {
         final String why;
@@ -117,8 +123,9 @@ class CompanySignIn {
     // ---- setting it up
 
     private Stored stored() {
-        return transaction.execute(t -> db.resultQuery("SELECT s.active, s.issuer, s.client_id, s.sealed, s.domains, s.role_id, s.directory_hash, s.directory_at, c.sso_only FROM platform.sso s JOIN platform.company c ON c.id = s.company_id")
-                .fetchOne(r -> new Stored(r.get(0, Boolean.class), r.get(1, String.class), r.get(2, String.class), r.get(3, byte[].class), Arrays.asList(r.get(4, String[].class)), r.get(5, UUID.class), r.get(6, byte[].class), r.get(7, OffsetDateTime.class), r.get(8, Boolean.class))));
+        return transaction.execute(t -> db.resultQuery("SELECT s.active, s.issuer, s.client_id, s.sealed, s.domains, s.role_id, s.directory_hash, s.directory_at, c.sso_only, s.kind, s.saml_metadata, s.saml_address, s.saml_certificates, s.saml_read_at FROM platform.sso s JOIN platform.company c ON c.id = s.company_id")
+                .fetchOne(r -> new Stored(r.get(0, Boolean.class), r.get(1, String.class), r.get(2, String.class), r.get(3, byte[].class), Arrays.asList(r.get(4, String[].class)), r.get(5, UUID.class), r.get(6, byte[].class), r.get(7, OffsetDateTime.class), r.get(8, Boolean.class),
+                        r.get(9, String.class), r.get(10, String.class), r.get(11, String.class), List.of(r.get(12, String[].class)), r.get(13, OffsetDateTime.class))));
     }
 
     @GetMapping("/api/company/sign-in")
@@ -128,8 +135,18 @@ class CompanySignIn {
         var in = webUrl + "/api/open/sso/" + company;
         var back = webUrl + "/api/open/sso/back";
         var directory = webUrl + "/api/scim/v2";
-        if (s == null) return new Settings(false, null, null, false, List.of(), null, false, false, null, in, back, directory);
-        return new Settings(s.active(), s.issuer(), s.clientId(), s.sealed() != null, s.domains(), s.roleId(), s.required(), s.directory() != null, s.directoryAt(), in, back, directory);
+        if (s == null) return new Settings(false, null, null, false, List.of(), null, false, false, null, in, back, directory, "OIDC", null, null, ourName(company), samlBack(company));
+        return new Settings(s.active(), s.issuer(), s.clientId(), s.sealed() != null, s.domains(), s.roleId(), s.required(), s.directory() != null, s.directoryAt(), in, back, directory,
+                s.kind(), s.metadata(), s.saml() ? s.issuer() : null, ourName(company), samlBack(company));
+    }
+
+    /** What this company is called at a SAML service, which is also where that service can read about us. */
+    private String ourName(UUID company) { return webUrl + "/api/open/sso/" + company + "/metadata"; }
+    private String samlBack(UUID company) { return webUrl + "/api/open/sso/" + company + "/back"; }
+
+    /** @param where an address, or the description itself */
+    private Saml.Service described(String where) throws IOException {
+        return Saml.service(where.startsWith("<") ? where.getBytes(StandardCharsets.UTF_8) : web.get(where, Map.of("Accept", "application/samlmetadata+xml, application/xml, text/xml"), 1_000_000).body());
     }
 
     private static String clean(String text) { return text == null || text.isBlank() ? null : text.strip(); }
@@ -138,14 +155,19 @@ class CompanySignIn {
     Settings change(@RequestBody Change ask) {
         var company = owner();
         var before = stored();
-        var issuer = clean(ask.issuer());
+        boolean saml = "SAML".equals(ask.kind());
+        var metadata = saml ? clean(ask.metadata() == null ? null : ask.metadata().replaceFirst("^\uFEFF", "")) : null;
+        var described = saml ? samlService(metadata, before) : null;
+        var issuer = saml ? described == null ? null : described.name() : clean(ask.issuer());
         var client = clean(ask.clientId());
         var secret = clean(ask.secret());
         boolean active = Boolean.TRUE.equals(ask.active()), required = active && Boolean.TRUE.equals(ask.required());
         var domains = (ask.domains() == null ? List.<String>of() : ask.domains()).stream().map(d -> d.strip().toLowerCase(Locale.ROOT).replaceFirst("^@", "")).filter(d -> !d.isEmpty()).distinct().toList();
         if (domains.size() > 50 || domains.stream().anyMatch(d -> !d.matches("[a-z0-9-]+(\\.[a-z0-9-]+)+"))) throw Problem.invalidField("domains", "Enter the part after the @ of your email addresses, such as example.com.");
         if (ask.roleId() != null && domains.isEmpty()) throw Problem.invalidField("domains", "Say which email addresses are yours, or anybody with an account there could join.");
-        if (active) {
+        if (active && saml) {
+            if (described == null) throw Problem.invalidField("metadata", "Enter the address of the description of your service, or paste it.");
+        } else if (active) {
             if (issuer == null) throw Problem.invalidField("issuer", "Enter the address of your sign-in service.");
             if (client == null) throw Problem.invalidField("clientId", "Enter the client ID that the service gave you.");
             if (secret == null && (before == null || before.sealed() == null)) throw Problem.invalidField("secret", "Enter the client secret that the service gave you.");
@@ -158,9 +180,12 @@ class CompanySignIn {
         transaction.executeWithoutResult(t -> {
             if (ask.roleId() != null && db.fetchOne("SELECT 1 FROM platform.role WHERE id = ?::uuid AND NOT owner AND NOT guest", ask.roleId()) == null) throw Problem.invalidField("roleId", "Choose a role from the list, but not the owner's.");
             db.execute("""
-                    INSERT INTO platform.sso (company_id, active, issuer, client_id, sealed, domains, role_id) VALUES (?::uuid, ?, ?, ?, ?, ?::text[], ?::uuid)
-                    ON CONFLICT (company_id) DO UPDATE SET active = excluded.active, issuer = excluded.issuer, client_id = excluded.client_id, sealed = coalesce(excluded.sealed, sso.sealed), domains = excluded.domains, role_id = excluded.role_id""",
-                    company, active, issuer, client, secret == null ? (before == null ? null : before.sealed()) : secrets.encrypt(secret.getBytes(StandardCharsets.UTF_8)), domains.toArray(String[]::new), ask.roleId());
+                    INSERT INTO platform.sso (company_id, active, issuer, client_id, sealed, domains, role_id, kind, saml_metadata, saml_address, saml_certificates, saml_read_at)
+                    VALUES (?::uuid, ?, ?, ?, ?, ?::text[], ?::uuid, ?, ?, ?, ?::text[], now())
+                    ON CONFLICT (company_id) DO UPDATE SET active = excluded.active, issuer = excluded.issuer, client_id = excluded.client_id, sealed = coalesce(excluded.sealed, sso.sealed), domains = excluded.domains, role_id = excluded.role_id,
+                        kind = excluded.kind, saml_metadata = excluded.saml_metadata, saml_address = excluded.saml_address, saml_certificates = excluded.saml_certificates, saml_read_at = excluded.saml_read_at""",
+                    company, active, issuer, client, secret == null ? (before == null ? null : before.sealed()) : secrets.encrypt(secret.getBytes(StandardCharsets.UTF_8)), domains.toArray(String[]::new), ask.roleId(),
+                    saml ? "SAML" : "OIDC", metadata == null || metadata.startsWith("<") ? null : metadata, described == null ? null : described.address(), described == null ? new String[0] : described.certificates().toArray(String[]::new));
             db.execute("UPDATE platform.company SET sso_only = ? WHERE id = ?::uuid", required, company);
             // The same subject means somebody else at another service.
             if (before != null && issuer != null && !issuer.equals(before.issuer())) db.execute("UPDATE platform.sso_person SET subject = NULL");
@@ -169,6 +194,32 @@ class CompanySignIn {
         });
         return settings();
     }
+    private Saml.Service samlService(String metadata, Stored before) {
+        if (metadata == null) return before != null && before.saml() && before.address() != null && before.metadata() == null ? new Saml.Service(before.issuer(), before.address(), before.certificates()) : null;
+        try {
+            var service = described(metadata);
+            web.checked(service.address());
+            return service;
+        } catch (IOException | RuntimeException e) {
+            throw Problem.invalidField("metadata", "No sign-in service is described there. " + (e instanceof Connector.Refused ? e.getMessage() : ""));
+        }
+    }
+
+    /** Services change their certificate now and then, so the description is read again when it is a day old. */
+    private Stored fresh(Stored s) {
+        if (s.metadata() == null || s.readAt() != null && s.readAt().isAfter(OffsetDateTime.now().minusDays(1))) return s;
+        try {
+            var now = described(s.metadata());
+            if (!now.name().equals(s.issuer())) throw new Connector.Refused("It calls itself " + now.name() + ".");
+            web.checked(now.address());
+            transaction.executeWithoutResult(t -> db.execute("UPDATE platform.sso SET saml_address = ?, saml_certificates = ?::text[], saml_read_at = now()", now.address(), now.certificates().toArray(String[]::new)));
+            return stored();
+        } catch (IOException | RuntimeException e) {
+            LoggerFactory.getLogger(CompanySignIn.class).info("The description of a company's sign-in service was not read again: {}", e.toString());
+            return s;
+        }
+    }
+
     private static String said(boolean active, boolean required, String issuer) { return !active ? "off" : issuer + (required ? ", for everybody but owners" : ""); }
 
     /** @return the key for the directory, shown once */
@@ -223,11 +274,13 @@ class CompanySignIn {
         try (var ignored = Actor.enter(Actor.system(company))) {
             var s = stored();
             if (s == null || !s.active()) return stop("off", null);
-            var there = service(s.issuer());
+            var there = s.saml() ? null : service(s.issuer());
+            var current = s.saml() ? fresh(s) : s;
             transaction.executeWithoutResult(t -> {
                 db.execute("DELETE FROM platform.sso_try WHERE expires_at < now()");
-                db.execute("INSERT INTO platform.sso_try VALUES (?, ?::uuid, ?, ?, ?, now() + interval '10 minutes')", Secrets.hash(state), company, nonce, verifier, to);
+                db.execute("INSERT INTO platform.sso_try (state_hash, company_id, nonce, verifier, next, expires_at) VALUES (?, ?::uuid, ?, ?, ?, now() + interval '10 minutes')", Secrets.hash(state), company, nonce, verifier, to);
             });
+            if (s.saml()) return go(Saml.ask(current.address(), "_" + nonce, ourName(company), samlBack(company), state), cookie(state, Duration.ofMinutes(10)));
             var ask = new TreeMap<>(Map.of("response_type", "code", "client_id", s.clientId(), "redirect_uri", webUrl + "/api/open/sso/back", "scope", "openid email profile", "state", state, "nonce", nonce,
                     "code_challenge", Base64.getUrlEncoder().withoutPadding().encodeToString(sha(verifier)), "code_challenge_method", "S256"));
             return go(there.signIn() + (there.signIn().contains("?") ? "&" : "?") + encoded(ask), cookie(state, Duration.ofMinutes(10)));
@@ -235,6 +288,42 @@ class CompanySignIn {
             LoggerFactory.getLogger(CompanySignIn.class).info("A company's sign-in service did not answer: {}", e.toString());
             return stop("service", company);
         }
+    }
+
+    @GetMapping(value = "/api/open/sso/{company}/metadata", produces = "application/samlmetadata+xml")
+    byte[] metadata(@PathVariable UUID company) { return Saml.describe(ourName(company), samlBack(company)).getBytes(StandardCharsets.UTF_8); }
+
+    /**
+     * The service sends the person back with a form from its own page, and browsers keep our cookie away from that.
+     * So the answer is checked and kept, and a page of ours then goes on by itself, this time with the cookie.
+     */
+    @PostMapping(value = "/api/open/sso/{company}/back", consumes = "application/x-www-form-urlencoded")
+    ResponseEntity<String> samlBack(@PathVariable UUID company, @RequestParam("SAMLResponse") String answer, @RequestParam(name = "RelayState", required = false) String state, HttpServletRequest request) {
+        limit.use("sso", request.getRemoteAddr(), 60, 600_000);
+        try (var ignored = Actor.enter(Actor.system(company))) {
+            var s = stored();
+            if (s == null || !s.active() || !s.saml()) return onwards("/sign-in?stopped=off");
+            var asked = state == null || !state.startsWith(company + ".") ? null
+                    : transaction.execute(t -> db.fetchOne("SELECT nonce FROM platform.sso_try WHERE state_hash = ? AND expires_at > now() AND answer IS NULL", (Object) Secrets.hash(state)));
+            // Who starts on the page of their service has not been asked anything yet. We ask, and the service answers at once.
+            if (asked == null) return onwards(Saml.unasked(answer) ? "/api/open/sso/" + company : "/sign-in?stopped=late&company=" + company);
+            Saml.Person who;
+            try {
+                who = Saml.person(answer, new Saml.Service(s.issuer(), s.address(), s.certificates()), "_" + asked.get(0, String.class), ourName(company), samlBack(company), java.time.Instant.now());
+            } catch (Saml.Wrong | RuntimeException e) {
+                LoggerFactory.getLogger(CompanySignIn.class).warn("An answer of the sign-in service of company {} was not believed: {}", company, e.getMessage());
+                return onwards("/sign-in?stopped=service&company=" + company);
+            }
+            // Only the first answer counts.
+            if (transaction.execute(t -> db.execute("UPDATE platform.sso_try SET answer = ?::jsonb WHERE state_hash = ? AND answer IS NULL", json.writeValueAsString(who), Secrets.hash(state))) == 0) return onwards("/sign-in?stopped=late&company=" + company);
+            return onwards("/api/open/sso/back?state=" + URLEncoder.encode(state, StandardCharsets.UTF_8));
+        }
+    }
+
+    private ResponseEntity<String> onwards(String path) {
+        var to = (webUrl + path).replace("&", "&amp;").replace("\"", "&quot;");
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Referrer-Policy", "no-referrer").contentType(new org.springframework.http.MediaType("text", "html", StandardCharsets.UTF_8))
+                .body("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url=" + to + "\"><title>Signing in</title></head><body><p><a href=\"" + to + "\">Go on</a></p></body></html>");
     }
 
     private static byte[] sha(String text) {
@@ -258,13 +347,13 @@ class CompanySignIn {
             return stop("late", null);
         }
         try (var ignored = Actor.enter(Actor.system(company))) {
-            var tried = transaction.execute(t -> db.resultQuery("DELETE FROM platform.sso_try WHERE state_hash = ? AND expires_at > now() RETURNING nonce, verifier, next", (Object) Secrets.hash(state))
-                    .fetchOne(r -> new Try(r.get(0, String.class), r.get(1, String.class), r.get(2, String.class))));
+            var tried = transaction.execute(t -> db.resultQuery("DELETE FROM platform.sso_try WHERE state_hash = ? AND expires_at > now() RETURNING nonce, verifier, next, answer::text", (Object) Secrets.hash(state))
+                    .fetchOne(r -> new Try(r.get(0, String.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class) == null ? null : json.readValue(r.get(3, String.class), Saml.Person.class))));
             if (tried == null) return stop("late", company);
-            if (code == null) return stop("refused", company);
             var s = stored();
             if (s == null || !s.active()) return stop("off", null);
-            var user = person(company, s, claims(s, code, tried));
+            if (s.saml() ? tried.answer() == null : code == null) return stop("refused", company);
+            var user = person(company, s, s.saml() ? new Known(tried.answer().subject(), tried.answer().email() == null ? null : Accounts.clean(tried.answer().email()), false, tried.answer().name()) : known(claims(s, code, tried)));
             // Cookies in the answer object would replace the one of the new session.
             response.addHeader(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString());
             sessions.startThrough(user, company, request, response);
@@ -291,11 +380,16 @@ class CompanySignIn {
         return claims;
     }
 
-    private UUID person(UUID company, Stored s, JWTClaimsSet claims) throws java.text.ParseException {
-        var subject = claims.getSubject();
+    private static Known known(JWTClaimsSet claims) {
         var email = claims.getClaim("email") instanceof String e ? Accounts.clean(e) : null;
         boolean unsure = "false".equals(String.valueOf(claims.getClaim("email_verified")));
-        var name = claims.getClaim("name") instanceof String n && !n.isBlank() ? n.strip() : email == null ? null : email.substring(0, email.indexOf('@') < 1 ? email.length() : email.indexOf('@'));
+        return new Known(claims.getSubject(), email, unsure, claims.getClaim("name") instanceof String n ? n : null);
+    }
+
+    private UUID person(UUID company, Stored s, Known who) {
+        var subject = who.subject();
+        var email = who.email();
+        var name = who.name() != null && !who.name().isBlank() ? who.name().strip() : email == null ? null : email.substring(0, email.indexOf('@') < 1 ? email.length() : email.indexOf('@'));
         return transaction.execute(t -> {
             // One at a time, so the same new person in two windows is made once.
             db.execute("SELECT 1 FROM platform.sso FOR UPDATE");
@@ -304,7 +398,7 @@ class CompanySignIn {
                 member(company, known.get(0, UUID.class), true);
                 return known.get(0, UUID.class);
             }
-            if (email == null || unsure || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new Stop("email");
+            if (email == null || who.unsure() || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new Stop("email");
             var user = accounts.findUser(email);
             var id = user == null ? null : user.id();
             if (id != null && db.fetchOne("SELECT 1 FROM platform.sso_person WHERE user_id = ?::uuid AND subject IS NOT NULL", id) != null) throw new Stop("taken");

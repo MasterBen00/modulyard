@@ -57,7 +57,7 @@ class FileServer implements Connector {
         return List.of(new Setting("host", "Name of the server, such as sftp.example.com", false), new Setting("port", "Port, usually 22", false, true), new Setting("user", "User name", false),
                 new Setting("password", "Password, or leave empty and use a private key", true, true), new Setting("key", "Private key, as text", true, true), new Setting("fingerprint", "Fingerprint of the server, such as SHA256:abc", false, true),
                 new Setting("out", "Folder where we put files", false, true), new Setting("in", "Folder where we pick up files", false, true),
-                new Setting("list", "A CSV or JSON list to read, such as prices/list.csv", false, true), new Setting("number", "Column of that list with a number or code that never changes", false, true));
+                new Setting("list", "A CSV or JSON list to read, such as prices/list.csv", false, true), new Setting("number", "Column of that list with a number or code that never changes", false, true), WebList.TOGETHER);
     }
 
     @Override
@@ -76,7 +76,7 @@ class FileServer implements Connector {
     @Override
     public Page pull(Call call, String feed, String cursor) throws Exception {
         if (call.settings().get("list") == null) throw new Refused("Enter in the connection which file has the list.");
-        return new Page(on(call.settings(), sftp -> WebList.items(json, read(sftp, call.settings().get("list")), call.settings().get("number"))), null, false);
+        return new Page(on(call.settings(), sftp -> WebList.items(json, read(sftp, call.settings().get("list")), call.settings())), null, false);
     }
 
     /**

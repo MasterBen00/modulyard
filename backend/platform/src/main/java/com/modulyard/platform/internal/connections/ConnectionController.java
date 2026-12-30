@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -107,6 +108,12 @@ class ConnectionController {
 
     @PostMapping("/syncs/{id}/again")
     Map<String, UUID> again(@PathVariable UUID id, @RequestBody Items body) { return Map.of("run", syncs.replay(id, body.items())); }
+
+    @GetMapping("/syncs/{id}/runs/{run}/reconciliation")
+    Syncs.Reconciliation reconciliation(@PathVariable UUID id, @PathVariable UUID run,
+                                        @RequestParam(required = false) String outcome, @RequestParam(defaultValue = "0") int page) {
+        return syncs.reconcile(id, run, outcome, page);
+    }
 
     @PostMapping("/syncs/{id}/items/{item}/theirs")
     void theirs(@PathVariable UUID id, @PathVariable UUID item) { syncs.useTheirs(id, item); }

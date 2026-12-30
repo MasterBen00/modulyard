@@ -11,9 +11,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.jooq.DSLContext;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,7 +32,9 @@ class Duplicates {
     private static final List<String> JOINED = List.of("customer", "supplier", "employee");
 
     record Match(UUID id, String name, String email, String phone, String why) {}
-    record Merge(UUID other) {}
+    record Merge(UUID other, Integer keepVersion, Integer otherVersion) {}
+    record MergeSide(String name, int version, int childSites) {}
+    record MergeReview(MergeSide keep, MergeSide other, boolean differentCreditTerms) {}
     /** @param how such as "Part of it" or "owner of this" */
     record Connection(UUID id, String name, String how, UUID relation) {}
 
@@ -80,21 +84,37 @@ class Duplicates {
                 ORDER BY 5, 6, 2, 1 LIMIT 100""", id, id, id, id, id).fetch(r -> new Connection(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, UUID.class)));
     }
 
+    @GetMapping("/{id}/merge-review/{other}")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MergeReview review(@PathVariable UUID id, @PathVariable UUID other) {
+        requireMerge(id, other);
+        var keepContact = records.get(CONTACT, id);
+        var otherContact = records.get(CONTACT, other);
+        checkPair(keepContact, otherContact);
+        boolean differs = Stream.of("creditLimit", "sharedCredit", "paymentDays", "currencyCode")
+                .anyMatch(name -> !Objects.equals(keepContact.get(name), otherContact.get(name)));
+        return new MergeReview(mergeSide(keepContact), mergeSide(otherContact), differs);
+    }
+
+    private MergeSide mergeSide(Rec contact) {
+        var count = db.fetchSingle("SELECT count(*)::int FROM contacts.contact WHERE parent_id = ?::uuid AND kind = 'ORGANISATION' AND archived_at IS NULL", contact.id());
+        return new MergeSide(contact.text("name"), contact.version(), count.get(0, Integer.class));
+    }
+
     /** Keeps the first contact, fills its gaps from the other, and moves every link to it. The other stays, archived, with its history. */
     @PostMapping("/{id}/merge")
     @Transactional
     public void merge(@PathVariable UUID id, @RequestBody Merge body) {
-        if (body.other() == null || body.other().equals(id)) throw Problem.invalid("Choose two different contacts.");
-        for (var action : List.of(".edit", ".archive")) {
-            if (Actor.current().require(CONTACT + action) != Scope.ALL) throw Problem.notAllowed("Merging needs access to every contact.");
-        }
+        requireMerge(id, body.other());
         // Always in the same order, so two merges at once cannot wait for each other forever.
         var locked = new LinkedHashMap<UUID, Rec>();
         Stream.of(id, body.other()).sorted().forEach(x -> locked.put(x, records.lock(CONTACT, x)));
         var keep = locked.get(id);
         var other = locked.get(body.other());
-        if (keep.archived() || other.archived()) throw Problem.invalid("Restore both contacts before you merge them.");
-        if (!keep.get("kind").equals(other.get("kind"))) throw Problem.invalid("A person and an organisation cannot be merged.");
+        checkPair(keep, other);
+        if ((body.keepVersion() != null || body.otherVersion() != null)
+                && (!Objects.equals(body.keepVersion(), keep.version()) || !Objects.equals(body.otherVersion(), other.version())))
+            throw Problem.conflict("A contact changed. Review the merge again before confirming.");
 
         var values = new LinkedHashMap<String, Object>();
         keep.values().forEach((name, value) -> {
@@ -123,6 +143,18 @@ class Duplicates {
         records.set(CONTACT, id, values, "merged with " + other.text("name"));
         records.set(CONTACT, other.id(), Map.of("mergedIntoId", id), "merged into " + keep.text("name"));
         records.archive(CONTACT, other.id(), true);
+    }
+
+    private static void requireMerge(UUID id, UUID other) {
+        if (other == null || other.equals(id)) throw Problem.invalid("Choose two different contacts.");
+        for (var action : List.of(".edit", ".archive")) {
+            if (Actor.current().require(CONTACT + action) != Scope.ALL) throw Problem.notAllowed("Merging needs access to every contact.");
+        }
+    }
+
+    private static void checkPair(Rec keep, Rec other) {
+        if (keep.archived() || other.archived()) throw Problem.invalid("Restore both contacts before you merge them.");
+        if (!keep.get("kind").equals(other.get("kind"))) throw Problem.invalid("A person and an organisation cannot be merged.");
     }
 
     private static List<Map<String, Object>> lines(Rec keep, Rec other, String name) {
