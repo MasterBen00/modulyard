@@ -26,8 +26,8 @@ class RepairsTest extends IntegrationTest {
         assertThat(v.get("total").asDecimal()).as("work and screen").isEqualByComparingTo("100");
         assertThat(texts(v.get("checks"), "text")).containsExactly("Touch", "Calls");
         assertThat(v.get("checks").get(0).get("before").asString()).isEqualTo("BAD");
-        assertThat(v.toString()).as("the code is on no list and in no history").doesNotContain("2580");
-        assertThat(r.owner.get("/api/records/" + JOB + "/" + job + "/history").body().toString()).doesNotContain("2580");
+        assertThat(said(v)).as("the code is on no list and in no history").doesNotContain("2580");
+        assertThat(said(r.owner.get("/api/records/" + JOB + "/" + job + "/history").body())).doesNotContain("2580");
         var about = r.about(job);
         assertThat(about.get("code").asString()).isEqualTo("2580");
         assertThat(about.get("needsYes").asBoolean()).isTrue();

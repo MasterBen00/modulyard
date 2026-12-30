@@ -347,7 +347,7 @@ class PosTest extends IntegrationTest {
         for (int i = 0; i < 16; i++) last = s.owner.post("/api/pos/pin", Map.of("cashierId", p.cashier, "pin", "50" + (10 + i))).status();
         assertThat(last).isEqualTo(429);
         s.owner.post("/api/pos/pin", Map.of("cashierId", p.cashier, "pin", "1973")).is(429);
-        assertThat(s.owner.get("/api/records/pos.cashier/" + p.cashier).ok().body().toString()).doesNotContain("1973").doesNotContain("hash");
+        assertThat(said(s.owner.get("/api/records/pos.cashier/" + p.cashier).ok().body())).doesNotContain("1973").doesNotContain("hash");
     }
 
     @Test

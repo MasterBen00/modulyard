@@ -26,7 +26,7 @@ class TendersTest extends IntegrationTest {
         owner.post(road + "/bids", Map.of("supplierId", b, "amount", 1250)).ok();
         var sealed = owner.get(road).ok().body();
         assertThat(sealed.get("bids")).hasSize(2);
-        assertThat(sealed.toString()).doesNotContain("1000", "1250", "ten days");
+        assertThat(said(sealed)).doesNotContain("1000", "1250", "ten days");
         act(owner, id, "open").is(409);
 
         everything().sql("UPDATE purchasing.tender SET closes_at = now() - interval '1 minute' WHERE id = ?::uuid").param(id).update();

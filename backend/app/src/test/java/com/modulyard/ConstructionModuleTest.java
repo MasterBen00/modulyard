@@ -69,7 +69,7 @@ class ConstructionModuleTest extends IntegrationTest {
         b.act(ESTIMATE, e, "send").ok();
         var seen = guest.get(page).ok().body();
         assertThat(seen.get("asks").asBoolean()).isTrue();
-        assertThat(seen.toString()).contains("Garden wall").doesNotContain("overhead").doesNotContain("5300");
+        assertThat(said(seen)).contains("Garden wall").doesNotContain("overhead").doesNotContain("5300");
         assertThat(b.owner.get("/api/construction/pages/estimate/" + e).ok().body().get("seenAt").isNull()).isFalse();
         var extra = seen.get("parts").get(0).get("lines").get(1).get("id").asString();
         guest.post(page + "/yes", with("name", "Tom", "agreed", false)).is(422);
@@ -134,7 +134,7 @@ class ConstructionModuleTest extends IntegrationTest {
         assertThat(b.number(VARIATION, v, "total")).isEqualByComparingTo("264");
         b.act(VARIATION, v, "send").ok();
         var page = b.open("variation", v);
-        assertThat(new Browser().get(page).ok().body().toString()).contains("Gate").doesNotContain("700");
+        assertThat(said(new Browser().get(page).ok().body())).contains("Gate").doesNotContain("700");
         assertThat(atOnce(4, () -> new Browser().post(page + "/yes", with("name", "Tom", "agreed", true)))).isEqualTo(1);
         assertThat(b.number(WORK, wall, "quantity")).isEqualByComparingTo("90");
         assertThat(b.number(PROJECT, project, "price")).isEqualByComparingTo("6624");

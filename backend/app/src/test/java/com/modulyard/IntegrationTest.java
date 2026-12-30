@@ -77,6 +77,9 @@ abstract class IntegrationTest {
         return everything;
     }
 
+    /** An answer without ids and times. Their digits are random, so a number that must not be there could stand in them by chance. */
+    static String said(Object answer) { return answer.toString().replaceAll("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\\d{4}-\\d\\d-\\d\\dT[0-9:.]+", ""); }
+
     static String newEmail() {
         return "person" + COUNTER.incrementAndGet() + "@example.test";
     }
