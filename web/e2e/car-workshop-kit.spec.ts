@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { create, inviteIntoKit, kitRequest, noSidewaysScroll, SIGNED_IN, unique } from './help'
+import { change, create, inviteIntoKit, kitRequest, noSidewaysScroll, SIGNED_IN, unique } from './help'
 
 test.use({ storageState: SIGNED_IN, actionTimeout: 12_000 })
 
@@ -47,7 +47,7 @@ test('From booking online to the lift, a yes with photos, and the car back', asy
     await create(manager, 'garage.bay', { name: lift, kind: 'LIFT', online: true, place: 90 })
     const sheet = await create(manager, 'garage.sheet', { name: unique('Van check'), lines: [{ area: 'Tyres', text: 'Front left', unit: 'mm', amber: 3, red: 1.6 }, { area: 'Brakes', text: 'Pads in front', unit: 'mm', amber: 4, red: 2 }, { area: 'Around the car', text: 'Lights' }] })
     const ours = unique('Loan Van')
-    await create(manager, 'garage.courtesy', { name: ours, plate: unique('LV'), meter: 500, fuelNow: 8, dayPrice: 0, freeDistance: 100, distancePrice: 0.5, fuelPrice: 7 })
+    const oursId = await create(manager, 'garage.courtesy', { name: ours, plate: unique('LV'), meter: 500, fuelNow: 8, dayPrice: 0, freeDistance: 100, distancePrice: 0.5, fuelPrice: 7 })
 
     // A customer chooses the work, a free time and a car to drive.
     await guest.goto(origin + new URL(book).pathname)
@@ -88,10 +88,13 @@ test('From booking online to the lift, a yes with photos, and the car back', asy
     await desk.screenshot({ path: info.outputPath('plan.png'), fullPage: true })
 
     // The van comes, and drives away in our car while it stays.
+    // It gets our own car: a car from another run may have less in the tank already.
+    const [promised] = (await kitRequest<{ rows: { id: string }[] }>(desk, '/api/records/garage.drive/find', 'POST', { filters: [{ field: 'jobId', operator: 'is', value: job!.id }] })).rows
+    await change(desk, 'garage.drive', promised!.id, { courtesyId: oursId })
     await kitRequest(desk, `/api/records/repairs.job/${job!.id}/actions/arrive`, 'POST')
     await desk.goto(`${origin}/r/repairs.job/${job!.id}`)
     const panel = desk.getByRole('region', { name: 'Car workshop' })
-    await panel.getByRole('link', { name: new RegExp(`^${ours}|^Loan|^Volkswagen|^Toyota`) }).click()
+    await panel.getByRole('link', { name: new RegExp(`^${ours}`) }).click()
     await desk.getByRole('button', { name: 'Hand it over' }).click()
     const over = desk.getByRole('dialog')
     await over.getByLabel(/^Number of the licence/).fill('L-77-88')
@@ -147,7 +150,8 @@ test('From booking online to the lift, a yes with photos, and the car back', asy
     await desk.getByRole('dialog').getByLabel('Fuel').selectOption('6')
     await desk.getByRole('dialog').getByRole('button', { name: 'It is back' }).click()
     await expect.poll(async () => (await values(desk, 'garage.drive', drive)).state).toBe('BACK')
-    expect(Number((await values(desk, 'garage.drive', drive)).total)).toBeGreaterThan(0)
+    // Two eighths of the tank for 7 each.
+    expect(Number((await values(desk, 'garage.drive', drive)).total)).toBe(14)
     await noSidewaysScroll(desk)
   } finally {
     for (const p of [manager, desk, mechanic, guest]) await p.close()
