@@ -34,6 +34,7 @@ export const kitFinderGroups = [
       { id: 'farm', label: 'We grow food or keep animals' },
       { id: 'law-office', label: 'We are a law office' },
       { id: 'laundry', label: 'We run a laundry or dry cleaner' },
+      { id: 'storage-rooms', label: 'We rent out storage rooms' },
     ],
   },
   {
@@ -195,6 +196,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Counter and tags', reason: 'Laundry takes orders, prints a tag for each piece and shows where it is.' },
       { label: 'Rounds and hotel linen', reason: 'Laundry plans collection rounds, and counts and bills linen for hotels and restaurants.' },
+    ],
+  },
+  'storage-rooms': {
+    focuses: [
+      { label: 'Rooms and contracts', reason: 'Storage shows the plan of the rooms, and lets people rent and sign online.' },
+      { label: 'Goods kept for others', reason: 'Storage counts pallets and boxes, and sends them back or destroys them when asked.' },
     ],
   },
   courier: {

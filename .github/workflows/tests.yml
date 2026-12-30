@@ -381,6 +381,20 @@ jobs:
           node dev.mjs full
           node dev.mjs e2e laundry-kit.spec.ts --workers=1
 
+  storage-rooms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Storage kit and rehearse a month
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-storage-rooms" --name "Storage Release Check" --kit storage-rooms
+          cd "$RUNNER_TEMP/modulyard-storage-rooms"
+          node dev.mjs full
+          node dev.mjs e2e storage-rooms-kit.spec.ts --workers=1
+
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15

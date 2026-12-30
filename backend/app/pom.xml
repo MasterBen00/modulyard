@@ -81,6 +81,10 @@
     </dependency>
     <dependency>
       <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-storerooms</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
       <artifactId>modulyard-learning</artifactId>
     </dependency>
     <dependency>

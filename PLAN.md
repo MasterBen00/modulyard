@@ -84,6 +84,7 @@ We do not compete on module count. We compete on these five points:
 | 38 | [Farm](docs/modules/38-farm.md) | 01, 02, 03 | 05, 13 |
 | 39 | [Law office](docs/modules/39-law.md) | 01, 02 | 05, 21 |
 | 40 | [Laundry](docs/modules/40-laundry.md) | 01, 02 | 11, 20, 21 |
+| 41 | [Storage for others](docs/modules/41-storerooms.md) | 01, 02 | 05, 21 |
 
 Modules 16, 17, 18, 21 and 24 connect to every module, so they are not repeated in each row.
 

@@ -164,6 +164,11 @@
     "catalogue",
     "accounting"
   ],
+  "storerooms": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "subscriptions": [
     "contacts",
     "catalogue",

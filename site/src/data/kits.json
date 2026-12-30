@@ -524,5 +524,22 @@
       "Accountant"
     ],
     "icon": "WashingMachine"
+  },
+  {
+    "id": "storage-rooms",
+    "title": "Storage",
+    "description": "A plan of all rooms, contracts signed online, rent that bills itself, deposits, access codes for the gate, late payers one step at a time, and boxes that you keep for others.",
+    "modules": [
+      "accounting",
+      "storerooms",
+      "reports"
+    ],
+    "roles": [
+      "Front desk",
+      "Caretaker",
+      "Store manager",
+      "Accountant"
+    ],
+    "icon": "Warehouse"
   }
 ]

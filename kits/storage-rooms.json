@@ -1,0 +1,64 @@
+{
+  "title": "Storage",
+  "about": "A plan of all rooms, contracts signed online, rent that bills itself, deposits, access codes for the gate, late payers one step at a time, and boxes that you keep for others.",
+  "modules": ["accounting", "storerooms", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Front desk",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "storerooms.*.view": "ALL",
+        "storerooms.desk.work": "ALL",
+        "storerooms.store.work": "ALL",
+        "accounting.invoice.view": "ALL"
+      }
+    },
+    {
+      "name": "Caretaker",
+      "permissions": {
+        "storerooms.house.view": "ALL",
+        "storerooms.floor.view": "ALL",
+        "storerooms.room.view": "ALL",
+        "storerooms.goods.view": "ALL",
+        "storerooms.store_order.view": "ALL",
+        "storerooms.round.*": "ALL",
+        "storerooms.floor.work": "ALL",
+        "storerooms.store.work": "ALL"
+      }
+    },
+    {
+      "name": "Store manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "catalogue.*.view": "ALL",
+        "storerooms.*": "ALL",
+        "accounting.invoice.view": "ALL",
+        "accounting.entry.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "storerooms.*.view": "ALL",
+        "storerooms.money.record": "ALL",
+        "storerooms.debt.act": "ALL",
+        "storerooms.reports.see": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/storage/today", "title": "Storage today", "icon": "i-lucide-warehouse", "permission": "storerooms.contract.view" },
+    { "to": "/storage/plan", "title": "Plan of the rooms", "icon": "i-lucide-layout-grid", "permission": "storerooms.room.view" },
+    { "to": "/r/storerooms.contract", "title": "Contracts", "icon": "i-lucide-file-signature", "permission": "storerooms.contract.view" },
+    { "to": "/r/storerooms.goods", "title": "Kept goods", "icon": "i-lucide-package", "permission": "storerooms.goods.view" },
+    { "to": "/r/storerooms.round", "title": "Rounds", "icon": "i-lucide-clipboard-check", "permission": "storerooms.round.view" }
+  ]
+}
