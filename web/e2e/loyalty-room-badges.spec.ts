@@ -36,10 +36,12 @@ test('the room is drawn with the mouse and the keys', async ({ page }, info) => 
   await page.goto('/')
   const room = unique('Garden')
   const names = [unique('G1'), unique('G2'), unique('G3')]
+  await create(page, 'pos.table', { name: unique('H1'), area: unique('Hall'), seats: 4, shape: 'ROUND' })
   for (const [i, shape] of ['ROUND', 'SQUARE', 'LONG'].entries()) await create(page, 'pos.table', { name: names[i], area: room, seats: 4, shape })
   await page.goto('/pos/floor')
   await page.getByRole('button', { name: room }).click()
-  for (const name of names) await page.getByRole('main').getByRole('button', { name, exact: true }).click()
+  const unplaced = page.getByRole('region', { name: 'Not in the drawing' })
+  for (const name of names) await unplaced.getByRole('button', { name, exact: true }).click()
   const table = page.getByRole('button', { name: `${names[2]}. Move it` })
   await table.focus()
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown')

@@ -42,11 +42,12 @@ class Tills {
      * @param sequence counts the receipts of this shift
      * @param taxIncluded and roundTo what the till worked with, as the settings may have changed while it had no connection
      */
-    record Sold(UUID key, UUID shiftId, int sequence, UUID cashierId, UUID contactId, OffsetDateTime soldAt, boolean offline, UUID approvalId, String note, boolean taxIncluded, BigDecimal roundTo, List<SoldLine> lines, List<Paid> payments, BigDecimal total, String coupon, BigDecimal tip, UUID guestOrderId, UUID layawayId) {}
+    record Sold(UUID key, UUID shiftId, int sequence, UUID cashierId, UUID contactId, OffsetDateTime soldAt, boolean offline, UUID approvalId, String note, boolean taxIncluded, BigDecimal roundTo, List<SoldLine> lines, List<Paid> payments, BigDecimal total, String coupon, BigDecimal tip, UUID guestOrderId, UUID layawayId, UUID assortmentId) {}
     record Saved(UUID id, String number, boolean again) {}
     record ReturnLine(UUID id, UUID itemId, UUID unitId, String description, BigDecimal quantity, BigDecimal left, BigDecimal price, BigDecimal discount, UUID taxGroupId, BigDecimal taxPercent, BigDecimal amount, List<String> lots) {}
     record Payment(String name, BigDecimal amount, BigDecimal received, BigDecimal change, String reference) {}
-    record Receipt(UUID id, String number, OffsetDateTime soldAt, String cashier, UUID contactId, String contact, String email, boolean taxIncluded, BigDecimal net, BigDecimal tax, BigDecimal rounding, BigDecimal total, BigDecimal tip, List<ReturnLine> lines, List<Payment> payments) {}
+    record Receipt(UUID id, String number, OffsetDateTime soldAt, String cashier, UUID contactId, String contact, String email, boolean taxIncluded, BigDecimal net, BigDecimal tax, BigDecimal rounding, BigDecimal total, BigDecimal tip, List<ReturnLine> lines, List<Payment> payments,
+                   String sourceTill, String sourceBranch, boolean crossStore) {}
 
     private final DSLContext db;
     private final Records records;
@@ -109,6 +110,17 @@ class Tills {
         var soldAt = Shifts.within(sold.soldAt(), shift);
         var date = shifts.openDay(soldAt);
         var check = new ArrayList<String>();
+        var assortment = shop == null ? null : shop.assortment();
+        var release = assortment == null ? null : assortment.id();
+        var soldItems = sold.lines().stream().filter(l -> l.returnsLine() == null && l.itemId() != null).map(SoldLine::itemId).distinct().toArray(UUID[]::new);
+        if (release != null && sold.layawayId() == null && db.fetchOne("""
+                SELECT 1 FROM catalogue.item WHERE id = ANY(?::uuid[]) AND NOT pos.in_assortment(?::uuid, id, variant_of_id) LIMIT 1
+                """, (Object) soldItems, release) != null) {
+            if (!sold.offline()) throw Problem.conflict("Some items are outside this shop’s current assortment. Get the latest items and check the bill.");
+            check.add("The till sold items outside this shop’s current assortment.");
+        } else if (sold.offline() && soldItems.length > 0 && !java.util.Objects.equals(release, sold.assortmentId())) {
+            check.add("The till used an older shop assortment.");
+        }
         if (sold.soldAt() != null && Duration.between(soldAt, sold.soldAt()).abs().toMinutes() > 10) check.add("The clock of the till was wrong.");
         boolean late = shift.is("state", "CLOSED");
         if (late && !sold.offline()) throw Problem.conflict("This shift is closed. Open the till again.");
@@ -118,19 +130,26 @@ class Tills {
 
         // What came back has to be on one earlier receipt, at the price that was paid.
         UUID original = null;
+        boolean crossStore = false;
         boolean included = sold.taxIncluded();
         var steps = db.fetchOne("SELECT round_to FROM accounting.settings");
         var step = steps == null ? null : steps.get(0, BigDecimal.class);
-        boolean changed = included != settings.taxIncluded() || PosTypes.zero(step).compareTo(PosTypes.zero(sold.roundTo())) != 0;
+        var back = sold.lines().stream().filter(l -> l.returnsLine() != null).toList();
+        boolean changed = (back.size() != sold.lines().size() && included != settings.taxIncluded())
+                || PosTypes.zero(step).compareTo(PosTypes.zero(sold.roundTo())) != 0;
         if (changed && !sold.offline()) throw Problem.conflict("The till settings changed. Reload the till, then try again.");
         if (changed) check.add("The till still used the old settings for tax or rounding.");
         if (sold.roundTo() != null && sold.roundTo().signum() <= 0) throw Problem.invalid("This rounding is not possible.");
-        var back = sold.lines().stream().filter(l -> l.returnsLine() != null).toList();
         if (!back.isEmpty()) {
-            var found = db.fetch("SELECT DISTINCT l.parent_id, s.tax_included, s.number FROM pos.sale_line l JOIN pos.sale s ON s.id = l.parent_id WHERE l.id = ANY(?::uuid[])", (Object) back.stream().map(SoldLine::returnsLine).toArray(UUID[]::new));
+            var found = db.fetch("""
+                    SELECT DISTINCT l.parent_id, s.tax_included, t.id, t.branch_id
+                    FROM pos.sale_line l JOIN pos.sale s ON s.id = l.parent_id JOIN pos.till t ON t.id = s.till_id
+                    WHERE l.id = ANY(?::uuid[])
+                    """, (Object) back.stream().map(SoldLine::returnsLine).toArray(UUID[]::new));
             if (found.size() != 1) throw Problem.invalid("Take back the items of one receipt at a time.");
             original = found.getFirst().get(0, UUID.class);
             included = found.getFirst().get(1, Boolean.class);
+            crossStore = otherStore(found.getFirst().get(2, UUID.class), found.getFirst().get(3, UUID.class), till);
             if (included != sold.taxIncluded() && back.size() < sold.lines().size()) throw Problem.invalid("Prices were with or without tax then, and it is the other way round now. Make the return and the new sale separately.");
             // Two tills taking back the same thing wait for each other here.
             db.execute("SELECT 1 FROM pos.sale_line WHERE parent_id = ?::uuid ORDER BY id FOR UPDATE", original);
@@ -151,6 +170,7 @@ class Tills {
         var cards = new ArrayList<SoldLine>();
         var cardMoney = BigDecimal.ZERO;
         boolean needsManager = false;
+        var returning = new HashMap<UUID, BigDecimal>();
         var lines = new ArrayList<Map<String, Object>>();
         var net = BigDecimal.ZERO.setScale(decimals);
         var tax = net;
@@ -184,7 +204,7 @@ class Tills {
                 if (l.returnsLine() == null) check.add(item.name() + " does not come in the unit it was sold in any more.");
             }
             if (l.returnsLine() != null) {
-                sameAsSold(l, item);
+                sameAsSold(l, item, returning.merge(l.returnsLine(), l.quantity().negate(), BigDecimal::add));
                 needsManager |= settings.returnsByManagers();
             } else if (card == null && !Layaways.agreed(agreed, l)) {
                 var off = l.discount() == null ? BigDecimal.ONE : BigDecimal.valueOf(100).subtract(l.discount()).movePointLeft(2);
@@ -314,8 +334,9 @@ class Tills {
             if (used > has) check.add(customer.name() + " had only " + has + " points.");
         }
         UUID approvedBy = null;
-        if (needsManager && !cashier.manager()) {
+        if (crossStore || (needsManager && !cashier.manager())) {
             approvedBy = rules.use(sold.approvalId(), shift.id());
+            if (approvedBy == null && crossStore) throw Problem.notAllowed("A manager must approve a return from another store.");
             if (approvedBy == null && !sold.offline()) throw Problem.notAllowed("A manager must approve this first.");
             if (approvedBy == null) check.add("No manager approved the discount or return.");
         }
@@ -389,13 +410,17 @@ class Tills {
 
     private UUID giftAccount() { return rewards.giftAccount(); }
 
-    private void sameAsSold(SoldLine l, ItemLookup.Info item) {
+    private static boolean otherStore(UUID sourceTill, UUID sourceBranch, Rec destination) {
+        return !sourceTill.equals(destination.id()) && (sourceBranch == null || !sourceBranch.equals(destination.link("branchId")));
+    }
+
+    private void sameAsSold(SoldLine l, ItemLookup.Info item, BigDecimal returning) {
         var first = db.fetchSingle("""
                 SELECT s.item_id, s.unit_id, s.price, coalesce(s.discount, 0), s.tax_group_id, coalesce(s.tax_percent, 0), s.quantity + coalesce((SELECT sum(b.quantity) FROM pos.sale_line b WHERE b.returns_id = s.id), 0)
                   FROM pos.sale_line s WHERE s.id = ?::uuid""", l.returnsLine());
         if (!first.get(0).equals(item.id()) || l.unitId() != null && !l.unitId().equals(first.get(1)) || first.get(2, BigDecimal.class).compareTo(l.price()) != 0 || first.get(3, BigDecimal.class).compareTo(PosTypes.zero(l.discount())) != 0
                 || !java.util.Objects.equals(first.get(4), l.taxGroupId()) || first.get(5, BigDecimal.class).compareTo(PosTypes.zero(l.taxPercent())) != 0) throw Problem.invalid(item.name() + " can only come back at the price that was paid.");
-        if (l.quantity().negate().compareTo(first.get(6, BigDecimal.class)) > 0) throw Problem.conflict(first.get(6, BigDecimal.class).signum() == 0 ? item.name() + " came back already." : "Only " + companies.get().number(first.get(6, BigDecimal.class)) + " of " + item.name() + " can still come back.");
+        if (returning.compareTo(first.get(6, BigDecimal.class)) > 0) throw Problem.conflict(first.get(6, BigDecimal.class).signum() == 0 ? item.name() + " came back already." : "Only " + companies.get().number(first.get(6, BigDecimal.class)) + " of " + item.name() + " can still come back.");
     }
 
     /** Uses up store credit, or lowers what the customer still owes for the first receipt. */
@@ -418,7 +443,17 @@ class Tills {
     }
 
     Receipt receipt(UUID id) {
-        var s = db.fetchOne("SELECT s.number, s.sold_at, k.name, s.contact_id, c.name, c.email, s.tax_included, s.net, s.tax, s.rounding, s.total, s.tip FROM pos.sale s JOIN pos.cashier k ON k.id = s.cashier_id LEFT JOIN contacts.contact c ON c.id = s.contact_id WHERE s.id = ?::uuid", id);
+        return receipt(id, null);
+    }
+
+    Receipt receipt(UUID id, Rec destination) {
+        var s = db.fetchOne("""
+                SELECT s.number, s.sold_at, k.name, s.contact_id, c.name, c.email, s.tax_included, s.net, s.tax, s.rounding, s.total, s.tip,
+                       t.name, b.name, t.id, t.branch_id
+                FROM pos.sale s JOIN pos.cashier k ON k.id = s.cashier_id JOIN pos.till t ON t.id = s.till_id
+                LEFT JOIN platform.branch b ON b.id = t.branch_id LEFT JOIN contacts.contact c ON c.id = s.contact_id
+                WHERE s.id = ?::uuid
+                """, id);
         if (s == null) throw Problem.notFound();
         var lines = db.resultQuery("""
                 SELECT l.id, l.item_id, l.unit_id, l.description, l.quantity, greatest(l.quantity + coalesce((SELECT sum(b.quantity) FROM pos.sale_line b WHERE b.returns_id = l.id), 0), 0), l.price, l.discount, l.tax_group_id, l.tax_percent, l.amount,
@@ -428,7 +463,8 @@ class Tills {
         var payments = db.resultQuery("SELECT m.name, p.amount, p.received, p.change, p.reference FROM pos.payment p JOIN pos.method m ON m.id = p.method_id WHERE p.parent_id = ?::uuid ORDER BY p.position", id)
                 .fetch(r -> new Payment(r.get(0, String.class), r.get(1, BigDecimal.class), r.get(2, BigDecimal.class), r.get(3, BigDecimal.class), r.get(4, String.class)));
         return new Receipt(id, s.get(0, String.class), s.get(1, OffsetDateTime.class), s.get(2, String.class), s.get(3, UUID.class), s.get(4, String.class), s.get(5, String.class), s.get(6, Boolean.class), s.get(7, BigDecimal.class), s.get(8, BigDecimal.class), s.get(9, BigDecimal.class),
-                s.get(10, BigDecimal.class), s.get(11, BigDecimal.class), lines, payments);
+                s.get(10, BigDecimal.class), s.get(11, BigDecimal.class), lines, payments, s.get(12, String.class), s.get(13, String.class),
+                destination != null && otherStore(s.get(14, UUID.class), s.get(15, UUID.class), destination));
     }
 
     /** A receipt as plain text, for an email. */

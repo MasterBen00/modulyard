@@ -81,6 +81,47 @@ class PosTest extends IntegrationTest {
         s.owner.get("/api/reports/pos.shifts?from=2020-01-01&to=2099-12-31").ok();
     }
 
+    @Test
+    void shiftSettlementUsesLiveTenderTotalsAndIndependentReview() {
+        var s = shop("Shift settlement");
+        var p = s.till.open(100);
+        var cashier = colleague(s.owner, Map.of("pos.shift.view", "OWN"));
+        var accountant = colleague(s.owner, Map.of("pos.shift.view", "ALL", "pos.shift.review", "ALL"));
+        var queue = "/api/morning/focus?keys=pos.settlement";
+        p.close(100).ok();
+        assertThat(s.owner.get(queue).ok().body().get(0).get("findings").isEmpty()).isTrue();
+        p.open(100);
+        var path = "/api/pos/shifts/" + p.shift + "/settlement";
+        p.send(p.sale(100, List.of(line(s.item, 1, 100)), List.of(pay(p.card, 100)))).ok();
+        var late = p.sale(100, List.of(line(s.item, 1, 100)), List.of(pay(p.card, 100)), "offline", true);
+        s.owner.post("/api/pos/shifts/" + p.shift + "/close", Map.of("device", p.device,
+                "cashierId", p.cashier, "pin", "1973", "counted", 100, "counts", List.of(Map.of("methodId", p.card, "counted", 95)))).ok();
+        var settlement = accountant.get(path).ok().body();
+        same(settlement.get("amounts").get(1).get("difference"), -5);
+        var revision = settlement.get("revision").asLong();
+        var explanation = Map.of("revision", revision, "note", "A card settlement is short by five.");
+        var review = Map.of("revision", revision, "note", "Checked the processor statement.");
+        cashier.get(path).is(404);
+        assertThat(cashier.get(queue).ok().body().get(0).get("findings").isEmpty()).isTrue();
+        accountant.post(path + "/explain", explanation).is(403);
+        assertThat(s.owner.get(queue).ok().body().toString()).contains("Needs explanation");
+        var explained = s.owner.post(path + "/explain", explanation).ok().body();
+        assertThat(s.owner.post(path + "/explain", explanation).ok().body()).isEqualTo(explained);
+        s.owner.post(path + "/review", review).is(409);
+        assertThat(accountant.get(queue).ok().body().toString()).contains("Awaiting review");
+        var reviewed = accountant.post(path + "/review", review).ok().body();
+        assertThat(accountant.post(path + "/review", review).ok().body()).isEqualTo(reviewed);
+        assertThat(accountant.get(queue).ok().body().get(0).get("findings").isEmpty()).isTrue();
+        assertThat(balance(s.books, "Cash differences")).isZero();
+        p.send(late).ok();
+        s.owner.post(path + "/explain", explanation).is(409);
+        var updated = accountant.get(path).ok().body();
+        assertThat(updated.get("explanation").isNull()).isTrue();
+        same(updated.get("amounts").get(1).get("difference"), -105);
+        same(p.record(SHIFT, p.shift).get("counts").valueStream().filter(c -> c.get("methodId").asString().equals(p.card)).findFirst().orElseThrow().get("expected"), 100);
+        s.books.check();
+    }
+
     /** After an hour without a connection the till sends everything, and some of it again because an answer got lost. */
     @Test
     void anHourOfOfflineSalesArrivesOnceAndCompletely() throws Exception {
@@ -143,7 +184,10 @@ class PosTest extends IntegrationTest {
         assertThat(saved.get("toCheck").asString()).contains("No manager approved").contains("old settings");
         assertThat(saved.get("goods").asString()).isEqualTo("WAITING");
         assertThat(saved.get("goodsProblem").asString()).contains("Chair");
-        p.send(archived).ok();
+        var queue = "/api/morning/focus?keys=pos.stock_pending";
+        assertThat(s.owner.get(queue).ok().body().get(0).get("findings").toString()).contains(id, "Chair");
+        var arrived = p.send(archived).ok().body();
+        assertThat(p.send(archived).ok().body().get("id")).isEqualTo(arrived.get("id"));
         var shift = p.record(SHIFT, p.shift);
         same(shift.get("late"), 2);
         same(shift.get("expected"), 700);
@@ -155,6 +199,7 @@ class PosTest extends IntegrationTest {
         s.owner.post("/api/records/pos.sale/" + id + "/actions/move").ok();
         same(level(s), 4);
         assertThat(p.record(SALE, id).get("goods").asString()).isEqualTo("DONE");
+        assertThat(s.owner.get(queue).ok().body().get(0).get("findings").isEmpty()).isTrue();
         s.owner.post("/api/records/pos.sale/" + id + "/actions/checked").ok();
         assertThat(p.record(SALE, id).get("toCheck").isNull()).isTrue();
         s.books.check();
@@ -189,6 +234,58 @@ class PosTest extends IntegrationTest {
         damaged.put("damaged", true);
         p.send(p.sale(20, List.of(damaged, line(s.item, 1, 120)), List.of(pay(p.cash, 20)), "approvalId", p.approval())).ok();
         same(level(s), 18);
+        s.books.check();
+    }
+
+    @Test
+    void aCrossStoreReturnNeedsApprovalAndPutsStockAndRefundAtTheReceivingStore() throws Exception {
+        var s = shop("Cross-store return");
+        var p = s.till;
+        var east = Fill.add(s.owner, "organisation.branch", Map.of("name", "East"));
+        var west = Fill.add(s.owner, "organisation.branch", Map.of("name", "West"));
+        var destination = Fill.add(s.owner, "inventory.warehouse", Map.of("name", "West stock", "branchId", west));
+        var westCash = Fill.add(s.owner, "accounting.account", Map.of("name", "West drawer", "code", "1097", "kind", "BANK"));
+        var till = s.owner.get("/api/records/pos.till/" + p.till).ok().body().get("record");
+        s.owner.put("/api/records/pos.till/" + p.till, Map.of("version", till.get("version").asInt(),
+                "values", Map.of("warehouseId", s.stock.main, "branchId", east))).ok();
+        var westTill = Fill.add(s.owner, "pos.till", Map.of("name", "West till", "code", "WEST", "accountId", westCash,
+                "warehouseId", destination, "branchId", west));
+        var anotherTill = Fill.add(s.owner, "pos.till", Map.of("name", "West second till", "code", "WEST2", "accountId", westCash,
+                "warehouseId", destination, "branchId", west));
+        p.open(0);
+        var tax = s.books.tax("VAT 15%");
+        var receipt = p.sell(345, line(s.item, 3, 115, "taxGroupId", tax, "taxPercent", 15));
+        p.close(345).ok();
+        s.owner.put("/api/pos/settings", Map.of("taxIncluded", false, "maxDiscount", 5, "returnsByManagers", false)).ok();
+        var cashier = colleague(s.owner, Map.of("pos.sell", "ALL", "pos.sale.view", "OWN"));
+        var found = cashier.get("/api/pos/receipts?number=" + receipt.get("number").asString() + "&tillId=" + westTill).ok().body();
+        assertThat(found.get("sourceBranch").asString()).isEqualTo("East");
+        assertThat(found.get("crossStore").asBoolean()).isTrue();
+        p.open(westTill, 500);
+        var first = p.sale(-115, List.of(p.back(receipt, 0, 1)), List.of(pay(p.cash, -115)), "taxIncluded", true);
+        cashier.post("/api/pos/sales", first).is(403);
+        first.put("offline", true);
+        cashier.post("/api/pos/sales", first).is(403);
+        first.put("approvalId", p.approval());
+        var refunded = cashier.post("/api/pos/sales", first).ok().body();
+        assertThat(cashier.post("/api/pos/sales", first).ok().body().get("id")).isEqualTo(refunded.get("id"));
+        same(p.receipt(refunded.get("id").asString()).get("tax"), -15);
+        same(p.sums().get("cash"), 385);
+        var split = p.sale(-345, List.of(p.back(receipt, 0, 1), p.back(receipt, 0, 2)), List.of(pay(p.cash, -345)),
+                "taxIncluded", true, "approvalId", p.approval());
+        cashier.post("/api/pos/sales", split).is(409);
+        var left = p.sale(-230, List.of(p.back(receipt, 0, 2)), List.of(pay(p.cash, -230)), "taxIncluded", true, "approvalId", p.approval());
+        p.open(anotherTill, 500);
+        var right = p.sale(-230, List.of(p.back(receipt, 0, 2)), List.of(pay(p.cash, -230)), "taxIncluded", true, "approvalId", p.approval());
+        try (var threads = Executors.newFixedThreadPool(2)) {
+            var results = threads.invokeAll(List.<Callable<Answer>>of(
+                    () -> cashier.post("/api/pos/sales", left), () -> cashier.post("/api/pos/sales", right)));
+            assertThat(List.of(results.get(0).get().status(), results.get(1).get().status())).containsExactlyInAnyOrder(200, 409);
+        }
+        var stock = s.stock.stock(s.item).get("warehouses");
+        same(stock.valueStream().filter(place -> place.get("id").asString().equals(destination)).findFirst().orElseThrow().get("level").get("onHand"), 3);
+        same(stock.valueStream().filter(place -> place.get("id").asString().equals(s.stock.main)).findFirst().orElseThrow().get("level").get("onHand"), 17);
+        assertThat(balance(s.books, "West drawer")).isEqualByComparingTo("-345");
         s.books.check();
     }
 

@@ -32,6 +32,8 @@ import org.springframework.context.annotation.Configuration;
 class PosTypes {
 
     static final String SELL = "pos.sell";
+    static final String EXPLAIN_SHIFT = "pos.shift.explain";
+    static final String REVIEW_SHIFT = "pos.shift.review";
     static final String KITCHEN = "pos.kitchen.use";
     static final String REPORTS = "pos.reports.view";
     static final String MARGIN = "pos.margin.view";
@@ -144,7 +146,7 @@ class PosTypes {
     RecordType posShopRules(DSLContext db) {
         return RecordType.forSetUp(SHOP_RULES, "Rules of a shop", "Rules of shops", "pos.shop_rules", "name", NAME, Field.link("priceListId", "Price list of this shop", Catalogue.PRICE_LIST).choosingFrom("chosenOnly=true"),
                 Field.of("maxDiscount", "Most discount without a manager, %", Kind.DECIMAL), Field.choice("returnsByManagers", "Returns need a manager", "SAME", "Like everywhere", "YES", "Yes", "NO", "No").startingWith("SAME"),
-                Field.of("receiptNote", "Under the receipt", Kind.LONG_TEXT).hiddenInList(),
+                Field.of("receiptNote", "Under the receipt", Kind.LONG_TEXT).hiddenInList(), Field.link("assortmentId", "Published assortment", Assortments.TYPE).asReadOnly(),
                 Field.lines("buttons", "Buttons on the till, instead of the favourites", "pos.shop_button", Field.link("itemId", "Item", Catalogue.ITEM).asRequired(), Field.text("name", "Text on the button")),
                 Field.lines("methods", "Ways to pay here, empty for all", "pos.shop_method", Field.link("methodId", "Way to pay", METHOD).asRequired())).beforeSave(d -> {
             if (d.number("maxDiscount") != null && (d.number("maxDiscount").signum() < 0 || d.number("maxDiscount").compareTo(BigDecimal.valueOf(100)) > 0)) d.problem("maxDiscount", "Use between 0 and 100.");
@@ -237,11 +239,16 @@ class PosTypes {
     }
 
     @Bean
-    ModuleManifest posManifest(RecordType posLoyaltyLevel, RecordType posLoyaltyReward, RecordType posTill, RecordType posShopRules, RecordType posCashier, RecordType posMethod, RecordType posReason, RecordType posFavourite, RecordType posShift, RecordType posSale, RecordType posCashMove, RecordType posCoupon, RecordType posGiftCard, RecordType posTable, RecordType posStation, RecordType posMenuPart, RecordType posLayaway, RecordType posRecipe) {
+    ModuleManifest posManifest(RecordType posLoyaltyLevel, RecordType posLoyaltyReward, RecordType posTill, RecordType posShopRules, RecordType posAssortment, RecordType posCashier, RecordType posMethod, RecordType posReason, RecordType posFavourite, RecordType posShift, RecordType posSale, RecordType posCashMove, RecordType posCoupon, RecordType posGiftCard, RecordType posTable, RecordType posStation, RecordType posMenuPart, RecordType posLayaway, RecordType posRecipe) {
         var all = new ArrayList<Permission>(List.of(new Permission(SELL, "Sell at a till", false), new Permission(KITCHEN, "Use the kitchen screen", false), new Permission(REPORTS, "See till reports", false, Staff.NOTHING), new Permission(MARGIN, "See what till sales earn", false, Staff.NOTHING),
-                new Permission(SETTINGS, "Change till settings and PINs", false, Staff.NOTHING), new Permission(Loyalty.GIVE, "Give loyalty rewards and correct points", false, Staff.NOTHING)));
+                new Permission(SETTINGS, "Change till settings and PINs", false, Staff.NOTHING), new Permission(Loyalty.GIVE, "Give loyalty rewards and correct points", false, Staff.NOTHING),
+                new Permission(EXPLAIN_SHIFT, "Explain shift settlement differences", false, Staff.NOTHING),
+                new Permission(REVIEW_SHIFT, "Review shift settlement explanations", false, Staff.NOTHING),
+                new Permission(Assortments.REVIEW, "Review till assortments", false, Staff.NOTHING),
+                new Permission(Assortments.PUBLISH, "Publish till assortments", false, Staff.NOTHING)));
         for (var type : List.of(posTill, posShopRules, posCashier, posMethod, posReason, posFavourite, posCoupon, posTable, posStation, posMenuPart, posRecipe, posLoyaltyLevel, posLoyaltyReward)) all.addAll(type.permissions());
         for (var type : List.of(posShift, posSale, posCashMove, posGiftCard, posLayaway)) type.permissions().forEach(p -> all.add(p.key().endsWith(".view") ? p : p.forStaff(Staff.NOTHING)));
+        posAssortment.permissions().forEach(p -> all.add(p.forStaff(Staff.NOTHING)));
         return new ModuleManifest("pos", "Point of sale", List.of("contacts", "catalogue", "accounting"), all);
     }
 

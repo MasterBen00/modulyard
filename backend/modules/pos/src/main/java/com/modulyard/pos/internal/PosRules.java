@@ -47,15 +47,22 @@ class PosRules {
     }
 
     /** What head office decided for the shop of a till. Null, or an empty list, where it is like everywhere. */
-    record Shop(UUID priceList, BigDecimal maxDiscount, Boolean returnsByManagers, String receiptNote, java.util.List<Button> buttons, java.util.List<UUID> methods) {}
+    record Shop(UUID priceList, BigDecimal maxDiscount, Boolean returnsByManagers, String receiptNote, List<Button> buttons, List<UUID> methods, Assortment assortment) {}
+    record Assortment(UUID id, String name) {}
     record Button(UUID itemId, String name) {}
 
     java.util.Optional<Shop> shop(UUID till) {
-        return db.resultQuery("SELECT r.id, r.price_list_id, r.max_discount, r.returns_by_managers, r.receipt_note FROM pos.till t JOIN pos.shop_rules r ON r.id = t.rules_id WHERE t.id = ?::uuid AND r.archived_at IS NULL", till)
+        return db.resultQuery("""
+                SELECT r.id, r.price_list_id, r.max_discount, r.returns_by_managers, r.receipt_note, a.id, a.name
+                FROM pos.till t JOIN pos.shop_rules r ON r.id = t.rules_id
+                LEFT JOIN pos.assortment a ON a.id = r.assortment_id
+                WHERE t.id = ?::uuid AND r.archived_at IS NULL
+                """, till)
                 .fetchOptional(r -> new Shop(r.get(1, UUID.class), r.get(2, BigDecimal.class), r.get(3, String.class).equals("SAME") ? null : r.get(3, String.class).equals("YES"), r.get(4, String.class),
                         db.resultQuery("SELECT b.item_id, coalesce(b.name, i.name) FROM pos.shop_button b JOIN catalogue.item i ON i.id = b.item_id WHERE b.parent_id = ?::uuid AND i.archived_at IS NULL AND i.state = 'ACTIVE' ORDER BY b.position", r.get(0, UUID.class))
                                 .fetch(b -> new Button(b.get(0, UUID.class), b.get(1, String.class))),
-                        db.resultQuery("SELECT method_id FROM pos.shop_method WHERE parent_id = ?::uuid ORDER BY position", r.get(0, UUID.class)).fetch(m -> m.get(0, UUID.class))));
+                        db.resultQuery("SELECT method_id FROM pos.shop_method WHERE parent_id = ?::uuid ORDER BY position", r.get(0, UUID.class)).fetch(m -> m.get(0, UUID.class)),
+                        r.get(5) == null ? null : new Assortment(r.get(5, UUID.class), r.get(6, String.class))));
     }
 
     /** The settings that count at one till. */

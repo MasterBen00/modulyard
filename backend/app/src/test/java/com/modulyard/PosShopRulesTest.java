@@ -56,6 +56,60 @@ class PosShopRulesTest extends IntegrationTest {
         assertThat(owner.post("/api/records/pos.shop_rules", Map.of("name", "Airport", "priceListId", list)).status()).isEqualTo(422);
     }
 
+    @Test
+    void reviewedAssortmentsPublishTogetherAndOfflineSalesKeepTheirOriginalItems() {
+        var owner = signUp("Assortment publishing");
+        new Books(owner);
+        var p = new PosDesk(owner);
+        var unit = Fill.add(owner, "catalogue.unit", Map.of("name", "Piece", "symbol", "pc"));
+        var tea = Fill.add(owner, "catalogue.item", Map.of("name", "Tea", "kind", "SERVICE", "unitId", unit, "salesPrice", 10, "state", "ACTIVE"));
+        var coffee = Fill.add(owner, "catalogue.item", Map.of("name", "Coffee", "kind", "SERVICE", "unitId", unit, "salesPrice", 10, "state", "ACTIVE"));
+        var east = Fill.add(owner, "pos.shop_rules", Map.of("name", "East"));
+        var west = Fill.add(owner, "pos.shop_rules", Map.of("name", "West"));
+        var till = owner.get("/api/records/pos.till/" + p.till).ok().body().get("record");
+        owner.put("/api/records/pos.till/" + p.till, Map.of("version", till.get("version").asInt(), "values", Map.of("rulesId", east))).ok();
+        var secondTill = Fill.add(owner, "pos.till", Map.of("name", "West till", "code", "WEST", "rulesId", west,
+                "accountId", till.get("values").get("accountId").asString()));
+        var first = assortment(owner, "Summer", List.of(east, west), tea);
+        var older = assortment(owner, "Early draft", List.of(east), tea);
+        var next = assortment(owner, "Autumn", List.of(east), coffee);
+        owner.post("/api/roles", Map.of("name", "Assortment buyer", "permissions",
+                Map.of("pos.assortment.view", "ALL", "pos.assortment.create", "ALL", "pos.assortment.edit", "ALL"))).ok();
+        var buyer = addMember(owner, "Assortment buyer");
+        buyer.post(first + "/actions/review").is(403);
+        buyer.post(first + "/actions/publish").is(403);
+        owner.post(first + "/actions/publish").is(409);
+        owner.post(first + "/actions/review").ok();
+        assertThat(assortmentItems(owner, p.till)).contains(tea, coffee);
+        owner.post(first + "/actions/publish").ok();
+        assertThat(assortmentItems(owner, p.till)).containsExactly(tea);
+        assertThat(assortmentItems(owner, secondTill)).containsExactly(tea);
+        assertThat(owner.get("/api/pos/items").ok().body().get("items").valueStream().map(i -> i.get("id").asString())).contains(tea, coffee);
+        owner.post(older + "/actions/review").ok();
+        owner.post(next + "/actions/review").ok();
+        owner.post(next + "/actions/publish").ok();
+        owner.post(older + "/actions/publish").is(409);
+        assertThat(assortmentItems(owner, p.till)).containsExactly(coffee);
+        assertThat(assortmentItems(owner, secondTill)).containsExactly(tea);
+        p.open(0);
+        var fromOldSnapshot = p.sale(10, List.of(PosDesk.line(tea, 1, 10)), List.of(PosDesk.pay(p.cash, 10)),
+                "assortmentId", first.substring(first.lastIndexOf('/') + 1));
+        p.send(fromOldSnapshot).is(409);
+        fromOldSnapshot.put("offline", true);
+        var saved = p.send(fromOldSnapshot).ok().body().get("id").asString();
+        assertThat(p.record(PosDesk.SALE, saved).get("toCheck").asString()).contains("current assortment");
+        assertThat(p.sell(10, PosDesk.line(coffee, 1, 10)).get("total").asDouble()).isEqualTo(10);
+    }
+
+    private String assortment(Browser owner, String name, List<String> shops, String item) {
+        return "/api/records/pos.assortment/" + Fill.add(owner, "pos.assortment", Map.of("name", name,
+                "shops", shops.stream().map(shop -> Map.of("rulesId", shop)).toList(), "items", List.of(Map.of("itemId", item))));
+    }
+
+    private static List<String> assortmentItems(Browser owner, String till) {
+        return owner.get("/api/pos/items?till=" + till).ok().body().get("items").valueStream().map(i -> i.get("id").asString()).toList();
+    }
+
     private static double price(Browser owner, String item, String till, int quantity) {
         var ask = new java.util.HashMap<String, Object>(Map.of("lines", List.of(Map.of("itemId", item, "quantity", quantity))));
         ask.put("tillId", till);

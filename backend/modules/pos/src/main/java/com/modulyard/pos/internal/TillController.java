@@ -16,6 +16,7 @@ import com.modulyard.platform.Problem;
 import com.modulyard.platform.Throttle;
 import com.modulyard.platform.records.Records;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -54,7 +55,8 @@ class TillController {
     record Unit(UUID id, String symbol, int decimals, BigDecimal quantity, BigDecimal price) {}
     record Code(String code, UUID unitId) {}
     record Item(UUID id, String name, String code, UUID variantOf, String variant, boolean hasVariants, String category, List<Unit> units, List<Break> prices, List<Code> barcodes, UUID taxGroupId, BigDecimal taxPercent, boolean counted, String tracking) {}
-    record Page(List<Item> items, UUID next) {}
+    /** @param changes the next day within two weeks on which other prices or taxes begin, on the first page of today's items */
+    record Page(List<Item> items, UUID next, PosRules.Assortment assortment, LocalDate changes) {}
 
     record AskLine(UUID itemId, UUID unitId, BigDecimal quantity) {}
     record Ask(UUID contactId, List<AskLine> lines, UUID tillId) {}
@@ -135,20 +137,31 @@ class TillController {
         });
     }
 
-    /** All items a till can sell, with the price for somebody we do not know. The till keeps them, so it can sell without a connection. */
+    /**
+     * All items a till can sell, with the price for somebody we do not know. The till keeps them, so it can sell without a connection.
+     * @param on a day in the next two weeks, or null for today. A till gets the prices of the next change early, so they count from midnight without a connection too
+     */
     @GetMapping("/items")
-    public Page items(@RequestParam(required = false) UUID after, @RequestParam(defaultValue = "1000") int size, @RequestParam(required = false) UUID till) {
+    public Page items(@RequestParam(required = false) UUID after, @RequestParam(defaultValue = "1000") int size, @RequestParam(required = false) UUID till, @RequestParam(required = false) LocalDate on) {
         int most = Math.clamp(size, 1, 2000);
         return till(() -> {
             var c = companies.get();
-            var today = c.today();
-            var chosen = listOf(till);
-            if (till != null && after == null) db.execute("UPDATE pos.till SET prices_at = now() WHERE id = ?::uuid", till);
+            if (on != null && (on.isBefore(c.today()) || on.isAfter(c.today().plusDays(14)))) throw Problem.invalid("Prices are given for the next two weeks only.");
+            var today = on == null ? c.today() : on;
+            var shop = till == null ? null : rules.shop(till).orElse(null);
+            var chosen = shop == null ? null : shop.priceList();
+            var assortment = shop == null ? null : shop.assortment();
+            var release = assortment == null ? null : assortment.id();
+            if (till != null && after == null && on == null) db.execute("UPDATE pos.till SET prices_at = now() WHERE id = ?::uuid", till);
             var base = db.fetch("""
                     SELECT i.id, i.name, i.code, i.variant_of_id, i.variant, EXISTS (SELECT 1 FROM catalogue.item v WHERE v.variant_of_id = i.id AND v.archived_at IS NULL), g.name, u.id, u.symbol, u.decimals, i.tax_group_id,
                            (SELECT r.percent FROM catalogue.tax_rate r WHERE r.parent_id = i.tax_group_id AND r.starts_on <= ?::date ORDER BY r.starts_on DESC LIMIT 1), i.kind = 'GOODS'
                       FROM catalogue.item i JOIN catalogue.unit u ON u.id = i.unit_id LEFT JOIN catalogue.category g ON g.id = i.category_id
-                     WHERE i.archived_at IS NULL AND i.state = 'ACTIVE' AND (?::uuid IS NULL OR i.id > ?::uuid) ORDER BY i.id LIMIT ?""", today, after, after, most);
+                     WHERE i.archived_at IS NULL AND i.state = 'ACTIVE' AND (?::uuid IS NULL OR i.id > ?::uuid)
+                       AND (pos.in_assortment(?::uuid, i.id, i.variant_of_id) OR EXISTS (
+                           SELECT 1 FROM catalogue.item v JOIN pos.assortment_item a ON a.item_id = v.id
+                           WHERE v.variant_of_id = i.id AND v.archived_at IS NULL AND v.state = 'ACTIVE' AND a.parent_id = ?::uuid))
+                     ORDER BY i.id LIMIT ?""", today, after, after, release, release, most);
             Object ids = base.getValues(0, UUID.class).toArray(UUID[]::new);
             var units = new HashMap<UUID, List<Unit>>();
             for (var r : base) units.computeIfAbsent(r.get(0, UUID.class), k -> new ArrayList<>()).add(new Unit(r.get(7, UUID.class), r.get(8, String.class), r.get(9, Integer.class), BigDecimal.ONE, null));
@@ -181,7 +194,11 @@ class TillController {
                 return new Item(id, r.get(1, String.class), r.get(2, String.class), r.get(3, UUID.class), r.get(4, String.class), r.get(5, Boolean.class), r.get(6, String.class), units.get(id), found.getOrDefault(id, List.of()), codes.getOrDefault(id, List.of()), r.get(10, UUID.class),
                         r.get(11, BigDecimal.class), r.get(12, Boolean.class), tracked.get(id));
             });
-            return new Page(all, all.size() < most ? null : all.getLast().id());
+            var changes = on != null || after != null ? null : db.fetchSingle("""
+                    SELECT min(d) FROM (SELECT l.starts_on AS d FROM catalogue.price_list l WHERE l.archived_at IS NULL AND l.state = 'ACTIVE' AND (l.everyone OR l.id = ?::uuid)
+                        UNION ALL SELECT l.ends_on + 1 FROM catalogue.price_list l WHERE l.archived_at IS NULL AND l.state = 'ACTIVE' AND (l.everyone OR l.id = ?::uuid)
+                        UNION ALL SELECT r.starts_on FROM catalogue.tax_rate r) x WHERE d > ?::date AND d <= ?::date + 14""", chosen, chosen, today, today).get(0, LocalDate.class);
+            return new Page(all, all.size() < most ? null : all.getLast().id(), assortment, changes);
         });
     }
 
@@ -327,6 +344,23 @@ class TillController {
     @GetMapping("/shifts/{id}/sums")
     public Shifts.Sums sums(@PathVariable UUID id) { return till(() -> shifts.sums(records.get(SHIFT, id).id())); }
 
+    record SettlementNote(long revision, String note) {}
+
+    @GetMapping("/shifts/{id}/settlement")
+    public Shifts.Settlement settlement(@PathVariable UUID id) {
+        return transaction.execute(t -> shifts.settlement(id));
+    }
+
+    @PostMapping("/shifts/{id}/settlement/explain")
+    public Shifts.Settlement explain(@PathVariable UUID id, @RequestBody SettlementNote note) {
+        return transaction.execute(t -> shifts.settle(id, note.revision(), note.note(), false));
+    }
+
+    @PostMapping("/shifts/{id}/settlement/review")
+    public Shifts.Settlement review(@PathVariable UUID id, @RequestBody SettlementNote note) {
+        return transaction.execute(t -> shifts.settle(id, note.revision(), note.note(), true));
+    }
+
     @PostMapping("/shifts/{id}/close")
     public Shifts.Sums close(@PathVariable UUID id, @RequestBody Closing c) {
         return till(() -> {
@@ -365,11 +399,11 @@ class TillController {
     }
 
     @GetMapping("/receipts")
-    public Tills.Receipt find(@RequestParam String number) {
+    public Tills.Receipt find(@RequestParam String number, @RequestParam(required = false) UUID tillId) {
         return till(() -> {
             var row = db.fetchOne("SELECT id FROM pos.sale WHERE number = upper(btrim(?))", number);
             if (row == null) throw Problem.invalidField("number", "There is no receipt with this number.");
-            return tills.receipt(row.get(0, UUID.class));
+            return tills.receipt(row.get(0, UUID.class), tillId == null ? null : records.get(TILL, tillId));
         });
     }
 

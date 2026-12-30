@@ -11,6 +11,7 @@ import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 import { typed } from './money'
 import SumsList from './SumsList.vue'
+import SettlementPanel from './SettlementPanel.vue'
 import type { ShiftSums, Start } from './types'
 
 const props = defineProps<{ type: RecordType; record: Rec }>()
@@ -39,6 +40,7 @@ async function close() {
       <p class="mt-2 text-sm text-quiet">For when the till itself is broken or lost. Sales that it still holds are added when it is back.</p>
     </template>
   </section>
+  <SettlementPanel v-if="record.values.state === 'CLOSED'" :key="record.id" :id="record.id" />
   <ModalDialog v-if="closing" title="Close from here" @close="closing = false">
     <p v-if="start.data.value && !managers.length" class="text-sm text-quiet">A manager with a PIN is needed. Set one under Till settings.</p>
     <form v-else class="space-y-4" novalidate @submit.prevent="close">

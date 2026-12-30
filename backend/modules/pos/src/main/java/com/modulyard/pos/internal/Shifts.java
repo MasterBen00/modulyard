@@ -28,6 +28,9 @@ class Shifts {
     /** @param cash what should be in the drawer: the opening cash, cash sales, less cash given back, and what was put in or taken out */
     record Sums(int receipts, int returns, BigDecimal total, BigDecimal tax, BigDecimal opening, BigDecimal in, BigDecimal out, BigDecimal cash, List<Method> methods, List<Seller> sellers, BigDecimal deposits) {}
     record Count(UUID methodId, BigDecimal counted) {}
+    record SettlementAmount(String name, BigDecimal expected, BigDecimal counted, BigDecimal difference) {}
+    record Settlement(long revision, List<SettlementAmount> amounts, boolean hasDifference, String explanation, OffsetDateTime explainedAt,
+                      String reviewNote, OffsetDateTime reviewedAt, boolean canReview) {}
     record CashMove(UUID key, UUID shiftId, UUID cashierId, UUID reasonId, BigDecimal amount, OffsetDateTime movedAt, String note) {}
 
     private final DSLContext db;
@@ -84,6 +87,14 @@ class Shifts {
         if (!shift.text("device").equals(device) && !who.manager()) throw Problem.invalidField("cashierId", "Only a manager can close a till from another device.");
         money("counted", counted, companies.get().currencyCode());
         var sums = sums(id);
+        var submitted = new HashMap<UUID, BigDecimal>();
+        if (counts != null) for (var count : counts) {
+            if (count == null || sums.methods().stream().noneMatch(m -> m.methodId().equals(count.methodId()) && List.of("CARD", "WALLET").contains(m.kind())))
+                throw Problem.invalidField("counts", "Enter counts for card or wallet methods on this shift.");
+            money("counts", count.counted() == null ? null : count.counted().abs(), companies.get().currencyCode());
+            if (submitted.putIfAbsent(count.methodId(), count.counted()) != null)
+                throw Problem.invalidField("counts", "Enter each payment method once.");
+        }
         var values = new HashMap<String, Object>();
         values.put("state", "CLOSED");
         values.put("closedById", who.id());
@@ -93,7 +104,7 @@ class Shifts {
         var lines = new ArrayList<Map<String, Object>>();
         for (var method : sums.methods()) {
             var line = new HashMap<String, Object>(Map.of("methodId", method.methodId(), "expected", method.amount()));
-            if (counts != null) counts.stream().filter(c -> method.methodId().equals(c.methodId())).findFirst().ifPresent(c -> line.put("counted", c.counted()));
+            if (submitted.containsKey(method.methodId())) line.put("counted", submitted.get(method.methodId()));
             lines.add(line);
         }
         values.put("counts", lines);
@@ -108,6 +119,7 @@ class Shifts {
         var expected = sums(id).cash();
         var difference = shift.number("counted").subtract(expected);
         records.set(SHIFT, id, Map.of("expected", expected, "difference", difference), "cash compared");
+        db.execute("UPDATE pos.shift SET settlement_revision = settlement_revision + 1 WHERE id = ?::uuid", id);
         var booked = db.fetchSingle("SELECT booked FROM pos.shift WHERE id = ?::uuid", id).get(0, BigDecimal.class);
         var more = difference.subtract(booked);
         if (more.signum() == 0) return;
@@ -115,6 +127,59 @@ class Shifts {
         ledger.post(new Ledger.Posting(companies.get().today(), "CASH", "Cash counted at " + shift.text("name"), new Ledger.Source(SHIFT, id, shift.text("name")),
                 List.of(Ledger.Line.of(till.link("accountId"), more), Ledger.Line.of(ledger.accountOrAdd("CASH_DIFFERENCE", "6990", "Cash differences", "EXPENSE"), more.negate())), List.of()));
         db.execute("UPDATE pos.shift SET booked = ? WHERE id = ?::uuid", difference, id);
+    }
+
+    Settlement settlement(UUID id) {
+        var shift = records.get(SHIFT, id);
+        if (!shift.is("state", "CLOSED")) throw Problem.conflict("Close the shift before settling it.");
+        var rows = db.fetch("""
+                SELECT s.settlement_revision, a.name, a.expected, a.counted, e.explanation, e.explained_at,
+                       e.explained_by, e.review_note, e.reviewed_at
+                FROM pos.shift s
+                JOIN pos.shift_settlement_amount a ON a.company_id = s.company_id AND a.shift_id = s.id
+                LEFT JOIN pos.shift_settlement e ON e.company_id = s.company_id AND e.shift_id = s.id AND e.revision = s.settlement_revision
+                WHERE s.id = ?::uuid ORDER BY a.method_id IS NOT NULL, a.name, a.method_id
+                """, id);
+        var first = rows.getFirst();
+        var amounts = rows.map(r -> {
+            var expected = r.get("expected", BigDecimal.class);
+            var counted = r.get("counted", BigDecimal.class);
+            return new SettlementAmount(r.get("name", String.class), expected, counted, counted.subtract(expected));
+        });
+        var actor = Actor.current();
+        var explainedBy = first.get("explained_by", UUID.class);
+        var reviewedAt = first.get("reviewed_at", OffsetDateTime.class);
+        return new Settlement(first.get("settlement_revision", Long.class), amounts, amounts.stream().anyMatch(a -> a.difference().signum() != 0),
+                first.get("explanation", String.class), first.get("explained_at", OffsetDateTime.class), first.get("review_note", String.class), reviewedAt,
+                explainedBy != null && !explainedBy.equals(actor.userId()) && reviewedAt == null && actor.can(PosTypes.REVIEW_SHIFT));
+    }
+
+    Settlement settle(UUID id, long revision, String note, boolean review) {
+        var actor = Actor.current();
+        actor.require(review ? PosTypes.REVIEW_SHIFT : PosTypes.EXPLAIN_SHIFT);
+        records.lock(SHIFT, id);
+        var current = settlement(id);
+        if (revision != current.revision()) throw Problem.conflict("New till activity changed this settlement. Refresh and check the amounts.");
+        var text = note == null ? "" : note.strip();
+        if (text.length() > 2000 || (!review && text.isEmpty())) throw Problem.invalidField("note", "Enter an explanation of up to 2,000 characters.");
+        if (!current.hasDifference()) throw Problem.conflict("This shift is balanced.");
+        if (review) {
+            if (current.reviewedAt() != null && text.equals(current.reviewNote())) return current;
+            if (!current.canReview()) throw Problem.conflict("An outstanding explanation from another person is required.");
+            db.execute("""
+                    UPDATE pos.shift_settlement SET review_note = ?, reviewed_by = ?::uuid, reviewed_at = now()
+                    WHERE shift_id = ?::uuid AND revision = ?
+                    """, text, actor.userId(), id, revision);
+        } else {
+            if (text.equals(current.explanation())) return current;
+            if (current.explanation() != null) throw Problem.conflict("Someone already explained this settlement.");
+            db.execute("""
+                    INSERT INTO pos.shift_settlement (company_id, shift_id, revision, amounts, explanation, explained_by)
+                    SELECT ?, ?, ?, jsonb_agg(to_jsonb(a) - 'company_id' - 'shift_id' ORDER BY a.method_id), ?, ?
+                    FROM pos.shift_settlement_amount a WHERE a.shift_id = ?::uuid
+                    """, actor.requireCompany(), id, revision, text, actor.userId(), id);
+        }
+        return settlement(id);
     }
 
     UUID moveCash(CashMove move) {
