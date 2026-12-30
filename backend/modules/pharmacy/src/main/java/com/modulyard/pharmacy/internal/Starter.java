@@ -26,7 +26,7 @@ class Starter {
 
     int add() {
         int made = 0;
-        for (var s : SUBSTANCES) if (db.fetchOne("SELECT 1 FROM pharmacy.substance WHERE lower(name) = lower(?)", s[0]) == null) {
+        for (var s : SUBSTANCES) if (db.fetchOne("SELECT 1 FROM pharmacy.substance WHERE lower(name) = lower(?) LIMIT 1", s[0]) == null) {
             records.make(SUBSTANCE, with("name", s[0], "family", s[1]));
             made++;
         }

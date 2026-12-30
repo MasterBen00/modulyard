@@ -119,7 +119,7 @@ class Counter {
         }
     }
     void checkArchive(Rec rx) {
-        if (db.fetchOne("SELECT 1 FROM pharmacy.fill WHERE prescription_id = ?::uuid AND state IN ('PREPARING', 'READY')", rx.id()) != null) throw Problem.conflict("Something is being made ready for this prescription. Hand it out or cancel it first.");
+        if (db.fetchOne("SELECT 1 FROM pharmacy.fill WHERE prescription_id = ?::uuid AND state IN ('PREPARING', 'READY') LIMIT 1", rx.id()) != null) throw Problem.conflict("Something is being made ready for this prescription. Hand it out or cancel it first.");
     }
     boolean started(Rec rx) { return db.fetchOne("SELECT 1 FROM pharmacy.fill WHERE prescription_id = ?::uuid AND state <> 'CANCELLED' LIMIT 1", rx.id()) != null; }
     void cancelRx(Rec rx) {
@@ -129,8 +129,8 @@ class Counter {
     /** Counts what was used, and says whether there is more to come, and when. */
     private void settle(UUID rx) {
         db.execute("UPDATE pharmacy.prescription_line p SET used = coalesce((SELECT sum(l.quantity) FROM pharmacy.fill_line l JOIN pharmacy.fill f ON f.id = l.parent_id WHERE l.rx_line_id = p.id::text AND f.state <> 'CANCELLED'), 0) WHERE p.parent_id = ?::uuid", rx);
-        boolean open = db.fetchOne("SELECT 1 FROM pharmacy.fill WHERE prescription_id = ?::uuid AND state IN ('PREPARING', 'READY')", rx) != null;
-        boolean more = db.fetchOne("SELECT 1 FROM pharmacy.prescription_line WHERE parent_id = ?::uuid AND used < quantity * (1 + refills)", rx) != null;
+        boolean open = db.fetchOne("SELECT 1 FROM pharmacy.fill WHERE prescription_id = ?::uuid AND state IN ('PREPARING', 'READY') LIMIT 1", rx) != null;
+        boolean more = db.fetchOne("SELECT 1 FROM pharmacy.prescription_line WHERE parent_id = ?::uuid AND used < quantity * (1 + refills) LIMIT 1", rx) != null;
         // The day on which the first of them is used up.
         var next = open || !more ? null : db.fetchSingle("""
                 SELECT min(x.ends) FROM (SELECT max(f.date + l.days) AS ends FROM pharmacy.prescription_line p JOIN pharmacy.fill_line l ON l.rx_line_id = p.id::text JOIN pharmacy.fill f ON f.id = l.parent_id
@@ -145,7 +145,7 @@ class Counter {
         var rx = hold(PRESCRIPTION, prescription);
         only(rx, "This prescription is " + (rx.is("state", "CANCELLED") ? "cancelled." : "used up."), "OPEN");
         if (rx.date("validUntil").isBefore(today())) throw Problem.conflict("This prescription was valid until " + companies.get().date(rx.date("validUntil")) + ". Ask the doctor for a new one.");
-        if (db.fetchOne("SELECT 1 FROM pharmacy.fill WHERE prescription_id = ?::uuid AND state IN ('PREPARING', 'READY')", prescription) != null) throw Problem.conflict("Something is being made ready for this prescription already.");
+        if (db.fetchOne("SELECT 1 FROM pharmacy.fill WHERE prescription_id = ?::uuid AND state IN ('PREPARING', 'READY') LIMIT 1", prescription) != null) throw Problem.conflict("Something is being made ready for this prescription already.");
         var lines = new ArrayList<Map<String, Object>>();
         for (var l : rx.lines("lines")) {
             var want = wants.stream().filter(w -> l.get("id").equals(w.line())).findFirst().orElse(null);
@@ -318,7 +318,7 @@ class Counter {
     /** The stock module, or null when the app has none or the company turned it off. */
     Goods stock() {
         var g = goods.getIfAvailable();
-        return g == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'inventory' = ANY(modules_off)") != null ? null : g;
+        return g == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'inventory' = ANY(modules_off) LIMIT 1") != null ? null : g;
     }
     private void take(Rec fill) {
         var stock = stock();

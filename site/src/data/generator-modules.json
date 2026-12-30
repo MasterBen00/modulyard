@@ -79,6 +79,11 @@
     "accounting",
     "hr"
   ],
+  "pharmacy": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "pos": [
     "contacts",
     "catalogue",

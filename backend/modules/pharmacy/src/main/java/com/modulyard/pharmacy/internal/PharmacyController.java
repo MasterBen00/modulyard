@@ -299,7 +299,7 @@ class PharmacyController {
     @PutMapping("/settings")
     void save(@RequestBody Settings.Values v) {
         Actor.current().require(PharmacyTypes.SETTINGS);
-        if (v.warehouseId() != null && (counter.stock() == null || db.fetchOne("SELECT 1 FROM inventory.warehouse WHERE id = ?::uuid AND archived_at IS NULL", v.warehouseId()) == null)) throw Problem.invalidField("warehouseId", "Choose a warehouse.");
+        if (v.warehouseId() != null && (counter.stock() == null || db.fetchOne("SELECT 1 FROM inventory.warehouse WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", v.warehouseId()) == null)) throw Problem.invalidField("warehouseId", "Choose a warehouse.");
         settings.save(v);
     }
     @PostMapping("/starter")

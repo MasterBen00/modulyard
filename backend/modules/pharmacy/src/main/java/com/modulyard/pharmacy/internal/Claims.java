@@ -54,7 +54,7 @@ class Claims {
         if (plan == null) throw Problem.invalidField("planId", "Choose who pays.");
         if (until == null || until.isAfter(companies.get().today())) throw Problem.invalidField("until", "Choose a day until today.");
         if (db.fetchOne("SELECT 1 FROM pharmacy.plan WHERE id = ?::uuid FOR UPDATE", plan) == null) throw Problem.notFound();
-        if (db.fetchOne("SELECT 1 FROM pharmacy.claim WHERE plan_id = ?::uuid AND state = 'OPEN' AND archived_at IS NULL", plan) != null) throw Problem.conflict("There is an open claim for this insurer. Send it or cancel it first.");
+        if (db.fetchOne("SELECT 1 FROM pharmacy.claim WHERE plan_id = ?::uuid AND state = 'OPEN' AND archived_at IS NULL LIMIT 1", plan) != null) throw Problem.conflict("There is an open claim for this insurer. Send it or cancel it first.");
         var fills = db.fetch("SELECT id FROM pharmacy.fill WHERE plan_id = ?::uuid AND claim_id IS NULL AND state = 'GIVEN' AND plan_pays > 0 AND archived_at IS NULL AND date <= ?::date AND refused_why IS NULL ORDER BY id FOR UPDATE", plan, until).getValues(0, UUID.class);
         if (fills.isEmpty()) throw Problem.conflict("Nothing waits to be claimed until this day.");
         var id = Actor.withModuleRights(() -> records.getObject().make(CLAIM, with("number", numbers.next("CLA", companies.get().today()), "planId", plan, "until", until, "state", "OPEN")));

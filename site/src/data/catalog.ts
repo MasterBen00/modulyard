@@ -125,6 +125,9 @@ export const modules = [
   module('construction', 'Construction', 'Operations', 'HardHat',
     'Price building work, run the site, and know what it costs.',
     ['Build estimates from your own price book of labour, materials, and machines.', 'Let clients accept a price or a change on their phone, and start the project from it.', 'Write day sheets on the site and turn approved work into measurements and bills.', 'Mark defects on a drawing and send them to whoever repairs them.', 'Ask architects questions and keep every answer with the project.', 'Compare budget, cost so far, and expected profit for each part of the work.']),
+  module('pharmacy', 'Pharmacy', 'Operations', 'Pill',
+    'Check, label, and hand out prescriptions, and keep the records behind them.',
+    ['Compare each prescription with allergies, age, and other medicines that your pharmacist wrote down.', 'Print labels with the dose, and take batches that expire first.', 'Keep a book of controlled medicines that nobody can change afterwards.', 'Split the price between patient and insurer, and send claims.', 'Remind patients before a medicine is used up, and let them ask for more.', 'Stop the till and the online store from selling what needs a prescription.']),
 ];
 
 export const kits = kitsData;

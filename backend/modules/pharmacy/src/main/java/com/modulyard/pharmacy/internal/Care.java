@@ -70,7 +70,7 @@ class Care {
         if (d.link("firstId") == null || d.link("secondId") == null) return;
         if (d.link("firstId").equals(d.link("secondId"))) { d.problem("secondId", "Choose another substance."); return; }
         d.set("name", name(d.link("firstId")) + " and " + name(d.link("secondId")));
-        if (db.fetchOne("SELECT 1 FROM pharmacy.interaction WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND (first_id, second_id) IN ((?::uuid, ?::uuid), (?::uuid, ?::uuid))", d.isNew() ? null : d.before().id(), d.link("firstId"), d.link("secondId"), d.link("secondId"), d.link("firstId")) != null)
+        if (db.fetchOne("SELECT 1 FROM pharmacy.interaction WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND (first_id, second_id) IN ((?::uuid, ?::uuid), (?::uuid, ?::uuid)) LIMIT 1", d.isNew() ? null : d.before().id(), d.link("firstId"), d.link("secondId"), d.link("secondId"), d.link("firstId")) != null)
             d.problem("secondId", "These two are written down already.");
     }
     private String name(UUID substance) { return db.fetchSingle("SELECT name FROM pharmacy.substance WHERE id = ?::uuid", substance).get(0, String.class); }
@@ -98,7 +98,7 @@ class Care {
         if (d.link("contactId") != null) {
             var c = db.fetchSingle("SELECT name FROM contacts.contact WHERE id = ?::uuid", d.link("contactId"));
             d.set("name", c.get(0));
-            if (db.fetchOne("SELECT 1 FROM pharmacy.patient WHERE contact_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("contactId"), d.isNew() ? null : d.before().id()) != null) d.problem("contactId", "This person is a patient already.");
+            if (db.fetchOne("SELECT 1 FROM pharmacy.patient WHERE contact_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("contactId"), d.isNew() ? null : d.before().id()) != null) d.problem("contactId", "This person is a patient already.");
             if (!d.isNew() && !d.before().link("contactId").equals(d.link("contactId")) && db.fetchOne("SELECT 1 FROM pharmacy.prescription WHERE patient_id = ?::uuid LIMIT 1", d.before().id()) != null) d.problem("contactId", "There are prescriptions of this person already.");
         }
         if (d.date("bornOn") != null && d.date("bornOn").isAfter(companies.get().today())) d.problem("bornOn", "This is in the future.");

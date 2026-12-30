@@ -51,7 +51,7 @@ class SamplePharmacy implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM pharmacy.medicine LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM pharmacy.medicine LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         var today = companies.get().today();
         starter.add();
         settings.save(new Settings.Values(180, 5, null, "Keep medicines away from children.", false, new BigDecimal("1.50"), true, false));

@@ -379,5 +379,26 @@
       "Accountant"
     ],
     "icon": "HardHat"
+  },
+  {
+    "id": "pharmacy",
+    "title": "Pharmacy",
+    "description": "Prescriptions with safety checks from your own list, labels, batches and expiry dates, the book of controlled medicines, claims to insurers, fridges, reminders and a page for each patient, next to a till and a store that refuse what needs a prescription.",
+    "modules": [
+      "accounting",
+      "pharmacy",
+      "inventory",
+      "purchasing",
+      "pos",
+      "website",
+      "hr",
+      "reports"
+    ],
+    "roles": [
+      "Pharmacist",
+      "Pharmacy assistant",
+      "Accountant"
+    ],
+    "icon": "Pill"
   }
 ]

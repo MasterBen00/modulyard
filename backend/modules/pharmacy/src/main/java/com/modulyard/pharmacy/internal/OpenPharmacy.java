@@ -62,7 +62,7 @@ class OpenPharmacy {
         throttle.use("medicine page", request.getRemoteAddr(), 300);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'pharmacy' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'pharmacy' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 var p = db.fetchOne("SELECT p.id FROM pharmacy.page_key k JOIN pharmacy.patient p ON p.id = k.patient_id WHERE k.key = ?::uuid AND p.archived_at IS NULL", key);
                 if (p == null) throw Problem.notFound();
                 return work.apply(p.get(0, UUID.class));
@@ -113,7 +113,7 @@ class OpenPharmacy {
             if (a.prescription() != null) {
                 var r = db.fetchOne("SELECT number FROM pharmacy.prescription WHERE id = ?::uuid AND patient_id = ?::uuid AND state = 'OPEN' AND archived_at IS NULL AND valid_until >= ?::date", a.prescription(), p, companies.get().today());
                 if (r == null) throw Problem.conflict("This prescription cannot be used any more. Please ask your doctor for a new one.");
-                if (db.fetchOne("SELECT 1 FROM pharmacy.request WHERE prescription_id = ?::uuid AND state = 'NEW'", a.prescription()) != null) throw Problem.conflict("We know this already.");
+                if (db.fetchOne("SELECT 1 FROM pharmacy.request WHERE prescription_id = ?::uuid AND state = 'NEW' LIMIT 1", a.prescription()) != null) throw Problem.conflict("We know this already.");
                 about = "More of " + r.get(0);
             } else if (text == null) throw Problem.invalidField("text", "Write your question.");
             else if (db.fetchSingle("SELECT count(*)::int FROM pharmacy.request WHERE patient_id = ?::uuid AND state = 'NEW'", p).get(0, Integer.class) >= 5) throw Problem.conflict("We have several questions of yours already, and answer them soon.");

@@ -43,7 +43,7 @@ class ReadyMedicines implements Collecting {
 
     @Override
     public List<Order> waiting(String text) {
-        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'pharmacy' = ANY(modules_off)") != null) return List.of();
+        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'pharmacy' = ANY(modules_off) LIMIT 1") != null) return List.of();
         var like = "%" + text.strip().replaceAll("([\\\\%_])", "\\\\$1") + "%";
         return Actor.withModuleRights(() -> db.fetch("""
                 SELECT f.id FROM pharmacy.fill f JOIN contacts.contact c ON c.id = f.contact_id WHERE f.state = 'READY' AND f.archived_at IS NULL AND (f.number ILIKE ? OR c.name ILIKE ? OR c.phone ILIKE ?)

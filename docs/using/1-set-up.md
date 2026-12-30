@@ -122,6 +122,7 @@ For another business, change `wholesale` to one of these:
 | `repair-shop` | repairs of phones, computers, bicycles, cars and appliances |
 | `field-service` | heating, cooling, electricity, plumbing, lifts and cleaning at the customer |
 | `construction` | builders, contractors and renovation companies |
+| `pharmacy` | pharmacies and dispensaries |
 
 Not sure? The [kit finder](https://modulyard.baniamin.com/kits/find/) asks a few questions. To add a module to a kit, put both in the command: `--kit wholesale --modules crm`.
 

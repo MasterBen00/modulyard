@@ -21,7 +21,7 @@ class Shelf implements SaleGuard {
     @Override
     public Map<UUID, String> refuse(Map<UUID, BigDecimal> items, Where where) {
         var no = new HashMap<UUID, String>();
-        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'pharmacy' = ANY(modules_off)") != null) return no;
+        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'pharmacy' = ANY(modules_off) LIMIT 1") != null) return no;
         for (var r : db.fetch("SELECT m.item_id, i.name, m.supply, m.most FROM pharmacy.medicine m JOIN catalogue.item i ON i.id = m.item_id WHERE m.archived_at IS NULL AND m.item_id = ANY(?::uuid[]) ORDER BY i.name", (Object) items.keySet().toArray(UUID[]::new))) {
             var item = r.get(0, UUID.class);
             if (r.get(2).equals("PRESCRIPTION")) no.put(item, r.get(1) + " needs a prescription. The pharmacy hands it out.");

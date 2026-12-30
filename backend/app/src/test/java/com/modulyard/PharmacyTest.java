@@ -72,6 +72,11 @@ class PharmacyTest extends IntegrationTest {
         assertThat(p.text(RX, rx, "nextOn")).isEqualTo(day(30).toString());
         assertThat(p.text(RX, rx, "state")).isEqualTo("OPEN");
 
+        // Two medicines that come back at different times: the first one that is used up counts.
+        var two = p.rx(p.patient("Bo"), line(p.medicine("Ibuprofen", p.ibuprofen, 1), 10, 10, 2), line(p.medicine("Amoxicillin", p.amoxicillin, 1), 20, 20, 2));
+        p.give(p.ready(two)).ok();
+        assertThat(p.text(RX, two, "nextOn")).isEqualTo(day(10).toString());
+
         // The second time is early, and then the prescription is used up.
         var second = p.prepared(rx);
         assertThat(kinds(p, second)).containsExactly("EARLY");
