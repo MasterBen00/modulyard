@@ -13,6 +13,7 @@ import PageHeader from '../../core/ui/PageHeader.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
+import BankFeed from './BankFeed.vue'
 
 interface Suggestion { type: string; id: string; number: string; about: string; date: string }
 interface Before { accountId: string; account: string; taxGroupId: string | null; tax: string | null; times: number }
@@ -88,20 +89,21 @@ async function save() {
 
 <template>
   <PageHeader title="Bank matching" note="Bring in a bank statement and match each line to your books.">
-    <FileButton v-if="account" label="Import a statement" main accept=".csv,.xlsx" :busy @change="upload" />
+    <FileButton v-if="account" label="Import a statement" main accept=".csv,.xlsx,.xml,.sta,.mt940,.940,.txt,.ofx,.qfx" :busy @change="upload" />
   </PageHeader>
   <UEmpty v-if="accounts.data.value?.rows.length === 0" icon="i-lucide-landmark" title="No bank accounts yet" description="Set up accounting first, or add an account of the kind Cash and bank." class="max-w-3xl" />
   <template v-else>
     <FormField v-slot="x" class="mb-6 max-w-xs" label="Account"><select :id="x.id" v-model="account" class="input"><option v-for="a in accounts.data.value?.rows" :key="a.id" :value="a.id">{{ a.values.name }}</option></select></FormField>
     <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
     <template v-if="data">
+      <BankFeed :account />
       <dl class="panel mb-6 grid divide-line text-sm max-sm:divide-y sm:grid-cols-2 sm:divide-x">
         <div class="p-4"><dt class="text-quiet">Balance in your books</dt><dd class="mt-1 text-xl font-semibold tabular-nums">{{ money(data.books) }}</dd></div>
         <div class="p-4"><dt class="text-quiet">The bank should say</dt><dd class="mt-1 text-xl font-semibold tabular-nums">{{ money(data.statement) }}</dd><dd class="mt-1 text-quiet">If your statement shows something else, a line is missing.</dd></div>
       </dl>
       <section class="mb-8" aria-label="To match">
         <h2 class="mb-3 font-semibold">To match<span v-if="data.waiting" class="font-normal text-quiet"> ({{ data.waiting }})</span></h2>
-        <p v-if="!data.lines.length" class="panel p-5 text-sm text-quiet">Every line is matched. The file needs the columns Date, Description and Amount, or Money in and Money out.</p>
+        <p v-if="!data.lines.length" class="panel p-5 text-sm text-quiet">Every line is matched. Import the file your bank gives you: CAMT.053, MT940 or OFX. A table works too, with the columns Date, Description and Amount, or Money in and Money out.</p>
         <ul v-else class="panel divide-y divide-line text-sm">
           <li v-for="l in data.lines" :key="l.id" class="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" :aria-label="l.description">
             <div class="flex items-baseline justify-between gap-4"><span class="min-w-0 break-words"><span class="font-medium">{{ l.description }}</span><span class="block text-quiet">{{ formatDate(l.date) }}{{ l.reference ? `, ${l.reference}` : '' }}</span></span><span class="shrink-0 font-medium tabular-nums">{{ money(l.amount) }}</span></div>

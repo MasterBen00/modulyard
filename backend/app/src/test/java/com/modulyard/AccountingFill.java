@@ -35,6 +35,7 @@ class AccountingFill implements Fill {
         books.post("accounting.cash_entry", Map.of("direction", "SPENT", "bankId", bank, "accountId", books.account("6500"), "description", "Pens", "amount", 5));
         add(owner, "accounting.payment_run", Map.of("accountId", bank, "dueUntil", "2027-12-31"));
         owner.upload("/api/accounting/bank/" + bank + "/import", "bank.csv", "Date,Description,Amount\n2026-01-06,Fee,-3\n".getBytes()).ok();
+        IntegrationTest.everything().sql("INSERT INTO accounting.bank_feed (company_id, account_id, outside_id, name, since) VALUES (?::uuid, ?::uuid, ?, 'Main', '2026-01-01')").params(owner.companyId(), bank, "outside " + owner.companyId()).update();
         owner.put("/api/accounting/settings", Map.of("paymentDays", 30, "reminderDays", List.of(1), "lateFeePercent", 1, "lateFeePost", true)).ok();
         add(owner, "accounting.payment_plan", Map.of("invoiceId", invoice, "parts", 2, "firstOn", "2026-03-01"));
         add(owner, "accounting.debt_reserve", Map.of("lateMore", 50));

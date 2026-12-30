@@ -393,17 +393,22 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
     /** @return the page of the service to open */
     URI startSignIn(UUID id) {
         Actor.current().require(PlatformModule.MANAGE_CONNECTIONS);
-        return transaction.execute(s -> {
-            var connection = byId(id);
-            if (!connection.active() || connection.connector().signIn() == null || connection.connector().personal()) throw Problem.notFound();
-            var state = token();
-            var verifier = token();
+        var state = token();
+        var verifier = token();
+        var connection = transaction.execute(s -> {
+            var found = byId(id);
+            if (!found.active() || found.connector().signIn() == null || found.connector().personal()) throw Problem.notFound();
             db.execute("DELETE FROM platform.connection_sign_in WHERE connection_id = ?::uuid OR expires_at < now()", id);
             db.execute("INSERT INTO platform.connection_sign_in (company_id, connection_id, user_id, state_hash, verifier, expires_at) VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?, now() + interval '15 minutes')",
                     Actor.current().companyId(), id, Actor.current().userId(), Secrets.hash(state), secrets.encrypt(verifier.getBytes(StandardCharsets.UTF_8)));
-            var challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(Secrets.hash(verifier));
-            return connection.connector().signIn().start(connection.settings(), connection.live(), state, challenge, back);
+            return found;
         });
+        // Some services are asked for their page first, so nothing in the database waits for them.
+        try {
+            return connection.connector().signIn().start(connection.settings(), connection.live(), state, Base64.getUrlEncoder().withoutPadding().encodeToString(Secrets.hash(verifier)), back);
+        } catch (Connector.Refused e) {
+            throw Problem.invalid(connection.connector().title() + ": " + hide(connection, e));
+        }
     }
 
     /** The same person in the same company must finish what they started, and each start works once. */
