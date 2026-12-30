@@ -122,6 +122,9 @@ export const modules = [
   module('fieldservice', 'Field service', 'Operations', 'MapPinHouse',
     'Plan visits to customers and finish them on the phone.',
     ['Plan visits on a board and a map, with free times that fit skills and distance.', 'Give technicians their day, a checklist, and the way there on their phone.', 'Let customers accept the price, follow the visit, and pay online.', 'Take parts from the van and count the hours of work.', 'Run service plans that make their visits and charge by themselves.', 'Keep the equipment and the history of every place.']),
+  module('construction', 'Construction', 'Operations', 'HardHat',
+    'Price building work, run the site, and know what it costs.',
+    ['Build estimates from your own price book of labour, materials, and machines.', 'Let clients accept a price or a change on their phone, and start the project from it.', 'Write day sheets on the site and turn approved work into measurements and bills.', 'Mark defects on a drawing and send them to whoever repairs them.', 'Ask architects questions and keep every answer with the project.', 'Compare budget, cost so far, and expected profit for each part of the work.']),
 ];
 
 export const kits = kitsData;

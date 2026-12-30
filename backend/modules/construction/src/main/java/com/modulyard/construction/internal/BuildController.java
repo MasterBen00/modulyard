@@ -229,9 +229,10 @@ class BuildController {
                 + " FROM projects.subcontract s JOIN projects.subcontract_line l ON l.parent_id = s.id WHERE s.project_id = ?::uuid AND s.state = 'OPEN' AND s.archived_at IS NULL", id).get(0, BigDecimal.class);
         var value = "FIXED".equals(p.text("billing")) && p.number("price") != null ? p.number("price") : sum.apply(Part::value);
         var toCome = sum.apply(Part::budget).subtract(sum.apply(Part::earned)).max(BigDecimal.ZERO);
-        // Bills may come late. What day sheets say was spent counts when the books do not know it yet.
+        // Bills may come late. While the books know less than the day sheets, what the measured work should have cost is the better guess.
         var paid = round(books.get(0));
-        var expected = paid.max(sum.apply(Part::spent)).add(toCome);
+        var spent = sum.apply(Part::spent);
+        var expected = (paid.compareTo(spent) < 0 ? spent.max(sum.apply(Part::earned)) : paid).add(toCome);
         return new Costs(id, p.text("name"), parts, value, agreed, sum.apply(Part::budget), sum.apply(Part::earned), sum.apply(Part::spent), paid, round(books.get(1)), toCome, round(committed), expected, value.subtract(expected));
     }
     private BigDecimal round(Object n) { return pages.round(new BigDecimal(n.toString())); }

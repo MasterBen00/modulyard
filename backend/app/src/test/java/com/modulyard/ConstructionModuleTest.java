@@ -119,7 +119,7 @@ class ConstructionModuleTest extends IntegrationTest {
         assertThat(new BigDecimal(cost.get("earned").asString())).isEqualByComparingTo("636");
         assertThat(new BigDecimal(cost.get("spent").asString())).isEqualByComparingTo("376");
         assertThat(new BigDecimal(cost.get("toCome").asString())).isEqualByComparingTo("4664");
-        assertThat(new BigDecimal(cost.get("expected").asString())).isEqualByComparingTo("5040");
+        assertThat(new BigDecimal(cost.get("expected").asString())).isEqualByComparingTo("5300");
         assertThat(b.owner.get("/api/construction/sites").ok().body()).hasSize(1);
         b.owner.post("/api/records/" + SHEET, with("values", with("projectId", project, "date", day(-1), "machines", List.of(with("machineId", mixer, "hours", 20, "idle", 5))))).is(422);
         for (var report : List.of("output", "costs", "machines", "safety", "defects", "estimates")) b.owner.get("/api/reports/construction." + report + "?from=" + day(-100) + "&to=" + day(1)).ok();

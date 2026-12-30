@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction)
 
 ## Projects
 
@@ -143,5 +143,20 @@ Orders and bills are at the [till](4-sell.md#point-of-sale). [All about the rest
 5. For a visit every year, make a **Service plan**. It makes its visits and charges by itself.
 
 [All about field service](../modules/32-field-service.md).
+
+## Construction
+
+**The first time.** In **Construction settings**, press **Add them** for a usual price book and checklists. Write what things cost you in **Cost prices**; the **Rates of work** follow by themselves.
+
+1. **New estimate**: choose the client, add work with **Add from the price book**, and **Send to the client**. They say yes on their phone.
+2. **Start the project**. All of the work is in it.
+3. On the site, open **Building sites** and press **Write today down**: who worked, on what, and how much got done. Press **New defect** for what is wrong.
+4. The project manager approves the day sheets and presses **Make a measurement**. Bill it from the project.
+5. When something changes, write a **Variation**. The client agrees first, then the project changes by itself.
+6. **Budget and cost** shows where the project ends.
+
+Subcontractors, money that clients hold back, and tasks are in [Projects](#projects).
+
+[All about construction](../modules/33-construction.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

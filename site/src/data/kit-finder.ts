@@ -26,6 +26,7 @@ export const kitFinderGroups = [
       { id: 'gym', label: 'They are members and train with us' },
       { id: 'repair-shop', label: 'They bring things for us to repair' },
       { id: 'field-service', label: 'We go to them, to install, repair, or clean' },
+      { id: 'construction', label: 'We build or renovate for them' },
     ],
   },
   {
@@ -139,6 +140,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Plan who goes where', reason: 'Field service has a board and a map, and finds free times that fit skills and distance.' },
       { label: 'Finish visits on the phone and invoice them', reason: 'Field service gives technicians a checklist, parts, photos, and a signature, and puts the work on a bill.' },
+    ],
+  },
+  'construction': {
+    focuses: [
+      { label: 'Price work and win it', reason: 'Construction builds a price from your price book and lets the client accept it on their phone.' },
+      { label: 'Run the site and watch the cost', reason: 'Construction has day sheets, drawings, defects, and inspections, and shows where the cost of each project will end.' },
     ],
   },
   courier: {

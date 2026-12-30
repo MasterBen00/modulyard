@@ -1,0 +1,92 @@
+{
+  "title": "Construction",
+  "about": "Estimates from your own price book, day sheets, drawings with defects on them, questions, variations clients agree to, inspections, safety, subcontractors, measuring and the cost of every site, for builders and contractors.",
+  "modules": ["accounting", "projects", "construction", "purchasing", "inventory", "hr", "crm", "website", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Site manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "projects.project.view": "ALL",
+        "projects.work_item.view": "ALL",
+        "projects.site_day.view": "ALL",
+        "projects.task.*": "ALL",
+        "projects.time.*": "OWN",
+        "construction.sheet.*": "ALL",
+        "construction.sheet.archive": "NONE",
+        "construction.sheet.approve": "NONE",
+        "construction.machine.view": "ALL",
+        "construction.machine.edit": "ALL",
+        "construction.drawing.view": "ALL",
+        "construction.question.*": "ALL",
+        "construction.defect.*": "ALL",
+        "construction.inspection.*": "ALL",
+        "construction.checklist.view": "ALL",
+        "construction.incident.*": "ALL",
+        "inventory.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Estimator",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*.view": "ALL",
+        "crm.*": "ALL",
+        "crm.settings.*": "NONE",
+        "projects.project.view": "ALL",
+        "projects.project.create": "ALL",
+        "projects.work_item.view": "ALL",
+        "projects.work_item.create": "ALL",
+        "construction.*.view": "ALL",
+        "construction.estimate.*": "ALL",
+        "construction.rate.*": "ALL",
+        "construction.resource.*": "ALL",
+        "construction.money.see": "ALL",
+        "construction.reports.see": "ALL"
+      }
+    },
+    {
+      "name": "Project manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*.view": "ALL",
+        "projects.*": "ALL",
+        "projects.settings.*": "NONE",
+        "construction.*": "ALL",
+        "construction.settings.*": "NONE",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "inventory.*.view": "ALL",
+        "accounting.invoice.view": "ALL",
+        "accounting.bill.view": "ALL",
+        "hr.employee.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "projects.*.view": "ALL",
+        "construction.*.view": "ALL",
+        "construction.money.see": "ALL",
+        "construction.reports.see": "ALL",
+        "purchasing.*.view": "ALL",
+        "inventory.*.view": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/construction/sites", "title": "Building sites", "icon": "i-lucide-construction", "permission": "construction.defect.view" },
+    { "to": "/r/construction.estimate", "title": "Estimates", "icon": "i-lucide-calculator", "permission": "construction.estimate.view" },
+    { "to": "/r/construction.sheet", "title": "Day sheets", "icon": "i-lucide-notebook-pen", "permission": "construction.sheet.view" },
+    { "to": "/r/construction.defect", "title": "Defects", "icon": "i-lucide-triangle-alert", "permission": "construction.defect.view" },
+    { "to": "/r/projects.measurement", "title": "Measurements", "icon": "i-lucide-ruler", "permission": "projects.measurement.view" },
+    { "to": "/r/projects.subcontract", "title": "Subcontractors", "icon": "i-lucide-handshake", "permission": "projects.subcontract.view" }
+  ]
+}

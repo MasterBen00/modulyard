@@ -17,6 +17,12 @@
     "contacts"
   ],
   "chat": [],
+  "construction": [
+    "contacts",
+    "catalogue",
+    "accounting",
+    "projects"
+  ],
   "contacts": [],
   "crm": [
     "contacts"

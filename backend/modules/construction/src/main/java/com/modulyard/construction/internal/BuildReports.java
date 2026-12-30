@@ -55,7 +55,7 @@ class BuildReports {
     }
     @Bean
     Report constructionCostsReport(BuildController inside) {
-        return new Report("construction.costs", "Projects: price and expected cost", "For each active project with work items. Expected in the end is what was spent so far, in the books or on day sheets, and the expected cost of what is not measured yet.", BuildTypes.MONEY, List.of(), a -> {
+        return new Report("construction.costs", "Projects: price and expected cost", "For each active project with work items. Expected in the end is the cost so far and the budget of what is not measured yet. While the books know less than the day sheets, the budget of the measured work counts as the cost so far.", BuildTypes.MONEY, List.of(), a -> {
             var sheet = sheet(text("Project"), money("Price"), money("Budget"), number("Measured, %"), money("Should have cost so far"), money("On day sheets"), money("In the books"), money("Expected in the end"), money("Profit in the end"));
             for (var id : db.fetch("SELECT p.id FROM projects.project p WHERE p.state = 'ACTIVE' AND p.archived_at IS NULL AND EXISTS (SELECT 1 FROM projects.work_item w WHERE w.project_id = p.id AND w.archived_at IS NULL) ORDER BY p.name").getValues(0, UUID.class)) {
                 var c = Actor.withModuleRights(() -> inside.cost(id));

@@ -356,5 +356,28 @@
       "Accountant"
     ],
     "icon": "MapPinHouse"
+  },
+  {
+    "id": "construction",
+    "title": "Construction",
+    "description": "Estimates from your own price book, day sheets, drawings with defects on them, questions, variations clients agree to, inspections, safety, subcontractors, measuring and the cost of every site, for builders and contractors.",
+    "modules": [
+      "accounting",
+      "projects",
+      "construction",
+      "purchasing",
+      "inventory",
+      "hr",
+      "crm",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Site manager",
+      "Estimator",
+      "Project manager",
+      "Accountant"
+    ],
+    "icon": "HardHat"
   }
 ]

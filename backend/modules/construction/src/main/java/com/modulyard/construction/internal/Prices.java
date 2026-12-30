@@ -79,7 +79,7 @@ class Prices {
     void savedRate(Rec r) { rebuild(r.id()); }
     private void rebuild(UUID rate) {
         var built = db.fetchSingle(BUILT, rate);
-        db.execute("UPDATE construction.rate SET cost = round(?::numeric, 6), hours = round(?::numeric, 6) WHERE id = ?::uuid", built.get(0), built.get(1), rate);
+        db.execute("UPDATE construction.rate SET cost = trim_scale(round(?::numeric, 6)), hours = trim_scale(round(?::numeric, 6)) WHERE id = ?::uuid", built.get(0), built.get(1), rate);
     }
 
     // ---- estimates

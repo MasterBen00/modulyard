@@ -8,7 +8,7 @@ CREATE TABLE fieldservice.settings (
 -- What we come for: a repair, a yearly service. Says how long it takes, what is checked and what it costs.
 CREATE TABLE fieldservice.kind (
     id uuid PRIMARY KEY DEFAULT uuidv7(), company_id uuid NOT NULL REFERENCES platform.company,
-    name text NOT NULL CHECK (btrim(name) <> ''), minutes int NOT NULL DEFAULT 60 CHECK (minutes BETWEEN 5 AND 1440), price numeric(18, 6) NOT NULL DEFAULT 0 CHECK (price >= 0), hour_price numeric(18, 6) CHECK (hour_price >= 0), item_id uuid, tax_group_id uuid,
+    name text NOT NULL CHECK (btrim(name) <> ''), minutes int NOT NULL DEFAULT 60 CHECK (minutes BETWEEN 5 AND 1440), price numeric NOT NULL DEFAULT 0 CHECK (price >= 0), hour_price numeric CHECK (hour_price >= 0), item_id uuid, tax_group_id uuid,
     skills text[], about text, open boolean NOT NULL DEFAULT true, place int NOT NULL DEFAULT 0,
     UNIQUE (company_id, id), FOREIGN KEY (company_id, item_id) REFERENCES catalogue.item (company_id, id), FOREIGN KEY (company_id, tax_group_id) REFERENCES catalogue.tax_group (company_id, id)
 );
@@ -37,7 +37,7 @@ CREATE TABLE fieldservice.equipment (
 CREATE TABLE fieldservice.plan (
     id uuid PRIMARY KEY DEFAULT uuidv7(), company_id uuid NOT NULL REFERENCES platform.company,
     number text NOT NULL, contact_id uuid NOT NULL, site_id uuid NOT NULL, equipment_id uuid, kind_id uuid NOT NULL, worker_id uuid, state text NOT NULL DEFAULT 'ACTIVE' CHECK (state IN ('ACTIVE', 'PAUSED', 'ENDED')),
-    starts_on date NOT NULL, ends_on date, every_months int NOT NULL CHECK (every_months BETWEEN 1 AND 60), next_on date, price numeric(18, 6) NOT NULL DEFAULT 0 CHECK (price >= 0), tax_group_id uuid, bill_months int NOT NULL DEFAULT 12 CHECK (bill_months BETWEEN 1 AND 60), bill_on date,
+    starts_on date NOT NULL, ends_on date, every_months int NOT NULL CHECK (every_months BETWEEN 1 AND 60), next_on date, price numeric NOT NULL DEFAULT 0 CHECK (price >= 0), tax_group_id uuid, bill_months int NOT NULL DEFAULT 12 CHECK (bill_months BETWEEN 1 AND 60), bill_on date,
     parts_free boolean NOT NULL DEFAULT false, calls_free boolean NOT NULL DEFAULT false, note text,
     UNIQUE (company_id, id), UNIQUE (company_id, number), FOREIGN KEY (company_id, contact_id) REFERENCES contacts.contact (company_id, id), FOREIGN KEY (company_id, site_id) REFERENCES fieldservice.site (company_id, id),
     FOREIGN KEY (company_id, equipment_id) REFERENCES fieldservice.equipment (company_id, id), FOREIGN KEY (company_id, kind_id) REFERENCES fieldservice.kind (company_id, id), FOREIGN KEY (company_id, worker_id) REFERENCES fieldservice.worker (company_id, id),
@@ -47,7 +47,7 @@ CREATE TABLE fieldservice.visit (
     id uuid PRIMARY KEY DEFAULT uuidv7(), company_id uuid NOT NULL REFERENCES platform.company,
     number text NOT NULL, contact_id uuid NOT NULL, site_id uuid NOT NULL, equipment_id uuid, kind_id uuid NOT NULL, state text NOT NULL DEFAULT 'ASKED' CHECK (state IN ('ASKED', 'PLANNED', 'ON_WAY', 'WORKING', 'DONE', 'CANCELLED')),
     priority text NOT NULL DEFAULT 'NORMAL' CHECK (priority IN ('NORMAL', 'SOON', 'NOW')), problem text, wish_on date, wish_part text CHECK (wish_part IN ('MORNING', 'AFTERNOON', 'ANY')), due_on date, worker_id uuid, starts_at timestamptz, minutes int NOT NULL CHECK (minutes BETWEEN 5 AND 1440),
-    pays text NOT NULL DEFAULT 'CUSTOMER' CHECK (pays IN ('CUSTOMER', 'PLAN', 'WARRANTY')), plan_id uuid, again_id uuid, most numeric(18, 6) CHECK (most >= 0), total numeric(18, 6) NOT NULL DEFAULT 0, worth numeric(18, 6) NOT NULL DEFAULT 0, agreed numeric(18, 6), quoted_at timestamptz, answered_at timestamptz, answered_by text,
+    pays text NOT NULL DEFAULT 'CUSTOMER' CHECK (pays IN ('CUSTOMER', 'PLAN', 'WARRANTY')), plan_id uuid, again_id uuid, most numeric CHECK (most >= 0), total numeric NOT NULL DEFAULT 0, worth numeric NOT NULL DEFAULT 0, agreed numeric, quoted_at timestamptz, answered_at timestamptz, answered_by text,
     way_at timestamptz, arrived_at timestamptz, done_at timestamptz, pause_minutes int NOT NULL DEFAULT 0 CHECK (pause_minutes >= 0), worked int CHECK (worked >= 0), outcome text CHECK (outcome IN ('FIXED', 'AGAIN', 'NOT_FIXED', 'NOBODY')), found text, advice text, signed_by text, warranty_until date,
     stars int CHECK (stars BETWEEN 1 AND 5), stars_text text, told_at timestamptz, online boolean NOT NULL DEFAULT false, note text, cancelled_why text,
     UNIQUE (company_id, id), UNIQUE (company_id, number), FOREIGN KEY (company_id, contact_id) REFERENCES contacts.contact (company_id, id), FOREIGN KEY (company_id, site_id) REFERENCES fieldservice.site (company_id, id), FOREIGN KEY (company_id, equipment_id) REFERENCES fieldservice.equipment (company_id, id),
@@ -55,7 +55,7 @@ CREATE TABLE fieldservice.visit (
 );
 CREATE TABLE fieldservice.visit_line (
     id uuid PRIMARY KEY DEFAULT uuidv7(), company_id uuid NOT NULL REFERENCES platform.company, parent_id uuid NOT NULL, position int NOT NULL,
-    kind text NOT NULL DEFAULT 'WORK' CHECK (kind IN ('WORK', 'PART', 'TIME', 'OTHER')), text text NOT NULL, item_id uuid, quantity numeric(18, 6) NOT NULL DEFAULT 1 CHECK (quantity > 0), price numeric(18, 6) NOT NULL DEFAULT 0, tax_group_id uuid, free boolean NOT NULL DEFAULT false, lots text[],
+    kind text NOT NULL DEFAULT 'WORK' CHECK (kind IN ('WORK', 'PART', 'TIME', 'OTHER')), text text NOT NULL, item_id uuid, quantity numeric NOT NULL DEFAULT 1 CHECK (quantity > 0), price numeric NOT NULL DEFAULT 0, tax_group_id uuid, free boolean NOT NULL DEFAULT false, lots text[],
     UNIQUE (company_id, id), FOREIGN KEY (company_id, parent_id) REFERENCES fieldservice.visit (company_id, id) ON DELETE CASCADE, FOREIGN KEY (company_id, item_id) REFERENCES catalogue.item (company_id, id), FOREIGN KEY (company_id, tax_group_id) REFERENCES catalogue.tax_group (company_id, id)
 );
 CREATE TABLE fieldservice.visit_check (
@@ -74,7 +74,7 @@ CREATE TABLE fieldservice.photo (
 );
 -- Parts that left a van or a warehouse for a visit, or came back.
 CREATE TABLE fieldservice.taken (
-    id uuid PRIMARY KEY DEFAULT uuidv7(), company_id uuid NOT NULL REFERENCES platform.company, visit_id uuid NOT NULL, item_id uuid NOT NULL, quantity numeric(18, 6) NOT NULL, lots text[] NOT NULL DEFAULT '{}', warehouse_id uuid, document_type text NOT NULL, document_id uuid NOT NULL, user_id uuid, at timestamptz NOT NULL DEFAULT now(),
+    id uuid PRIMARY KEY DEFAULT uuidv7(), company_id uuid NOT NULL REFERENCES platform.company, visit_id uuid NOT NULL, item_id uuid NOT NULL, quantity numeric NOT NULL, lots text[] NOT NULL DEFAULT '{}', warehouse_id uuid, document_type text NOT NULL, document_id uuid NOT NULL, user_id uuid, at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (company_id, id), FOREIGN KEY (company_id, visit_id) REFERENCES fieldservice.visit (company_id, id) ON DELETE CASCADE, FOREIGN KEY (company_id, item_id) REFERENCES catalogue.item (company_id, id)
 );
 CREATE TABLE fieldservice.page_key (
