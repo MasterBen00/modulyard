@@ -137,6 +137,9 @@ export const modules = [
   module('garage', 'Car workshop', 'Operations', 'Car',
     'Plan your lifts, check cars with photos, and keep tyres and courtesy cars in order.',
     ['Give each car a lift and an hour, never two at once.', 'Let customers book online, only when a lift is free for long enough.', 'Check a car on a phone with photos, and let the owner say yes, later or no.', 'Keep what was put off, and ask again at the right time.', 'Know where each set of tyres stands, and when an inspection is due.', 'Lend courtesy cars with a signed agreement, and charge what is missing.']),
+  module('farm', 'Farm', 'Operations', 'Tractor',
+    'Plan your fields, keep a work diary, and follow each harvest and each animal.',
+    ['See each field through the year, and what is free.', 'Let a crop bring its own tasks, with seed and sprays from the stock.', 'Know when you may harvest, go into the field, or use the milk again.', 'Bring a harvest into the stock as a batch, with what it cost.', 'Show buyers where it grew, with a code on the box.', 'Keep a card for each animal: family, weight, medicines and births.']),
 ];
 
 export const kits = kitsData;

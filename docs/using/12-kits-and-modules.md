@@ -180,6 +180,15 @@ Follow [Charity](6-services.md#charity) and [Sell](4-sell.md).
 
 Follow [Car workshop](6-services.md#car-workshop) and [Repair shop](6-services.md#repair-shop).
 
+## Farm
+
+1. The **Farm worker** does the work of the day and brings in harvests.
+2. The **Animal keeper** writes down milk, eggs, births, weights and medicines.
+3. The **Farm manager** plans fields and crops, buys and sells.
+4. The **Accountant** sees what plantings and animals cost.
+
+Follow [Farm](6-services.md#farm) and [Stock](5-stock.md).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -238,3 +247,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Events and tickets | [Events and tickets](6-services.md#events-and-tickets) |
 | Charity | [Charity](6-services.md#charity) |
 | Car workshop | [Car workshop](6-services.md#car-workshop) |
+| Farm | [Farm](6-services.md#farm) |

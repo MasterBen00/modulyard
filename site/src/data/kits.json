@@ -464,5 +464,28 @@
       "Accountant"
     ],
     "icon": "Car"
+  },
+  {
+    "id": "farm",
+    "title": "Farm",
+    "description": "Fields and what grows on them through the year, a work diary that takes seed and sprays from the stock, waiting times before a harvest, harvests as batches with their cost and a page for buyers, and animals with their family, weight, medicines, milk and eggs, next to stock, sales and accounting.",
+    "modules": [
+      "accounting",
+      "farm",
+      "inventory",
+      "purchasing",
+      "sales",
+      "assets",
+      "hr",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Farm worker",
+      "Animal keeper",
+      "Farm manager",
+      "Accountant"
+    ],
+    "icon": "Tractor"
   }
 ]

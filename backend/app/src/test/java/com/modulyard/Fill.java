@@ -15,6 +15,10 @@ interface Fill {
     static String add(IntegrationTest.Browser owner, String type, Map<String, Object> values) {
         return owner.post("/api/records/" + type, values).ok().body().get("id").asString();
     }
+    /** An app made from a kit has only some modules, so what two of them do together is asked for with this. */
+    static boolean has(IntegrationTest.Browser owner, String module, String record) {
+        return owner.post("/api/records/" + module + "." + record + "/find", Map.of()).status() == 200;
+    }
     /** Names and values in turn. A value may be null. */
     static Map<String, Object> with(Object... pairs) {
         var values = new HashMap<String, Object>();

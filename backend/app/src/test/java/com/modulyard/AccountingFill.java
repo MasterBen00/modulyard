@@ -66,6 +66,11 @@ class AccountingFill implements Fill {
         var payment = all.sql("INSERT INTO accounting.online_payment (company_id, number, contact_id, about, subject, subject_id, date, amount) VALUES (?, 'ONL-F', ?::uuid, 'Invoice', 'invoice', ?::uuid, '2026-01-06', 5) RETURNING id").params(owner.companyId(), customer, invoice).query(java.util.UUID.class).single();
         all.sql("INSERT INTO accounting.online_refund (company_id, number, payment_id, contact_id, date, amount) VALUES (?, 'ORF-F', ?, ?::uuid, '2026-01-06', 5)").params(owner.companyId(), payment, customer).update();
         all.sql("WITH p AS (INSERT INTO accounting.online_payout (company_id, number, outside_id, arrives, amount) VALUES (?, 'OPO-F', 'f', '2026-01-06', 5) RETURNING company_id, id) INSERT INTO accounting.online_payout_line (company_id, parent_id, position, kind, amount) SELECT company_id, id, 0, 'OTHER', 5 FROM p").param(owner.companyId()).update();
+        // Other modules keep these, and an app may have none of them.
+        all.sql("""
+                WITH b AS (INSERT INTO accounting.running_bill (company_id, record_type, record_id, contact_id, reference) SELECT company_id, 'accounting.invoice', id, contact_id, 'F' FROM accounting.invoice WHERE id = ?::uuid RETURNING company_id, id, contact_id),
+                     c AS (INSERT INTO accounting.running_charge (company_id, bill_id, charge_key, text, on_date, quantity, price, amount) SELECT company_id, id, 'f', 'Work', '2026-01-06', 1, 5, 5 FROM b)
+                INSERT INTO accounting.running_payment (company_id, bill_id, receipt_id) SELECT b.company_id, b.id, (SELECT r.id FROM accounting.receipt r WHERE r.company_id = b.company_id AND r.contact_id = b.contact_id LIMIT 1) FROM b""").params(invoice).update();
         owner.daily();
         worker.runWaiting();
     }

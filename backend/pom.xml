@@ -51,6 +51,7 @@
     <module>modules/events</module>
     <module>modules/charity</module>
     <module>modules/garage</module>
+    <module>modules/farm</module>
     <module>modules/property</module>
     <module>app</module>
     <!-- Your own modules follow. Keep this line: an upgrade changes what is above it. -->
@@ -255,6 +256,11 @@
       <dependency>
         <groupId>com.modulyard</groupId>
         <artifactId>modulyard-garage</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.modulyard</groupId>
+        <artifactId>modulyard-farm</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
