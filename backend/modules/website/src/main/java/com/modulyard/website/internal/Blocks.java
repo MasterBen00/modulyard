@@ -2,6 +2,9 @@ package com.modulyard.website.internal;
 
 import com.modulyard.platform.Problem;
 import com.modulyard.website.internal.Sites.Site;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -9,17 +12,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /** The ready-made parts a page is built from. */
 final class Blocks {
 
-    /** @param to where a button or a card goes; @param look depends on the kind; @param most how many products */
-    record Block(String kind, String title, String text, UUID picture, String about, String button, String to, String look, UUID category, Integer most, List<Item> items) {}
+    /** @param to where a button or a card goes; @param look depends on the kind; @param most how many products; @param until when a countdown ends, such as 2027-01-05T18:00, by the clock of the company */
+    record Block(String kind, String title, String text, UUID picture, String about, String button, String to, String look, UUID category, Integer most, List<Item> items, String until) {}
     /** @param about says what is in the picture, for people who cannot see it */
     record Item(String title, String text, UUID picture, String about, String to) {}
 
-    /** @param pictures the address in front of a picture's id; @param products makes the cards of a products block; @param form where a form block is sent, or null in a preview */
-    record View(Site site, String pictures, Function<Block, Html> products, Function<String, List<com.modulyard.platform.SiteOffers.Offer>> offers, String form) {
+    /** @param pictures the address in front of a picture's id; @param products makes the cards of a products block; @param form where a form block is sent, or null in a preview; @param zone the clock of the company; @param moment writes a time the way the company does */
+    record View(Site site, String pictures, Function<Block, Html> products, Function<String, List<com.modulyard.platform.SiteOffers.Offer>> offers, String form, ZoneId zone, Function<OffsetDateTime, String> moment) {
         String picture(UUID id) { return pictures + id; }
         String link(String to) { return Words.inside(to, site.base()); }
     }
@@ -27,8 +31,9 @@ final class Blocks {
     private static final int MOST = 40;
     private static final Map<String, Set<String>> KINDS = Map.ofEntries(Map.entry("HERO", Set.of("CENTER", "SIDE", "COVER")), Map.entry("TEXT", Set.of("LEFT", "CENTER")), Map.entry("PICTURE", Set.of("NORMAL", "WIDE")),
             Map.entry("COLUMNS", Set.of("CARDS", "PLAIN")), Map.entry("PRODUCTS", Set.of("FEATURED", "POPULAR", "NEWEST", "CATEGORY")), Map.entry("CATEGORIES", Set.of("NORMAL")), Map.entry("OFFERS", Set.of("PLANS", "BOOKINGS", "RENTALS")), Map.entry("QUESTIONS", Set.of("NORMAL")), Map.entry("QUOTE", Set.of("NORMAL")),
-            Map.entry("GALLERY", Set.of("NORMAL")), Map.entry("BUTTON", Set.of("LEFT", "CENTER")), Map.entry("FORM", Set.of("NORMAL")), Map.entry("CONTACT", Set.of("NORMAL")));
-    private static final Map<String, String> USUAL = Map.of("HERO", "CENTER", "TEXT", "LEFT", "COLUMNS", "CARDS", "PRODUCTS", "FEATURED", "OFFERS", "PLANS", "BUTTON", "CENTER");
+            Map.entry("GALLERY", Set.of("NORMAL")), Map.entry("BUTTON", Set.of("LEFT", "CENTER")), Map.entry("FORM", Set.of("NORMAL")), Map.entry("CONTACT", Set.of("NORMAL")),
+            Map.entry("SLIDES", Set.of("STILL", "MOVES")), Map.entry("VIDEO", Set.of("NORMAL", "WIDE")), Map.entry("COUNTDOWN", Set.of("NORMAL", "BAND")));
+    private static final Map<String, String> USUAL = Map.of("HERO", "CENTER", "TEXT", "LEFT", "COLUMNS", "CARDS", "PRODUCTS", "FEATURED", "OFFERS", "PLANS", "BUTTON", "CENTER", "SLIDES", "STILL");
 
     private Blocks() {}
 
@@ -64,8 +69,15 @@ final class Blocks {
             var to = link(b.to(), at + "to", wrong);
             if (button != null && to == null && !b.kind().equals("FORM") && !wrong.containsKey(at + "to")) wrong.put(at + "to", "Say where this button goes.");
             if (b.kind().equals("PRODUCTS") && look.equals("CATEGORY") && b.category() == null) wrong.put(at + "category", "Choose a category.");
+            if (b.kind().equals("VIDEO") && to != null && Video.of(to) == null) wrong.put(at + "to", "Paste the address of a video at YouTube or Vimeo.");
+            String until = null;
+            if (b.kind().equals("COUNTDOWN") && b.until() != null && !b.until().isBlank()) try {
+                until = LocalDateTime.parse(b.until().strip()).truncatedTo(java.time.temporal.ChronoUnit.MINUTES).toString();
+            } catch (java.time.DateTimeException e) {
+                wrong.put(at + "until", "Choose a day and a time.");
+            }
             clean.add(new Block(b.kind(), Words.line(b.title(), 200), Words.text(b.text(), 20_000), b.picture(), Words.line(b.about(), 300), button, to, look, b.category(),
-                    b.most() == null ? null : Math.clamp(b.most(), 1, 24), items));
+                    b.most() == null ? null : Math.clamp(b.most(), 1, 24), items, until));
         }
         return clean;
     }
@@ -129,8 +141,60 @@ final class Blocks {
             case "BUTTON" -> Html.of("<section class=\"part {}\"><div class=\"narrow\">{}</div></section>", b.look().equals("CENTER") ? "center" : "", button(view, b.button(), b.to()));
             case "FORM" -> form(b, view, first, index);
             case "CONTACT" -> contact(b, view, first);
+            case "SLIDES" -> slides(b, view, first);
+            case "VIDEO" -> video(b, view, first);
+            case "COUNTDOWN" -> countdown(b, view, first);
             default -> Html.NONE;
         };
+    }
+
+    /** Without scripts people push the row along. With them there are buttons, and it can go on by itself. */
+    private static Html slides(Block b, View view, boolean first) {
+        var all = new ArrayList<Html>();
+        for (var x : b.items()) {
+            if (x.picture() == null && x.title() == null && x.text() == null) continue;
+            var heading = first && b.title() == null && all.isEmpty() ? "<h1>{}</h1>" : b.title() == null ? "<h2>{}</h2>" : "<h3>{}</h3>";
+            var words = Html.of("{}{}{}", Html.when(x.title(), heading), Words.rich(x.text(), view.site().base()), x.to() == null ? Html.NONE : Html.of("<p><a class=\"button\" href=\"{}\"{}>See more</a></p>", view.link(x.to()), x.title() == null ? Html.NONE : Html.of(" aria-label=\"See more: {}\"", x.title())));
+            all.add(Html.of("<li{}>{}{}</li>", x.picture() == null ? Html.of(" class=\"bare\"") : Html.NONE, picture(view, x.picture(), x.about(), first && all.isEmpty()), words.empty() ? Html.NONE : Html.of("<div class=\"words\">{}</div>", words)));
+        }
+        return all.isEmpty() ? Html.NONE : Html.of("<section class=\"part slides\" data-slides=\"{}\" aria-label=\"{}\"><div class=\"wide\">{}<ul class=\"reel\" tabindex=\"0\" aria-label=\"Slides\">{}</ul></div></section>", b.look().equals("MOVES") ? "moves" : "still", b.title() == null ? "Slideshow" : b.title(), title(b.title(), first), all);
+    }
+
+    /** @param page where people watch it at the service; @param frame what this website shows after somebody pressed play */
+    record Video(String service, String page, String frame) {
+
+        private static final Pattern YOUTUBE = Pattern.compile("https?://(?:www\\.|m\\.)?(?:youtube\\.com/(?:watch\\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\\.be/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?"),
+                VIMEO = Pattern.compile("https?://(?:www\\.|player\\.)?vimeo\\.com/(?:video/)?([0-9]{5,12})(?:/([0-9a-f]{6,20}))?(?:[?#].*)?");
+
+        /** @return null when it is no address of a video */
+        static Video of(String address) {
+            if (address == null) return null;
+            var m = YOUTUBE.matcher(address);
+            if (m.matches()) return new Video("YouTube", "https://www.youtube.com/watch?v=" + m.group(1), "https://www.youtube-nocookie.com/embed/" + m.group(1) + "?autoplay=1&rel=0");
+            m = VIMEO.matcher(address);
+            if (!m.matches()) return null;
+            boolean secret = m.group(2) != null;
+            return new Video("Vimeo", "https://vimeo.com/" + m.group(1) + (secret ? "/" + m.group(2) : ""), "https://player.vimeo.com/video/" + m.group(1) + "?autoplay=1&dnt=1" + (secret ? "&h=" + m.group(2) : ""));
+        }
+    }
+
+    /** Nothing is loaded from the service before somebody presses play. */
+    private static Html video(Block b, View view, boolean first) {
+        var video = Video.of(b.to());
+        if (video == null) return Html.NONE;
+        return Html.of("""
+                <section class="part"><div class="{}">{}{}<figure class="video"><a class="play" href="{}" target="_blank" rel="noopener" data-video="{}" data-name="{}">{}<span class="start" aria-hidden="true"></span><span class="skip">Play the video{}</span></a>
+                <figcaption>The video comes from {} when you press play.</figcaption></figure></div></section>""", b.look().equals("WIDE") ? "wide" : "narrow", title(b.title(), first), Words.rich(b.text(), view.site().base()),
+                video.page(), video.frame(), b.title() == null ? "Video" : b.title(), picture(view, b.picture(), b.about(), first), b.title() == null ? "" : ": " + b.title(), video.service());
+    }
+
+    /** Gone once its moment has passed, so no page promises something that is over. */
+    private static Html countdown(Block b, View view, boolean first) {
+        if (b.until() == null) return Html.NONE;
+        var end = LocalDateTime.parse(b.until()).atZone(view.zone()).toOffsetDateTime();
+        if (!end.isAfter(OffsetDateTime.now())) return Html.NONE;
+        return Html.of("<section class=\"part center until {}\" data-until=\"{}\"><div class=\"narrow\">{}{}<div class=\"clock\" aria-hidden=\"true\" hidden></div><p class=\"ends\">Until {}</p>{}</div></section>", b.look().equals("BAND") ? "band" : "", end.toInstant().toEpochMilli(),
+                title(b.title(), first), Words.rich(b.text(), view.site().base()), view.moment().apply(end), button(view, b.button(), b.to()));
     }
 
     private static Html form(Block b, View view, boolean first, int index) {

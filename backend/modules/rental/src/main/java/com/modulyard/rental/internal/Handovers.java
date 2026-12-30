@@ -144,6 +144,17 @@ class Handovers {
     void out(UUID contract, Handover h) {
         once(contract, h.key(), h.photos(), h.signature(), (r, kept) -> {
             if (!r.is("state", "RESERVED")) throw Problem.conflict(r.is("state", "WAITING") ? "Papers are missing: " + String.join(", ", contracts.missing(contract)) + "." : r.is("state", "QUOTE") ? "Reserve this contract first." : "This was handed over already.");
+            if (db.fetchOne("""
+                    SELECT 1 FROM rental.recovery_move m
+                      JOIN rental.block b ON b.company_id = m.company_id AND b.id = m.block_id
+                      JOIN rental.unit u ON u.company_id = m.company_id AND u.id = m.unit_id
+                      JOIN rental.hire h ON h.company_id = m.company_id AND h.contract_id = m.contract_id AND h.unit_id = m.unit_id
+                     WHERE m.contract_id = ?::uuid AND (b.state <> 'ENDED' OR u.branch_id IS DISTINCT FROM m.to_branch_id)
+                       AND NOT EXISTS (SELECT 1 FROM rental.recovery_move newer
+                           WHERE newer.contract_id = m.contract_id AND newer.unit_id = m.unit_id AND newer.block_id > m.block_id)
+                     LIMIT 1
+                    """, contract) != null)
+                throw Problem.conflict("Confirm the unit's arrival at the pickup branch before handing it over.");
             var at = when(r, h.at(), ZonedDateTime.now().minusDays(7));
             var all = contracts.hires(contract);
             var real = all.stream().filter(x -> !x.kit()).toList();

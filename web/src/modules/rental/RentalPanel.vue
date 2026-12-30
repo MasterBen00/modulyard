@@ -12,6 +12,7 @@ import MoneyDialog, { type Kind } from './MoneyDialog.vue'
 import BuyDialog from './BuyDialog.vue'
 import ComparePhotos from './ComparePhotos.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
+import RecoveryPanel from './RecoveryPanel.vue'
 import SwapDialog from './SwapDialog.vue'
 import UntilDialog from './UntilDialog.vue'
 import { useRefresh, type Charge, type Line, type Money, type View } from './kit'
@@ -83,6 +84,8 @@ async function bill() {
     <ModalDialog v-if="dialog === 'photos'" title="Before and after" wide @close="dialog = ''"><ComparePhotos :handovers="view.handovers" /></ModalDialog>
     <div v-if="view.damages.length" class="mt-4"><h3 class="font-medium">Damage</h3><ul class="mt-1 space-y-1"><li v-for="d in view.damages" :key="d.id" class="flex justify-between gap-3"><RouterLink class="link" :to="`/r/rental.damage/${d.id}`">{{ d.name }}</RouterLink><span class="shrink-0 text-quiet">{{ d.state === 'OPEN' ? 'To decide' : d.state === 'CHARGED' ? formatMoney(d.amount) : 'Dropped' }}</span></li></ul></div>
   </section>
+
+  <RecoveryPanel :record :editable="type.canEdit" />
 
   <section v-if="money && view" class="panel p-4 text-sm" aria-label="Money">
     <h2 class="font-semibold">Money</h2>

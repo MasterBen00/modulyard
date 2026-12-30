@@ -38,7 +38,8 @@ class OpenController {
 
     record Button(String key, String title, boolean good) {}
     record Said(String name, String text, OffsetDateTime at, boolean guest) {}
-    record View(String company, String title, String html, List<OpenDocument.Choice> choices, List<Button> answers, List<Said> comments) {}
+    record View(String company, String title, String html, List<OpenDocument.Choice> choices, List<Button> answers, List<Said> comments, String pay) {}
+    record Url(String url) {}
     record Reply(String name, String note, Set<UUID> chosen) {}
     private record Link(UUID id, String type, UUID record, UUID madeBy, boolean seen) {}
 
@@ -50,8 +51,10 @@ class OpenController {
     private final Company.Current companies;
     private final TransactionTemplate transaction;
     private final RateLimit limit;
+    private final String webUrl;
 
-    OpenController(DSLContext db, Records records, ObjectProvider<OpenDocument> documents, PrintController printer, Notifications notifications, Company.Current companies, TransactionTemplate transaction, RateLimit limit) {
+    OpenController(DSLContext db, Records records, ObjectProvider<OpenDocument> documents, PrintController printer, Notifications notifications, Company.Current companies, TransactionTemplate transaction, RateLimit limit, @org.springframework.beans.factory.annotation.Value("${modulyard.web-url}") String webUrl) {
+        this.webUrl = webUrl.replaceAll("/+$", "");
         this.db = db;
         this.records = records;
         this.documents = documents;
@@ -62,7 +65,10 @@ class OpenController {
         this.limit = limit;
     }
 
-    private <T> T with(String token, HttpServletRequest request, BiFunction<Link, OpenDocument, T> work) {
+    private <T> T with(String token, HttpServletRequest request, BiFunction<Link, OpenDocument, T> work) { return with(token, request, work, null); }
+
+    /** @param after runs when the transaction is over, for work that waits for another service */
+    private <T> T with(String token, HttpServletRequest request, BiFunction<Link, OpenDocument, T> work, java.util.function.UnaryOperator<T> after) {
         limit.use("open", request.getRemoteAddr());
         UUID company;
         try {
@@ -73,12 +79,13 @@ class OpenController {
             throw Problem.notFound();
         }
         try (var ignored = Actor.enter(Actor.system(company))) {
-            return transaction.execute(s -> {
+            var done = transaction.execute(s -> {
                 var link = db.resultQuery("SELECT id, record_type, record_id, made_by, seen_at IS NOT NULL FROM platform.open_link WHERE token_hash = ? AND ends_at > now()", Secrets.hash(token))
                         .fetchOne(r -> new Link(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, UUID.class), r.get(4, Boolean.class)));
                 if (link == null) throw Problem.notFound();
                 return work.apply(link, documents.stream().filter(d -> d.type().equals(link.type())).findFirst().orElseThrow(Problem::notFound));
             });
+            return after == null ? done : after.apply(done);
         }
     }
 
@@ -98,7 +105,8 @@ class OpenController {
                     document.answers().stream().filter(a -> a.available().test(record)).map(a -> new Button(a.key(), a.title(), a.good())).toList(),
                     db.resultQuery("""
                             SELECT guest, text, created_at FROM platform.record_comment WHERE record_type = ? AND record_id = ?::uuid AND deleted_at IS NULL AND guest IS NOT NULL ORDER BY id LIMIT 200
-                            """, link.type(), link.record()).fetch(r -> new Said(r.get(0, String.class), r.get(1, String.class), r.get(2, OffsetDateTime.class), true)));
+                            """, link.type(), link.record()).fetch(r -> new Said(r.get(0, String.class), r.get(1, String.class), r.get(2, OffsetDateTime.class), true)),
+                    document.pay() == null ? null : document.pay().amount().apply(record));
         }));
     }
 
@@ -118,6 +126,18 @@ class OpenController {
     ResponseEntity<byte[]> pdf(@PathVariable String token, HttpServletRequest request) {
         limit.use("open pdf", request.getRemoteAddr());
         return printer.file(with(token, request, (link, document) -> printer.page(link.type(), link.record())));
+    }
+
+    /** Opens a page of the payment service. */
+    @PostMapping("/pay")
+    Url pay(@PathVariable String token, HttpServletRequest request) {
+        limit.use("open pay", request.getRemoteAddr());
+        record Ready(Rec record, OpenDocument.Pay pay, String url) {}
+        return new Url(with(token, request, (link, document) -> {
+            var record = records.get(link.type(), link.record());
+            if (document.pay() == null || document.pay().amount().apply(record) == null) throw Problem.conflict("There is nothing to pay here any more. Reload the page to see what changed.");
+            return new Ready(record, document.pay(), null);
+        }, ready -> new Ready(null, null, ready.pay().start().apply(ready.record(), webUrl + "/open/" + token))).url());
     }
 
     @PostMapping("/comment")

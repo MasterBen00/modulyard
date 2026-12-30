@@ -3,10 +3,12 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { get } from '../../core/api'
 import { formatDate, formatMoney, formatNumber } from '../../core/format'
-import type { Rec, RecordType } from '../../core/records/types'
+import { newWith, type Rec, type RecordType } from '../../core/records/types'
 import { can } from '../../core/session'
 import BuildDialog from './BuildDialog.vue'
 import IdeasBox from './IdeasBox.vue'
+import OrderBillingPanel from './OrderBillingPanel.vue'
+import OrderProjectPanel from './OrderProjectPanel.vue'
 
 /** What a seller wants to know: how prices came about, what is earned, what is in stock, and whether the customer pays. */
 const props = defineProps<{ type: RecordType; record: Rec }>()
@@ -14,7 +16,14 @@ interface Line {
   description: string; why: string[]; list: string | null; price: string; discount: string | null; off: string; tax: string; amount: string
   cost: string | null; margin: string | null; low: boolean; needed: string | null; available: string | null; nextOn: string | null
 }
-interface View { lines: Line[]; margin: string | null; marginPercent: string | null; minMargin: string; credit: { limit: string | null; owed: string; overdue: string; problem: string | null } }
+interface FulfillmentLine {
+  id: string; description: string; ordered: string; delivered: string | null; remaining: string | null; returned: string | null; netBilled: string
+}
+interface View {
+  lines: Line[]; margin: string | null; marginPercent: string | null; minMargin: string
+  credit: { limit: string | null; owed: string; overdue: string; problem: string | null }
+  fulfillment: { promisedOn: string | null; lines: FulfillmentLine[] } | null
+}
 const { data } = useQuery({ queryKey: computed(() => ['sales-insight', props.record.id, props.record.version]), queryFn: () => get<View>(`/api/sales/insight/${props.type.key}/${props.record.id}`) })
 const building = ref(false)
 const builds = useQuery({ queryKey: ['sales-builds'], queryFn: () => get<{ id: string; name: string; about: string | null }[]>('/api/sales/builds'), enabled: () => can(`${props.type.key}.create`) })
@@ -22,6 +31,26 @@ const short = (l: Line) => l.needed !== null && l.available !== null && props.re
 </script>
 
 <template>
+  <section v-if="data?.fulfillment?.lines.length" class="panel space-y-2 p-4 text-sm" aria-label="Order progress">
+    <h2 class="font-semibold">Order progress</h2>
+    <p v-if="data.fulfillment.promisedOn" class="text-quiet">Promised for {{ formatDate(data.fulfillment.promisedOn) }}</p>
+    <ul class="divide-y divide-line">
+      <li v-for="line in data.fulfillment.lines" :key="line.id" class="space-y-1 py-2.5 last:pb-0">
+        <p class="font-medium break-words">{{ line.description }}</p>
+        <dl class="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+          <div><dt class="text-quiet">Ordered</dt><dd>{{ formatNumber(line.ordered) }}</dd></div>
+          <div v-if="line.delivered !== null"><dt class="text-quiet">Delivered</dt><dd>{{ formatNumber(line.delivered) }}</dd></div>
+          <div v-if="line.remaining !== null"><dt class="text-quiet">To deliver</dt><dd>{{ formatNumber(line.remaining) }}</dd></div>
+          <div v-if="line.returned !== null"><dt class="text-quiet">Returned</dt><dd>{{ formatNumber(line.returned) }}</dd></div>
+          <div><dt class="text-quiet">Billed after credits</dt><dd>{{ formatNumber(line.netBilled) }}</dd></div>
+        </dl>
+      </li>
+    </ul>
+  </section>
+  <OrderBillingPanel v-if="type.key === 'sales.order'" :id="record.id" />
+  <OrderProjectPanel v-if="type.key === 'sales.order'" :id="record.id" />
+  <UButton v-if="type.key === 'sales.order' && !record.archived && ['DRAFT', 'HELD', 'WAITING'].includes(String(record.values.state)) && can('risk.transaction_hold.create')"
+    size="sm" color="neutral" variant="outline" :to="newWith('risk.transaction_hold', { recordType: type.key, recordId: record.id }, {})">Add transaction hold</UButton>
   <section v-if="data" class="panel space-y-4 p-4 text-sm" aria-label="Prices, stock and credit">
     <div>
       <h2 class="mb-2 font-semibold">Prices and stock</h2>

@@ -38,8 +38,8 @@ const asking = setInterval(() => { if (!document.hidden && phase.value === 'open
 onBeforeUnmount(() => clearInterval(asking))
 import TablesPane from './TablesPane.vue'
 import TableStrip from './TableStrip.vue'
-import { add, amount, approve, ask, askManager, bill, cashier, clearBill, decimals, dropHeld, held, hold, isReturn, itemOf, items, itemsAt, keepPage, loadItems, loadingItems, online, openPage, phase, readyOffline, recall, recent, saveBill, setCustomer, shift, signedOut, start, sums, switchCashier, sync, till, troubled, useCoupon, waiting } from './till'
-import type { Item, Line, Receipt, ShiftSums, Unit } from './types'
+import { add, amount, approve, approveWaiting, ask, askManager, bill, cashier, clearBill, decimals, dropHeld, held, hold, isReturn, itemOf, items, itemsAssortment, itemsAt, keepPage, loadItems, loadingItems, online, openPage, phase, readyOffline, recall, recent, retryWaiting, saveBill, setCustomer, shift, signedOut, start, sums, switchCashier, till, troubled, useCoupon, waiting } from './till'
+import type { Item, Line, Receipt, ShiftSums, Unit, Waiting } from './types'
 
 type Dialog = 'pay' | 'coupon' | 'approve' | 'customer' | 'return' | 'cash' | 'close' | 'split' | 'held' | 'recent' | 'waiting' | 'switch' | 'note' | 'goal' | 'keep' | 'kept' | 'shops' | 'collect' | 'self'
 const dialog = ref<Dialog | null>(null)
@@ -48,6 +48,16 @@ const receipt = ref<{ receipt: Receipt; fresh: boolean } | null>(null)
 useCustomerScreen(receipt)
 const closed = ref<{ sums: ShiftSums; counted: string; name: string } | null>(null)
 const problem = ref('')
+const retrying = ref(false)
+const waitingApproval = ref<Waiting | null>(null)
+async function approveRejected(managerId: string, pin: string) {
+  if (waitingApproval.value) await approveWaiting(waitingApproval.value, managerId, pin)
+}
+async function retry(at?: number) {
+  if (retrying.value) return
+  retrying.value = true
+  try { await attempt(() => retryWaiting(at)) } finally { retrying.value = false }
+}
 const tab = ref<'items' | 'bill'>('items')
 
 // ---- finding items
@@ -250,6 +260,7 @@ const thumb = useThumbs(computed(() => 'catalogue.item'), computed(() => shown.v
             <input ref="box" v-model="text" class="input min-h-12 pl-11 text-base" aria-label="Scan or search" placeholder="Scan or search. 3*tea adds three" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" autofocus @keydown.esc="text = ''" />
           </div>
         </form>
+        <p v-if="itemsAssortment && !text" class="px-3 pb-2 text-xs text-quiet sm:px-4">Assortment · {{ itemsAssortment.name }}</p>
         <div v-if="!text && !parent" class="flex shrink-0 gap-2 overflow-x-auto px-3 pb-2 sm:px-4" role="group" aria-label="Categories">
           <button v-for="c in [...(favourites.length ? [['', 'Favourites']] : []), ['*', 'All items'], ...categories.map((c) => [c, c])]" :key="c[0]" type="button" class="shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium" :class="category === c[0] || (!favourites.length && !category && c[0] === '*') ? 'border-brand bg-brand/10 text-brand' : 'border-line bg-panel hover:bg-raised'" :aria-pressed="category === c[0]" @click="category = c[0]!">{{ c[1] }}</button>
         </div>
@@ -342,11 +353,29 @@ const thumb = useThumbs(computed(() => 'catalogue.item'), computed(() => shown.v
     <ModalDialog v-if="dialog === 'recent'" title="Last receipts" @close="close">
       <ul class="divide-y divide-line"><li v-for="r in recent" :key="r.number"><button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm hover:bg-raised" @click="dialog = null; receipt = { receipt: r, fresh: false }"><span><span class="block font-medium">{{ r.number }}</span><span class="text-quiet">{{ formatMoment(r.soldAt) }}</span></span><span class="tabular-nums">{{ amount(r.total) }}</span></button></li><li v-if="!recent.length" class="py-3 text-sm text-quiet">Nothing was sold on this device yet.</li></ul>
     </ModalDialog>
-    <ModalDialog v-if="dialog === 'waiting'" title="Not sent yet" @close="close">
-      <p class="text-sm text-quiet">These are safe on this device. They are sent by themselves when there is a connection. Do not clear this browser's data before that.</p>
-      <ul class="mt-3 divide-y divide-line text-sm"><li v-for="w in waiting" :key="w.at" class="py-2"><span class="font-medium">{{ w.title }}</span><span v-if="w.problem" class="block text-bad">{{ w.problem }}</span></li></ul>
-      <p v-if="troubled" class="mt-3 text-sm">Solve what the message says, for example an archived item, and send again. The sale itself is done, so do not sell it twice.</p>
-      <UButton class="mt-4" icon="i-lucide-send" @click="attempt(sync)">Send now</UButton>
+    <ModalDialog v-if="dialog === 'waiting'" title="Not sent yet" @close="waitingApproval = null; close()">
+      <div v-if="waitingApproval" class="space-y-3">
+        <p class="text-sm">{{ waitingApproval.title }} needs a current manager approval.</p>
+        <PinForm managers button="Approve and retry" :work="approveRejected" @done="waitingApproval = null" />
+        <UButton color="neutral" variant="outline" @click="waitingApproval = null">Back to receipts</UButton>
+      </div>
+      <template v-else>
+      <p class="text-sm text-quiet">Pending entries send automatically when the till reconnects. Keep this browser’s data until the list is clear.</p>
+      <ul class="mt-3 divide-y divide-line text-sm">
+        <li v-for="w in waiting" :key="w.at" class="flex items-start justify-between gap-3 py-2">
+          <div>
+            <p class="font-medium">{{ w.title }}</p>
+            <p v-if="w.problem" class="text-bad">Rejected · {{ w.problem }}</p>
+            <p v-else class="text-quiet">Pending</p>
+          </div>
+          <UButton v-if="w.crossStore && w.rejectedStatus === 403" size="xs" variant="outline" color="neutral" :disabled="retrying || !online || signedOut || !start" @click="waitingApproval = w">Get approval</UButton>
+          <UButton v-else size="xs" variant="outline" color="neutral" :disabled="retrying || !online || signedOut" :aria-label="`Retry ${w.title}`" @click="retry(w.at)">Retry</UButton>
+        </li>
+      </ul>
+      <p v-if="!waiting.length" role="status" class="mt-3 text-sm">All entries sent.</p>
+      <p v-if="troubled" class="mt-3 text-sm">Resolve the reported issue, then retry the original entry. Ask a manager for help if the issue persists.</p>
+      <UButton v-if="waiting.length" class="mt-4" icon="i-lucide-send" :loading="retrying" :disabled="!online || signedOut" @click="retry()">Send now</UButton>
+      </template>
     </ModalDialog>
   </main>
 </template>

@@ -38,10 +38,12 @@ class Calculator {
         static Notice look(String code, String text) { return new Notice("LOOK", code, text); }
     }
     /**
-     * @param pays MONTH or WEEK
+     * @param pays MONTH, WEEK, or EXTRA for a run on one day between two periods
+     * @param corrections and claims: whether an extra run pays them. The others always do
      * @param attendance the first day on which attendance counts, or null when it does not
      */
-    record Span(UUID run, String name, String pays, LocalDate from, LocalDate to, BigDecimal festival, LocalDate attendance) {
+    record Span(UUID run, String name, String pays, LocalDate from, LocalDate to, BigDecimal festival, LocalDate attendance, boolean corrections, boolean claims) {
+        boolean extra() { return pays.equals("EXTRA"); }
         int days() { return (int) ChronoUnit.DAYS.between(from, to) + 1; }
     }
     /** A payslip of an earlier, approved run. */
@@ -71,8 +73,10 @@ class Calculator {
     private final WorkRecords work;
     private final ObjectProvider<Records> records;
     private final Company.Current companies;
+    private final Posting posting;
 
-    Calculator(WorkRecords work, ObjectProvider<Records> records, Company.Current companies) {
+    Calculator(WorkRecords work, ObjectProvider<Records> records, Company.Current companies, Posting posting) {
+        this.posting = posting;
         this.work = work;
         this.records = records;
         this.companies = companies;
@@ -91,17 +95,25 @@ class Calculator {
         try {
             var quantities = new HashMap<String, BigDecimal>();
             for (var extra : known.extras()) if (extra.what().equals("QUANTITY")) quantities.merge(extra.code(), extra.amount(), BigDecimal::add);
-            if (!period.days().isEmpty()) checkContracts(period, span, settings, company, notices);
-            parts = parts(span, period, person, book, settings, quantities, company);
+            if (!span.extra()) {
+                if (!period.days().isEmpty()) checkContracts(period, span, settings, company, notices);
+                parts = parts(span, period, person, book, settings, quantities, company);
+            }
             // Extras, loans and claims go with the run that pays the person's contract, or paid it last when there is none any more.
-            main = !parts.isEmpty() || period.contracts().isEmpty() && known.earlier().stream().reduce((a, b) -> b).filter(e -> e.span().pays().equals(span.pays())).isPresent();
+            main = span.extra() || !parts.isEmpty() || period.contracts().isEmpty() && known.earlier().stream().filter(e -> !e.span().extra()).reduce((a, b) -> b).filter(e -> e.span().pays().equals(span.pays())).isPresent();
             lines.addAll(items(parts, PAY));
+            if (!parts.isEmpty()) lines.addAll(benefits(span, period, settings, company));
+            var full = span.extra() ? full(span, person, book, settings, company) : null;
+            if (span.extra() && span.festival() != null && full != null) lines.addAll(festival(full));
+            if (span.festival() != null) festivals(span, known, settings, notices);
             corrections(span, known, book, settings, company, lines, notices);
             if (main) for (var extra : known.extras()) {
+                // Quantities feed the formulas of the usual run, so they wait for it.
+                if (span.extra() && extra.what().equals("QUANTITY")) continue;
                 inputs.add(new Slip.Input(extra.id(), extra.kind(), extra.what(), extra.code(), extra.date(), extra.amount()));
                 if (!extra.what().equals("QUANTITY")) lines.add(new Item("input", extra.kind(), extra.what(), INPUT, extra.amount(), extra.taxable(), extra.account(), null, false, List.of(new Why(extra.date(), extra.date(), "Entered for this person", Map.of(), extra.amount(), extra.date(), null, List.of()))));
             }
-            tax = tax(span, known, book, period, parts, lines, company, notices);
+            tax = lines.isEmpty() && span.extra() ? null : tax(span, known, book, period, parts, full, lines, company, notices);
         } catch (Stop e) {
             notices.add(e.notice);
             return new Outcome(null, notices);
@@ -110,11 +122,11 @@ class Calculator {
             return new Outcome(null, notices);
         }
         if (tax != null && tax.amount().signum() != 0) lines.add(new Item("income_tax", tax.amount().signum() < 0 ? "Income tax given back" : "Income tax", DEDUCTION, TAX, tax.amount(), false, null, null, false,
-                List.of(new Why(span.from(), span.to(), "(tax for the year - withheld before) / pays left in the tax year", inOrder("tax for the year", tax.year().tax(), "withheld before", tax.withheldBefore(), "pays left", BigDecimal.valueOf(tax.paysLeft())), tax.amount(), tax.since(), tax.source(), List.of()))));
+                List.of(tax.without() != null ? new Why(span.from(), span.to(), "tax for the year with this pay - without it", inOrder("with", tax.year().tax(), "without", tax.without()), tax.amount(), tax.since(), tax.source(), List.of()) : new Why(span.from(), span.to(), "(tax for the year - withheld before) / pays left in the tax year", inOrder("tax for the year", tax.year().tax(), "withheld before", tax.withheldBefore(), "pays left", BigDecimal.valueOf(tax.paysLeft())), tax.amount(), tax.since(), tax.source(), List.of()))));
 
-        var loans = !main ? List.<Slip.Loan>of() : loans(known, period.leftOn() != null && !period.leftOn().isAfter(span.to()), settings, company, lines, notices);
+        var loans = !main || span.extra() ? List.<Slip.Loan>of() : loans(known, period.leftOn() != null && !period.leftOn().isAfter(span.to()), settings, company, lines, notices);
         var claims = new ArrayList<Slip.Claim>();
-        if (main && settings.withClaims()) for (var claim : period.claims()) {
+        if (main && (span.extra() ? span.claims() : settings.withClaims())) for (var claim : period.claims()) {
             if (!claim.currency().equals(company.currencyCode())) {
                 notices.add(Notice.look("claim", "Expense claim " + claim.number() + " is in " + claim.currency() + ", so it is not paid back here."));
                 continue;
@@ -266,7 +278,9 @@ class Calculator {
             if (there != null) for (var input : there.inputs()) if (input.what().equals("QUANTITY")) quantities.merge(input.code(), input.amount(), BigDecimal::add);
             List<Item> now;
             try {
-                now = items(parts(past, period, known.person(), book, settings, quantities, company), PAY);
+                var before = parts(past, period, known.person(), book, settings, quantities, company);
+                now = items(before, PAY);
+                if (!before.isEmpty()) now.addAll(benefits(past, period, settings, company));
             } catch (Stop | Formula.Wrong e) {
                 notices.add(Notice.look("arrears", past.name() + " could not be checked for corrections. " + e.getMessage()));
                 continue;
@@ -304,7 +318,7 @@ class Calculator {
 
     // ---- income tax
 
-    private TaxNote tax(Span span, Known known, Book book, WorkRecords.Period period, List<Worked> parts, List<Item> lines, Company company, List<Notice> notices) {
+    private TaxNote tax(Span span, Known known, Book book, WorkRecords.Period period, List<Worked> parts, Full full, List<Item> lines, Company company, List<Notice> notices) {
         var rule = book.tax(span.to());
         if (rule == null) {
             if (book.taxEnded(span.to())) notices.add(Notice.look("tax_rule", "The last income tax rule ended before " + company.date(span.to()) + ", so no tax is withheld. Add the rule of the new tax year."));
@@ -320,7 +334,7 @@ class Calculator {
             withheld = withheld.add(earlier.slip().sums().tax());
         }
         var ownWithheld = withheld;
-        boolean first = known.earlier().stream().noneMatch(e -> !e.span().to().isBefore(from) && !e.span().to().isAfter(to));
+        boolean first = known.earlier().stream().noneMatch(e -> !e.span().extra() && !e.span().to().isBefore(from) && !e.span().to().isAfter(to));
         if (profile != null && !profile.since().isBefore(from)) {
             if (profile.earnedBefore() != null) paid = paid.add(profile.earnedBefore());
             if (profile.withheldBefore() != null) withheld = withheld.add(profile.withheldBefore());
@@ -343,19 +357,89 @@ class Calculator {
                 next = next(span.pays(), next[0]);
             }
         }
+        if (full != null) {
+            // The usual runs of this tax year that were not approved yet.
+            left = 0;
+            var usual = usual(full.span(), full.contract(), full.worked(), known.person(), book, company);
+            var ends = full.contract().endsOn() == null ? period.leftOn() : period.leftOn() == null || full.contract().endsOn().isBefore(period.leftOn()) ? full.contract().endsOn() : period.leftOn();
+            var done = known.earlier().stream().map(Earlier::span).filter(s -> s.pays().equals(full.span().pays())).map(Span::to).max(LocalDate::compareTo).orElse(null);
+            var next = done == null ? new LocalDate[] {full.span().from(), full.span().to()} : next(full.span().pays(), full.span().pays().equals("WEEK") ? done.minusDays(6) : done);
+            while (next[1].isBefore(from)) next = next(full.span().pays(), next[0]);
+            for (; !next[1].isAfter(to) && (ends == null || !next[0].isAfter(ends)); next = next(full.span().pays(), next[0])) {
+                left++;
+                var length = ChronoUnit.DAYS.between(next[0], next[1]) + 1;
+                expected = expected.add(ends == null || !ends.isBefore(next[1]) ? usual : usual.multiply(BigDecimal.valueOf(ChronoUnit.DAYS.between(next[0], ends) + 1)).divide(BigDecimal.valueOf(length), Formula.EXACT));
+            }
+        } else if (span.extra()) left = 0;
         expected = expected.setScale(decimals, RoundingMode.HALF_UP);
         var group = profile == null || profile.group() == null || !rule.free().containsKey(profile.group()) ? rule.free().keySet().iterator().next() : profile.group();
         var free = rule.free().get(group);
         if (profile != null && profile.extra() && rule.extraFree() != null) free = free.add(rule.extraFree());
         var year = Tax.year(rule.rule(), paid.add(now).add(expected), free, profile == null ? null : profile.invested(), profile != null && profile.newTaxpayer(), decimals);
         boolean exempt = profile != null && profile.exempt();
-        if (!exempt && first && (profile == null || profile.earnedBefore() == null || profile.since().isBefore(from)) && period.joinedOn().isBefore(span.from()) && span.from().isAfter(from)) {
+        if (!exempt && first && !span.extra() && (profile == null || profile.earnedBefore() == null || profile.since().isBefore(from)) && period.joinedOn().isBefore(span.from()) && span.from().isAfter(from)) {
             var whole = now.add(expected).multiply(BigDecimal.valueOf(span.pays().equals("WEEK") ? 52 : 12)).divide(BigDecimal.valueOf(left), Formula.EXACT);
             if (Tax.year(rule.rule(), whole, free, null, false, decimals).tax().signum() > 0) notices.add(Notice.look("tax", "What this person earned from " + company.date(from) + " until this run is not known, so too little tax may be withheld. Fill it in on a tax profile."));
         }
         // Only what this company withheld can be given back.
-        var amount = exempt ? BigDecimal.ZERO : Tax.now(year.tax(), withheld, left, decimals).max(ownWithheld.negate());
-        return new TaxNote(rule.name(), rule.since(), rule.source(), rule.groups().get(group), from, to, paid, now, expected, year, withheld, left, amount, exempt);
+        // An extra pay carries the tax it adds, and the usual runs go on as before. With no usual run left it settles the year.
+        var without = span.extra() && left > 0 ? Tax.year(rule.rule(), paid.add(expected), free, profile == null ? null : profile.invested(), profile != null && profile.newTaxpayer(), decimals).tax() : null;
+        var amount = exempt ? BigDecimal.ZERO : without != null ? year.tax().subtract(without).max(BigDecimal.ZERO) : Tax.now(year.tax(), withheld, Math.max(1, left), decimals).max(ownWithheld.negate());
+        return new TaxNote(rule.name(), rule.since(), rule.source(), rule.groups().get(group), from, to, paid, now, expected, year, withheld, Math.max(1, left), amount, exempt, without);
+    }
+
+    /** The contract on the day of an extra run, as if its whole period went as planned. */
+    private record Full(Span span, WorkRecords.Contract contract, Worked worked) {}
+
+    private Full full(Span span, Rec person, Book book, Settings.View settings, Company company) {
+        var day = span.to();
+        var contract = work.of(person.id(), day, day, span.name()).contracts().stream().filter(c -> in(c, day)).findFirst().orElse(null);
+        if (contract == null) return null;
+        if (contract.amount() == null) throw new Stop("wage", "The wage of the contract from " + company.date(contract.startsOn()) + " is not filled in.");
+        if (!contract.currency().equals(company.currencyCode())) throw new Stop("currency", "The wage is in " + contract.currency() + ", and this company pays in " + company.currencyCode() + ".");
+        var pays = settings.paysFor(contract.wageKind());
+        boolean month = pays.equals("MONTH");
+        LocalDate from = month ? day.withDayOfMonth(1) : day, to = month ? from.plusMonths(1).minusDays(1) : day.plusDays(6);
+        var whole = new Span(null, span.name(), pays, from, to, span.festival(), null, false, false);
+        var period = work.of(person.id(), from, to, span.name());
+        var days = period.days().stream().filter(d -> in(contract, d.date())).toList();
+        if (days.isEmpty()) return null;
+        var values = usualValues(contract, figures(whole, period, contract, days, company));
+        // Service counts until the day itself.
+        values.put("service_months", BigDecimal.valueOf(Math.max(0, ChronoUnit.MONTHS.between(period.joinedOn(), day.plusDays(1)))));
+        return new Full(whole, contract, work(whole, contract, values, from, to, true, person, book, Map.of(), company));
+    }
+
+    /** Only the lines that a festival bonus makes. */
+    private static List<Item> festival(Full full) {
+        var worked = full.worked();
+        return items(List.of(new Worked(worked.part(), worked.results().stream().filter(r -> !r.line().kind().equals(STEP) && r.uses().containsKey("festival_percent")).toList(), worked.rates())), PAY);
+    }
+
+    private static void festivals(Span span, Known known, Settings.View settings, List<Notice> notices) {
+        var before = known.earlier().stream().map(Earlier::span).filter(s -> s.festival() != null && s.festival().signum() > 0 && s.to().getYear() == span.to().getYear()).toList();
+        if (settings.festivalMost() != null && before.size() >= settings.festivalMost())
+            notices.add(Notice.look("festival", "There were " + before.size() + " runs with a festival bonus for this person in " + span.to().getYear() + " already, and the settings say " + settings.festivalMost() + " a year."));
+        else before.stream().filter(s -> ChronoUnit.DAYS.between(s.to(), span.to()) < 32).findFirst().ifPresent(s -> notices.add(Notice.look("festival", "This person got a festival bonus in " + title(s) + " already.")));
+    }
+
+    /** The person's part of insurance and the like, and the company's, for the days it holds. A month costs the same whatever its length. */
+    private List<Item> benefits(Span span, WorkRecords.Period period, Settings.View settings, Company company) {
+        var lines = new ArrayList<Item>();
+        for (var benefit : period.benefits()) {
+            var days = BigDecimal.valueOf(period.days().stream().filter(d -> !d.date().isBefore(benefit.from()) && !d.date().isAfter(benefit.to())
+                    && period.contracts().stream().anyMatch(c -> in(c, d.date()) && settings.paysFor(c.wageKind()).equals(span.pays()))).count());
+            var length = BigDecimal.valueOf(span.days());
+            for (var own : List.of(true, false)) {
+                var month = own ? benefit.employeePays() : benefit.companyPays();
+                if (month.signum() == 0 || days.signum() == 0) continue;
+                boolean week = span.pays().equals("WEEK");
+                var amount = month.multiply(days).multiply(BigDecimal.valueOf(week ? 12 : 1)).divide(length.multiply(BigDecimal.valueOf(week ? 52 : 1)), Company.decimals(company.currencyCode()), RoundingMode.HALF_UP);
+                lines.add(new Item("benefit_" + benefit.id(), benefit.name(), own ? DEDUCTION : EMPLOYER, PAY, amount, false, posting.benefits(), null, false,
+                        List.of(new Why(benefit.from(), benefit.to(), week ? "a month * 12 / 52 * days / 7" : "a month * days / days of the month", inOrder("a month", month, "days", days, "days of the period", length), amount, null, null, List.of()))));
+            }
+        }
+        return lines;
     }
 
     private static LocalDate[] next(String pays, LocalDate from) {
@@ -366,24 +450,28 @@ class Calculator {
 
     /** Taxable pay of a whole period in which everything goes as planned. */
     private static BigDecimal usual(Span span, WorkRecords.Contract contract, Worked last, Rec person, Book book, Company company) {
-        var values = new TreeMap<>(last.part().values());
+        var results = work(new Span(null, "", span.pays(), span.from(), span.to(), null, null, false, false), contract, usualValues(contract, last.part().values()), last.part().from(), last.part().to(), true, person, book, Map.of(), company);
+        return Slip.taxable(items(List.of(results), PAY));
+    }
+
+    private static Map<String, BigDecimal> usualValues(WorkRecords.Contract contract, Map<String, BigDecimal> had) {
+        var values = new TreeMap<>(had);
         var share = values.get("period_days").divide(values.get("days"), Formula.EXACT);
         for (var name : List.of("overtime_hours", "unpaid_leave", "absent_days", "paid_leave", "late_minutes", "early_minutes")) values.put(name, BigDecimal.ZERO);
         var planned = values.get("planned_days").multiply(share, Formula.EXACT);
-        var hours = values.get("full_wage").multiply(planned).multiply(plannedHours(last), Formula.EXACT);
+        var hours = values.get("full_wage").multiply(planned).multiply(plannedHours(had), Formula.EXACT);
         values.put("wage", switch (contract.wageKind()) { case "DAILY" -> values.get("full_wage").multiply(planned, Formula.EXACT); case "HOURLY" -> hours; default -> values.get("full_wage"); });
         values.put("planned_days", planned);
         values.put("worked_days", planned);
         values.put("days", values.get("period_days"));
-        values.put("worked_hours", planned.multiply(plannedHours(last), Formula.EXACT));
-        var results = work(new Span(null, "", span.pays(), span.from(), span.to(), null, null), contract, values, last.part().from(), last.part().to(), true, person, book, Map.of(), company);
-        return Slip.taxable(items(List.of(results), PAY));
+        values.put("worked_hours", planned.multiply(plannedHours(had), Formula.EXACT));
+        return values;
     }
 
     /** Hours of one usual day, from the days that were worked; the law's eight when none was. */
-    private static BigDecimal plannedHours(Worked last) {
-        var days = last.part().values().get("worked_days");
-        return days.signum() == 0 ? BigDecimal.valueOf(8) : last.part().values().get("worked_hours").divide(days, Formula.EXACT);
+    private static BigDecimal plannedHours(Map<String, BigDecimal> values) {
+        var days = values.get("worked_days");
+        return days.signum() == 0 ? BigDecimal.valueOf(8) : values.get("worked_hours").divide(days, Formula.EXACT);
     }
 
     // ---- loans
@@ -413,16 +501,16 @@ class Calculator {
     private void check(Span span, Known known, WorkRecords.Period period, Slip slip, Settings.View settings, Company company, List<Notice> notices) {
         if (slip.sums().net().signum() < 0) notices.add(Notice.stop("below_zero", "Net pay is below zero. Lower a deduction, or leave this person out and say what happens."));
         else if (slip.sums().net().signum() == 0) notices.add(Notice.look("zero", "Net pay is zero."));
-        if (span.attendance() != null) {
+        if (span.attendance() != null && !span.extra()) {
             var counted = period.days().stream().filter(d -> !d.date().isBefore(span.attendance()) && d.date().isBefore(company.today())).toList();
             long open = counted.stream().filter(WorkRecords.Day::incomplete).count();
             if (open > 0) notices.add(Notice.look("attendance", "On " + open + (open == 1 ? " day" : " days") + " an arrival or leaving is missing. Those hours are not counted."));
             var planned = counted.stream().filter(d -> d.plannedMinutes() > 0).toList();
             if (planned.size() > 2 && planned.stream().allMatch(d -> d.absent().signum() > 0)) notices.add(Notice.look("attendance", "There is no attendance at all. Is it kept for this person?"));
         }
-        var last = known.earlier().stream().filter(e -> e.span().pays().equals(span.pays()) && !e.slip().parts().isEmpty()).reduce((a, b) -> b).orElse(null);
+        var last = span.extra() ? null : known.earlier().stream().filter(e -> e.span().pays().equals(span.pays()) && !e.slip().parts().isEmpty()).reduce((a, b) -> b).orElse(null);
         if (last == null) {
-            if (!known.past().isEmpty()) notices.add(Notice.look("new", "This is the first payslip for this person."));
+            if (!span.extra() && !known.past().isEmpty()) notices.add(Notice.look("new", "This is the first payslip for this person."));
         } else if (last.slip().sums().net().signum() > 0) {
             var change = slip.sums().net().subtract(last.slip().sums().net()).multiply(BigDecimal.valueOf(100)).divide(last.slip().sums().net(), 0, RoundingMode.HALF_UP);
             if (change.abs().compareTo(settings.unusualPercent()) > 0) notices.add(Notice.look("unusual", "Net pay is " + change.abs().toPlainString() + "% " + (change.signum() > 0 ? "higher" : "lower") + " than in " + title(last.span()) + "."));

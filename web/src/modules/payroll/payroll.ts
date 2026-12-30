@@ -5,7 +5,7 @@ export interface Rate { name: string; value: string; since: string; source: stri
 export interface Why { from: string | null; to: string | null; formula: string; uses: Record<string, string>; amount: string; since: string | null; source: string | null; rates: Rate[] }
 export interface Item { code: string; title: string; kind: 'EARNING' | 'DEDUCTION' | 'EMPLOYER' | 'STEP'; section: string; amount: string; why: Why[] }
 export interface TaxNote {
-  rule: string; since: string; source: string | null; group: string; yearFrom: string; yearTo: string; paidBefore: string; now: string; expected: string; withheldBefore: string; paysLeft: number; amount: string; exempt: boolean
+  rule: string; since: string; source: string | null; group: string; yearFrom: string; yearTo: string; paidBefore: string; now: string; expected: string; withheldBefore: string; paysLeft: number; without?: string | null; amount: string; exempt: boolean
   year: { pay: string; exempt: string; taxable: string; free: string; bands: { income: string; percent: string; tax: string }[]; gross: string; rebate: string; minimum: string; tax: string }
 }
 export interface Slip {

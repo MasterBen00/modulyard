@@ -12,9 +12,14 @@ export default {
     'subscriptions.card': defineAsyncComponent(() => import('./CardPanel.vue')),
     'subscriptions.subscription': defineAsyncComponent(() => import('./SubscriptionPanel.vue')), 'subscriptions.plan': defineAsyncComponent(() => import('./PlanPanel.vue')), 'subscriptions.price': defineAsyncComponent(() => import('./PricePanel.vue')),
   },
-  links: [{ to: '/subscriptions/door', title: 'Check cards', icon: 'i-lucide-scan-qr-code', permission: 'subscriptions.door_check.view' }, { to: '/subscriptions/settings', title: 'Subscription settings', icon: 'i-lucide-sliders-horizontal', permission: 'subscriptions.settings.manage' }],
+  links: [
+    { to: '/subscriptions/billing', title: 'Billing exceptions', icon: 'i-lucide-receipt-text', permission: 'subscriptions.subscription.view' },
+    { to: '/subscriptions/door', title: 'Check cards', icon: 'i-lucide-scan-qr-code', permission: 'subscriptions.door_check.view' },
+    { to: '/subscriptions/settings', title: 'Subscription settings', icon: 'i-lucide-sliders-horizontal', permission: 'subscriptions.settings.manage' },
+  ],
   routes: [
     { path: '/subscriptions/door', component: () => import('./DoorPage.vue') },
+    { path: '/subscriptions/billing', component: () => import('./BillingExceptionsPage.vue') },
     { path: '/subscriptions/settings', component: () => import('./SettingsPage.vue') },
     { path: '/open/subscribe/confirm/:token', meta: { open: 'page' }, component: () => import('./SubscribeConfirm.vue') },
     { path: '/open/subscribe/:company', meta: { open: 'page' }, component: () => import('./SubscribePage.vue') },

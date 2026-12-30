@@ -89,13 +89,18 @@ class Audiences {
         return people.size();
     }
 
-    private record Person(UUID id, String name, String email, boolean archived) {}
+    private record Person(UUID id, String name, String email, String phone, boolean archived) {}
+    /** Somebody in an audience, with the phone as it was written down. */
+    record Reach(UUID id, String name, String phone, boolean archived) {}
+
+    /** Everybody in the audience, for something other than mail. */
+    List<Reach> reach(One audience) { return members(audience, Integer.MAX_VALUE).stream().map(p -> new Reach(p.id(), p.name(), p.phone() == null || p.phone().isBlank() ? null : p.phone(), p.archived())).toList(); }
 
     private List<Person> matching(List<Filter> filters, int most) {
         var found = new ArrayList<Person>();
         for (int page = 0; found.size() < most; page++) {
             var rows = records.getObject().find(CONTACT, query(filters, page, PAGE)).rows();
-            for (Rec r : rows) found.add(new Person(r.id(), r.text("name"), Texts.email(r.text("email")), false));
+            for (Rec r : rows) found.add(new Person(r.id(), r.text("name"), Texts.email(r.text("email")), r.text("phone"), false));
             if (rows.size() < PAGE) break;
         }
         return found.size() > most ? found.subList(0, most) : found;
@@ -103,8 +108,8 @@ class Audiences {
 
     private List<Person> members(One audience, int most) {
         if (audience.kind().equals("LIVE")) return matching(audience.filters(), most);
-        return db.resultQuery("SELECT c.id, c.name, c.email, c.archived_at IS NOT NULL FROM marketing.audience_member m JOIN contacts.contact c ON c.id = m.contact_id WHERE m.audience_id = ?::uuid ORDER BY c.created_at, c.id LIMIT ?", audience.id(), most)
-                .fetch(r -> new Person(r.get(0, UUID.class), r.get(1, String.class), Texts.email(r.get(2, String.class)), r.get(3, Boolean.class)));
+        return db.resultQuery("SELECT c.id, c.name, c.email, c.phone, c.archived_at IS NOT NULL FROM marketing.audience_member m JOIN contacts.contact c ON c.id = m.contact_id WHERE m.audience_id = ?::uuid ORDER BY c.created_at, c.id LIMIT ?", audience.id(), most)
+                .fetch(r -> new Person(r.get(0, UUID.class), r.get(1, String.class), Texts.email(r.get(2, String.class)), r.get(3, String.class), r.get(4, Boolean.class)));
     }
 
     /** Decides for every contact of the audience, with the reason. Each address is included at most once. */

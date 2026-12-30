@@ -132,6 +132,7 @@ class Products {
             d.set("byDrivers", false);
             if (d.text("place") == null) d.problem("place", "Say where customers collect their order.");
         } else d.set("place", null);
+        PickUp.check(d);
     }
 
     /** Puts many items in the store at once. @return how many were new */

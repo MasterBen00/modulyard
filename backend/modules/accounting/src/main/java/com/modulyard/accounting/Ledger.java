@@ -39,6 +39,21 @@ public class Ledger {
     public record Tax(String side, UUID group, BigDecimal percent, BigDecimal base, BigDecimal tax, boolean claimable) {}
     /** The document behind an entry. */
     public record Source(String type, UUID id, String number) {}
+
+    /** Posted debits less credits on an account, for one source document. */
+    public record SourceBalance(BigDecimal total, BigDecimal inJournal) {}
+
+    public SourceBalance sourceBalance(String type, UUID id, UUID account, String journal) {
+        return db.fetchSingle("""
+                SELECT coalesce(sum(coalesce(l.debit, 0) - coalesce(l.credit, 0)), 0),
+                       coalesce(sum(coalesce(l.debit, 0) - coalesce(l.credit, 0)) FILTER (WHERE e.journal = ?), 0)
+                  FROM accounting.entry e
+                  JOIN accounting.entry_line l ON l.company_id = e.company_id AND l.parent_id = e.id
+                 WHERE e.company_id = platform.current_company() AND e.source_type = ? AND e.source_id = ?::uuid
+                   AND e.state = 'POSTED' AND l.account_id = ?::uuid
+                """, journal, type, id, account).map(r -> new SourceBalance(r.get(0, BigDecimal.class), r.get(1, BigDecimal.class)));
+    }
+
     public record Posting(LocalDate date, String journal, String description, Source source, List<Line> lines, List<Tax> taxes) {}
 
     private record Account(UUID id, String name, String kind, boolean archived, String currency) {}

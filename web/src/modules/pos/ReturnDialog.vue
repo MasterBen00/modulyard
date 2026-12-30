@@ -6,7 +6,7 @@ import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { takeBack } from './bill'
 import * as money from './money'
-import { amount, ask, bill, findReceipt, saveBill, setCustomer } from './till'
+import { amount, ask, bill, findReceipt, saveBill, setCustomer, till } from './till'
 import type { Customer, SavedReceipt } from './types'
 
 const emit = defineEmits<{ close: [] }>()
@@ -42,6 +42,8 @@ async function add() {
     </form>
     <form v-if="receipt" class="mt-5 space-y-4" novalidate @submit.prevent="add">
       <p class="text-sm text-quiet">{{ receipt.number }}, {{ formatDate(receipt.soldAt) }}, {{ amount(receipt.total) }}{{ receipt.contact ? `, ${receipt.contact}` : '' }}</p>
+      <p class="text-sm"><strong>Sold at</strong> {{ receipt.sourceBranch ?? receipt.sourceTill }} · <strong>Returning to</strong> {{ till?.branch ?? till?.name }}</p>
+      <p v-if="receipt.crossStore" class="text-sm text-quiet">A manager must approve this return from another store.</p>
       <ul class="divide-y divide-line rounded-lg border border-line">
         <li v-for="l in receipt.lines" :key="l.id" class="flex flex-wrap items-center gap-3 p-3 text-sm">
           <div class="min-w-40 flex-1"><p class="font-medium">{{ l.description }}</p><p class="text-quiet tabular-nums">{{ money.short(l.quantity) }} for {{ amount(l.amount) }}{{ money.compare(l.left, l.quantity) ? `, ${money.short(l.left)} can still come back` : '' }}</p></div>

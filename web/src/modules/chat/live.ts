@@ -50,11 +50,20 @@ export function listen(who: string): () => void {
       source.onerror = () => {
         pass({ kind: 'LOST' })
         // The browser tries again by itself, but gives up when the server answered with a problem.
-        if (source?.readyState === EventSource.CLOSED) timer = window.setTimeout(open, Math.min(30_000, 2 ** tries++ * 1000) + Math.random() * 1000)
+        if (source?.readyState === EventSource.CLOSED) timer = window.setTimeout(() => { timer = 0; open() }, Math.min(30_000, 2 ** tries++ * 1000) + Math.random() * 1000)
       }
     }
     open()
-    stop.signal.addEventListener('abort', () => { source?.close(); clearTimeout(timer); done() })
+    // After another network or a tunnel the old connection may look open for minutes and bring nothing. A new one starts with READY, and every room catches up.
+    const back = () => {
+      if (source?.readyState === EventSource.CLOSED && !timer) return
+      source?.close()
+      clearTimeout(timer)
+      timer = 0
+      open()
+    }
+    window.addEventListener('online', back)
+    stop.signal.addEventListener('abort', () => { window.removeEventListener('online', back); source?.close(); clearTimeout(timer); done() })
   })
   if (navigator.locks && tabs) navigator.locks.request(`modulyard-chat ${who}`, { signal: stop.signal }, work).catch(() => { /* Stopped while it waited for its turn. */ })
   else void work()

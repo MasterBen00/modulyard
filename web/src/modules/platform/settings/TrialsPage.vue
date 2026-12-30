@@ -34,7 +34,7 @@ const lines = computed(() => (compared.data.value ?? []).filter((l) => all.value
 const shown = (line: Line, value: string | number | null) => value === null ? 'Not known' : formatNumber(value, line.kind === 'MONEY' ? currencyDecimals() : line.kind === 'WHOLE_NUMBER' ? 0 : undefined)
 const change = (line: Line) => {
   const d = difference(line)
-  return d && { text: d.amount === 0 ? 'The same' : `${d.amount > 0 ? '+' : ''}${shown(line, d.amount)}`, look: d.good === null ? 'text-quiet' : d.good ? 'text-good' : 'text-bad', word: d.good === null ? '' : d.good ? 'better' : 'worse' }
+  return d && { text: d.amount === 0 ? 'The same' : `${d.amount > 0 ? '+' : ''}${shown(line, d.amount)}`, look: d.good === null ? 'text-quiet' : d.good ? 'text-success' : 'text-bad', word: d.good === null ? '' : d.good ? 'better' : 'worse' }
 }
 async function make() {
   if (!(await form.submit(() => post('/api/trials', { name: name.value })))) return

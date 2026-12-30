@@ -24,6 +24,7 @@ export default {
     { path: '/crm/mailbox', component: () => import('./MailboxPage.vue') },
     { path: '/crm/calendar', component: () => import('./CalendarPage.vue') },
     { path: '/open/crm/form/:code', meta: { open: 'page' }, component: () => import('./WebFormPage.vue') },
+    { path: '/open/crm/deal-plan/:token', meta: { open: 'page' }, component: () => import('./OpenDealPlan.vue') },
     { path: '/open/meet/:code', meta: { open: 'page' }, component: () => import('./MeetPage.vue') },
     { path: '/open/meeting/:token', meta: { open: 'page' }, component: () => import('./MeetingPage.vue') },
     { path: '/open/crm/stop/:code', meta: { open: 'page' }, component: () => import('./StopPage.vue') },

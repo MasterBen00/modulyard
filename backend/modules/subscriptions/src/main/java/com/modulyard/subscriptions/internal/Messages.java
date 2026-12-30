@@ -43,8 +43,10 @@ class Messages {
         var token = Tokens.make();
         db.execute("DELETE FROM subscriptions.link WHERE subscription_id = ?::uuid AND ends_at < now()", subscription);
         db.execute("INSERT INTO subscriptions.link (company_id, subscription_id, token_hash, ends_at) VALUES (?::uuid, ?::uuid, ?, now() + make_interval(days => ?))", Actor.current().requireCompany(), subscription, Tokens.hash(token), LINK_DAYS);
-        return webUrl + "/open/subscriptions/" + token;
+        return address(token);
     }
+
+    String address(String token) { return webUrl + "/open/subscriptions/" + token; }
 
     void stopLinks(UUID subscription) { db.execute("DELETE FROM subscriptions.link WHERE subscription_id = ?::uuid", subscription); }
 

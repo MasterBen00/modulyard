@@ -32,6 +32,8 @@ export function useRoom(channel: string) {
   let change = 0
   let busy = false
   let again = false
+  let later = 0
+  let misses = 0
   let gone = false
   const waitingHere = computed(() => unsent.get(channel) ?? [])
 
@@ -50,12 +52,14 @@ export function useRoom(channel: string) {
     try {
       const page = await get<Page>(`${api}/channels/${channel}/messages${around ? `?around=${around}` : ''}`)
       if (gone) return
+      const opening = !ready.value
       messages.value = page.messages
       older.value = page.older
       newer.value = page.newer
       change = page.change
       problem.value = ''
       ready.value = true
+      if (opening) void catchUp()
     } catch (error) {
       problem.value = error instanceof Error ? error.message : 'Something went wrong.'
     }
@@ -71,7 +75,8 @@ export function useRoom(channel: string) {
 
   /** Asks for everything after the last known change, one question at a time, so nothing is missed or shown in the wrong order. */
   async function catchUp() {
-    if (!ready.value) return
+    clearTimeout(later)
+    if (gone || !ready.value) return
     if (busy) { again = true; return }
     busy = true
     try {
@@ -86,9 +91,12 @@ export function useRoom(channel: string) {
           change = next.change
           take(next.messages)
         }
+        misses = 0
       } while (again)
     } catch (error) {
-      // Out of the chat. Without a connection, the next signal asks again.
+      // The signal is gone, and there may not be another one for hours.
+      if (unreachable(error) && !gone) later = window.setTimeout(() => void catchUp(), Math.min(30_000, 2 ** misses++ * 1000))
+      // Out of the chat.
       if (error instanceof Problem && [403, 404].includes(error.status)) {
         messages.value = []
         thread.value = null
@@ -136,7 +144,7 @@ export function useRoom(channel: string) {
     if (signal.kind === 'TYPING' && signal.channel === channel) typing.value = [...typing.value.filter((t) => t.person !== signal.person), { person: signal.person!, thread: signal.thread ?? null, until: Date.now() + 6000 }]
   })
   const timer = setInterval(() => { if (typing.value.length) typing.value = typing.value.filter((t) => t.until > Date.now()) }, 1000)
-  onBeforeUnmount(() => { gone = true; quiet(); clearInterval(timer) })
+  onBeforeUnmount(() => { gone = true; quiet(); clearInterval(timer); clearTimeout(later) })
 
   return { messages, older, newer, ready, problem, thread, typing, waiting: waitingHere, load, more, openThread, send, drop, take }
 }

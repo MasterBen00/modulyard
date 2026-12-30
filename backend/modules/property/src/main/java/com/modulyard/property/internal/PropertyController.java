@@ -41,7 +41,7 @@ class PropertyController {
     record Leaving(LocalDate day, LocalDate last, String reason) {}
     record Content(String content) {}
     record Check(UUID id, String name, String state) {}
-    record LeaseView(List<Leases.Rent> rents, Money.Overview money, List<Check> checks, boolean over, boolean canPay, boolean canCharge, boolean canBill) {}
+    record LeaseView(List<Leases.Rent> rents, List<Leases.FeeRate> fees, Money.Overview money, List<Check> checks, boolean over, boolean canPay, boolean canCharge, boolean canBill) {}
     record LeaseLine(UUID id, String number, String tenant, String state, LocalDate from, LocalDate until, BigDecimal rent) {}
     record Person(UUID id, String name, String role, int people, String phone) {}
     record MeterLine(UUID id, String name, String kind, String measure, BigDecimal value, LocalDate date) {}
@@ -111,7 +111,7 @@ class PropertyController {
             boolean edit = me.can(LEASE + ".edit") && !r.archived();
             var checks = db.resultQuery("SELECT id, name, state FROM property.inspection WHERE lease_id = ?::uuid AND archived_at IS NULL ORDER BY date, id", id).fetch(c -> new Check(c.get(0, UUID.class), c.get(1, String.class), c.get(2, String.class)));
             var last = r.date("lastOn") != null ? r.date("lastOn") : r.date("endsOn");
-            return new LeaseView(leases.rents(id), money.overview(r), checks, Leases.LIVE.contains(r.text("state")) && last != null && last.isBefore(companies.get().today()), edit && me.can(Money.PAY), edit && me.can(Money.CHARGE), edit && me.can(Money.BILL));
+            return new LeaseView(leases.rents(id), leases.feeRates(id), money.overview(r), checks, Leases.LIVE.contains(r.text("state")) && last != null && last.isBefore(companies.get().today()), edit && me.can(Money.PAY), edit && me.can(Money.CHARGE), edit && me.can(Money.BILL));
         });
     }
     @PostMapping("/leases/{id}/notice") void notice(@PathVariable UUID id, @RequestBody Leaving l) { change(null, id, r -> leases.notice(r, l.day(), l.last())); }

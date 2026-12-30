@@ -78,6 +78,27 @@ class Life {
 
     // ---- start and renew
 
+    private void use(Sub s, Store.Coupon coupon) {
+        if (db.fetchOne("SELECT 1 FROM subscriptions.coupon WHERE id = ?::uuid AND archived_at IS NULL AND (last_day IS NULL OR last_day >= ?::date) FOR UPDATE", coupon.id(), s.today()) == null) throw Problem.conflict("Coupon " + coupon.code() + " can no longer be used.");
+        if (coupon.plan() != null && !coupon.plan().equals(s.main().plan().id())) throw Problem.conflict("Coupon " + coupon.code() + " is for another plan.");
+        if (!s.test() && db.execute("UPDATE subscriptions.coupon SET used = used + 1 WHERE id = ?::uuid AND (most_uses IS NULL OR used < most_uses)", coupon.id()) == 0) throw Problem.conflict("Coupon " + coupon.code() + " was used as often as it can be.");
+    }
+
+    /** Counts from the next period on. @param coupon null takes the one it has away */
+    void coupon(Sub s, UUID coupon) {
+        if (!s.is("PLANNED", "TRIAL", "ACTIVE", "PAUSED")) throw Problem.conflict(s.is("DRAFT") ? "Choose the coupon in the form while it has not started." : "This subscription has ended.");
+        var next = store.coupon(coupon);
+        if (coupon != null && next == null) throw Problem.invalidField("couponId", "Choose one from the list.");
+        if (next != null && s.coupon() != null && next.id().equals(s.coupon().id()) && (s.couponLeft() == null || s.couponLeft() > 0)) throw Problem.conflict("This subscription has this coupon already.");
+        if (next != null) use(s, next);
+        store.set(s, with("couponId", coupon), next == null ? "coupon taken away" : "coupon " + next.code());
+        db.execute("UPDATE subscriptions.subscription SET coupon_left = ? WHERE id = ?::uuid", next == null ? null : next.periods(), s.id());
+        // One without an end changes what we earn each month.
+        var now = again(s);
+        var monthly = billing.monthly(now, now.parts());
+        if (now.is("ACTIVE") && monthly.compareTo(now.monthly()) != 0) set(now, new HashMap<>(), monthly, now.today(), "recurring income after the coupon");
+    }
+
     void start(Sub s) {
         if (!s.is("DRAFT")) throw Problem.conflict("This subscription has started already.");
         var problems = Store.problems(s.parts());
@@ -85,9 +106,7 @@ class Life {
         for (var p : s.parts()) if (p.plan().archived()) throw Problem.conflict(p.plan().name() + " is archived. Choose another plan.");
         if (db.fetchSingle("SELECT bool_or(blocked) FROM contacts.contact WHERE id IN (?::uuid, ?::uuid)", s.contact(), s.payer()).get(0, Boolean.class)) throw Problem.conflict("This customer, or who pays, is blocked. Unblock the contact first.");
         if (s.coupon() != null) {
-            if (db.fetchOne("SELECT 1 FROM subscriptions.coupon WHERE id = ?::uuid AND archived_at IS NULL AND (last_day IS NULL OR last_day >= ?::date) FOR UPDATE", s.coupon().id(), s.today()) == null) throw Problem.conflict("Coupon " + s.coupon().code() + " can no longer be used.");
-            if (s.coupon().plan() != null && !s.coupon().plan().equals(s.main().plan().id())) throw Problem.conflict("Coupon " + s.coupon().code() + " is for another plan.");
-            if (!s.test() && db.execute("UPDATE subscriptions.coupon SET used = used + 1 WHERE id = ?::uuid AND (most_uses IS NULL OR used < most_uses)", s.coupon().id()) == 0) throw Problem.conflict("Coupon " + s.coupon().code() + " was used as often as it can be.");
+            use(s, s.coupon());
             db.execute("UPDATE subscriptions.subscription SET coupon_left = ? WHERE id = ?::uuid", s.coupon().periods(), s.id());
         }
         var start = s.startsOn().isBefore(s.today()) ? s.today() : s.startsOn();

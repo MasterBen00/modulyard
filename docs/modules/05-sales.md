@@ -58,7 +58,7 @@ On a draft quote or order, "Put a product together" asks the questions, greys ou
 
 ## Offers
 
-An offer gives a percent off or free pieces, between two days. It can be for one item, a category, customers with a tag, from a quantity or an order amount, together with another item, or only with a code. A quote or order uses offers when "Use offers" is ticked.
+An offer gives a percent off or free pieces, between two days. It can be for one item, a category, customers with a tag, from a quantity or an order amount, together with another item, or only with a code. A quote or order uses offers when "Use offers" is ticked. Prices that somebody already agreed to stay as they are: an order from an accepted quote, a contract or the online store, and a replacement for something that came back.
 
 - **A discount somebody typed wins.** That line gets no offer on top.
 - **One offer for each line:** the one that saves the customer most. Offers on different lines do not touch each other.
@@ -67,6 +67,10 @@ An offer gives a percent off or free pieces, between two days. It can be for one
 - Offers need no discount approval. The least margin still shows next to the order.
 - The report "Offers used" shows what each offer sold and gave away.
 - A code that takes the same percent off everything, for every customer, works at the till too. Codes made in Point of sale and points work only there.
+
+## Work that becomes a project
+
+With Projects, a confirmed order can start its project: open the order and choose **Start a project**. A template brings the tasks. The order keeps sending the invoices, and they show as income of the project. See [Projects](08-projects.md).
 
 ## Commission
 
@@ -84,3 +88,6 @@ A **round** names who goes, on which weekday, every how many weeks, and which cu
 - The phone shows the prices it knew. The real prices come from the price lists and offers when the order arrives.
 - An order from the road is a draft. The office confirms it.
 - The report "Rounds of sellers" compares planned visits with visits that were made, and shows what they brought.
+## Contract obligations
+
+Use **Contract obligations** on a customer contract to record a commitment, its owner and its due date. Overdue commitments that you can read appear in the morning queue. Add a description of the evidence or the reference to a supporting document before recording completion.

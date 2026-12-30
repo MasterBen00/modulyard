@@ -14,7 +14,9 @@ import com.modulyard.platform.Actor;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.History;
 import com.modulyard.platform.Problem;
+import com.modulyard.platform.insight.Watch;
 import com.modulyard.platform.records.Rec;
+import com.modulyard.platform.records.RecordScope;
 import com.modulyard.platform.records.Records;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -43,7 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 class Matching implements DocumentCheck {
 
     /** @param before billed on earlier bills; @param problem why this line holds the bill, or null */
-    record Line(String description, String order, UUID orderId, BigDecimal ordered, BigDecimal received, BigDecimal before, BigDecimal billed, BigDecimal orderPrice, BigDecimal price, String problem) {}
+    record Line(String description, String order, UUID orderId, BigDecimal ordered, BigDecimal received, BigDecimal before, BigDecimal billed, BigDecimal orderPrice, BigDecimal price, String problem, List<String> reasons) {}
     record View(List<Line> lines, String held, String acceptedBy, String note, boolean canAccept) {}
     record Accept(String note) {}
 
@@ -104,12 +106,17 @@ class Matching implements DocumentCheck {
             var before = sum.netBilled().subtract(posted ? billed : BigDecimal.ZERO).add(now.getOrDefault(link.line(), BigDecimal.ZERO));
             now.merge(link.line(), billed, BigDecimal::add);
             var problems = new ArrayList<String>();
+            var reasons = new ArrayList<String>();
             var over = before.add(billed).subtract(sum.kept());
             if (before.add(billed).compareTo(Orders.plus(sum.kept(), limits.over())) > 0) {
                 problems.add("Billed " + c.number(before.add(billed)) + ", received " + c.number(sum.kept()) + ", difference " + c.number(over) + " at " + c.money(price) + ".");
+                reasons.add(sum.kept().signum() == 0 ? "Missing receipt" : "Quantity difference");
             }
-            if (price.compareTo(Orders.plus(agreed, limits.price())) > 0) problems.add("The price is " + c.money(price) + ", ordered at " + c.money(agreed) + ".");
-            lines.add(new Line((String) line.get("description"), order.text("number"), order.id(), (BigDecimal) ordered.get("quantity"), sum.kept(), before, billed, agreed, price, problems.isEmpty() ? null : String.join(" ", problems)));
+            if (price.compareTo(Orders.plus(agreed, limits.price())) > 0) {
+                problems.add("The price is " + c.money(price) + ", ordered at " + c.money(agreed) + ".");
+                reasons.add("Price difference");
+            }
+            lines.add(new Line((String) line.get("description"), order.text("number"), order.id(), (BigDecimal) ordered.get("quantity"), sum.kept(), before, billed, agreed, price, problems.isEmpty() ? null : String.join(" ", problems), List.copyOf(reasons)));
         }
         return lines;
     }
@@ -122,13 +129,40 @@ class Matching implements DocumentCheck {
     @GetMapping
     @Transactional(readOnly = true)
     public View view(@PathVariable UUID bill) {
-        var doc = records.getObject().get(Accounting.BILL, bill);
+        return view(records.getObject().get(Accounting.BILL, bill));
+    }
+
+    private View view(Rec doc) {
         if (doc.text("kind").equals("CREDIT")) return new View(List.of(), null, null, null, false);
         var lines = compare(doc);
         var difference = difference(lines);
-        var accepted = db.fetchOne("SELECT a.difference, u.name, a.note FROM purchasing.accepted_difference a JOIN platform.app_user u ON u.id = a.accepted_by WHERE a.bill_id = ?::uuid ORDER BY a.id DESC LIMIT 1", bill);
+        var accepted = db.fetchOne("SELECT a.difference, u.name, a.note FROM purchasing.accepted_difference a JOIN platform.app_user u ON u.id = a.accepted_by WHERE a.bill_id = ?::uuid ORDER BY a.id DESC LIMIT 1", doc.id());
         boolean holds = difference != null && doc.text("state").equals("DRAFT") && (accepted == null || !accepted.get(0).equals(difference));
         return new View(lines, holds ? difference : null, accepted == null || holds ? null : accepted.get(1, String.class), accepted == null || holds ? null : accepted.get(2, String.class), holds && Actor.current().can(PurchasingTypes.ACCEPT));
+    }
+
+    List<Watch.Finding> heldBills() {
+        var actor = Actor.current();
+        var scope = RecordScope.forOwner("b", actor.require(Accounting.BILL + ".view"), actor.userId());
+        var found = new ArrayList<Watch.Finding>();
+        try (var candidates = db.resultQuery("""
+                SELECT b.id FROM accounting.bill b WHERE b.state = 'DRAFT' AND b.kind = 'NORMAL' AND b.archived_at IS NULL
+                  AND EXISTS (SELECT 1 FROM accounting.order_link l WHERE l.document_id = b.id AND l.order_type = 'purchasing.order' AND l.state = 'WAITING')
+                """ + scope.sql() + " ORDER BY b.date, b.id", scope.parameters().toArray()).fetchStream()) {
+            var iterator = candidates.iterator();
+            while (iterator.hasNext() && found.size() < Watch.MOST) {
+                var id = iterator.next().get(0, UUID.class);
+                var bill = records.getObject().get(Accounting.BILL, id);
+                var hold = view(bill);
+                if (hold.held() != null) {
+                    var reference = bill.text("reference") == null ? bill.text("number") : bill.text("reference");
+                    var supplier = bill.labels().get("contactId");
+                    var reasons = hold.lines().stream().flatMap(line -> line.reasons().stream()).distinct().collect(Collectors.joining(", "));
+                    found.add(new Watch.Finding(reference + (supplier == null ? "" : ", " + supplier) + " · " + reasons, "/r/" + Accounting.BILL + "/" + id, id, null));
+                }
+            }
+        }
+        return found;
     }
 
     @PostMapping("/accept")

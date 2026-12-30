@@ -13,6 +13,7 @@ class BookingsFill implements Fill {
     @Override
     public void fill(IntegrationTest.Browser owner) {
         var b = new BookingsDesk(owner);
+        owner.post("/api/bookings/calendar-feed").ok();
         var branch = add(owner, "organisation.branch", Map.of("name", "London desk"));
         b.settings(10, branch, "Europe/London").ok();
         add(owner, "bookings.schedule", Map.of("name", "Special", "specials", List.of(Map.of("date", BookingsDesk.day(9), "name", "Holiday"))));

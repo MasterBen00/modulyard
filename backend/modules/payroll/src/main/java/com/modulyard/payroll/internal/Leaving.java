@@ -119,7 +119,7 @@ class Leaving {
         else if (COMPANY_ENDS.contains(wish.reason())) line(lines, NOTICE_PAID, "Notice the company did not give", true, missing, basicDay, decimals, "");
         var total = lines.stream().map(l -> l.adds() ? l.amount() : l.amount().negate()).reduce(BigDecimal.ZERO, BigDecimal::add);
         var loans = db.fetchSingle("SELECT coalesce(sum(balance), 0) FROM payroll.loan WHERE employee_id = ?::uuid AND state = 'OPEN' AND archived_at IS NULL", employee).get(0, BigDecimal.class);
-        var done = db.fetchSingle("SELECT max(p.ends_on) FROM payroll.payslip p JOIN payroll.run r ON r.id = p.run_id WHERE p.employee_id = ?::uuid AND r.state <> 'DRAFT'", employee).get(0, LocalDate.class);
+        var done = db.fetchSingle("SELECT max(p.ends_on) FROM payroll.payslip p JOIN payroll.run r ON r.id = p.run_id WHERE p.employee_id = ?::uuid AND r.state <> 'DRAFT' AND r.pays <> 'EXTRA'", employee).get(0, LocalDate.class);
         var date = wish.date() != null ? wish.date() : done == null || done.isBefore(last) ? last : done.plusDays(1);
         boolean added = db.fetchOne("SELECT 1 FROM payroll.input i JOIN payroll.input_kind k ON k.id = i.kind_id WHERE i.employee_id = ?::uuid AND i.archived_at IS NULL AND i.date >= ?::date AND k.name IN (?, ?, ?, ?) LIMIT 1", employee, last, LEAVE, BENEFIT, NOTICE_PAID, NOTICE_OWED) != null;
         return new Answer(period.name(), period.joinedOn(), last, wish.reason(), rule == null ? null : rule.text("name"), rule == null ? null : rule.text("source"), service.getYears(), service.getMonths(), notice, missing, leaveDays, wageDay, basicDay, leave, lines, total, loans, date, added);

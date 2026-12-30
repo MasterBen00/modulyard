@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { create, noSidewaysScroll, SIGNED_IN, unique } from './help'
+import { alone, create, noSidewaysScroll, SIGNED_IN, unique } from './help'
 
 test.use({ storageState: SIGNED_IN })
 
@@ -9,11 +9,13 @@ test('another business asks to sell, and offers something in the portal', async 
   await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()
   const unit = unique('Market piece')
   await create(page, 'catalogue.unit', { name: unit, symbol: 'pc', decimals: 0 })
-  await page.goto('/website/settings')
-  await expect(page.getByLabel('Name (required)')).toBeVisible()
-  await page.getByRole('checkbox', { name: 'The website is open' }).check()
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await alone(async () => {
+    await page.goto('/website/settings')
+    await expect(page.getByLabel('Name (required)')).toBeVisible()
+    await page.getByRole('checkbox', { name: 'The website is open' }).check()
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  })
 
   await page.goto('/website/marketplace')
   await page.getByRole('checkbox', { name: 'Businesses can ask to sell' }).check()

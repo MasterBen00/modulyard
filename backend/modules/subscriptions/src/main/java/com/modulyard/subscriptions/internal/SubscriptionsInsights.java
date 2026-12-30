@@ -36,6 +36,23 @@ class SubscriptionsInsights {
     @Bean
     Insights subscriptionsFigures(DSLContext db) {
         return new Insights("subscriptions", List.of(
+                Watch.forQueue("subscriptions.billing_due", "Billing overdue", Watch.Kind.UNUSUAL,
+                        "Check the next bill on the subscription. Retry due billing after correcting a problem.", Subscriptions.SUBSCRIPTION,
+                        day -> Watch.scopedRows(db, Subscriptions.SUBSCRIPTION, "s", NAMED
+                                + "s.next_on < ?::date AND s.state IN ('PLANNED', 'TRIAL', 'ACTIVE', 'PAUSED')", "s.next_on, s.id", day)),
+                Watch.forQueue("subscriptions.billing_owed", "Overdue invoices", Watch.Kind.UNPAID,
+                        "Open the subscription to see invoices, reminders and declined payments.", Subscriptions.SUBSCRIPTION,
+                        day -> Watch.scopedRows(db, Subscriptions.SUBSCRIPTION, "s", NAMED + """
+                                EXISTS (SELECT 1 FROM subscriptions.bill b JOIN accounting.invoice i ON i.id = b.invoice_id
+                                        WHERE b.subscription_id = s.id AND i.kind = 'NORMAL' AND i.state = 'OPEN' AND i.balance > 0 AND i.due_on < ?::date)
+                                """, "s.number, s.id", day)),
+                Watch.forQueue("subscriptions.billing_waiting", "Payments awaiting a provider response", Watch.Kind.UNUSUAL,
+                        "Verify the original payment before retrying its job in Background work.", Subscriptions.SUBSCRIPTION,
+                        day -> Watch.scopedRows(db, Subscriptions.SUBSCRIPTION, "s", NAMED + """
+                                EXISTS (SELECT 1 FROM subscriptions.attempt a JOIN accounting.invoice i ON i.id = a.invoice_id
+                                        WHERE a.subscription_id = s.id AND a.state = 'ASKED' AND a.made_on < ?::date
+                                          AND i.state = 'OPEN' AND i.balance > 0)
+                                """, "s.number, s.id", day)),
                 new Watch("subscriptions.not_billed", "Subscriptions that were not billed", Watch.Kind.UNUSUAL, "Their new period should have been billed already. Open one to see what is wrong. The next morning it is tried again, and nothing is billed twice.", SEE,
                         day -> Watch.rows(db, Subscriptions.SUBSCRIPTION, NAMED + "s.next_on < ?::date AND s.state IN ('PLANNED', 'TRIAL', 'ACTIVE', 'PAUSED') ORDER BY s.next_on, s.id", day)),
                 new Watch("subscriptions.limits", "Customers near the limit of their plan", Watch.Kind.CHECK, "They used 80% or more of what their plan allows in this period. Tell them, and offer a larger plan.", SEE, day -> Watch.rows(db, com.modulyard.subscriptions.Subscriptions.SUBSCRIPTION,

@@ -165,6 +165,86 @@ class PayrollTest extends IntegrationTest {
         money(net(d.slip(d.run("2026-12-01"), old)), "30000");
     }
 
+    @Test
+    void anExtraRunPaysTheBonusOnlyAndTheMonthGoesOnAsBefore() {
+        var d = new PayrollDesk(signUp("Extra bonus"));
+        var old = d.paid("Old", "30000");
+        var young = d.hr.person("Young", "joinedOn", "2026-06-01");
+        d.contract(young, "MONTHLY", "30000", "2026-06-01", null);
+        assertThat(d.owner.post("/api/records/" + PayrollDesk.RUN, Map.of("values", Map.of("pays", "EXTRA", "startsOn", "2026-11-10"))).status()).isEqualTo(422);
+        var eid = d.run("2026-11-10", "pays", "EXTRA", "reason", "Eid bonus", "festivalPercent", 100);
+        assertThat(d.values(eid).get("name").asString()).contains("Eid bonus");
+        assertThat(d.has(eid, young)).isFalse();
+        money(line(d.slip(eid, old), "festival_bonus"), "18000");
+        money(net(d.slip(eid, old)), "18000");
+        d.approve(eid);
+        // A month that starts before the extra day is no overlap, and the wage of the month is whole.
+        money(net(d.slip(d.approved("2026-11-01"), old)), "30000");
+        var second = d.approved("2026-12-01", "festivalPercent", 100);
+        assertThat(d.warnings(second, "LOOK")).doesNotContain("festival");
+        // Two are in this year, which is what the law asks for.
+        var third = d.run("2026-12-31", "pays", "EXTRA", "reason", "One more", "festivalPercent", 100);
+        assertThat(d.overview(third).get("warnings").toString()).contains("2 runs with a festival bonus");
+        d.check();
+    }
+
+    @Test
+    void anExtraRunCarriesTheTaxItAddsAndPaysWhatWasForgotten() {
+        var d = new PayrollDesk(signUp("Extra tax"));
+        var ada = d.paid("Ada", "100000");
+        var bob = d.paid("Bob", "20000");
+        for (var month : List.of("2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01")) d.approved(month);
+        d.extra(ada, "Bonus", "50000", "2026-11-05");
+        d.extra(ada, "Bonus", "700", "2026-11-20");
+        var run = d.run("2026-11-05", "pays", "EXTRA", "reason", "Project bonus");
+        assertThat(d.has(run, bob)).isFalse();
+        var slip = d.slip(run, ada);
+        // 1,250,000 a year less a third is 833,333.33: 50,000 instead of 45,000.
+        money(line(slip, "TAX", "income_tax"), "5000");
+        money(net(slip), "45000");
+        d.approve(run);
+        d.check();
+        // November still has the later bonus of 700, and goes on at 3,750 a month and the little that adds.
+        var november = d.slip(d.run("2026-11-01"), ada);
+        money(line(november, "TAX", "income_tax"), "3758.75");
+        money(sum(november, "taxable"), "100700");
+        d.check();
+    }
+
+    @Test
+    void anExtraRunCanPayACorrectionThatCannotWait() {
+        var d = new PayrollDesk(signUp("Extra correction"));
+        var ada = d.hr.person("Ada");
+        var first = d.contract(ada, "MONTHLY", "30000", "2025-01-01", null);
+        d.approved("2026-10-01");
+        d.hr.edit(HrDesk.CONTRACT, first, "endsOn", "2026-10-15").ok();
+        d.contract(ada, "MONTHLY", "36200", "2026-10-16", null);
+        assertThat(d.warnings(d.run("2026-11-03", "pays", "EXTRA", "reason", "Nothing in it"), "STOP")).contains("nobody");
+        var run = d.run("2026-11-03", "pays", "EXTRA", "reason", "Late raise", "corrections", true);
+        // 30,000 * 15/31 + 36,200 * 16/31 is 33,200.
+        money(net(d.slip(run, ada)), "3200");
+        d.approve(run);
+        money(net(d.slip(d.run("2026-11-01"), ada)), "36200");
+        d.check();
+    }
+
+    @Test
+    void aBenefitTakesThePersonsPartAndBooksOurs() {
+        var d = new PayrollDesk(signUp("Benefit in pay"));
+        var ada = d.paid("Ada", "30000");
+        var plan = d.hr.make("hr.benefit", "name", "Health cover", "kind", "HEALTH", "companyPays", "1500", "employeePays", "600", "inPayFrom", "2026-11-01");
+        d.hr.make("hr.benefit_holder", "employeeId", ada, "benefitId", plan, "startsOn", "2026-10-01");
+        money(net(d.slip(d.approved("2026-10-01"), ada)), "30000");
+        var november = d.approved("2026-11-01");
+        money(net(d.slip(november, ada)), "29400");
+        money(sum(d.slip(november, ada), "employer"), "1500");
+        assertThat(d.books.report("trial_balance", "on=2099-12-31").toString()).contains("Benefits to pay to their providers");
+        // It ends halfway through December: 15 of 31 days.
+        d.hr.edit("hr.benefit_holder", d.owner.post("/api/records/hr.benefit_holder/find", Map.of()).ok().body().get("rows").get(0).get("id").asString(), "endsOn", "2026-12-15").ok();
+        money(net(d.slip(d.run("2026-12-01"), ada)), "29709.68");
+        d.check();
+    }
+
     // ---- extras, loans, claims
 
     @Test
@@ -245,6 +325,10 @@ class PayrollTest extends IntegrationTest {
         d.approve(run);
         assertThat(d.hr.text(HrDesk.CLAIM, claim, "state")).isEqualTo("REPAID");
         assertThat(d.hr.text(HrDesk.CLAIM, claim, "paidHow")).isEqualTo("PAYROLL");
+        // A cost once, and nothing is owed to her twice.
+        for (var expected : Map.of("STAFF_EXPENSES", "450", "STAFF_OWED", "0").entrySet())
+            money(everything().sql("SELECT coalesce(sum(coalesce(l.debit, 0) - coalesce(l.credit, 0)), 0) FROM accounting.entry_line l JOIN accounting.account a ON a.id = l.account_id WHERE a.role = ? AND a.company_id = ?::uuid")
+                    .param(expected.getKey()).param(d.owner.companyId()).query(java.math.BigDecimal.class).single(), expected.getValue());
         money(net(d.slip(d.run(approvedOn.withDayOfMonth(1).plusMonths(1).toString()), ada)), "30000");
         d.check();
     }
@@ -581,6 +665,9 @@ class PayrollTest extends IntegrationTest {
         assertThatThrownBy(() -> everything().sql("SET ROLE modulyard_app; UPDATE payroll.look SET reason = 'x'").update());
     }
 
+    /** The parts of a second can look like any amount. */
+    private static final String TIMES = "(?<=T\\d\\d:\\d\\d:\\d\\d)\\.\\d+";
+
     @Test
     void nobodyWithoutTheRightSeesWhatOnePersonEarns() throws Exception {
         var d = withRoles();
@@ -602,8 +689,8 @@ class PayrollTest extends IntegrationTest {
         for (var page : pages) {
             var parts = page.split(" ");
             var body = parts[0].equals("GET") ? null : page.endsWith("search") ? "{\"text\":\"Ada\"}" : "{}";
-            assertThat(clerk.send(parts[0], parts[1], body == null ? null : page.endsWith("search") ? Map.of("text", "Ada") : Map.of()).body().toString()).as(page).doesNotContain(secrets);
-            for (var k : List.of(key, strong)) if (!k.equals(strong) || page.contains("payslip")) assertThat(call(k, parts[0], parts[1], body).body()).as("key " + page).doesNotContain(secrets);
+            assertThat(clerk.send(parts[0], parts[1], body == null ? null : page.endsWith("search") ? Map.of("text", "Ada") : Map.of()).body().toString().replaceAll(TIMES, "")).as(page).doesNotContain(secrets);
+            for (var k : List.of(key, strong)) if (!k.equals(strong) || page.contains("payslip")) assertThat(call(k, parts[0], parts[1], body).body().replaceAll(TIMES, "")).as("key " + page).doesNotContain(secrets);
         }
         assertThat(clerk.get("/api/payroll/runs/" + run).ok().body().get("warnings").isNull()).isTrue();
         for (var step : List.of("amounts", "work-out", "bank-file")) clerk.post("/api/payroll/runs/" + run + "/" + step).is(403);

@@ -67,9 +67,17 @@ class MaterialPlanTest extends IntegrationTest {
             chosen.add(c);
         }
         addMember(owner, "Staff").post("/api/manufacturing/plan", Map.of("warehouse", w.main, "rows", chosen)).is(403);
-        var made = owner.post("/api/manufacturing/plan", Map.of("warehouse", w.main, "rows", chosen)).ok().body();
+        owner.post("/api/roles", Map.of("name", "Material buyer", "permissions", Map.of(
+                "manufacturing.material_plan.view", "ALL", "purchasing.order.create", "ALL", "purchasing.order.view", "ALL",
+                "contacts.contact.view", "ALL", "inventory.warehouse.view", "ALL", "catalogue.item.view", "ALL"))).ok();
+        var buyer = addMember(owner, "Material buyer");
+        assertThat(buyer.get("/api/manufacturing/plan?warehouse=" + w.main).ok().body().get("rows")).hasSize(3);
+        var make = chosen.stream().filter(c -> (Boolean) c.get("make")).toList();
+        var buy = chosen.stream().filter(c -> !(Boolean) c.get("make")).toList();
+        buyer.post("/api/manufacturing/plan", Map.of("warehouse", w.main, "rows", make)).is(403);
+        var made = owner.post("/api/manufacturing/plan", Map.of("warehouse", w.main, "rows", make)).ok().body();
         assertThat(made.get("make").asInt()).isEqualTo(2);
-        assertThat(made.get("buy").asInt()).isEqualTo(1);
+        assertThat(buyer.post("/api/manufacturing/plan", Map.of("warehouse", w.main, "rows", buy)).ok().body().get("buy").asInt()).isEqualTo(1);
         var order = p.find(PurchasingDesk.ORDER, "contactId", p.supplier).get(0);
         assertThat(order.get("values").get("state").asString()).isEqualTo("DRAFT");
         assertThat(order.get("values").get("expectedOn").asString()).isEqualTo(today.plusDays(18).toString());

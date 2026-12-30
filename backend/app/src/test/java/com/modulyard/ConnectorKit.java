@@ -32,6 +32,7 @@ abstract class ConnectorKit extends IntegrationTest {
     private HttpServer standIn;
     private volatile int code = 200;
     private volatile String says = "";
+    private final Map<String, String> pages = Collections.synchronizedMap(new java.util.LinkedHashMap<>());
 
     protected abstract String connector();
     /** Everything it needs, with made-up keys. */
@@ -48,7 +49,8 @@ abstract class ConnectorKit extends IntegrationTest {
             var headers = new HashMap<String, String>();
             e.getRequestHeaders().forEach((name, values) -> headers.put(name.toLowerCase(java.util.Locale.ROOT), values.getFirst()));
             asked.add(new Asked(e.getRequestMethod(), e.getRequestURI().toString(), headers, new String(e.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
-            var body = says.getBytes(StandardCharsets.UTF_8);
+            var here = pages.entrySet().stream().filter(p -> code == 200 && e.getRequestURI().toString().startsWith(p.getKey())).map(Map.Entry::getValue).findFirst().orElse(says);
+            var body = here.getBytes(StandardCharsets.UTF_8);
             e.sendResponseHeaders(code, body.length == 0 ? -1 : body.length);
             if (body.length > 0) e.getResponseBody().write(body);
             e.close();
@@ -64,6 +66,9 @@ abstract class ConnectorKit extends IntegrationTest {
         this.code = code;
         this.says = body;
     }
+
+    /** What only addresses that start with this say, while all is well. */
+    protected final void answersAt(String path, String body) { pages.put(path, body); }
 
     protected final Connector it() { return connectors.stream().filter(c -> c.key().equals(connector())).findFirst().orElseThrow(() -> new AssertionError("No connector has the key " + connector())); }
 

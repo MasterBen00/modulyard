@@ -70,6 +70,9 @@ test('a service is signed in to, its list is matched, tried and read', async ({ 
   await page.getByLabel('When both sides changed a value').selectOption({ label: 'Theirs wins' })
   await page.getByRole('button', { name: 'Save and start' }).click()
   await expect(main.getByText(/25 (added|changed)|Nothing changed/).first()).toBeVisible({ timeout: 20_000 })
+  const diagnostics = page.getByLabel('Sync diagnostics')
+  await expect(diagnostics.getByText('No read in progress')).toBeVisible()
+  await expect(diagnostics.getByText('Last read without row errors')).toBeVisible()
   await fits(page)
 })
 

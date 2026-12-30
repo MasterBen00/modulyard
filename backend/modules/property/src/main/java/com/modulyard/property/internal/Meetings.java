@@ -69,7 +69,7 @@ class Meetings {
         for (var p : people) {
             if (p.get(2) == null) continue;
             reached++;
-            jobs.add(Email.KIND, new Email(p.get(2, String.class), ("Meeting: " + m.text("name")).replaceAll("\\s+", " "), "Hello " + p.get(1) + ",\n\nyou are invited to a meeting of the owners.\n\n" + text + "\n\nIf you cannot come, somebody can vote for you. Please tell us who.\n\n" + companies.get().name()));
+            jobs.add(Email.KIND, new Email(p.get(2, String.class), ("Meeting: " + m.text("name")).replaceAll("\\s+", " "), "Hello " + p.get(1) + ",\n\nyou are invited to a meeting of the owners.\n\n" + text + "\n\nIf you have access to our customer portal, you can vote there before the meeting. If you cannot come, somebody can also vote for you. Please tell us who.\n\n" + companies.get().name()));
         }
         records.getObject().set(MEETING, m.id(), Map.of("state", "CALLED", "reached", reached), "invited " + reached + " of " + people.size() + " owners");
     }
@@ -129,13 +129,25 @@ class Meetings {
         var m = records.getObject().lock(MEETING, id);
         if (!m.is("state", "CALLED")) throw Problem.conflict("Votes are written down after the owners are invited, and before the meeting is closed.");
         if (wish.byName() != null && wish.byName().length() > 200) throw Problem.invalidField("byName", "Use at most 200 characters.");
+        write(id, wish, Actor.current().userId());
+    }
+
+    /** An owner votes in the portal, for all units at once that are theirs. */
+    void voteAlone(UUID id, UUID contact, Map<UUID, String> votes, String who) {
+        var m = records.getObject().lock(MEETING, id);
+        if (!m.is("state", "CALLED")) throw Problem.conflict("This meeting takes no votes any more.");
+        for (var unit : view(id).voters().stream().filter(v -> v.contactId().equals(contact)).map(Voter::unitId).toList()) write(id, new Votes(unit, contact, null, votes), null);
+        records.getObject().set(MEETING, id, Map.of(), who + " voted in the portal");
+    }
+
+    private void write(UUID id, Votes wish, UUID user) {
         var view = view(id);
         var voter = view.voters().stream().filter(v -> v.unitId().equals(wish.unitId()) && v.contactId().equals(wish.contactId())).findFirst().orElseThrow(Problem::notFound);
         var votes = wish.votes() == null ? Map.<UUID, String>of() : wish.votes();
         for (var e : votes.entrySet()) if (view.topics().stream().noneMatch(t -> t.id().equals(e.getKey())) || e.getValue() == null || !List.of("YES", "NO", "NEITHER").contains(e.getValue())) throw Problem.invalidField("votes", "Choose yes, no or neither.");
         db.execute("DELETE FROM property.meeting_vote WHERE unit_id = ?::uuid AND contact_id = ?::uuid AND topic_id IN (SELECT id FROM property.meeting_topic WHERE parent_id = ?::uuid)", voter.unitId(), voter.contactId(), id);
         for (var e : votes.entrySet()) db.execute("INSERT INTO property.meeting_vote (company_id, topic_id, unit_id, contact_id, choice, share, by_name, entered_by) VALUES (platform.current_company(), ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?::uuid)",
-                e.getKey(), voter.unitId(), voter.contactId(), e.getValue(), voter.share(), wish.byName() == null || wish.byName().isBlank() ? null : wish.byName().strip(), Actor.current().userId());
+                e.getKey(), voter.unitId(), voter.contactId(), e.getValue(), voter.share(), wish.byName() == null || wish.byName().isBlank() ? null : wish.byName().strip(), user);
     }
 
     void close(UUID id, Close wish) {

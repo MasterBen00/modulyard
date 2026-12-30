@@ -38,10 +38,13 @@ class ProjectBilling implements DocumentCheck {
 
     record Part(String title, BigDecimal hours, BigDecimal rate, BigDecimal amount) {}
     record Milestone(UUID id, String name, BigDecimal amount, boolean done, LocalDate dueOn) {}
-    /** @param noRate approved hours without a price, which cannot be billed; @param left of the fixed price; @param amount ready now */
-    record Ready(String billing, boolean hasClient, List<Part> hours, BigDecimal noRate, BigDecimal price, BigDecimal billed, BigDecimal left, List<Milestone> milestones, BigDecimal amount) {}
-    /** @param by PERSON, TASK or ENTRY: what each line of the invoice shows; @param amount part of a fixed price, or null for all that is left */
-    record Ask(LocalDate until, String by, BigDecimal amount, List<UUID> milestones) {}
+    /** Something bought or spent for the project. @param cost what it cost us; @param price what the client pays */
+    record Cost(UUID id, LocalDate date, String title, String from, BigDecimal cost, BigDecimal price) {}
+    /** @param costs that the client did not pay yet, for whoever may see costs
+     * @param noRate approved hours without a price, which cannot be billed; @param left of the fixed price; @param amount ready now */
+    record Ready(String billing, boolean hasClient, List<Part> hours, BigDecimal noRate, BigDecimal price, BigDecimal billed, BigDecimal left, List<Milestone> milestones, BigDecimal amount, List<Cost> costs) {}
+    /** @param by PERSON, TASK or ENTRY: what each line of the invoice shows; @param amount part of a fixed price, or null for all that is left; @param costs that go on the invoice too; @param onlyCosts leaves the work out */
+    record Ask(LocalDate until, String by, BigDecimal amount, List<UUID> milestones, List<UUID> costs, boolean onlyCosts) {}
 
     private final DSLContext db;
     private final Records records;
@@ -119,16 +122,38 @@ class ProjectBilling implements DocumentCheck {
             }
             default -> {}
         }
-        return new Ready(billing, project.get("contactId") != null, parts, noRate, project.number("price"), billed, left, milestones, amount);
+        return new Ready(billing, project.get("contactId") != null, parts, noRate, project.number("price"), billed, left, milestones, amount, project.get("contactId") != null && Actor.current().can(ProjectsTypes.MONEY) ? costs(project) : List.of());
+    }
+
+    /** From bills, cash entries and expense claims with the project's label. What we sold from stock is on its own invoice, and wages are billed as hours. */
+    private List<Cost> costs(Rec project) {
+        int decimals = Company.decimals(companies.get().currencyCode());
+        var factor = project.number("costMarkup") == null ? BigDecimal.ONE : BigDecimal.ONE.add(project.number("costMarkup").movePointLeft(2));
+        return db.resultQuery("""
+                SELECT spent.id, e.date, coalesce(spent.description, e.description, a.name), coalesce(e.source_number, e.number), coalesce(spent.debit, 0) - coalesce(spent.credit, 0)
+                  FROM accounting.entry_line spent JOIN accounting.entry e ON e.id = spent.parent_id AND e.state = 'POSTED' AND e.journal IN ('PURCHASES', 'CASH', 'GENERAL') AND e.reverses_id IS NULL
+                  JOIN accounting.account a ON a.id = spent.account_id AND a.kind IN ('COST_OF_SALES', 'EXPENSE')
+                 WHERE spent.cost_centre_id = ?::uuid AND NOT EXISTS (SELECT 1 FROM accounting.entry r WHERE r.reverses_id = e.id)
+                   AND NOT EXISTS (SELECT 1 FROM """ + " " + LIVE + " WHERE c.entry_line_id = spent.id) ORDER BY e.date, spent.id LIMIT 500", project.link("costCentreId"))
+                .fetch(r -> new Cost(r.get(0, UUID.class), r.get(1, LocalDate.class), r.get(2, String.class), r.get(3, String.class), r.get(4, BigDecimal.class), r.get(4, BigDecimal.class).multiply(factor).setScale(decimals, RoundingMode.HALF_UP)));
+    }
+
+    private List<Line> costLines(Rec project, List<UUID> chosen) {
+        Actor.current().require(ProjectsTypes.MONEY);
+        var open = costs(project).stream().filter(c -> chosen.contains(c.id())).toList();
+        if (open.size() != chosen.size()) throw Problem.conflict("One of these costs is on an invoice already, or was taken back.");
+        return open.stream().map(c -> new Line(UUID.randomUUID(), c.title(), BigDecimal.ONE, c.price(), List.of(), null, c.id())).toList();
     }
 
     /** Before tax, as it stands on the invoices, less what was credited. */
-    private BigDecimal fixedBilled(UUID project) {
+    BigDecimal fixedBilled(UUID project) {
         return db.fetchSingle("SELECT coalesce(sum(l.amount - CASE WHEN i.tax_included THEN l.tax ELSE 0 END - coalesce((SELECT sum(k.value) FROM accounting.order_link k WHERE k.order_id = c.project_id AND k.order_line_id = c.part_id AND k.way = 'CREDITED' AND k.state = 'DONE'), 0)), 0) FROM "
-                + LIVE + " WHERE c.project_id = ?::uuid AND c.time_id IS NULL AND c.task_id IS NULL", project).get(0, BigDecimal.class);
+                + LIVE + " WHERE c.project_id = ?::uuid AND c.time_id IS NULL AND c.task_id IS NULL AND c.entry_line_id IS NULL", project).get(0, BigDecimal.class);
     }
 
-    private record Line(UUID part, String title, BigDecimal quantity, BigDecimal price, List<UUID> hours, UUID milestone) {}
+    private record Line(UUID part, String title, BigDecimal quantity, BigDecimal price, List<UUID> hours, UUID milestone, UUID cost) {
+        Line(UUID part, String title, BigDecimal quantity, BigDecimal price, List<UUID> hours, UUID milestone) { this(part, title, quantity, price, hours, milestone, null); }
+    }
 
     /** Makes one draft invoice. Two people doing this at once wait for each other, and the second finds nothing left. */
     UUID bill(UUID id, Ask ask) {
@@ -141,19 +166,20 @@ class ProjectBilling implements DocumentCheck {
         if (project.archived()) throw Problem.conflict("Restore this project first.");
         if (project.get("contactId") == null) throw Problem.invalidField("contactId", "Choose the client of this project first.");
         release(db, id);
-        var lines = switch (project.text("billing")) {
+        var lines = new ArrayList<Line>(ask.onlyCosts() ? List.of() : switch (project.text("billing")) {
             case "TIME" -> hourLines(id, ask);
             case "FIXED" -> List.of(fixedLine(project, ask));
             case "MILESTONE" -> milestoneLines(id, chosen);
             case "MEASURED" -> throw Problem.invalid("Make the invoice of this project under Work and quantities.");
             case "PREPAID" -> throw Problem.invalid("This project has prepaid hours. Bill those instead.");
             default -> throw Problem.invalid("This project is not billed. Choose another way of billing first.");
-        };
+        });
+        if (ask.costs() != null && !ask.costs().isEmpty()) lines.addAll(costLines(project, ask.costs().stream().distinct().toList()));
         if (lines.isEmpty()) throw Problem.conflict("There is nothing left to bill. Someone else may have just done it.");
         if (lines.size() > 500) throw Problem.invalid("That makes more than 500 lines. Add them up by person or task, or choose an earlier day.");
         var invoice = links.bill(PROJECT, id, Accounting.INVOICE, Map.of("contactId", project.get("contactId")), lines.stream().map(l -> {
             var values = new HashMap<String, Object>(Map.of("description", project.text("name") + ": " + l.title(), "quantity", l.quantity(), "price", l.price(), "costCentreId", project.get("costCentreId")));
-            values.put("itemId", project.get("itemId"));
+            if (l.cost() == null) values.put("itemId", project.get("itemId"));
             return new ToBill(l.part(), values);
         }).toList());
         var made = Actor.withModuleRights(() -> records.get(Accounting.INVOICE, invoice)).lines("lines");
@@ -167,8 +193,8 @@ class ProjectBilling implements DocumentCheck {
     }
 
     private void charge(UUID project, Line line, UUID hour, UUID invoice, UUID invoiceLine) {
-        db.execute("INSERT INTO projects.charge (company_id, project_id, part_id, time_id, task_id, invoice_id, invoice_line_id) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid)",
-                Actor.current().requireCompany(), project, line.part(), hour, line.milestone(), invoice, invoiceLine);
+        db.execute("INSERT INTO projects.charge (company_id, project_id, part_id, time_id, task_id, entry_line_id, invoice_id, invoice_line_id) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid)",
+                Actor.current().requireCompany(), project, line.part(), hour, line.milestone(), line.cost(), invoice, invoiceLine);
     }
 
     private List<Line> hourLines(UUID project, Ask ask) {

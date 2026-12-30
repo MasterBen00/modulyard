@@ -54,6 +54,35 @@ class BookingsTest extends IntegrationTest {
     // ---- never twice
 
     @Test
+    void staffCalendarSharesOnlyOwnTimesAndCanBeReplacedOrRevoked() {
+        var desk = new BookingsDesk(signUp("Staff calendar"));
+        var user = desk.owner.me().get("userId").asString();
+        desk.edit(RESOURCE, desk.ada, "userId", user).ok();
+        var day = day(4);
+        var service = desk.service();
+        var own = desk.book(service, day, "09:00", "contactId", desk.customer("Private customer", null));
+        var other = desk.book(desk.service("needs", List.of(need("Place", desk.room))), day, "09:00");
+        var open = new Browser();
+        var base = "/api/bookings/calendar-feed";
+        var first = java.net.URI.create(desk.owner.post(base).ok().body().get("address").asString()).getPath();
+        var file = open.download("GET", first, null);
+        assertThat(file.statusCode()).isEqualTo(200);
+        assertThat(file.headers().firstValue("content-type")).hasValueSatisfying(type -> assertThat(type).startsWith("text/calendar"));
+        var before = new String(file.body(), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(before).contains("UID:" + own + "@modulyard", "DTSTART:" + day.toString().replace("-", "") + "T030000Z")
+                .doesNotContain(other, "Private customer");
+        desk.edit(BOOKING, own, "time", "11:00").ok();
+        var after = new String(open.download("GET", first, null).body(), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(after).contains("UID:" + own + "@modulyard", "DTSTART:" + day.toString().replace("-", "") + "T050000Z")
+                .doesNotContain("T030000Z");
+        var second = java.net.URI.create(desk.owner.post(base).ok().body().get("address").asString()).getPath();
+        assertThat(open.download("GET", first, null).statusCode()).isEqualTo(404);
+        assertThat(open.download("GET", second, null).statusCode()).isEqualTo(200);
+        desk.owner.post(base + "/revoke").ok();
+        assertThat(open.download("GET", second, null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void onePersonIsNeverBookedTwiceEvenWithSimultaneousClicks() throws Exception {
         var b = new BookingsDesk(signUp("Clicks"));
         // Two services that share Ada but not the room, so nothing but Ada herself is in the way.
@@ -326,8 +355,8 @@ class BookingsTest extends IntegrationTest {
         var hold = visitor.post(page + "/hold", with("service", lesson, "date", day(4), "time", "15:00")).ok().body().get("hold").asString();
         var wrong = visitor.post(page + "/book", with("hold", hold, "name", " ", "email", "not-an-address", "phone", "call me")).is(422).body().get("fields");
         assertThat(wrong.has("name") && wrong.has("email") && wrong.has("phone")).isTrue();
-        visitor.post(page + "/book", with("hold", hold, "name", "Robot", "email", "robot@example.test", "website", "http://spam.test")).ok();
-        assertThat(mails("robot@example.test")).isZero();
+        visitor.post(page + "/book", with("hold", hold, "name", "Robot", "email", "robot-visitor@example.test", "website", "http://spam.test")).ok();
+        assertThat(mails("robot-visitor@example.test")).isZero();
         var email = newEmail();
         var made = visitor.post(page + "/book", with("hold", hold, "name", "Nora New", "email", email, "phone", "+880 1700 000000", "note", "<b>First time</b>")).ok().body();
         assertThat(made.get("number").asString()).startsWith("BKG-");
@@ -547,6 +576,34 @@ class BookingsTest extends IntegrationTest {
     private static BigDecimal amount(JsonNode node, String field) { return new BigDecimal(node.get(field).asString()); }
 
     @Test
+    void theCustomerPaysOnTheirPageAndMoneyGoesBackToTheCard() {
+        var owner = signUp("Card visits");
+        var books = new Books(owner);
+        var b = new BookingsDesk(owner);
+        var lesson = b.service("price", 200, "depositPercent", 25);
+        var email = newEmail();
+        var id = b.book(lesson, day(3), "10:00", "contactId", b.customer("Card payer", email));
+        var page = "/api/open/bookings/my/" + link(email);
+        var guest = new Browser();
+        assertThat(guest.get(page).ok().body().get("pay").isNull()).isTrue();
+        owner.post("/api/connections", Map.of("connector", "fake-payment", "settings", Map.of("account", "a", "key", "k"))).ok();
+        assertThat(guest.get(page).ok().body().get("pay").asString()).isEqualTo("BDT 50.00");
+        assertThat(guest.get(page).ok().body().get("payAll").asString()).isEqualTo("BDT 200.00");
+        var url = guest.post(page + "/pay", Map.of("all", false)).ok().body().get("url").asString();
+        assertThat(guest.download("GET", java.net.URI.create(url).getPath(), null).headers().firstValue("Location").orElseThrow()).contains("/open/bookings/my/").endsWith("paid=yes");
+        assertThat(guest.get(page).ok().body().get("paid").asString()).isEqualTo("BDT 50.00");
+        assertThat(guest.get(page).ok().body().get("pay").asString()).isEqualTo("BDT 150.00");
+
+        b.act(BOOKING, id, "cancel").ok();
+        var clearing = books.account("1040");
+        owner.post("/api/bookings/" + id + "/refunds", with("amount", 50, "accountId", clearing, "method", "CARD")).ok();
+        worker.runWaiting();
+        assertThat(amount(owner.get("/api/bookings/" + id + "/money").ok().body(), "paid")).isEqualByComparingTo("0");
+        assertThat(books.report("trial_balance", "on=2099-12-31").toString()).doesNotContain("Online payments on their way");
+        books.check();
+    }
+
+    @Test
     void depositsPaymentsAndInvoicesAreInTheBooks() {
         var owner = signUp("Money");
         var books = new Books(owner);
@@ -564,7 +621,14 @@ class BookingsTest extends IntegrationTest {
         assertThat(watch(owner, "bookings.deposits")).contains("Payer");
         owner.post(url + "/payments", with("amount", 500, "accountId", books.account("1000"))).is(422);
         owner.post(url + "/payments", with("amount", 115)).is(422);
-        owner.post(url + "/payments", with("amount", 115, "accountId", books.account("1000"), "method", "CASH")).ok();
+        var partial = with("amount", 55, "accountId", books.account("1000"), "method", "CASH", "requestId", UUID.randomUUID());
+        var receipt = owner.post(url + "/payments", partial).ok().body().get("id").asString();
+        assertThat(owner.post(url + "/payments", partial).ok().body().get("id").asString()).isEqualTo(receipt);
+        owner.post(url + "/payments", with("amount", 56, "accountId", books.account("1000"), "method", "CASH", "requestId", partial.get("requestId"))).is(409);
+        assertThat(amount(owner.get(url + "/money").ok().body(), "depositDue")).isEqualByComparingTo("60");
+        b.edit(BOOKING, id, "time", "11:00").ok();
+        assertThat(amount(owner.get(url + "/money").ok().body(), "depositDue")).isEqualByComparingTo("60");
+        owner.post(url + "/payments", with("amount", 60, "accountId", books.account("1000"), "method", "CASH")).ok();
         assertThat(watch(owner, "bookings.deposits")).doesNotContain("Payer");
         // The deposit is money we owe the customer until the invoice uses it.
         var until = "on=2099-12-31";
@@ -585,7 +649,7 @@ class BookingsTest extends IntegrationTest {
         assertThat(books.get("accounting.invoice", invoice).get("state").asString()).isEqualTo("PAID");
         var money = owner.get(url + "/money").ok().body();
         assertThat(amount(money, "left")).isZero();
-        assertThat(money.get("payments")).hasSize(2);
+        assertThat(money.get("payments")).hasSize(3);
         assertThat(owner.post(url + "/refunds", with("amount", 10, "accountId", books.account("1000"))).is(422).body().toString()).contains("nothing to give back");
         b.act(BOOKING, id, "back").is(409);
         books.check();
@@ -715,6 +779,78 @@ class BookingsTest extends IntegrationTest {
         books.check();
     }
 
+    @Test
+    void aCustomerUsesTheirOwnPassFromThePrivateLink() {
+        var owner = signUp("Own pass");
+        var b = new BookingsDesk(owner);
+        String lesson = b.service("depositPercent", 50), email = newEmail(), rima = b.customer("Rima", email);
+        var kind = Fill.add(owner, "bookings.pass_type", with("name", "Two lessons", "price", 150, "visits", 1, "days", 30, "services", List.of(Map.of("serviceId", lesson))));
+        var one = b.book(lesson, day(2), "09:00", "contactId", rima);
+        var mine = "/api/open/bookings/my/" + link(email);
+        var visitor = new Browser();
+        assertThat(visitor.get(mine).ok().body().get("pass").isNull()).isTrue();
+        visitor.post(mine + "/pass").is(409);
+        var pass = Fill.add(owner, "bookings.pass", with("typeId", kind, "contactId", rima));
+        assertThat(visitor.get(mine).ok().body().get("pass").asString()).startsWith("Two lessons, 1 visit left, until ");
+        var after = visitor.post(mine + "/pass").ok().body();
+        assertThat(after.get("withPass").asBoolean()).isTrue();
+        assertThat(after.get("pass").isNull() && after.get("price").isNull()).isTrue();
+        visitor.post(mine + "/pass").is(409);
+        assertThat(used(b, pass)).isEqualTo(1);
+        // Cancelled in time gives the visit back.
+        visitor.post(mine + "/cancel").ok();
+        assertThat(used(b, pass)).isZero();
+        assertThat(b.values(one).get("state").asString()).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void thePriceOfAPassCountsWhileItIsUsed() {
+        var owner = signUp("Pass income");
+        var b = new BookingsDesk(owner);
+        var books = new Books(owner);
+        String lesson = b.service(), rima = b.customer("Rima", null);
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Dhaka"));
+        var ids = new java.util.HashMap<String, String>();
+        for (var way : List.of("DAYS", "VISITS", "INVOICE")) {
+            var kind = Fill.add(owner, "bookings.pass_type", with("name", "Pass " + way, "price", 400, "visits", 4, "days", 100, "income", way, "services", List.of(Map.of("serviceId", lesson))));
+            ids.put(way, Fill.add(owner, "bookings.pass", with("typeId", kind, "contactId", rima)));
+            b.act("bookings.pass", ids.get(way), "bill").ok();
+            b.act("accounting.invoice", b.get("bookings.pass", ids.get(way)).get("values").get("invoiceId").asString(), "post").ok();
+        }
+        assertThat(waiting(owner)).isEqualByComparingTo("800");
+        assertThat(b.get("bookings.pass", ids.get("INVOICE")).get("values").get("setAside").isNull()).isTrue();
+        books.check();
+
+        // As if 100 days had begun long enough ago that a month end lies inside. One visit was before it.
+        var month = today.equals(today.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth())) ? today : today.withDayOfMonth(1).minusDays(1);
+        everything().sql("UPDATE bookings.pass SET starts_on = ?::date, ends_on = ?::date WHERE company_id = ?").param(month.minusDays(24).toString()).param(month.plusDays(75).toString()).param(owner.companyId()).update();
+        var visit = b.book(lesson, day(2), "09:00", "contactId", rima);
+        everything().sql("UPDATE bookings.booking SET pass_id = ?::uuid, pass_visits = 1, date = ?::date WHERE id = ?::uuid").param(ids.get("VISITS")).param(month.toString()).param(visit).update();
+        owner.daily();
+        assertThat(Books.number(b.get("bookings.pass", ids.get("DAYS")).get("values").get("earned"))).isEqualByComparingTo("100");
+        assertThat(Books.number(b.get("bookings.pass", ids.get("VISITS")).get("values").get("earned"))).isEqualByComparingTo("100");
+        assertThat(waiting(owner)).isEqualByComparingTo("600");
+        owner.daily();
+        assertThat(waiting(owner)).as("a month counts once").isEqualByComparingTo("600");
+
+        // One ends, and the other is credited in full: 300 still waited, 100 had counted already.
+        everything().sql("UPDATE bookings.pass SET ends_on = ?::date WHERE id = ?::uuid").param(today.minusDays(1).toString()).param(ids.get("DAYS")).update();
+        b.act("accounting.invoice", b.get("bookings.pass", ids.get("VISITS")).get("values").get("invoiceId").asString(), "credit").ok();
+        var credit = everything().sql("SELECT id::text FROM accounting.invoice WHERE kind = 'CREDIT' AND company_id = ?").param(owner.companyId()).query(String.class).single();
+        b.act("accounting.invoice", credit, "post").ok();
+        assertThat(waiting(owner)).as("only the pass by day still waits").isEqualByComparingTo("300");
+        owner.daily();
+        assertThat(waiting(owner)).isZero();
+        // Two passes of 400 are income, the credited one left nothing.
+        assertThat(everything().sql("SELECT sum(coalesce(l.credit, 0) - coalesce(l.debit, 0)) FROM accounting.entry_line l JOIN accounting.entry e ON e.id = l.parent_id AND e.state = 'POSTED' JOIN accounting.account a ON a.id = l.account_id WHERE a.kind = 'INCOME' AND l.company_id = ?")
+                .param(owner.companyId()).query(java.math.BigDecimal.class).single()).isEqualByComparingTo("800");
+        books.check();
+    }
+
+    private java.math.BigDecimal waiting(Browser owner) {
+        return everything().sql("SELECT coalesce(sum(coalesce(l.credit, 0) - coalesce(l.debit, 0)), 0) FROM accounting.entry_line l JOIN accounting.account a ON a.id = l.account_id WHERE a.role = 'DEFERRED' AND l.company_id = ?").param(owner.companyId()).query(java.math.BigDecimal.class).single();
+    }
+
     private static int used(BookingsDesk b, String pass) { return b.get("bookings.pass", pass).get("values").get("used").asInt(); }
 
     @Test
@@ -765,15 +901,29 @@ class BookingsTest extends IntegrationTest {
         var b = new BookingsDesk(signUp("No show"));
         b.owner.post("/api/records/bookings.cancel_rule", Map.of("name", "Bad", "noShowFee", 0)).is(422);
         var rule = Fill.add(b.owner, "bookings.cancel_rule", Map.of("name", "Fee", "noShowFee", 40));
-        var lesson = b.service("cancelRuleId", rule);
+        var lesson = b.service("cancelRuleId", rule, "depositPercent", 20);
         var page = b.page();
         var visitor = new Browser();
         var held = visitor.post(page + "/hold", with("service", lesson, "date", day(4), "time", "15:00")).ok().body();
         assertThat(held.get("fee").asString()).isEqualTo("BDT 40.00");
         var hold = held.get("hold").asString();
+        b.edit("bookings.cancel_rule", rule, "noShowFee", 65).ok();
         assertThat(visitor.post(page + "/book", with("hold", hold, "name", "Nora", "email", newEmail())).is(422).body().get("fields").has("agreed")).isTrue();
         var number = visitor.post(page + "/book", with("hold", hold, "name", "Nora", "email", newEmail(), "agreed", true)).ok().body().get("number").asString();
         var id = everything().sql("SELECT id::text FROM bookings.booking WHERE company_id = ? AND number = ?").params(b.owner.companyId(), number).query(String.class).single();
+        var cash = new Books(b.owner).account("1000");
+        b.owner.post("/api/bookings/" + id + "/payments", with("amount", 20, "accountId", cash, "method", "CASH")).ok();
+        var secondHold = visitor.post(page + "/hold", with("service", lesson, "date", day(4), "time", "16:00")).ok().body().get("hold").asString();
+        var waiver = visitor.post(page + "/book", with("hold", secondHold, "name", "Ada", "email", newEmail(), "agreed", true)).ok().body().get("number").asString();
+        var waivedId = everything().sql("SELECT id::text FROM bookings.booking WHERE company_id = ? AND number = ?").params(b.owner.companyId(), waiver).query(String.class).single();
+        past(waivedId);
+        b.act(BOOKING, waivedId, "no_show").ok();
+        b.act(BOOKING, waivedId, "waive_fee").ok();
+        b.act(BOOKING, waivedId, "waive_fee").is(409);
+        var waived = b.owner.get("/api/bookings/" + waivedId + "/money").ok().body();
+        assertThat(amount(waived.get("consent"), "agreedFee")).isEqualByComparingTo("65");
+        assertThat(waived.get("consent").get("waivedAt").isString()).isTrue();
+        b.owner.post("/api/bookings/" + waivedId + "/invoice").is(409);
         var desk = b.book(lesson, day(4), "11:00", "contactId", b.customer("At the desk", null));
         everything().sql("UPDATE bookings.booking SET starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour' WHERE id = ?::uuid").param(id).update();
         everything().sql("UPDATE bookings.booking SET starts_at = now() - interval '4 hours', ends_at = now() - interval '3 hours' WHERE id = ?::uuid").param(desk).update();
@@ -786,6 +936,10 @@ class BookingsTest extends IntegrationTest {
         var values = b.owner.get("/api/records/accounting.invoice/" + invoice).ok().body().get("record").get("values");
         assertThat(Books.number(values.get("total"))).isEqualByComparingTo("40");
         assertThat(values.get("lines").get(0).get("description").asString()).startsWith("Fee for not coming");
+        b.owner.post("/api/bookings/" + id + "/invoice").is(409);
+        b.act("accounting.invoice", invoice, "post").ok();
+        var open = b.owner.get("/api/bookings/" + id + "/money").ok().body();
+        assertThat(amount(open.get("invoice"), "balance")).isEqualByComparingTo("20");
         b.act(BOOKING, id, "waive_fee").is(409);
     }
 
@@ -856,6 +1010,33 @@ class BookingsTest extends IntegrationTest {
     }
 
     @Test
+    void oneSpecialistCannotBeBookedAcrossBranchesAtTheSameMoment() throws Exception {
+        var owner = signUp("Salon branches");
+        var b = new BookingsDesk(owner);
+        var north = Fill.add(owner, "organisation.branch", Map.of("name", "North"));
+        var south = Fill.add(owner, "organisation.branch", Map.of("name", "South"));
+        var person = owner.me().get("userId").asString();
+        b.edit(RESOURCE, b.ada, "userId", person, "branchId", north).ok();
+        var alias = b.resource("Ada at South", "PERSON");
+        b.edit(RESOURCE, alias, "userId", person, "branchId", south).ok();
+        var northCut = b.service("name", "North cut", "branchId", north);
+        var southCut = b.service("name", "South cut", "branchId", south, "needs", List.of(need("Stylist", alias)));
+        var date = day(3);
+        assertThat(together(2, i -> b.tryBook(i == 0 ? northCut : southCut, date, "10:00"))).containsExactlyInAnyOrder(200, 422);
+        assertThat(b.free(northCut, date)).doesNotContain("10:00");
+        assertThat(b.free(southCut, date)).doesNotContain("10:00");
+        var move = b.book(northCut, date, "14:00");
+        var queue = owner.get("/api/bookings/stand-ins?resource=" + b.ada + "&from=" + date + "&to=" + date).ok().body().get("jobs");
+        assertThat(queue.valueStream().filter(row -> row.get("id").asString().equals(move)).findFirst().orElseThrow().get("branch").asString()).isEqualTo("North");
+        var path = "/api/bookings/booking/" + move + "/move";
+        var version = b.get(BOOKING, move).get("version").asInt();
+        owner.post(path, with("version", version, "serviceId", southCut, "time", "10:00")).is(422);
+        owner.post(path, with("version", version, "serviceId", southCut, "time", "15:00")).ok();
+        assertThat(b.text(move, "branchId")).isEqualTo(south);
+        assertThat(b.free(northCut, date)).contains("14:00").doesNotContain("15:00");
+    }
+
+    @Test
     void regularCustomersWhoAreDueAreSuggestedForFreeTimes() {
         var owner = signUp("Due");
         var b = new BookingsDesk(owner);
@@ -916,6 +1097,32 @@ class BookingsTest extends IntegrationTest {
         // The same again is taken, and nothing is left half booked.
         owner.post("/api/bookings/visit", Map.of("contactId", person, "date", day.toString(), "steps", steps)).is(409);
         owner.get("/api/bookings/visit-times?services=" + cut + "&date=" + day).is(422);
+    }
+
+    @Test
+    void anOnlineVisitCannotAcceptAChangedNoShowFee() {
+        var b = new BookingsDesk(signUp("Visit fees"));
+        var rule = Fill.add(b.owner, "bookings.cancel_rule", with("name", "Visit fee", "noShowFee", 20));
+        var cut = b.service("name", "Cut", "cancelRuleId", rule);
+        var nails = b.service("name", "Nails", "needs", List.of(need("Stylist", b.ben)));
+        var page = b.page();
+        var visitor = new Browser();
+        var day = day(4);
+        var choices = page + "/visit-times?services=" + cut + "," + nails + "&date=" + day;
+        var plan = visitor.get(choices).ok().body().get("plans").get(0);
+        assertThat(plan.get("fee").asString()).isEqualTo("BDT 20.00");
+        var wishes = plan.get("steps").valueStream().map(s -> with("service", s.get("service").asString(), "time", s.get("time").asString())).toList();
+        var ask = with("steps", wishes, "date", day, "name", "Guest", "email", newEmail(), "agreed", true, "price", plan.get("price").asString(), "fee", plan.get("fee").asString());
+        b.edit("bookings.cancel_rule", rule, "noShowFee", 30).ok();
+        visitor.post(page + "/visit", ask).is(409);
+        var newPlan = visitor.get(choices).ok().body().get("plans").get(0);
+        ask.put("fee", newPlan.get("fee").asString());
+        ask.put("agreed", false);
+        visitor.post(page + "/visit", ask).is(422);
+        ask.put("agreed", true);
+        var visit = visitor.post(page + "/visit", ask).ok().body().get("number").asString();
+        var agreed = everything().sql("SELECT no_show_fee FROM bookings.booking WHERE visit = ? AND company_id = ? AND agreed_at IS NOT NULL").params(visit, b.owner.companyId()).query(BigDecimal.class).single();
+        assertThat(agreed).isEqualByComparingTo("30");
     }
 
     @Test

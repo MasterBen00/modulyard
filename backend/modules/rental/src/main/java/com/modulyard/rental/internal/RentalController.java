@@ -136,7 +136,7 @@ class RentalController {
             boolean photos = db.fetchOne("SELECT 1 FROM rental.hire h JOIN rental.item i ON i.id = h.item_id WHERE h.contract_id = ?::uuid AND i.photos LIMIT 1", id) != null;
             return new View(hires.stream().map(h -> new Line(h.id(), h.item(), h.unit(), h.text(), h.quantity(), h.kit(), h.terms().free(), h.terms().buyPrice() != null && h.partOf() == null, Contracts.utc(h.from()), Contracts.utc(h.to()), h.out() == null ? null : Contracts.utc(h.out()), h.back() == null ? null : Contracts.utc(h.back()), readings.shown(h))).toList(),
                     List.of("QUOTE", "WAITING").contains(r.text("state")) ? contracts.missing(id) : List.of(), handovers.asked(real, "OUT"), handovers.asked(real, "BACK"), photos, signed == null ? null : signed.get(0, String.class), given, cases,
-                    real.stream().anyMatch(h -> h.out() != null && h.back() == null && LateFee.late(h.terms().grace(), h.to(), ZonedDateTime.now())), edit && me.can(Handovers.WORK), edit && me.can(Money.PAY), edit && me.can(Money.CHARGE), edit && me.can(Money.BILL), r.link("branchId") == null ? List.of() : items.branches(), Contracts.end(r));
+                    real.stream().anyMatch(h -> h.out() != null && h.back() == null && LateFee.late(h.terms().grace(), h.to(), ZonedDateTime.now())), edit && me.can(Handovers.WORK), edit && me.can(Money.PAY), edit && me.can(Money.CHARGE), !r.archived() && me.can(Money.BILL), r.link("branchId") == null ? List.of() : items.branches(), Contracts.end(r));
         });
     }
 
@@ -190,7 +190,8 @@ class RentalController {
         Actor.current().require(Money.BILL);
         return new Id(transaction.execute(t -> {
             var r = records.lock(CONTRACT, id);
-            access.edit(CONTRACT, r);
+            if (r.archived()) throw Problem.conflict("Restore this rental before invoicing it.");
+            if (Actor.current().can(CONTRACT + ".edit")) access.edit(CONTRACT, r);
             return money.bill(r);
         }));
     }

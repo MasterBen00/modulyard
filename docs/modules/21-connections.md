@@ -4,6 +4,22 @@ One safe place for every link to an outside service.
 
 **Used by:** administrators, developers. **Needs:** 00.
 
+## What is ready, and what you bring
+
+Modulyard is free and has no service of its own behind it. Money, parcels, text messages and maps go through companies you choose. **You need your own account there, and you agree on the price with them.** Nothing is sent through us.
+
+| For | Built in | Anything else |
+|---|---|---|
+| Card and wallet payments | Stripe, SSLCommerz | your own connector |
+| Text messages | Twilio, or any service that takes them at a web address | your own connector |
+| Email | any mail server (SMTP), see [Send real email](../guide/11-email.md) | |
+| Calendars | Google Calendar, Microsoft 365 | your own connector |
+| Couriers, banks, card terminals, booking sites, door locks, tax offices | nothing | your own connector |
+
+The built-in ones were made after the guides of each service and are tested with a stand-in that answers like it. We had no live accounts, so try yours with test keys first.
+
+A connector is one Java class. A developer makes it with one command and fills in the addresses from the guide of the service: [A connector for a real service](../guide/3-extend.md#a-connector-for-a-real-service). It then appears under Settings, Connections, and the store, invoices and bookings use it like a built-in one.
+
 ## V1
 
 **Base**
@@ -32,13 +48,21 @@ One safe place for every link to an outside service.
 - **Trouble:** three failures in a row, or a key that is no longer accepted, tell everybody who may repair the connection, once.
 - **List at a web address** is a real connector that needs no account: it reads a CSV or JSON list from an https address, never from inside your own network.
 
-**Limits:** lists come in, they are not sent out. Nothing is removed here when it disappears there. Lines of a record, such as the items of an order, cannot be matched yet. The practice services are the only ones for payment, SMS, courier and the like; each real one needs an account and is its own connector.
+- **Lines:** a list inside an item, such as the rows of an order, can fill the lines of a record. A CSV list that repeats the order number in every row works too: write "yes" in the last setting of the connection. A line keeps its place, so what is already known about it stays.
+- **Items that are gone:** a record can stay, or be archived when its item is no longer in the list, and it comes back with the item. This only happens after the whole list was read, and never when most of it is missing at once.
+- **Lists that go out:** in any list, open **More**, then **Send to another system**. The columns and filters you see go with it, as JSON or CSV. The other system reads it at a secret address, or it is put on your file server every hour, day or week. Another Modulyard can follow such a list. Up to 20,000 rows.
+
+**Limits:** each service needs your own account there.
 
 ## Full
 
-- [ ] Payment, SMS, WhatsApp, courier, bank and map connectors, chosen by demand
+- [x] Payment: Stripe, and SSLCommerz for Bangladesh. See [getting paid online](02-accounting.md#getting-paid-online)
+- [x] Text messages: Twilio, or any service that takes them at a web address
+- [x] WhatsApp through Meta's Cloud API, in both directions. See [help desk](09-helpdesk.md)
+- [ ] Courier, bank and map connectors, chosen by demand
 - [ ] Online marketplace stock, price and order sync
-- [ ] Google and Microsoft calendar, contacts and files
+- [x] Google and Microsoft calendar, for each person (checked against a stand-in)
+- [ ] Google and Microsoft contacts and files
 - [x] Backup provider when the first one fails, where repeating is safe: SMS, email and maps, never payments, couriers or tax
 - [x] Visual sync builder with conditions
 - [x] File exchange by SFTP: read a list, put reports there on a schedule
@@ -66,3 +90,26 @@ Any synced value shows where it came from, when, and which rule changed it.
 ## Main records
 
 Connector, Connection, Secret reference, Outgoing call, Incoming message, Field map, Sync run, Sync item, Conflict.
+## Reconcile a sync run
+
+Open a completed run and choose **Reconcile run**. The item list shows added, changed, unchanged, failed and left-out rows. It also identifies fields where a local edit was kept. The outcome links to the local record when the viewer may open it. Replaying failed rows creates a separate run and preserves the original outcome. Earlier runs created before reconciliation was installed show their original totals.
+
+Open a list under **Settings → Connections** to see whether a worker is waiting to start the read, reading now, or waiting until the next retry. Check the next attempt time before requesting another read. Repeated requests for the same active list reuse that run. An overdue schedule shows when the read was due. The last read without row errors can be a scheduled or manual read, or a completed replay. If an active run has no job, record the list and run before asking an administrator to investigate.
+
+When a service returns HTTP 429 during a list read, the same run can retry up to three times and resume from the most recent saved page. When the provider asks the app to wait, the app uses that wait if it fits within one hour. The run shows a failure if the wait exceeds an hour or the retry attempts run out. Check the provider's limits before starting another read.
+
+## Text messages
+
+Bookings and deliveries can tell customers by text message. Numbers can be written in any way. Without a country code the country of the company counts. A number that cannot be read gets no message, and nothing else stops.
+
+**Another SMS service** works with most local companies. Their guide shows an address and what to send there. Write it like this:
+
+| Their guide says | You enter |
+|---|---|
+| `POST https://sms.example.com/api` | that address |
+| `api_key=XXX&number=88017...&message=Hello` | `api_key={key}&number={digits}&message={text}` |
+| or JSON: `{"to":"+88017...","text":"Hello"}` | `{"to":"{to}","text":"{text}"}` |
+
+Some services answer that all is well and write the problem in the text. Enter such words, for example `invalid, not enough balance`, so the message counts as failed. A key belongs in what is sent, never in the address.
+
+**Tested** with a stand-in that answers like the services, not with a live account. Send one message to your own phone first.

@@ -44,8 +44,8 @@ class Planning {
     record Route(UUID id, int version, String number, LocalDate date, UUID driver, String driverName, UUID vehicle, String vehicleName, BigDecimal mostKg, Integer mostParcels, String state, String startTime, Instant acceptedAt, Instant startedAt, Instant endedAt, BigDecimal plannedKm) {}
     /** @param km from the stop before; @param eta when the driver should arrive */
     record Step(Stop stop, Instant eta, double km, List<String> warnings) {}
-    /** @param km in straight lines, back to the depot included; @param kg and parcels are the most that is on board at once */
-    record Plan(Route route, List<Step> steps, Instant start, Instant end, double km, BigDecimal kg, int parcels, List<String> warnings) {}
+    /** @param km includes the return to the depot; @param kg and parcels are the most that is on board at once */
+    record Plan(Route route, List<Step> steps, Instant start, Instant end, double km, BigDecimal kg, int parcels, boolean road, List<String> warnings) {}
     /** @param why what speaks for and against this driver */
     record Suggestion(UUID driver, String name, int score, List<String> why) {}
 
@@ -65,8 +65,9 @@ class Planning {
     private final Numbers numbers;
     private final Company.Current companies;
     private final Messages messages;
+    private final RoadRouting routing;
 
-    Planning(DSLContext db, ObjectProvider<Records> records, Settings settings, Areas areas, JobRules jobs, Numbers numbers, Company.Current companies, Messages messages) {
+    Planning(DSLContext db, ObjectProvider<Records> records, Settings settings, Areas areas, JobRules jobs, Numbers numbers, Company.Current companies, Messages messages, RoadRouting routing) {
         this.db = db;
         this.records = records;
         this.settings = settings;
@@ -75,6 +76,7 @@ class Planning {
         this.numbers = numbers;
         this.companies = companies;
         this.messages = messages;
+        this.routing = routing;
     }
 
     // ---- reading
@@ -116,9 +118,11 @@ class Planning {
         var start = route.startedAt() != null ? route.startedAt() : Clock.at(route.date(), route.startTime(), zone);
         var steps = new ArrayList<Step>();
         var here = s.depot();
+        var legs = roadLegs(here, handled, open);
+        boolean road = !legs.isEmpty();
         double km = 0;
         for (var x : handled) {
-            double way = Geo.km(here, x.place());
+            double way = road ? legs.get(steps.size()).km() : Geo.km(here, x.place());
             steps.add(new Step(x, x.arrivedAt() != null ? x.arrivedAt() : x.finishedAt(), way, List.of()));
             km += way;
             if (x.place() != null) here = x.place();
@@ -127,9 +131,10 @@ class Planning {
         var now = Instant.now();
         for (var x : open) {
             var warnings = new ArrayList<String>();
-            double way = Geo.km(here, x.place());
+            var leg = road ? legs.get(steps.size()) : null;
+            double way = road ? leg.km() : Geo.km(here, x.place());
             km += way;
-            var eta = x.arrivedAt() != null ? x.arrivedAt() : time.plusSeconds(s.seconds(time, way, zone));
+            var eta = x.arrivedAt() != null ? x.arrivedAt() : time.plusSeconds(road ? leg.seconds() : s.seconds(time, way, zone));
             if (route.state().equals("RUNNING") && x.arrivedAt() == null && eta.isBefore(now)) eta = now;
             if (x.place() == null) warnings.add("It has no place on the map, so its distance is not counted.");
             else if (x.near()) warnings.add("Only its area is known, so its place on the map is a guess.");
@@ -147,9 +152,9 @@ class Planning {
             time = ready.plusSeconds(s.stopMinutes() * 60L);
             if (x.place() != null) here = x.place();
         }
-        double home = steps.isEmpty() ? 0 : Geo.km(here, s.depot());
+        double home = road ? legs.getLast().km() : steps.isEmpty() ? 0 : Geo.km(here, s.depot());
         km += home;
-        var end = route.endedAt() != null ? route.endedAt() : steps.isEmpty() ? start : time.plusSeconds(s.seconds(time, home, zone));
+        var end = route.endedAt() != null ? route.endedAt() : steps.isEmpty() ? start : time.plusSeconds(road ? legs.getLast().seconds() : s.seconds(time, home, zone));
 
         // Deliveries are on board from the start and leave one by one; what is collected comes on board on the way.
         var kg = BigDecimal.ZERO;
@@ -164,7 +169,17 @@ class Planning {
             mostKg = mostKg.max(kg);
             mostParcels = Math.max(mostParcels, parcels);
         }
-        return new Plan(route, steps, start, end, km, mostKg, mostParcels, route.state().equals("DONE") ? List.of() : warnings(route, end, mostKg, mostParcels, zone, open.isEmpty(), s));
+        return new Plan(route, steps, start, end, km, mostKg, mostParcels, road, route.state().equals("DONE") ? List.of() : warnings(route, end, mostKg, mostParcels, zone, open.isEmpty(), s));
+    }
+
+    private List<RoadRouting.Leg> roadLegs(Point depot, List<Stop> handled, List<Stop> open) {
+        if (!routing.enabled() || depot == null || handled.isEmpty() && open.isEmpty()) return List.of();
+        var points = new ArrayList<Point>();
+        points.add(depot);
+        for (var stop : handled) points.add(stop.near() ? null : stop.place());
+        for (var stop : open) points.add(stop.near() ? null : stop.place());
+        points.add(depot);
+        return routing.legs(points);
     }
 
     private static BigDecimal weight(Stop s) { return s.weight() == null ? BigDecimal.ZERO : s.weight(); }

@@ -26,7 +26,7 @@ class WagesAhead implements CashAhead {
         for (var r : db.fetch("SELECT pay_on, net FROM payroll.run WHERE state = 'APPROVED' AND archived_at IS NULL AND pay_on <= ?::date", last)) add(found, r.get(0, LocalDate.class), r.get(1, BigDecimal.class), today);
         // The newest period of each kind says what the next ones will cost. Several runs of one period belong together.
         for (var r : db.fetch("""
-                SELECT pays, max(pay_on), sum(net) FROM payroll.run r WHERE state IN ('APPROVED', 'PAID') AND archived_at IS NULL
+                SELECT pays, max(pay_on), sum(net) FROM payroll.run r WHERE pays <> 'EXTRA' AND state IN ('APPROVED', 'PAID') AND archived_at IS NULL
                    AND ends_on = (SELECT max(ends_on) FROM payroll.run x WHERE x.pays = r.pays AND x.state IN ('APPROVED', 'PAID') AND x.archived_at IS NULL) GROUP BY pays""")) {
             var day = r.get(1, LocalDate.class);
             boolean month = r.get(0, String.class).equals("MONTH");

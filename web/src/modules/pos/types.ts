@@ -1,7 +1,8 @@
 export interface Shift { id: string; name: string; tillId: string; cashierId: string; openedAt: string; device: string; next: number }
 export interface Till { id: string; name: string; code: string; branch: string | null; shift: Shift | null; shop: Shop | null }
 /** What head office decided for the shop of a till. Null or empty where it is like everywhere. */
-export interface Shop { priceList: string | null; maxDiscount: string | null; returnsByManagers: boolean | null; receiptNote: string | null; buttons: { itemId: string; name: string }[]; methods: string[] }
+export interface Assortment { id: string; name: string }
+export interface Shop { priceList: string | null; maxDiscount: string | null; returnsByManagers: boolean | null; receiptNote: string | null; buttons: { itemId: string; name: string }[]; methods: string[]; assortment: Assortment | null }
 export interface Cashier { id: string; name: string; manager: boolean; ready: boolean }
 export interface Method { id: string; name: string; kind: 'CASH' | 'CARD' | 'WALLET' | 'ACCOUNT' | 'CREDIT' | 'GIFT' | 'POINTS'; askReference: boolean }
 export interface Reason { id: string; name: string; way: 'IN' | 'OUT' }
@@ -24,6 +25,7 @@ export interface Customer { id: string; name: string; phone: string | null; emai
 export interface Line {
   id: string; itemId: string; name: string; unitId: string; symbol: string; decimals: number; quantity: string; price: string; list: string | null; own: boolean; discount: string | null
   taxGroupId: string | null; taxPercent: string | null; note: string | null; returnsLine: string | null; most: string | null; damaged: boolean
+  crossStore?: boolean
   /** The code of a gift card that is sold. */
   card?: string | null
   /** What was agreed when the goods were put aside, as `terms` gives it. */
@@ -33,7 +35,7 @@ export interface Line {
   lots?: string[]; soldLots?: string[]
   sent?: string; course?: number | null; guest?: number | null; tableLine?: string
 }
-export interface Bill { key: string; lines: Line[]; customer: Customer | null; note: string; included: boolean; approvalId: string | null; coupon?: Coupon | null; heldAt?: string; name?: string; order?: TableOrder; layaway?: { id: string; number: string; paid: string } }
+export interface Bill { key: string; lines: Line[]; customer: Customer | null; note: string; included: boolean; approvalId: string | null; assortmentId?: string | null; coupon?: Coupon | null; heldAt?: string; name?: string; order?: TableOrder; layaway?: { id: string; number: string; paid: string } }
 /** @property part some of the order, to be paid apart. The rest stays at the table */
 export interface TableOrder { id: string; version: number; name: string; guests: number; part?: boolean }
 export interface Payment { methodId: string; name: string; kind: Method['kind']; amount: string; received: string | null; reference: string | null }
@@ -46,6 +48,7 @@ export interface Receipt {
 }
 export interface SavedReceipt {
   id: string; number: string; soldAt: string; contactId: string | null; contact: string | null; email: string | null; taxIncluded: boolean; total: string
+  sourceTill: string; sourceBranch: string | null; crossStore: boolean
   lines: { id: string; itemId: string; unitId: string | null; description: string; quantity: string; left: string; price: string; discount: string | null; taxGroupId: string | null; taxPercent: string | null; amount: string; lots: string[] }[]
 }
 export interface ShiftSums {
@@ -53,7 +56,7 @@ export interface ShiftSums {
   methods: { methodId: string; name: string; kind: Method['kind']; amount: string }[]; sellers: { name: string; receipts: number; total: string }[]
 }
 /** Something that happened here and that the server has to hear of. */
-export interface Waiting { at?: number; path: '/api/pos/sales' | '/api/pos/cash'; title: string; body: Record<string, unknown>; problem: string | null }
+export interface Waiting { at?: number; path: '/api/pos/sales' | '/api/pos/cash'; title: string; body: Record<string, unknown>; problem: string | null; crossStore?: boolean; rejectedStatus?: number }
 
 /** Goods that are kept for a customer. */
 export interface Layaway {

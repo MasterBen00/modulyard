@@ -43,5 +43,12 @@ class RentalFill implements Fill {
         r.out(trip, "readings", List.of(Map.of("hire", r.pieces(trip).getFirst().get("hire"), "meter", 1000, "fuel", 8))).ok();
         add(owner, "rental.hired_in", with("supplierId", add(owner, "contacts.contact", with("name", "Zed Hire", "kind", "ORGANISATION", "supplier", true)), "itemId", r.chair, "quantity", 1, "startsOn", RentalDesk.day(1), "endsOn", RentalDesk.day(2)));
         add(owner, "rental.operator_job", with("contractId", trip, "personId", owner.me().get("userId").asString(), "startsOn", RentalDesk.day(1), "endsOn", RentalDesk.day(1), "hourPrice", 10));
+        var depot = add(owner, "organisation.branch", Map.of("name", "Rental depot"));
+        var pickup = add(owner, "organisation.branch", Map.of("name", "Rental pickup"));
+        var kit = add(owner, RentalDesk.ITEM, with("name", "Lighting kit", "rateId", r.rate));
+        var unit = add(owner, RentalDesk.UNIT, with("name", "Lighting kit 1", "itemId", kit, "branchId", depot));
+        var recovery = "/api/rental/contracts/" + r.quote(2, 3, List.of(line(kit, 1)), "branchId", pickup) + "/recovery";
+        var version = owner.get(recovery).ok().body().get("version").asInt();
+        owner.post(recovery, with("kind", "TRANSFER", "unit", unit, "version", version)).ok();
     }
 }

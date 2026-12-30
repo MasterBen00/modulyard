@@ -25,7 +25,12 @@ class DeliveryFill implements Fill {
         owner.put("/api/delivery/drive/share", Map.of("on", true)).ok();
         owner.post("/api/delivery/drive/spots", Map.of("route", route, "spots", List.of(Map.of("at", java.time.Instant.now().toString(), "lat", 23.8, "lng", 90.4)))).ok();
         send(owner, "DONE", "stopId", d.stop(route, job), "cash", 100, "photos", List.of(PNG)).ok();
-        owner.post("/api/delivery/handovers", Map.of("driver", driver, "amount", 40, "key", UUID.randomUUID())).ok();
+        var handoverKey = UUID.randomUUID();
+        owner.post("/api/delivery/handovers", Map.of("driver", driver, "amount", 40, "key", handoverKey)).ok();
+        IntegrationTest.everything().sql("""
+                INSERT INTO delivery.deposit_allocation (company_id, handover_id, job_id, amount)
+                SELECT company_id, id, ?::uuid, amount FROM delivery.handover WHERE request_key = ?
+                """).params(job, handoverKey).update();
         Fill.add(owner, "delivery.pay_rate", Map.of("name", "Everybody", "fromDate", "2026-01-01", "perStop", 2));
         Fill.add(owner, "delivery.claim", Map.of("jobId", job, "kind", "DAMAGED", "cause", "UNKNOWN", "cameOn", "2026-01-05", "story", "Broken cup"));
         var courier = Fill.add(owner, "delivery.courier", Map.of("name", "Speedy", "charges", List.of(Map.of("charge", 60))));

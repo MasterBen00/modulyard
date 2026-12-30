@@ -40,6 +40,12 @@ class InventoryInsights {
                          WHERE l.state <> 'FINE' AND EXISTS (SELECT 1 FROM inventory.stock s WHERE s.lot_id = l.id AND s.quantity > 0) ORDER BY i.name, l.number""")),
                 new Watch("inventory.late", "Deliveries that are late", Watch.Kind.LATE, "The day has passed and the goods are still here.", Inventory.DELIVERY + ".view", day -> Watch.rows(db, Inventory.DELIVERY, """
                         SELECT d.number || ', ' || c.name, d.id FROM inventory.delivery d JOIN contacts.contact c ON c.id = d.contact_id WHERE d.state IN ('WAITING', 'READY') AND d.archived_at IS NULL AND coalesce(d.expected_on, d.date) < ?::date ORDER BY coalesce(d.expected_on, d.date), d.id""", day)),
+                Watch.forRecords("inventory.short_picks", "Short picks", Watch.Kind.LOW, "The warehouse picked fewer items than the delivery calls for. Open it to complete the pick or ship what was picked.", Inventory.DELIVERY, day -> Watch.scopedRows(db, Inventory.DELIVERY, "d", """
+                        SELECT coalesce(nullif(d.number, 'Draft'), d.order_number, 'Draft delivery') || ', ' || c.name || coalesce(' · ' || w.name, ''), d.id
+                          FROM inventory.delivery d JOIN contacts.contact c ON c.id = d.contact_id LEFT JOIN inventory.warehouse w ON w.id = d.warehouse_id
+                         WHERE d.kind = 'CUSTOMER' AND d.state IN ('WAITING', 'READY') AND d.archived_at IS NULL
+                           AND EXISTS (SELECT 1 FROM inventory.delivery_line l WHERE l.parent_id = d.id AND l.picked < l.quantity)
+                         """, "coalesce(d.expected_on, d.date), d.id")),
                 new Watch("inventory.below_zero", "Stock below zero", Watch.Kind.CHECK, "More went out than came in, so a receipt is missing. Add it, or count the item.", InventoryTypes.SEE, day -> Watch.rows(db, Catalogue.ITEM, """
                         SELECT i.name || ': ' || trim_scale(sum(s.quantity)), i.id FROM inventory.stock s JOIN catalogue.item i ON i.id = s.item_id WHERE s.quantity < 0 GROUP BY i.id ORDER BY i.name""")),
                 new Watch("inventory.no_cost", "Stock without a value", Watch.Kind.CHECK, "These items are in stock at a cost of nothing, so profit looks too high. Correct the cost with a stock adjustment, or on the receipt.", InventoryTypes.REPORTS, day -> Watch.rows(db, Catalogue.ITEM, """

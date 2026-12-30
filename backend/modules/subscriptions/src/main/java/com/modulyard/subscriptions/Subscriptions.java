@@ -6,6 +6,7 @@ public final class Subscriptions {
     public static final String CARD = "subscriptions.card";
     public static final String DOOR = "subscriptions.door";
     public static final String PARTNER = "subscriptions.partner";
+    public static final String PARTNER_PAYOUT = "subscriptions.partner_payout";
     public static final String TERM = "subscriptions.term";
     public static final String SUBSCRIPTION = "subscriptions.subscription";
     public static final String PLAN = "subscriptions.plan";

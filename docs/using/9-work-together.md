@@ -58,7 +58,7 @@ Change these or add your own under **Roles**. Test a new role with a second logi
 
 ## Connections
 
-**Settings**, **Connections** links outside services. Be aware that **this first version has no live connections for card payments, SMS, WhatsApp, courier companies, or Google and Microsoft calendars**. The sample company has practice ones, so you can try the steps. Email works with any mail service.
+**Settings**, **Connections** links outside services. You can connect **Stripe** or **SSLCommerz** for payments, **Twilio** or your local SMS service for text messages, and **WhatsApp** for the help desk. Each needs your own account there. There is no connection to courier companies yet. The sample company has practice services, so you can try the steps without an account. Email works with any mail service.
 
 ## AI helper
 

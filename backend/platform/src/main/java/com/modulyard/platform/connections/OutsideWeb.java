@@ -9,6 +9,10 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -86,17 +90,51 @@ public class OutsideWeb implements AutoCloseable {
         return ask(request, headers, most, "The service said no", "The answer is larger than ");
     }
 
+    /** @param code of the answer; a service often explains a no in what it says */
+    public record Reply(int code, String type, byte[] body) {
+        public boolean good() { return code / 100 == 2; }
+    }
+
+    /** Like {@link #get}, but a clear no comes back too, so the connector can say why. A service that is down or busy is still an error. */
+    public Reply look(String address, Map<String, String> headers, int most) throws IOException {
+        return reply(new HttpGet(checked(address)), headers, most, "The answer is larger than ");
+    }
+
+    /** Like {@link #send}, but a clear no comes back too, so the connector can say why. A service that is down or busy is still an error. */
+    public Reply tell(String address, Map<String, String> headers, byte[] body, int most) throws IOException {
+        var request = new HttpPost(checked(address));
+        request.setEntity(new ByteArrayEntity(body, null));
+        return reply(request, headers, most, "The answer is larger than ");
+    }
+
+    /** Like {@link #tell} with another method, such as PUT, PATCH or DELETE. */
+    public Reply ask(String method, String address, Map<String, String> headers, byte[] body, int most) throws IOException {
+        var request = new HttpUriRequestBase(method, checked(address));
+        if (body.length > 0) request.setEntity(new ByteArrayEntity(body, null));
+        return reply(request, headers, most, "The answer is larger than ");
+    }
+
     private Answer ask(HttpUriRequestBase request, Map<String, String> headers, int most, String no, String large) throws IOException {
+        var reply = reply(request, headers, most, large);
+        if (!reply.good()) throw new Connector.Refused(no + " (" + reply.code() + ").");
+        return new Answer(reply.type(), reply.body());
+    }
+
+    private Reply reply(HttpUriRequestBase request, Map<String, String> headers, int most, String large) throws IOException {
         real();
         headers.forEach(request::setHeader);
         long end = System.nanoTime() + LONGEST.toNanos();
         try {
             return http.execute(request, answer -> {
                 int code = answer.getCode();
+                if (code == 429 && request instanceof HttpGet) {
+                    var after = answer.getFirstHeader("Retry-After");
+                    throw new Connector.RateLimited(after == null ? null : retryAfter(after.getValue()));
+                }
                 if (code == 401 || code == 403) throw new Connector.KeyRefused("The address does not let us in. Check the key.");
                 if (code >= 300 && code < 400) throw new Connector.Refused("The address sends us on to another one. Use the last address.");
-                if (code >= 400 && code < 500 && code != 408 && code != 429) throw new Connector.Refused(no + " (" + code + ").");
-                if (code / 100 != 2) throw new IOException("The address answered " + code);
+                boolean no = code >= 400 && code < 500 && code != 408 && code != 429;
+                if (!no && code / 100 != 2) throw new IOException("The address answered " + code);
                 var body = new ByteArrayOutputStream();
                 try (var in = answer.getEntity() == null ? InputStream.nullInputStream() : answer.getEntity().getContent()) {
                     var part = new byte[16_384];
@@ -107,10 +145,27 @@ public class OutsideWeb implements AutoCloseable {
                     }
                 }
                 var type = answer.getFirstHeader("Content-Type");
-                return new Answer(type == null ? "" : type.getValue(), body.toByteArray());
+                return new Reply(code, type == null ? "" : type.getValue(), body.toByteArray());
             });
         } catch (UnknownHostException e) {
             throw new IOException("This address was not found, or it is inside a private network");
+        }
+    }
+
+    static Duration retryAfter(String value) {
+        var token = value.strip();
+        if (token.matches("[0-9]+")) {
+            try {
+                return Duration.ofSeconds(Long.parseLong(token));
+            } catch (NumberFormatException e) {
+                return Duration.ofSeconds(Long.MAX_VALUE);
+            }
+        }
+        try {
+            var delay = Duration.between(Instant.now(), ZonedDateTime.parse(token, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant());
+            return delay.isNegative() ? Duration.ZERO : delay;
+        } catch (DateTimeParseException e) {
+            return null;
         }
     }
 

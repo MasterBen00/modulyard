@@ -92,4 +92,9 @@ public interface Goods {
     record Done(String type, UUID id, String number, LocalDate date, boolean cancelled, UUID restId, List<DoneLine> lines) {}
     /** @param quantity in the item's own unit; @param value what these goods cost; @param restLine the line for what is left, or null */
     record DoneLine(UUID line, UUID item, BigDecimal quantity, BigDecimal value, UUID restLine) {}
+
+    /** A second, still-open delivery is being created inside the same transaction. */
+    record Split(String type, UUID original, UUID shipment, List<SplitLine> lines) {}
+    /** @param quantity how many moved to the new line, in stock units; @param remaining what stays on the original line */
+    record SplitLine(UUID original, UUID line, BigDecimal quantity, BigDecimal remaining) {}
 }

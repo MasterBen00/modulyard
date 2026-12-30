@@ -62,10 +62,10 @@ class Automations implements Daily {
      */
     record Settings(UUID person, String title, String text, Integer days, String to, String toField, String field, Object value, String address, String label) {}
 
-    record Rule(UUID id, String name, String type, String startsWhen, List<Condition> conditions, String action, Settings settings, boolean once, UUID worksAs) {}
+    record Rule(UUID id, String name, String type, String startsWhen, List<Condition> conditions, String action, Settings settings, boolean once, UUID worksAs, int revision) {}
 
-    record Look(UUID automation, UUID record, UUID key) {}
-    record Morning(UUID automation, LocalDate day) {}
+    record Look(UUID automation, UUID record, UUID key, int revision) {}
+    record Morning(UUID automation, LocalDate day, int revision) {}
     record Call(UUID run) {}
 
     private final DSLContext db;
@@ -96,32 +96,33 @@ class Automations implements Daily {
         this.web = web;
     }
 
-    static final String RULE = "SELECT id, name, record_type, starts_when, conditions::text, action, settings::text, once, works_as FROM platform.automation";
+    static final String RULE = "SELECT id, name, record_type, starts_when, conditions::text, action, settings::text, once, works_as, revision FROM platform.automation";
 
     Rule rule(org.jooq.Record r) {
         return new Rule(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class),
-                List.of(json.readValue(r.get(4, String.class), Condition[].class)), r.get(5, String.class), json.readValue(r.get(6, String.class), Settings.class), r.get(7, Boolean.class), r.get(8, UUID.class));
+                List.of(json.readValue(r.get(4, String.class), Condition[].class)), r.get(5, String.class), json.readValue(r.get(6, String.class), Settings.class), r.get(7, Boolean.class), r.get(8, UUID.class), r.get("revision", Integer.class));
     }
 
     /** Only notes that somebody should look: the person who saves does not wait for the rule, and cannot be stopped by it. */
     @EventListener
     void changed(RecordChanged change) {
         if (WORKING.get() || change.action().equals("archived")) return;
-        db.fetch("SELECT id FROM platform.automation WHERE company_id = ?::uuid AND record_type = ? AND active AND starts_when IN ('SAVED', ?)",
+        db.fetch("SELECT id, revision FROM platform.automation WHERE company_id = ?::uuid AND record_type = ? AND active AND starts_when IN ('SAVED', ?)",
                 Actor.current().requireCompany(), change.type(), change.created() ? "CREATED" : "CHANGED")
-                .forEach(r -> jobs.add(LOOK, new Look(r.get(0, UUID.class), change.id(), UUID.randomUUID())));
+                .forEach(r -> jobs.add(LOOK, new Look(r.get(0, UUID.class), change.id(), UUID.randomUUID(), r.get(1, Integer.class))));
     }
 
     @Override
     public void run(LocalDate today) {
         db.execute("DELETE FROM platform.automation_run r USING platform.automation a WHERE a.id = r.automation_id AND NOT a.once AND r.created_at < now() - interval '90 days'");
-        db.fetch("SELECT id FROM platform.automation WHERE active AND starts_when = 'DAILY'").forEach(r -> jobs.add(MORNING, new Morning(r.get(0, UUID.class), today)));
+        db.fetch("SELECT id, revision FROM platform.automation WHERE active AND starts_when = 'DAILY'")
+                .forEach(r -> jobs.add(MORNING, new Morning(r.get(0, UUID.class), today, r.get(1, Integer.class))));
     }
 
     /** Finds the records of a daily rule. */
     private void morning(Morning job) {
         try (var ignored = Actor.enter(Actor.system(Actor.current().requireCompany()))) {
-            var rule = active(job.automation());
+            var rule = active(job.automation(), job.revision());
             if (rule == null) return;
             var today = job.day();
             try {
@@ -133,7 +134,7 @@ class Automations implements Daily {
                             if (rule.once() && ranBefore(rule, row.id())) continue;
                             if (count++ == MOST_A_DAY) return;
                             // The same day gives the same key, so a second start this morning changes nothing.
-                            jobs.add(LOOK, new Look(rule.id(), row.id(), keyOf(rule.id() + " " + row.id() + " " + today)));
+                            jobs.add(LOOK, new Look(rule.id(), row.id(), keyOf(rule.id() + " " + row.id() + " " + today), rule.revision()));
                         }
                         if (found.size() < 100) return;
                     }
@@ -146,8 +147,9 @@ class Automations implements Daily {
 
     private static UUID keyOf(String text) { return UUID.nameUUIDFromBytes(text.getBytes(StandardCharsets.UTF_8)); }
 
-    private Rule active(UUID id) {
-        return transaction.execute(s -> db.fetchOptional(RULE + " WHERE id = ?::uuid AND active", id).map(this::rule).orElse(null));
+    private Rule active(UUID id, int revision) {
+        return transaction.execute(s -> db.fetchOptional(RULE + " WHERE id = ?::uuid AND active AND revision = ?", id, Math.max(1, revision))
+                .map(this::rule).orElse(null));
     }
 
     private boolean ranBefore(Rule rule, UUID record) {
@@ -198,13 +200,14 @@ class Automations implements Daily {
     private void look(Look job) {
         var companyId = Actor.current().requireCompany();
         try (var ignored = Actor.enter(Actor.system(companyId))) {
-            var rule = active(job.automation());
+            var rule = active(job.automation(), job.revision());
             if (rule == null) return;
             var name = new String[] {"Record"};
             try {
                 as(rule, () -> {
                     // One at a time for each rule, so "once for each record" stays true.
-                    db.execute("SELECT 1 FROM platform.automation WHERE id = ?::uuid FOR NO KEY UPDATE", rule.id());
+                    if (db.fetchOne("SELECT 1 FROM platform.automation WHERE id = ?::uuid AND revision = ? AND active FOR NO KEY UPDATE",
+                            rule.id(), rule.revision()) == null) return;
                     if (db.fetchOne("SELECT 1 FROM platform.automation_run WHERE automation_id = ?::uuid AND run_key = ?::uuid", rule.id(), job.key()) != null) return;
                     if (rule.once() && ranBefore(rule, job.record())) return;
                     var asked = new ArrayList<>(filters(rule.conditions(), company.get().today()));
@@ -253,8 +256,8 @@ class Automations implements Daily {
             }
             default -> throw new IllegalStateException(rule.action());
         }
-        var run = db.fetchSingle("INSERT INTO platform.automation_run (company_id, automation_id, run_key, record_id, record_name, status, result, message, finished_at) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?::jsonb, CASE WHEN ? THEN now() END) RETURNING id",
-                Actor.current().companyId(), rule.id(), key, record.id(), name, message == null ? "done" : "waiting", result, message == null ? null : json.writeValueAsString(message), message == null).get(0, UUID.class);
+        var run = db.fetchSingle("INSERT INTO platform.automation_run (company_id, automation_id, run_key, record_id, record_name, status, result, message, finished_at, revision) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?::jsonb, CASE WHEN ? THEN now() END, ?) RETURNING id",
+                Actor.current().companyId(), rule.id(), key, record.id(), name, message == null ? "done" : "waiting", result, message == null ? null : json.writeValueAsString(message), message == null, rule.revision()).get(0, UUID.class);
         if (message != null) jobs.add(CALL, new Call(run));
     }
 
@@ -309,8 +312,8 @@ class Automations implements Daily {
 
     private void failed(Rule rule, UUID key, UUID record, String name, String why) {
         transaction.executeWithoutResult(s -> {
-            if (db.execute("INSERT INTO platform.automation_run (company_id, automation_id, run_key, record_id, record_name, status, result, finished_at) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, 'failed', ?, now()) ON CONFLICT DO NOTHING",
-                    Actor.current().companyId(), rule.id(), key, record, name, why) == 1) warn(rule.id(), rule.name(), rule.worksAs());
+            if (db.execute("INSERT INTO platform.automation_run (company_id, automation_id, run_key, record_id, record_name, status, result, finished_at, revision) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, 'failed', ?, now(), ?) ON CONFLICT DO NOTHING",
+                    Actor.current().companyId(), rule.id(), key, record, name, why, rule.revision()) == 1) warn(rule.id(), rule.name(), rule.worksAs());
         });
     }
 
@@ -329,6 +332,7 @@ class Automations implements Daily {
             var w = transaction.execute(s -> db.fetchOptional("""
                     UPDATE platform.automation_run r SET attempts = r.attempts + 1 FROM platform.automation a
                      WHERE r.id = ?::uuid AND r.status = 'waiting' AND a.id = r.automation_id AND a.action = 'WEBHOOK'
+                       AND a.revision = r.revision AND a.active
                     RETURNING a.id, a.name, a.works_as, a.settings ->> 'address', a.secret, r.message::text, r.attempts""", run)
                     .map(r -> new Waiting(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, String.class), r.get(4, byte[].class), r.get(5, String.class), r.get(6, Integer.class))).orElse(null));
             if (w == null) return;
@@ -338,7 +342,7 @@ class Automations implements Daily {
             } catch (Exception e) {
                 boolean last = w.attempts() >= MOST_TRIES;
                 transaction.executeWithoutResult(s -> {
-                    db.execute("UPDATE platform.automation_run SET status = ?, result = ?, finished_at = CASE WHEN ? THEN now() END WHERE id = ?::uuid", last ? "failed" : "waiting", cut(String.valueOf(e.getMessage()), 300), last, run);
+                    db.execute("UPDATE platform.automation_run SET status = ?, result = ?, finished_at = CASE WHEN ? THEN now() END WHERE id = ?::uuid AND status = 'waiting'", last ? "failed" : "waiting", cut(String.valueOf(e.getMessage()), 300), last, run);
                     if (last) warn(w.automation(), w.name(), w.maker());
                 });
                 if (!last) throw e;

@@ -67,7 +67,7 @@ test('pictures of the app follow the look of the site', async ({ page }) => {
     for (const path of ['/', '/demo/', '/demo/roles/', '/case-study/', '/docs/set-up/', '/docs/sell/', '/docs/your-first-day/']) {
       await page.goto(path);
       const pictures = page.locator('.shot-light, .shot-dark').filter({ visible: true });
-      expect(await pictures.count(), path).toBeGreaterThan(0);
+      await expect(pictures.first(), path).toBeVisible();
       for (const picture of await pictures.all()) {
         await picture.scrollIntoViewIfNeeded();
         await expect(picture).toHaveClass(new RegExp(`shot-${look}`));

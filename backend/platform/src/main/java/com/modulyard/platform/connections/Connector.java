@@ -1,5 +1,6 @@
 package com.modulyard.platform.connections;
 
+import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.Map;
 /** Talks to one outside service. Provide it as a Spring bean and it appears under Connections. */
 public interface Connector {
 
-    enum Kind { PAYMENT, SMS, EMAIL, COURIER, BANK, MAP, TAX, MARKETPLACE, LIST, FILES, AI }
+    enum Kind { PAYMENT, SMS, WHATSAPP, EMAIL, COURIER, BANK, MAP, TAX, MARKETPLACE, LIST, FILES, AI, CALENDAR }
 
     /** @param secret never shown again after it is saved */
     record Setting(String key, String title, boolean secret, boolean optional) {
@@ -36,6 +37,18 @@ public interface Connector {
         public KeyRefused(String message) {
             super(message);
         }
+    }
+
+    /** A read was rate limited. The service can supply a minimum wait before another read. */
+    class RateLimited extends IOException {
+        private final Duration retryAfter;
+
+        public RateLimited(Duration retryAfter) {
+            super("The service applied a rate limit (HTTP 429).");
+            this.retryAfter = retryAfter;
+        }
+
+        public Duration retryAfter() { return retryAfter; }
     }
 
     /** Every connector answers this operation, to check its settings without changing anything. */
@@ -76,6 +89,9 @@ public interface Connector {
     /** Null when keys are enough. */
     default SignIn signIn() { return null; }
 
+    /** True when each person signs in for themselves, and the settings only register this app at the service. */
+    default boolean personal() { return false; }
+
     // Messages from the service
 
     /** @param headers with names in small letters; @param body exactly as it came, as a signature covers every byte */
@@ -88,6 +104,9 @@ public interface Connector {
 
     /** Checks the signature (see {@link Signatures}) and reads the message. Throw {@link Refused} when it is not from the service. */
     default Message read(Incoming incoming) { throw new Refused("This service sends no messages."); }
+
+    /** Some services first ask with GET whether the address is ours. @param query as it came @return what to answer, or null when this is not from the service */
+    default String greeted(Map<String, String> query, Map<String, String> settings) { return null; }
 
     // Lists that are kept the same here
 

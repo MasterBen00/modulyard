@@ -9,6 +9,7 @@ export default {
   group: 'Services',
   icons: {
     'projects.project': 'i-lucide-folder-kanban', 'projects.task': 'i-lucide-square-check-big', 'projects.time': 'i-lucide-clock', 'projects.template': 'i-lucide-copy-plus',
+    'projects.change_order': 'i-lucide-file-diff',
     'projects.rate': 'i-lucide-badge-percent', 'projects.hour_pack': 'i-lucide-hourglass', 'projects.log': 'i-lucide-triangle-alert', 'projects.work_item': 'i-lucide-brick-wall', 'projects.measurement': 'i-lucide-ruler', 'projects.site_day': 'i-lucide-notebook-pen', 'projects.subcontract': 'i-lucide-hard-hat', 'projects.role': 'i-lucide-id-card', 'projects.sprint': 'i-lucide-iteration-cw', 'projects.workflow': 'i-lucide-workflow', 'projects.request_form': 'i-lucide-clipboard-pen', 'projects.booking': 'i-lucide-calendar-range',
   },
   panels: {

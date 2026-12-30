@@ -5,7 +5,7 @@ export interface Stop {
 }
 export interface Route {
   id: string; version: number; number: string; date: string; driver: string; driverName: string; vehicle: string | null; state: 'PLANNED' | 'RUNNING' | 'DONE'; startTime: string; acceptedAt: string | null; startedAt: string | null
-  start: string; end: string; km: string; kg: string; parcels: number; warnings: string[]; stops: Stop[]
+  start: string; end: string; km: string; kg: string; parcels: number; road: boolean; warnings: string[]; stops: Stop[]
 }
 /** What the drivers of a day can do. */
 export interface Room { drivers: number; jobs: number; most: number; kg: string; mostKg: string | null }

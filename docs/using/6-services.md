@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop)
 
 ## Projects
 
@@ -27,7 +27,9 @@ For salons, clinics, tutors and anybody with a calendar.
 3. **Services:** what people book, how long it takes and what it costs.
 4. **Booking settings:** tick **Customers can book online** and share the address shown there.
 
-**Every day.** Open **Front desk**. **New booking** adds one. Click a booking to move it, take a payment, or choose **Check in** when the customer arrives. Reminders go out by themselves.
+**Every day.** Open **Front desk**. **New booking** adds one. Click a booking to move it, take a payment, or choose **Check in** when the customer arrives. Reminders go out by themselves, by email, and as text messages if you tick that in the settings and [connected an SMS service](../modules/21-connections.md#text-messages). Customers can [pay online](8-money.md#get-paid-online) on their booking page.
+
+Staff can subscribe to a private feed of their assigned appointments. Or they connect their own Google or Microsoft calendar under **Your account**: their work then shows up there, and nobody can book them while that calendar is busy. The company sets this up once, see [calendars](../modules/21-connections.md).
 
 ![The booking calendar](images/bookings.webp)
 
@@ -72,5 +74,62 @@ For machines, vehicles, laptops and tools that belong to you.
 4. Choose what happens after sending, such as solved.
 
 Write **Help articles** for common questions, so people find the answer themselves.
+
+## Restaurant
+
+**The first time.** Add **Services**, such as lunch and dinner with their times, and your tables. Then turn on online booking in **Restaurant settings**.
+
+1. **Tables today** shows the evening: who comes, who is late, who waits. **Reservation** finds the best table by itself.
+2. When guests come, choose **Seat**. When they go, **They left** frees the table.
+3. No table free? Put them on the **Waiting list** and press **Table is ready** when it is.
+4. **Kitchen list** says what to prepare, and **Food safety** what to check.
+5. **Parties and catering** go from the quote to the invoice.
+
+Orders and bills are at the [till](4-sell.md#point-of-sale). [All about the restaurant](../modules/27-restaurant.md).
+
+## Hotel
+
+**The first time.** Add **Room types**, **Hotel rooms** and one **Price plan**. Say in **Hotel settings** when rooms are ready.
+
+1. **Front desk** shows who arrives, who leaves and who is here. **Reservation** finds free rooms and the price.
+2. **Check in** gives the room and prints the card. Drinks, a taxi or parking go on the bill of the stay.
+3. **Cleaning** tells cleaners on their phone which room comes first.
+4. **Check out** shows the bill, takes the payment and makes the invoice.
+
+[All about the hotel](../modules/28-hotel.md).
+
+## School
+
+**The first time.** Add a **School year** with its terms, the **Lesson times**, **Levels**, **School subjects** and **Classes**. Then add students, by hand or from a spreadsheet.
+
+1. **Timetable**, **Fill in the rest** plans the week.
+2. Teachers open **School day**. The register takes a few seconds, as everybody is here until you say otherwise.
+3. **Marks** is a table to type in. Families see marks after you publish them.
+4. **Send the family its page** on a student gives parents marks, homework, notices and the bill without a password.
+5. Fees go on the bill by the **Fee plan** of the level.
+
+[All about the school](../modules/29-school.md).
+
+## Gym
+
+**The first time.** In **Gym settings**, press **Add them** for ready exercises, health questions and programmes. Add your memberships as **plans** in Subscriptions, and your classes in Bookings.
+
+1. **Front desk**: scan a card or type a name. It says at once whether this person may come in, and why not.
+2. Give a member a **training programme**. They follow it on their own page and write down each set.
+3. **Who may leave** shows members who stay away, so somebody can call them.
+4. **Lockers** and **Challenges** have their own pages.
+
+[All about the gym](../modules/30-gym.md).
+
+## Repair shop
+
+**The first time.** In **Repair shop settings**, press **Add them** for the usual kinds of things and repairs. Write your prices in the **Price list**.
+
+1. **Take something in**: choose or add the customer, what it is and what is wrong. Take photos, let them sign, print the label.
+2. Add the work and parts, and **send the price**. The customer says yes or no on their phone.
+3. The technician works from the **Board** and starts the clock. Parts come from the stock.
+4. When it is ready, the customer is told. Take the payment and give it back.
+
+[All about the repair shop](../modules/31-repairs.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

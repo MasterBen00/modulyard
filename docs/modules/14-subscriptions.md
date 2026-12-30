@@ -27,7 +27,7 @@ This follows ideas already proven in Ledgerline, our existing billing project. I
 - [x] Contracts with minimum use, yearly increase and renewal terms
 - [x] Prepaid credits with expiry and order of use
 - [x] Plan features and limits checked through an API
-- [ ] Payment provider connectors with saved payment methods held by the provider
+- [x] Card saved at the payment service, and taken for each invoice. Stripe is included; the card number never comes here
 - [x] Income recognised over the service period, with one entry after each month
 - [x] Parent accounts paying for child accounts: invoices, collected payments and mails go to whoever pays. Choose it before the start
 - [x] Partner and reseller plans
@@ -59,7 +59,7 @@ Make a **partner agreement** for a contact, then choose that partner on a subscr
 
 An agreement can be for some plans only, and commission for the first months of a customer only. After the first bill it cannot change: end it and make a new one. A new percent counts from the next period of each customer. In the portal a partner sees its customers and what it earned with them this year.
 
-Good to know: the app does not pay commission by itself. Enter a bill of the partner for the amount in the report, once, as the report does not remember what was paid.
+**Paying the commission.** Add a **Commission payout**: choose the partner and a day. It takes the commission of every bill that was paid until that day and is in no payout yet, and makes a draft bill from the partner. Post and pay that bill as any other. Commission is never in two payouts, and what you gave back to a customer later is taken off the next one. For a wrong payout, archive its bill first and then the payout; the commission is open again. The partner sees the payouts in the portal under **Your commission**.
 
 ## How features and limits work
 
@@ -102,13 +102,21 @@ Plan, Price version, Subscription, Subscription item, Usage event, Credit balanc
 
 **Late payments.** With a payment service under Connections, an account in the settings and the customer's reference on the subscription, the app collects each invoice and tries again on the days you choose. Without them the customer gets reminders on those days. After the last day the subscription is paused, ended or left alone, as you choose. Nobody is stopped without a try or reminder first. While the payment service has not answered, nothing is collected again, so nobody pays twice.
 
+Use **Billing exceptions** to review charges awaiting a result. When Connections confirms a charge, the receipt appears under the customer's accounting records and the invoice balance updates. If Connections delivers the same final result again, the attempt keeps its recorded outcome and the original receipt. Investigate any discrepancy between that receipt and the provider's statement before requesting another charge.
+
 **The customer's page.** Every email has a private link that works for 400 days. The customer sees the plan, next invoice and invoices, and can change to plans that are marked for customers, pause and cancel. Cancelling is always possible, takes one step and counts from the end of the period. "Stop all links" makes every older link useless.
 
 **Test clock.** Only a subscription marked as a test has a clock of its own. Moving it shows the bills until that day. They are kept beside the subscription and never become invoices, and a test sends no emails, collects nothing and is in no report. This way time can only be moved where no real customer or book is touched. The mark cannot be changed after the start.
 
 **Recurring income.** This is the price of one month before tax, without usage, set-up fees, trials and coupons that end. Every change is written down on its day as new, growth, reduction, lost or returned, so the start of a month plus its changes is always its end. A pause counts as lost. Somebody with two subscriptions is new once, and lost when both are gone.
 
-**Limits.** A coupon is chosen before the start. At most 500 customers are moved to a price at once. The customer's page shows invoices but has no PDF of them, and no way to pay there. An invoice that is reversed by hand in Accounting is not made again. If a payment service never answers, the job has to be run again by hand. A credit with several tax rates is refused if only its taxed part goes below zero. No real payment service is connected in V1, only the practice one.
+**Paying.** On their own page customers open each invoice, pay what is open, and can let you take the next ones by themselves. The card is saved at the payment service. When a card is refused the usual reminders start. If the service did not answer, the same payment is asked again the next morning, and it is never taken twice.
+
+**Coupon later.** A coupon can be added to a running subscription, and counts from the next invoice.
+
+**Made again.** When an invoice was fully credited in Accounting, **Make it again** on the bill writes a new one with today's price and customer.
+
+**Limits.** At most 500 customers are moved to a price at once. A credit with several tax rates is refused if only its taxed part goes below zero. SSLCommerz cannot save a card, so its customers pay each invoice themselves. See [getting paid online](02-accounting.md#getting-paid-online) for what was tested.
 
 ## Reporting usage
 

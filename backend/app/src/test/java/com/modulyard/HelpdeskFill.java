@@ -25,6 +25,7 @@ class HelpdeskFill implements Fill {
         var ticket = d.ticket("Broken", "fill@example.test");
         add(owner, "helpdesk.support_contract", Map.of("contactId", add(owner, "contacts.contact", Map.of("name", "Covered", "kind", "PERSON")), "planId", add(owner, "helpdesk.support_plan", Map.of("name", "Gold", "tickets", 5))));
         var other = d.ticket("Other", "fill@example.test");
+        owner.post("/api/m/helpdesk/tickets/" + ticket + "/follow-ups", Map.of("type", "projects.task", "projectId", add(owner, "projects.project", Map.of("name", "Follow-up work")))).ok();
         owner.post("/api/m/helpdesk/tickets/" + ticket + "/link", Map.of("other", other, "on", true)).ok();
         owner.post("/api/m/helpdesk/tickets/" + ticket + "/here", Map.of("writing", false)).ok();
         add(owner, "helpdesk.problem", Map.of("name", "Printer", "tickets", List.of(Map.of("ticketId", ticket))));

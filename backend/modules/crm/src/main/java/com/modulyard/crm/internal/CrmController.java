@@ -38,8 +38,10 @@ class CrmController {
     private final com.modulyard.platform.records.Records records;
 
     private final Scores scores;
+    private final DealQuotes quotes;
 
-    CrmController(DSLContext db, Leads leads, Deals deals, Pipelines pipelines, Activities activities, Emails emails, Calendars calendars, Access access, com.modulyard.platform.records.Records records, Scores scores) {
+    CrmController(DSLContext db, Leads leads, Deals deals, Pipelines pipelines, Activities activities, Emails emails, Calendars calendars, Access access, com.modulyard.platform.records.Records records, Scores scores, DealQuotes quotes) {
+        this.quotes = quotes;
         this.scores = scores;
         this.db = db;
         this.leads = leads;
@@ -99,6 +101,14 @@ class CrmController {
     @PostMapping("/api/m/crm/deals/{id}/close")
     @Transactional
     public void closeDeal(@PathVariable UUID id, @RequestBody Deals.Close body) { deals.close(id, body); }
+
+    @GetMapping("/api/m/crm/deals/{id}/quotes")
+    @Transactional(readOnly = true)
+    public DealQuotes.View quotes(@PathVariable UUID id) { return quotes.view(id); }
+
+    @PostMapping("/api/m/crm/deals/{id}/quotes")
+    @Transactional
+    public Map<String, UUID> makeQuote(@PathVariable UUID id) { return Map.of("id", quotes.make(id)); }
 
     @GetMapping("/api/m/crm/deals/{id}/stages")
     @Transactional(readOnly = true)

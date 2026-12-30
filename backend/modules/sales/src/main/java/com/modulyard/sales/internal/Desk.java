@@ -42,7 +42,7 @@ class Desk implements OrderDesk {
     @Override
     @Transactional
     public Placed place(Ask ask) {
-        var values = new HashMap<String, Object>(Map.of("contactId", ask.contact(), "date", ask.date(), "taxIncluded", ask.taxIncluded(), "billing", "DELIVERY"));
+        var values = new HashMap<String, Object>(Map.of("contactId", ask.contact(), "date", ask.date(), "taxIncluded", ask.taxIncluded(), "billing", "DELIVERY", "offers", false));
         values.put("address", ask.address());
         values.put("reference", ask.reference());
         values.put("note", ask.note());

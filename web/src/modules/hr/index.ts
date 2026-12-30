@@ -19,6 +19,7 @@ export default {
     'hr.claim_kind': 'i-lucide-wallet-cards', 'hr.checklist': 'i-lucide-clipboard-list', 'hr.branch_time': 'i-lucide-globe',
   },
   panels: {
+    'hr.headcount_plan': defineAsyncComponent(() => import('./HeadcountPanel.vue')),
     'hr.employee': defineAsyncComponent(() => import('./EmployeePanel.vue')), 'hr.contract': defineAsyncComponent(() => import('./ContractPanel.vue')),
     'hr.pay_plan': defineAsyncComponent(() => import('./PayPlanPanel.vue')),
     'hr.leave_request': RequestPanel, 'hr.correction': RequestPanel, 'hr.claim': RequestPanel,

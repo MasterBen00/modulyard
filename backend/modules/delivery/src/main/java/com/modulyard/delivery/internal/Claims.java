@@ -6,6 +6,7 @@ import static com.modulyard.platform.reports.Report.sheet;
 import static com.modulyard.platform.reports.Report.text;
 
 import com.modulyard.delivery.Delivery;
+import com.modulyard.accounting.Accounting;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.Email;
 import com.modulyard.platform.Jobs;
@@ -54,17 +55,24 @@ class Claims {
                 Field.choice("kind", "What happened", "DAMAGED", "Broken", "LOST", "Lost", "MISSING", "Something is missing", "LATE", "Too late").asRequired().startingWith("DAMAGED"), Field.choice("state", "State", "OPEN", "To decide", "ACCEPTED", "Accepted", "REFUSED", "Refused", "PAID", "Paid").asReadOnly(),
                 Field.of("cameOn", "Came in on", Kind.DATE).asRequired().startingWith("TODAY"), Field.of("story", "What the customer says", Kind.LONG_TEXT).asRequired().hiddenInList(), Field.of("asked", "The customer asks for", Kind.MONEY).hiddenInList(),
                 Field.choice("cause", "Where it went wrong", "UNKNOWN", "Not known yet", "DRIVER", "On the road", "PACKING", "Packing", "CUSTOMER", "At the customer", "OTHER", "Something else").asRequired().startingWith("UNKNOWN"),
-                Field.of("agreed", "We pay", Kind.MONEY), Field.of("answer", "Our answer to the customer", Kind.LONG_TEXT).hiddenInList(), Field.of("decidedOn", "Decided on", Kind.DATE).asReadOnly().hiddenInList())
+                Field.of("agreed", "We pay", Kind.MONEY), Field.of("answer", "Our answer to the customer", Kind.LONG_TEXT).hiddenInList(), Field.of("decidedOn", "Decided on", Kind.DATE).asReadOnly().hiddenInList(),
+                Field.link("entryId", "Accounting entry", Accounting.ENTRY).asReadOnly().hiddenInList())
                 .sortedBy("-cameOn").beforeSave(this::check).lockedWhen(r -> r.is("state", "OPEN") ? Optional.empty() : Optional.of("This claim is decided."))
                 .beforeArchive(r -> { if (r.is("state", "ACCEPTED")) throw Problem.conflict("Pay this claim first."); })
                 .action(new Action("accept", "Accept", EDIT, true, r -> r.is("state", "OPEN"), r -> decide(r, true)))
                 .action(new Action("refuse", "Refuse", EDIT, true, r -> r.is("state", "OPEN"), r -> decide(r, false)))
-                .action(new Action("paid", "It is paid", EDIT, true, r -> r.is("state", "ACCEPTED"), r -> records.getObject().set(Delivery.CLAIM, r.id(), Map.of("state", "PAID"), "paid")))
+                .action(new Action("paid", "It is paid", EDIT, true, r -> r.is("state", "ACCEPTED") && !inBooks(r),
+                        r -> records.getObject().set(Delivery.CLAIM, r.id(), Map.of("state", "PAID"), "paid")))
                 .action(new Action("again", "Decide again", EDIT, true, r -> r.is("state", "ACCEPTED") || r.is("state", "REFUSED"), r -> {
                     var values = new java.util.HashMap<String, Object>(Map.of("state", "OPEN"));
                     values.put("decidedOn", null);
                     records.getObject().set(Delivery.CLAIM, r.id(), values, "opened again");
                 }));
+    }
+
+    private boolean inBooks(Rec claim) {
+        var merchant = db.fetchSingle("SELECT merchant_id FROM delivery.job WHERE id = ?::uuid", claim.link("jobId")).get(0, java.util.UUID.class);
+        return CourierAccounts.inBooks(db, merchant);
     }
 
     private void check(Draft d) {
@@ -77,6 +85,8 @@ class Claims {
 
     private void decide(Rec r, boolean yes) {
         if (yes && (r.number("agreed") == null || r.number("agreed").signum() == 0)) throw Problem.conflict("Enter first how much we pay.");
+        if (yes && r.number("agreed").stripTrailingZeros().scale() > Company.decimals(companies.get().currencyCode()))
+            throw Problem.invalidField("agreed", "Enter the amount in the company currency, including its usual decimal places.");
         if (!yes && r.text("answer") == null) throw Problem.conflict("Write an answer first, so the customer knows why.");
         var to = db.fetchSingle("SELECT coalesce(j.email, c.email), j.recipient, j.number FROM delivery.job j LEFT JOIN contacts.contact c ON c.id = j.contact_id WHERE j.id = ?::uuid", r.link("jobId"));
         if (to.get(0) != null) jobs.add(Email.KIND, new Email(to.get(0, String.class), "Your claim " + r.text("number"), "Hello " + to.get(1) + ",\n\n" + (yes ? "We accept your claim about delivery " + to.get(2) + ". You get " + companies.get().money(r.number("agreed")) + "." : "We cannot accept your claim about delivery " + to.get(2) + ".")

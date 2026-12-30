@@ -45,12 +45,14 @@ class ShopPages {
         SORTS.put("stars", "Best reviews first");
         SORTS.put("name", "By name");
     }
-    static final Map<String, String> PAY = Map.of("CASH", "Cash", "BANK", "Bank transfer", "TEST", "Test payment", "ACCOUNT", "By invoice");
+    static final Map<String, String> PAY = Map.of("CASH", "Cash", "BANK", "Bank transfer", "TEST", "Test payment", "CARD", "Card or other online payment", "ACCOUNT", "By invoice");
 
     private final Shop shop;
     private final Company.Current companies;
+    private final org.springframework.beans.factory.ObjectProvider<com.modulyard.accounting.OnlinePayments> online;
 
-    ShopPages(Shop shop, Company.Current companies) {
+    ShopPages(Shop shop, Company.Current companies, org.springframework.beans.factory.ObjectProvider<com.modulyard.accounting.OnlinePayments> online) {
+        this.online = online;
         this.shop = shop;
         this.companies = companies;
     }
@@ -208,10 +210,12 @@ class ShopPages {
         return Html.of("<nav class=\"crumbs\" aria-label=\"Where you are\"><a href=\"{}/shop\">Shop</a>{} / <span aria-current=\"page\">{}</span></nav>", site.base(), way, here.name());
     }
 
-    Html product(Site site, String pictures, List<Category> categories, Market.Seller seller, Product p, List<Card> related, List<ProductQuestions.Fact> facts, Opinions.Reviews reviews, String wrong, Html remember) {
+    Html product(Site site, String pictures, List<Category> categories, Market.Seller seller, Product p, UUID wanted, List<Card> related, List<ProductQuestions.Fact> facts, Opinions.Reviews reviews, String wrong, Html remember) {
         var base = site.base();
         var many = p.choices().size() > 1 || !p.choices().isEmpty() && p.choices().getFirst().title() != null;
-        var first = p.choices().stream().filter(c -> c.stock().can()).findFirst().orElse(p.choices().isEmpty() ? null : p.choices().getFirst());
+        // A link from outside can lead to one variant, and then its price must stand there.
+        var asked = p.choices().stream().filter(c -> c.item().equals(wanted) && c.title() != null).findFirst().orElse(null);
+        var first = asked != null && asked.stock().can() ? asked : p.choices().stream().filter(c -> c.stock().can()).findFirst().orElse(p.choices().isEmpty() ? null : p.choices().getFirst());
         Html buy;
         if (first == null) buy = Html.of("<p>This cannot be ordered online. Please contact us.</p>");
         else {
@@ -224,7 +228,7 @@ class ShopPages {
                     .map(c -> Html.of("<option value=\"{}\"{}{}>{}{}{}</option>", c.item(), c == first ? Html.of(" selected") : Html.NONE, c.stock().can() ? Html.NONE : Html.of(" disabled"), c.title(), differs ? ", " + shop.money(c.price()) : "", c.stock().can() ? "" : " (sold out)")).toList());
             var step = p.decimals() == 0 ? "1" : BigDecimal.ONE.movePointLeft(p.decimals()).toPlainString();
             buy = Html.of("{}{}<form class=\"form\" method=\"post\" action=\"{}/basket\">{}<div class=\"buy\"><div class=\"amount\"><label for=\"quantity\">Number{}</label><input id=\"quantity\" name=\"quantity\" type=\"number\" min=\"{}\" step=\"{}\" value=\"1\" required></div><button class=\"button\"{}>{}</button></div></form>",
-                    price(differs ? lowest : first.price(), differs ? null : first.was(), differs), many ? Html.NONE : stock(first.stock()), base, choose, p.decimals() == 0 ? "" : " (" + p.unit() + ")", step, step, can ? Html.NONE : Html.of(" disabled"), can ? "Put in basket" : "Sold out");
+                    price(asked != null ? asked.price() : differs ? lowest : first.price(), asked != null ? asked.was() : differs ? null : first.was(), asked == null && differs), many ? Html.NONE : stock(first.stock()), base, choose, p.decimals() == 0 ? "" : " (" + p.unit() + ")", step, step, can ? Html.NONE : Html.of(" disabled"), can ? "Put in basket" : "Sold out");
         }
         var here = categories.stream().filter(c -> c.id().equals(p.category())).findFirst().orElse(null);
         var shots = p.pictures().size() < 2 ? List.<Html>of() : p.pictures().stream().map(x -> Html.of("<a href=\"{}\">{}</a>", pictures + x, shot(pictures + x, p.name(), false))).toList();
@@ -334,18 +338,25 @@ class ShopPages {
 
     private static Html how(List<String> how) { return Html.of("<details><summary>How we got to this total</summary><ol>{}</ol></details>", how.stream().map(h -> Html.of("<li>{}</li>", h)).toList()); }
 
-    Html basket(Site site, String pictures, Sum sum, String wrong) {
+    Html basket(Site site, String pictures, Sum sum, String wrong, boolean signedIn) {
         var base = site.base();
-        if (sum == null || sum.lines().isEmpty()) return Html.of("<div class=\"narrow part center\">{}<h1>Your basket is empty</h1><p><a class=\"button\" href=\"{}/shop\">Look around</a></p></div>", Html.when(wrong, "<div class=\"say bad\" role=\"alert\">{}</div>"), base);
+        var lists = signedIn ? Html.of("<p><a href=\"{}/account/lists\">Saved lists</a></p>", base) : Html.NONE;
+        if (sum == null || sum.lines().isEmpty()) return Html.of("<div class=\"narrow part center\">{}<h1>Your basket is empty</h1><p><a class=\"button\" href=\"{}/shop\">Look around</a></p>{}</div>", Html.when(wrong, "<div class=\"say bad\" role=\"alert\">{}</div>"), base, lists);
         var company = companies.get();
         var lines = sum.lines().stream().map(l -> Html.of("""
                 <li>{}<div><h3>{}</h3>{}{}<form method="post" action="{}/basket/change"><input type="hidden" name="item" value="{}"><input type="number" name="quantity" min="0" step="{}" value="{}" aria-label="Number of {}"><button class="linkish">Change</button><button class="linkish" name="remove" value="1" aria-label="Take out {}">Take out</button></form></div><p class="right">{}</p></li>""",
                 shot(l.picture() == null ? null : pictures + l.picture(), l.name(), false), l.address() == null ? Html.of("{}", l.name()) : Html.of("<a href=\"{}/product/{}\">{}</a>", base, l.address(), l.name()), Html.when(l.problem(), "<p class=\"wrong\">{}</p>"),
                 l.later() ? Html.of("<p class=\"stock\">Sent as soon as we have it</p>") : Html.NONE, base, l.item(), l.decimals() == 0 ? "1" : BigDecimal.ONE.movePointLeft(l.decimals()).toPlainString(), l.quantity().stripTrailingZeros().toPlainString(), l.name(), l.name(), shop.money(l.full()))).toList();
         return Html.of("""
-                <div class="wide head"><h1>Your basket</h1></div><div class="wide basket"><div>{}<ul class="lines">{}</ul><p><a href="{}/shop">Look around more</a></p></div>
+                <div class="wide head"><h1>Your basket</h1></div><div class="wide basket"><div>{}<ul class="lines">{}</ul><p><a href="{}/shop">Look around more</a></p>{}{}</div>
                 <aside class="sum" aria-label="Total">{}{}{}</aside></div>""",
-                Html.when(wrong, "<div class=\"say bad\" role=\"alert\">{}</div>"), lines, base, sums(sum, site, false), coupon(base, sum, "basket"),
+                Html.when(wrong, "<div class=\"say bad\" role=\"alert\">{}</div>"), lines, base, lists,
+                signedIn ? Html.of("""
+                    <form method="post" action="{}/account/lists" class="form">
+                      <label for="saved-list-name">List name</label><input id="saved-list-name" name="name" maxlength="80" required>
+                      <button class="button plain" name="action" value="save">Save basket as a list</button>
+                    </form>
+                    """, base) : Html.NONE, sums(sum, site, false), coupon(base, sum, "basket"),
                 sum.ok() ? Html.of("<a class=\"button\" href=\"{}/checkout\">Go to checkout</a>", base) : Html.of("<p class=\"wrong\">Change the marked products first.</p>"));
     }
 
@@ -394,28 +405,40 @@ class ShopPages {
     Html delivery(Site site, Cart cart, Sum sum, Wrong wrong) {
         var base = site.base();
         if (sum.ways().isEmpty()) return Html.of("<div class=\"narrow part\"><h1>Checkout</h1>{}<div class=\"say bad\" role=\"alert\">We do not deliver to {} yet.</div><p><a href=\"{}/checkout\">Change the address</a></p></div>", steps(1), cart.city(), base);
-        var picks = sum.ways().stream().map(w -> Html.of("<label class=\"pick\"><input type=\"radio\" name=\"way\" value=\"{}\"{} required> <span>{}{}</span><span class=\"right\">{}</span></label>", w.id(), w.id().equals(cart.way()) ? Html.of(" checked") : Html.NONE, w.name(),
-                Html.when(String.join(". ", java.util.stream.Stream.of(w.place(), w.takes()).filter(java.util.Objects::nonNull).toList()), "<small>{}</small>"), w.now().signum() == 0 ? "free" : shop.money(w.now()))).toList();
+        boolean one = sum.ways().size() == 1;
+        var picks = sum.ways().stream().map(w -> Html.of("<label class=\"pick\"><input type=\"radio\" name=\"way\" value=\"{}\"{} required> <span>{}{}</span><span class=\"right\">{}</span></label>{}", w.id(), one || w.id().equals(cart.way()) ? Html.of(" checked") : Html.NONE, w.name(),
+                Html.when(String.join(". ", java.util.stream.Stream.of(w.place(), w.takes()).filter(java.util.Objects::nonNull).toList()), "<small>{}</small>"), w.now().signum() == 0 ? "free" : shop.money(w.now()), times(w, cart, one))).toList();
         return Html.of("<div class=\"narrow part\"><h1>Checkout</h1>{}{}<form class=\"form\" method=\"post\" action=\"{}/checkout/delivery\"><fieldset><legend>{}</legend>{}</fieldset><button class=\"button\">Go on</button> <a href=\"{}/checkout\">Back</a></form></div>",
                 steps(1), wrong.top(), base, cart.kind().equals("COLLECT") ? "Where do you collect it?" : "How should it come to you?", picks, base);
     }
 
+    /** Free times by day. With one place to collect at, a time has to be chosen. */
+    private static Html times(Basket.Way way, Cart cart, boolean one) {
+        if (way.times() == null) return Html.NONE;
+        if (way.times().isEmpty()) return Html.of("<p class=\"muted\">There is no free time here at the moment.</p>");
+        var days = new java.util.LinkedHashMap<String, List<Html>>();
+        for (var t : way.times()) days.computeIfAbsent(t.day(), x -> new java.util.ArrayList<>()).add(Html.of("<option value=\"{}\"{}>{}</option>", t.at(), cart.at() != null && t.at().isEqual(cart.at()) ? Html.of(" selected") : Html.NONE, t.time()));
+        return Html.of("<label for=\"at-{}\">When do you come{}?</label><select id=\"at-{}\" name=\"at-{}\"{}><option value=\"\">Choose a time</option>{}</select>", way.id(), one ? "" : " to " + way.name(), way.id(), way.id(), one ? Html.of(" required") : Html.NONE,
+                days.entrySet().stream().map(d -> Html.of("<optgroup label=\"{}\">{}</optgroup>", d.getKey(), d.getValue())).toList());
+    }
+
     Html pay(Site site, Cart cart, Sum sum, Wrong wrong, Buyers.Buyer buyer) {
         var base = site.base();
-        var ways = StoreOrders.waysToPay(site, sum, buyer);
+        var ways = StoreOrders.waysToPay(site, sum, buyer, site.payCard() && online.getObject().ready());
         var chosen = wrong.value("pay", ways.size() == 1 ? ways.getFirst() : cart.pay());
         var picks = ways.stream().map(w -> Html.of("<label class=\"pick\"><input type=\"radio\" name=\"pay\" value=\"{}\"{} required> <span>{}<small>{}</small></span></label>", w, w.equals(chosen) ? Html.of(" checked") : Html.NONE,
                 w.equals("CASH") ? cart.kind().equals("COLLECT") ? "Pay when I collect it" : "Cash on delivery" : PAY.get(w), switch (w) {
                     case "CASH" -> "Nothing to pay now.";
                     case "ACCOUNT" -> "We send an invoice to " + buyer.business() + ".";
                     case "BANK" -> "We keep your order for " + (site.holdHours() % 24 == 0 ? site.holdHours() / 24 == 1 ? "1 day" : site.holdHours() / 24 + " days" : site.holdHours() + " hours") + " and send it once the money is here.";
+                    case "CARD" -> "You pay on the safe page of a payment service, right after this.";
                     default -> "For trying out this store. No money moves.";
                 })).toList();
         return Html.of("""
                 <div class="wide head"><h1>Checkout</h1>{}</div><div class="wide basket"><div>{}<h2>Your order</h2><p>{}<br>{}<br>{} <a href="{}/checkout">Change</a></p><ul>{}</ul>{}
                 <form class="form" id="order" method="post" action="{}/checkout/pay"><input type="hidden" name="seen" value="{}">{}{}{}</form></div>
                 <aside class="sum" aria-label="Total">{}{}{}<button class="button" form="order">Order now</button><p><small>By ordering you agree to pay this total.</small></p></aside></div>""",
-                steps(2), wrong.top(), cart.name(), cart.email(), sum.noParcel() ? "You get it on this site, right after payment" : cart.kind().equals("COLLECT") ? "You collect it" + (sum.way() == null || sum.way().place() == null ? "" : ": " + sum.way().place()) : cart.address(), base,
+                steps(2), wrong.top(), cart.name(), cart.email(), sum.noParcel() ? "You get it on this site, right after payment" : cart.kind().equals("COLLECT") ? "You collect it" + (sum.way() == null || sum.way().place() == null ? "" : ": " + sum.way().place()) + (sum.way() == null || sum.way().times() == null ? "" : ", " + companies.get().moment(cart.at())) : cart.address(), base,
                 sum.lines().stream().map(l -> Html.of("<li>{} x {}{}</li>", companies.get().number(l.quantity()), l.name(), Html.when(l.problem(), " <span class=\"wrong\">{}</span>"))).toList(),
                 sum.ok() ? Html.NONE : Html.of("<p><a href=\"{}/basket\">Change your basket</a></p>", base), base, sum.total().toPlainString(),
                 sum.total().signum() == 0 ? Html.of("<p>There is nothing to pay.</p>") : ways.isEmpty() ? Html.of("<p class=\"wrong\">You cannot pay for this here yet. Please contact us.</p>") : Html.of("<fieldset><legend>How do you want to pay?</legend>{}</fieldset>{}", picks, wrong.say("pay")),
@@ -429,6 +452,13 @@ class ShopPages {
                 <div class="narrow part center"><h1>Test payment</h1><p>This page takes the place of a payment company while the store is tried out. No money moves.</p><p class="price">{}</p><p>Order {}</p>
                 <form method="post" action="{}/order/{}/pay"><button class="button" name="result" value="paid">Pay</button> <button class="button plain" name="result" value="no">Do not pay</button></form></div>""",
                 shop.money(order.number("total")), order.text("number"), site.base(), order.text("code"));
+    }
+
+    /** The payment page is on another website. A form may not lead there, so this page goes on by itself. */
+    Html payCard(Site site, Rec order) {
+        var on = site.base() + "/order/" + order.text("code") + "/pay?go=1";
+        return Html.of("<meta http-equiv=\"refresh\" content=\"0;url={}\"><div class=\"narrow part center\"><h1>Payment</h1><p class=\"price\">{}</p><p>You go to the payment page now. Come back here after you paid.</p><p><a class=\"button\" href=\"{}\" rel=\"nofollow\">Go to the payment page</a></p></div>",
+                on, shop.money(order.number("total")), on);
     }
 
     // ---- an order
@@ -452,7 +482,8 @@ class ShopPages {
         if (good != null) say.add(Html.of("<div class=\"say good\" role=\"status\">{}</div>", good));
         if (o.is("pay", "ACCOUNT") && !ended) say.add(Html.of("<div class=\"say\">You pay this order by invoice.</div>"));
         if (o.is("state", "WAITING") && o.is("pay", "BANK")) say.add(Html.of("<div class=\"say\"><strong>Please pay {} by {}.</strong> Write {} with the payment.{}</div>", shop.money(o.number("total")), company.moment((OffsetDateTime) o.get("payBy")), o.text("number"), Words.rich(site.bankText(), site.base())));
-        if (o.is("state", "WAITING") && o.is("pay", "TEST")) say.add(Html.of("<div class=\"say\">This order is not paid yet. We keep it until {}. <p><a class=\"button\" href=\"{}/pay\">Pay now</a></p></div>", company.moment((OffsetDateTime) o.get("payBy")), base));
+        if (o.is("state", "WAITING") && o.is("pay", "CARD") && online.getObject().state(StoreOrders.PAID_ONLINE, o.id()) == com.modulyard.accounting.OnlinePayments.State.PENDING) say.add(Html.of("<div class=\"say\">Your bank is still working on your payment. This can take a few days. We send your order once the money is here.</div>"));
+        else if (o.is("state", "WAITING") && (o.is("pay", "TEST") || o.is("pay", "CARD"))) say.add(Html.of("<div class=\"say\">This order is not paid yet. We keep it until {}. <p><a class=\"button\" href=\"{}/pay\">Pay now</a></p></div>", company.moment((OffsetDateTime) o.get("payBy")), base));
         if (returning) say.add(Html.of("<div class=\"say\">You asked to send something back. We tell you how once we looked at it.</div>"));
         var rows = lines.stream().map(l -> Html.of("<tr><td>{}{}</td><td class=\"right\">{}</td><td class=\"right\">{}</td></tr>", l.description(), l.returned().signum() > 0 ? Html.of("<br><span class=\"muted\">{} sent back</span>", company.number(l.returned())) : Html.NONE, company.number(l.quantity()), shop.money(l.amount()))).toList();
         var back = !canReturn ? Html.NONE : Html.of("""
@@ -465,7 +496,7 @@ class ShopPages {
                 <div class="scroll"><table><thead><tr><th>Product</th><th class="right">Number</th><th class="right">Amount</th></tr></thead><tbody>{}</tbody><tfoot>{}<tr><th colspan="2">{}</th><th class="right">{}</th></tr></tfoot></table></div>{}
                 <dl class="facts"><div><dt>For</dt><dd>{}</dd></div>{}{}{}<div><dt>Payment</dt><dd>{}</dd></div>{}</dl>{}<form method="post" action="{}/again"><button class="linkish">Order the same again</button></form>{}</div>""",
                 o.text("number"), say, track, wrong.fields().isEmpty() || canReturn ? Html.NONE : wrong.top(), Html.join(extras(base, given), parts(site, base, parts)), rows, o.get("giftAmount") == null ? Html.NONE : Html.of("<tr><td colspan=\"2\">Paid with a gift card</td><td class=\"right\">-{}</td></tr>", shop.money(o.number("giftAmount"))), o.get("giftAmount") == null ? "Total" : "Paid in another way", shop.money(o.number("total")), o.text("how") == null ? Html.NONE : how(o.text("how").lines().toList()), o.text("name"),
-                Html.when(o.text("reference"), "<div><dt>Your order number</dt><dd>{}</dd></div>"), Html.when(o.text("address"), "<div><dt>Goes to</dt><dd>{}</dd></div>"), Html.when(o.text("way"), "<div><dt>{}</dt><dd>{}</dd></div>", collect ? "Collect at" : "Delivery", o.text("way")), PAY.get(o.text("pay")),
+                Html.when(o.text("reference"), "<div><dt>Your order number</dt><dd>{}</dd></div>"), Html.when(o.text("address"), "<div><dt>Goes to</dt><dd>{}</dd></div>"), Html.when(o.text("way"), "<div><dt>{}</dt><dd>{}</dd></div>", collect ? "Collect at" : "Delivery", o.text("way") + (o.get("collectAt") == null ? "" : ", " + company.moment((java.time.OffsetDateTime) o.get("collectAt")))), PAY.get(o.text("pay")),
                 invoices.isEmpty() ? Html.NONE : Html.of("<div><dt>Papers</dt><dd>{}</dd></div>", invoices.stream().map(i -> Html.of("<a href=\"{}/paper/{}\">{} {}</a><br>", base, i.id(), i.kind().equals("CREDIT") ? "Credit note" : "Invoice", i.number())).toList()),
                 back, base, StoreOrders.canCancel(o) && o.get("paidOn") == null ? Html.of("<form method=\"post\" action=\"{}/cancel\"><button class=\"linkish\">Cancel this order</button></form>", base) : Html.NONE);
     }
@@ -532,6 +563,46 @@ class ShopPages {
 
     // ---- account
 
+    Html savedLists(Site site, List<SavedLists.Saved> lists, SavedLists.Loaded loaded) {
+        var base = site.base();
+        var rows = lists.stream().map(list -> Html.of("""
+                <li class="card"><h2>{}</h2><ul>{}</ul>
+                  <form method="post" action="{}/account/lists"><input type="hidden" name="list" value="{}">
+                    <button class="button" name="action" value="load">Add to basket</button>
+                    <button class="button plain" name="action" value="remove">Remove list</button>
+                  </form>
+                </li>
+                """, list.name(), list.lines().stream().map(i -> Html.of("<li>{} × {}</li>", i.quantity(), i.name())).toList(), base, list.id())).toList();
+        return Html.of("<div class=\"narrow part\"><h1>Saved lists</h1>{}{}<p><a href=\"{}/basket\">Go to basket</a></p></div>",
+                loaded == null ? Html.NONE : Html.of("<div role=\"status\" class=\"say\"><p>Added {} lines. {} already in the basket.</p>{}</div>",
+                        loaded.added(), loaded.alreadyInBasket(), loaded.skippedDetails().isEmpty() ? Html.NONE
+                                : Html.of("<p>Skipped items</p><ul>{}</ul>", loaded.skippedDetails().stream()
+                                        .map(line -> Html.of("<li><strong>{}</strong> — {}</li>", line.name(), line.reason().message)).toList())),
+                lists.isEmpty() ? Html.of("<p>Save a list from your basket to reorder later.</p>") : Html.of("<ul class=\"lines\">{}</ul>", rows), base);
+    }
+
+    Html purchases(Site site, List<PurchaseRequests.Request> requests) {
+        var base = site.base();
+        var rows = requests.stream().map(r -> Html.of("""
+                <li class="card"><h2>{}</h2><p>{} · {} · {}</p><p>{}</p><ul>{}</ul>{}{}</li>
+                """, r.reference() == null ? "Purchase request" : r.reference(), r.requestedBy(), switch (r.state()) {
+                    case "WAITING" -> "Awaiting approval";
+                    case "APPROVED" -> "Approved";
+                    case "REJECTED" -> "Rejected";
+                    case "ORDERED" -> "Ordered";
+                    default -> "Replaced";
+                }, shop.money(r.total()), r.destination(),
+                r.items().stream().map(i -> Html.of("<li>{} × {} · {}</li>", i.quantity(), i.name(), shop.money(i.amount()))).toList(),
+                r.canDecide() ? Html.of("""
+                    <form method="post" action="{}/account/purchases"><input type="hidden" name="request" value="{}">
+                    <button class="button" name="decision" value="approve">Approve</button>
+                    <button class="button plain" name="decision" value="reject">Reject</button></form>
+                    """, base, r.id()) : Html.NONE,
+                r.canContinue() ? Html.of("<a class=\"button\" href=\"{}/checkout/pay\">Continue to checkout</a>", base) : Html.NONE)).toList();
+        return Html.of("<div class=\"narrow part\"><h1>Purchase requests</h1>{}<p><a href=\"{}/account\">My account</a></p></div>",
+                requests.isEmpty() ? Html.of("<p>There are no purchase requests yet.</p>") : Html.of("<ul class=\"lines\">{}</ul>", rows), base);
+    }
+
     Html signIn(Site site, String sentTo, Wrong wrong) {
         if (sentTo != null) return Html.of("<div class=\"narrow part\"><h1>Look in your mail</h1><p>We sent a link to {}. It works once, for 30 minutes.</p></div>", sentTo);
         return Html.of("""
@@ -557,10 +628,11 @@ class ShopPages {
         var rows = orders.stream().map(o -> Html.of("<tr><td><a href=\"{}/order/{}\">{}</a></td><td>{}</td><td>{}</td><td class=\"right\">{}</td></tr>", base, o.text("code"), o.text("number"), company.date(o.date("date")), state(o), shop.money(o.number("total")))).toList();
         return Html.of("""
                 <div class="wide part"><h1>My account</h1><p>{}</p>{}<h2>My orders</h2>{}<h2>My addresses</h2>{}
-                <form method="post" action="{}/account/leave"><button class="button plain">Sign out</button></form></div>""", customer.email(), buyer == null ? site.asks() ? asking(site) : Html.NONE : Html.of("<p><strong>{}</strong></p><p><a class=\"button\" href=\"{}/quick\">Order by code</a></p>", buyer.business(), base),
+                <p><a href="{}/account/lists">Saved lists</a></p>
+                <form method="post" action="{}/account/leave"><button class="button plain">Sign out</button></form></div>""", customer.email(), buyer == null ? site.asks() ? asking(site) : Html.NONE : Html.of("<p><strong>{}</strong></p><p><a class=\"button\" href=\"{}/quick\">Order by code</a> <a class=\"button plain\" href=\"{}/account/purchases\">Purchase requests</a></p>", buyer.business(), base, base),
                 rows.isEmpty() ? Html.of("<p>You have not ordered anything yet.</p>") : Html.of("<div class=\"scroll\"><table><thead><tr><th>Order</th><th>Date</th><th>State</th><th class=\"right\">Total</th></tr></thead><tbody>{}</tbody></table></div>", rows),
                 addresses.isEmpty() ? Html.of("<p>We remember an address when you order something.</p>") : Html.of("<ul class=\"lines\">{}</ul><br>", addresses.stream().map(a -> Html.of("<li><div></div><p>{}<br>{}</p><form method=\"post\" action=\"{}/account/forget\"><input type=\"hidden\" name=\"address\" value=\"{}\"><button class=\"linkish\" aria-label=\"Remove {}\">Remove</button></form></li>",
-                        a.name(), String.join(", ", java.util.stream.Stream.of(a.line1(), a.line2(), a.city(), a.postcode()).filter(java.util.Objects::nonNull).toList()), base, a.id(), a.line1())).toList()), base);
+                        a.name(), String.join(", ", java.util.stream.Stream.of(a.line1(), a.line2(), a.city(), a.postcode()).filter(java.util.Objects::nonNull).toList()), base, a.id(), a.line1())).toList()), base, base);
     }
 
     static String state(Rec o) {

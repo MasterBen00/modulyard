@@ -36,9 +36,9 @@ import org.springframework.web.multipart.MultipartFile;
 public class Setup {
 
     record Template(String key, String title, int accounts, String taxSource) {}
-    record Settings(boolean ready, List<Template> templates, String suggested, LocalDate lockedUntil, BigDecimal roundTo, int paymentDays, List<Integer> reminderDays, BigDecimal lateFeePercent, int lateFeeDays, boolean lateFeePost) {}
+    record Settings(boolean ready, List<Template> templates, String suggested, LocalDate lockedUntil, BigDecimal roundTo, int paymentDays, List<Integer> reminderDays, BigDecimal lateFeePercent, int lateFeeDays, boolean lateFeePost, boolean payOnline, UUID payoutAccount, boolean taxByPayment) {}
     record Choice(String template) {}
-    record Change(BigDecimal roundTo, Integer paymentDays, List<Integer> reminderDays, BigDecimal lateFeePercent, Integer lateFeeDays, Boolean lateFeePost) {}
+    record Change(BigDecimal roundTo, Integer paymentDays, List<Integer> reminderDays, BigDecimal lateFeePercent, Integer lateFeeDays, Boolean lateFeePost, Boolean payOnline, UUID payoutAccount, Boolean taxByPayment) {}
     record OpeningLine(int row, String account, String contact, String reference, LocalDate dueOn, BigDecimal debit, BigDecimal credit, String problem) {}
     record Opening(List<OpeningLine> lines, BigDecimal debit, BigDecimal credit, String problem, UUID entryId) {}
 
@@ -62,9 +62,9 @@ public class Setup {
         Actor.current().requireCompany();
         var templates = Charts.ALL.stream().map(c -> new Template(c.key(), c.title(), c.accounts().size(), c.taxSource())).toList();
         var suggested = companies.get().countryCode().equals("BD") ? "bangladesh" : "general";
-        var row = db.fetchOne("SELECT locked_until, round_to, payment_days, reminder_days, late_fee_percent, late_fee_days, late_fee_post FROM accounting.settings");
-        if (row == null) return new Settings(false, templates, suggested, null, null, 30, List.of(), null, 0, false);
-        return new Settings(true, templates, suggested, row.get(0, LocalDate.class), row.get(1, BigDecimal.class), row.get(2, Integer.class), List.of(row.get(3, Integer[].class)), row.get(4, BigDecimal.class), row.get(5, Integer.class), row.get(6, Boolean.class));
+        var row = db.fetchOne("SELECT locked_until, round_to, payment_days, reminder_days, late_fee_percent, late_fee_days, late_fee_post, pay_online, payout_account_id, tax_by_payment FROM accounting.settings");
+        if (row == null) return new Settings(false, templates, suggested, null, null, 30, List.of(), null, 0, false, true, null, false);
+        return new Settings(true, templates, suggested, row.get(0, LocalDate.class), row.get(1, BigDecimal.class), row.get(2, Integer.class), List.of(row.get(3, Integer[].class)), row.get(4, BigDecimal.class), row.get(5, Integer.class), row.get(6, Boolean.class), row.get(7, Boolean.class), row.get(8, UUID.class), row.get(9, Boolean.class));
     }
 
     @PostMapping("/setup")
@@ -104,8 +104,9 @@ public class Setup {
         if (fee != null && (fee.signum() <= 0 || fee.compareTo(BigDecimal.valueOf(100)) > 0)) throw Problem.invalidField("lateFeePercent", "Use more than 0 and at most 100, or leave it empty.");
         int feeDays = change.lateFeeDays() == null ? 0 : change.lateFeeDays();
         if (feeDays < 0 || feeDays > 365) throw Problem.invalidField("lateFeeDays", "Use between 0 and 365.");
-        if (db.execute("UPDATE accounting.settings SET round_to = ?, payment_days = ?, reminder_days = ?::integer[], late_fee_percent = ?, late_fee_days = ?, late_fee_post = ?", change.roundTo(), change.paymentDays(), days,
-                fee, feeDays, Boolean.TRUE.equals(change.lateFeePost())) == 0) throw Problem.conflict("Set up accounting first.");
+        if (change.payoutAccount() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL", change.payoutAccount()) == null) throw Problem.invalidField("payoutAccount", "Choose a bank account in your own currency.");
+        if (db.execute("UPDATE accounting.settings SET round_to = ?, payment_days = ?, reminder_days = ?::integer[], late_fee_percent = ?, late_fee_days = ?, late_fee_post = ?, pay_online = coalesce(?::boolean, pay_online), payout_account_id = ?::uuid, tax_by_payment = coalesce(?::boolean, tax_by_payment)", change.roundTo(), change.paymentDays(), days,
+                fee, feeDays, Boolean.TRUE.equals(change.lateFeePost()), change.payOnline(), change.payoutAccount(), change.taxByPayment()) == 0) throw Problem.conflict("Set up accounting first.");
         history.add("company", actor.companyId(), "changed accounting settings");
     }
 

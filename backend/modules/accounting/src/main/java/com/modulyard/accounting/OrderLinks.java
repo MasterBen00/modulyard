@@ -156,6 +156,18 @@ public class OrderLinks {
 
     @EventListener
     @Order(FIRST)
+    void split(Goods.Split split) {
+        var links = ofDocument(split.original());
+        for (var line : split.lines()) for (var link : links) {
+            if (!link.type().equals(split.type()) || !link.state().equals("WAITING") || !link.documentLine().equals(line.original())) continue;
+            db.execute("UPDATE accounting.order_link SET quantity = ?, state = ? WHERE document_line_id = ?::uuid AND order_id = ?::uuid AND order_line_id = ?::uuid AND state = 'WAITING'",
+                    line.remaining(), line.remaining().signum() == 0 ? "CANCELLED" : "WAITING", line.original(), link.order(), link.line());
+            add(link.orderType(), link.order(), link.line(), link.way(), split.type(), split.shipment(), line.line(), line.quantity(), "WAITING");
+        }
+    }
+
+    @EventListener
+    @Order(FIRST)
     void moved(Goods.Done done) {
         if (done.cancelled()) {
             db.execute("UPDATE accounting.order_link SET state = 'CANCELLED' WHERE document_id = ?::uuid", done.id());

@@ -4,6 +4,8 @@ import com.modulyard.platform.Actor;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.Email;
 import com.modulyard.platform.Jobs;
+import com.modulyard.platform.connections.Connections;
+import com.modulyard.platform.connections.Connector;
 import java.util.HashMap;
 import java.util.UUID;
 import org.jooq.DSLContext;
@@ -16,7 +18,10 @@ class Outgoing {
     static final String CUT = "Please write your answer above this line.";
     private static final int AUTOMATIC_A_DAY = 3;
 
-    private record Ticket(String number, String subject, String email) {}
+    /** @param phone the number on WhatsApp this customer wrote from, or null */
+    private record Ticket(String number, String subject, String email, String phone) {
+        String to() { return phone == null ? email : phone; }
+    }
 
     private final DSLContext db;
     private final Jobs jobs;
@@ -28,9 +33,11 @@ class Outgoing {
     record Missed(UUID ticket, UUID message) {}
     static final String MISSED = "helpdesk.chat_missed";
     private final Chats chats;
+    private final Connections connections;
 
-    Outgoing(Chats chats, DSLContext db, Jobs jobs, Settings settings, Addresses addresses, Company.Current companies) {
+    Outgoing(Chats chats, Connections connections, DSLContext db, Jobs jobs, Settings settings, Addresses addresses, Company.Current companies) {
         this.chats = chats;
+        this.connections = connections;
         this.db = db;
         this.jobs = jobs;
         this.settings = settings;
@@ -39,7 +46,7 @@ class Outgoing {
     }
 
     private Ticket ticket(UUID id) {
-        return db.fetchSingle("SELECT number, subject, requester_email FROM helpdesk.ticket WHERE id = ?::uuid", id).into(Ticket.class);
+        return db.fetchSingle("SELECT number, subject, requester_email, CASE WHEN source = 'WHATSAPP' THEN requester_phone END FROM helpdesk.ticket WHERE id = ?::uuid", id).into(Ticket.class);
     }
 
     /** Saves the reply and sends it. @return the address it went to, or null when the ticket has none */
@@ -49,9 +56,9 @@ class Outgoing {
             jobs.addAt(MISSED, new Missed(id, add(id, text, null, false)), java.time.OffsetDateTime.now().plusMinutes(2));
             return null;
         }
-        var message = add(id, text, ticket.email(), false);
-        if (ticket.email() != null) send(id, ticket, message, text, false);
-        return ticket.email();
+        var message = add(id, text, ticket.to(), false);
+        if (ticket.to() != null) send(id, ticket, message, text, false);
+        return ticket.to();
     }
 
     /**
@@ -60,11 +67,11 @@ class Outgoing {
      */
     boolean automatic(UUID id, String text) {
         var ticket = ticket(id);
-        if (ticket.email() == null) return false;
-        db.execute("SELECT pg_advisory_xact_lock(hashtextextended('helpdesk automatic ' || ? || ' ' || lower(?), 0))", Actor.current().requireCompany().toString(), ticket.email());
-        int sent = db.fetchSingle("SELECT count(*) FROM helpdesk.message WHERE automatic AND lower(sent_to) = lower(?) AND created_at > now() - interval '24 hours'", ticket.email()).get(0, Integer.class);
+        if (ticket.to() == null) return false;
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended('helpdesk automatic ' || ? || ' ' || lower(?), 0))", Actor.current().requireCompany().toString(), ticket.to());
+        int sent = db.fetchSingle("SELECT count(*) FROM helpdesk.message WHERE automatic AND lower(sent_to) = lower(?) AND created_at > now() - interval '24 hours'", ticket.to()).get(0, Integer.class);
         if (sent >= AUTOMATIC_A_DAY) return false;
-        send(id, ticket, add(id, text, ticket.email(), true), text, true);
+        send(id, ticket, add(id, text, ticket.to(), true), text, true);
         return true;
     }
 
@@ -94,7 +101,15 @@ class Outgoing {
                 """, Actor.current().requireCompany(), ticket, automatic, user, user, text, to).get(0, UUID.class);
     }
 
+    /** The name of an answer on WhatsApp at the outside service, with our own number of the message. */
+    static final String ANSWER = "helpdesk answer ";
+
     private void send(UUID id, Ticket ticket, UUID message, String text, boolean automatic) {
+        if (ticket.phone() != null) {
+            if (connections.ready(Connector.Kind.WHATSAPP)) connections.queue(Connector.Kind.WHATSAPP, "send", java.util.Map.of("to", ticket.phone(), "text", text), ANSWER + message);
+            else db.execute("INSERT INTO helpdesk.message (company_id, ticket_id, kind, automatic, text) VALUES (?::uuid, ?::uuid, 'NOTE', true, 'This answer was not sent, as WhatsApp is not connected. Connect it under Settings, Connections, or reach the customer by phone.')", Actor.current().requireCompany(), id);
+            return;
+        }
         var address = settings.get().address();
         var token = addresses.mailToken(id);
         var domain = address == null ? "help.invalid" : address.substring(address.indexOf('@') + 1);

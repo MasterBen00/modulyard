@@ -10,6 +10,7 @@ import PageHeader from '../../../core/ui/PageHeader.vue'
 import TextField from '../../../core/ui/TextField.vue'
 import { useForm } from '../../../core/ui/form'
 import { attempt, toast } from '../../../core/ui/toast'
+import ListsOut from './ListsOut.vue'
 import { sum, type Sync } from './syncs'
 
 interface Connection {
@@ -102,6 +103,7 @@ onMounted(async () => {
           <p v-if="c.lastError" class="mt-0.5 break-words text-bad">{{ c.lastError }}</p>
         </div>
         <span class="flex flex-wrap gap-1">
+          <RouterLink v-if="c.kind === 'CALENDAR'" to="/settings/account" class="link text-sm">Each person signs in under My account</RouterLink>
           <UButton v-if="c.signIn !== null" :color="c.signIn ? 'neutral' : 'primary'" :variant="c.signIn ? 'outline' : 'solid'" icon="i-lucide-log-in" @click="signIn(c.id)">{{ c.signIn ? 'Sign in again' : 'Sign in' }}</UButton>
           <UButton v-if="c.feeds.length" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :to="`/settings/connections/${c.id}/new-list`">Keep a list the same</UButton>
  <UButton color="neutral" variant="outline" icon="i-lucide-gauge" @click="openLimits(c)">Limits</UButton>
@@ -125,6 +127,7 @@ onMounted(async () => {
       </RouterLink></li>
     </ul>
   </template>
+  <ListsOut />
   <div v-if="calls.data.value?.length || messages.data.value?.length" class="mt-8 flex flex-wrap items-center justify-between gap-3"><h2 class="text-lg font-semibold">Recent work</h2><UButton v-if="failed" color="neutral" variant="outline" icon="i-lucide-rotate-cw" @click="again">Try the failed ones again</UButton></div>
   <div v-if="messages.data.value?.length" class="panel mt-3 overflow-x-auto"><table class="table"><caption class="sr-only">Messages from services</caption><thead><tr><th scope="col">When</th><th scope="col">Message from</th><th scope="col">About</th><th scope="col">Result</th></tr></thead>
     <tbody><tr v-for="m in messages.data.value" :key="m.id"><td class="whitespace-nowrap">{{ formatMoment(m.at) }}</td><td>{{ m.service }}</td><td>{{ m.operation }}</td><td :class="m.error && 'text-bad'">{{ stateOf[m.status] }}{{ m.error ? `: ${m.error}` : '' }}</td></tr></tbody></table></div>

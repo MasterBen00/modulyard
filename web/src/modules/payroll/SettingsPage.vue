@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { ref, watch } from 'vue'
 import { get, post, put } from '../../core/api'
 import { formatDate, today } from '../../core/format'
+import { me } from '../../core/session'
 import LinkInput from '../../core/records/LinkInput.vue'
 import { records } from '../../core/records/client'
 import FormField from '../../core/ui/FormField.vue'
@@ -12,25 +13,25 @@ import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 import { useRefresh } from './payroll'
 
-interface Settings { unusualPercent: string; attendanceFrom: string | null; dailyPays: string; hourlyPays: string; loanPercent: string; loanLeaves: string; lookBack: number; withClaims: boolean; payDays: number; smallestGroup: number; wageAccountId: string | null }
+interface Settings { unusualPercent: string; attendanceFrom: string | null; dailyPays: string; hourlyPays: string; loanPercent: string; loanLeaves: string; lookBack: number; withClaims: boolean; payDays: number; smallestGroup: number; wageAccountId: string | null; festivalMost: number | null; piecesFrom: string | null }
 interface Page { settings: Settings; start: { bangladesh: boolean; done: boolean; readOn: string; earliest: string } }
 const refresh = useRefresh()
 const { data, error } = useQuery({ queryKey: ['payroll', 'settings'], queryFn: () => get<Page>('/api/payroll/settings') })
 const form = useForm()
-const blank = { unusualPercent: '', attendanceFrom: '', dailyPays: 'MONTH', hourlyPays: 'MONTH', loanPercent: '', loanLeaves: '', lookBack: '', withClaims: true, payDays: '', smallestGroup: '', wageAccountId: null as string | null }
+const blank = { unusualPercent: '', attendanceFrom: '', dailyPays: 'MONTH', hourlyPays: 'MONTH', loanPercent: '', loanLeaves: '', lookBack: '', withClaims: true, payDays: '', smallestGroup: '', wageAccountId: null as string | null, festivalMost: '', piecesFrom: '' }
 const values = ref({ ...blank })
 const account = ref('')
 watch(data, async (d) => {
   if (!d) return
   const s = d.settings
-  values.value = { ...s, attendanceFrom: s.attendanceFrom ?? '', unusualPercent: String(s.unusualPercent), loanPercent: String(s.loanPercent), loanLeaves: String(s.loanLeaves), lookBack: String(s.lookBack), payDays: String(s.payDays), smallestGroup: String(s.smallestGroup) }
+  values.value = { ...s, attendanceFrom: s.attendanceFrom ?? '', unusualPercent: String(s.unusualPercent), loanPercent: String(s.loanPercent), loanLeaves: String(s.loanLeaves), lookBack: String(s.lookBack), payDays: String(s.payDays), smallestGroup: String(s.smallestGroup), festivalMost: String(s.festivalMost ?? ''), piecesFrom: s.piecesFrom ?? '' }
   if (s.wageAccountId) account.value = (await records('accounting.account').get(s.wageAccountId).catch(() => null))?.record.values.name ?? 'Chosen account'
 }, { immediate: true })
 const number = (text: string) => text.replaceAll(',', '').trim() || null
 const whole = (text: string) => { const n = Number(text); return Number.isInteger(n) && text.trim() ? n : -1 }
 async function save() {
   const x = values.value
-  if (await form.submit(() => put('/api/payroll/settings', { ...x, attendanceFrom: x.attendanceFrom || null, unusualPercent: number(x.unusualPercent), loanPercent: number(x.loanPercent), loanLeaves: number(x.loanLeaves), lookBack: whole(x.lookBack), payDays: whole(x.payDays), smallestGroup: whole(x.smallestGroup) }))) toast('Saved')
+  if (await form.submit(() => put('/api/payroll/settings', { ...x, attendanceFrom: x.attendanceFrom || null, piecesFrom: x.piecesFrom || null, unusualPercent: number(x.unusualPercent), loanPercent: number(x.loanPercent), loanLeaves: number(x.loanLeaves), lookBack: whole(x.lookBack), payDays: whole(x.payDays), smallestGroup: whole(x.smallestGroup), festivalMost: x.festivalMost ? whole(x.festivalMost) : null }))) toast('Saved')
   await refresh()
 }
 const first = useForm()
@@ -71,12 +72,14 @@ const pages = [['/r/payroll.structure', 'Pay structures'], ['/r/payroll.structur
           <FormField v-slot="x" label="Daily wages are paid" :error="form.fields.value.dailyPays"><select :id="x.id" v-model="values.dailyPays" class="input"><option value="MONTH">Each month</option><option value="WEEK">Each week</option></select></FormField>
           <FormField v-slot="x" label="Hourly wages are paid" :error="form.fields.value.hourlyPays"><select :id="x.id" v-model="values.hourlyPays" class="input"><option value="MONTH">Each month</option><option value="WEEK">Each week</option></select></FormField>
         </div>
+        <TextField v-if="me?.modules.includes('manufacturing')" v-model="values.piecesFrom" label="Pay for pieces made from" type="date" class="max-w-48" :error="form.fields.value.piecesFrom" help="Each run then adds what people earned with bundles since that day and were not paid yet. Choose a day after the last piece pay that you entered by hand. Empty: you enter it yourself." />
         <TextField v-model="values.lookBack" label="Look for corrections in the last months" class="max-w-24" inputmode="numeric" :error="form.fields.value.lookBack" help="Each run works out these months again and pays or takes the difference." />
       </div>
       <div class="space-y-4">
         <h2 class="font-semibold">Checks</h2>
         <TextField v-model="values.unusualPercent" label="Warn when net pay changes by more than, percent" class="max-w-24" inputmode="decimal" :error="form.fields.value.unusualPercent" />
         <TextField v-model="values.payDays" label="Wages must be paid within, days after the period" class="max-w-24" inputmode="numeric" :error="form.fields.value.payDays" />
+        <TextField v-model="values.festivalMost" label="Festival bonuses in a year, at most" class="max-w-24" inputmode="numeric" :error="form.fields.value.festivalMost" help="A run warns about more than this. Empty means that nobody counts them." />
       </div>
       <div class="space-y-4">
         <h2 class="font-semibold">Loans and expenses</h2>

@@ -11,6 +11,7 @@ export interface Money {
 }
 export interface Account { id: string; name: string }
 export interface LeaseView {
+  fees: { from: string; text: string; amount: string; tax: string | null; reason: string | null; person: string | null }[]
   rents: { from: string; rent: string; kind: 'START' | 'YEARLY' | 'AGREED'; reason: string | null; person: string | null }[]
   money: Money; checks: { id: string; name: string; state: string }[]; over: boolean; canPay: boolean; canCharge: boolean; canBill: boolean
 }

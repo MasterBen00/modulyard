@@ -5,6 +5,7 @@ import static com.modulyard.platform.insight.Dashboard.Widget.report;
 import static com.modulyard.platform.insight.Dashboard.Widget.trend;
 import static com.modulyard.platform.insight.Figure.between;
 
+import com.modulyard.accounting.Accounting;
 import com.modulyard.platform.insight.Dashboard;
 import com.modulyard.platform.insight.Figure;
 import com.modulyard.platform.insight.Figure.Better;
@@ -26,8 +27,26 @@ class PurchasingInsights {
     private static final String SEE = Purchasing.ORDER + ".view";
 
     @Bean
-    Insights buyingInsights(DSLContext db) {
+    Insights buyingInsights(DSLContext db, Matching matching) {
         return new Insights("purchasing", List.of(Shipments.datesWatch(db),
+                Watch.forQueue("purchasing.held_bills", "Bills held for a mismatch", Watch.Kind.UNPAID, "Open the bill to compare quantities and prices, record a missing receipt, or approve a difference.", Accounting.BILL, day -> matching.heldBills()),
+                Watch.forQueue("purchasing.awaiting_credit", "Awaiting supplier credit", Watch.Kind.UNPAID, "Returned goods still need a posted credit. Open the purchase order and check its linked credit notes.", Purchasing.ORDER,
+                        day -> Watch.scopedRows(db, Purchasing.ORDER, "o", """
+                                SELECT o.number || ', ' || c.name, o.id FROM purchasing.purchase_order o JOIN contacts.contact c ON c.id = o.contact_id
+                                 WHERE o.archived_at IS NULL AND EXISTS (SELECT 1 FROM purchasing.purchase_order_line l
+                                     WHERE l.parent_id = o.id AND l.returned > 0 AND coalesce(l.billed, 0) > coalesce(l.received, 0) - l.returned)
+                                """, "o.date, o.id")),
+                Watch.forQueue("purchasing.unused_credit", "Supplier return credits to apply", Watch.Kind.UNPAID, "Open the credit note to apply the remaining balance to a supplier bill.", Accounting.BILL,
+                        day -> Watch.scopedRows(db, Accounting.BILL, "b", """
+                                SELECT b.number || ', ' || c.name || ' · ' || trim_scale(coalesce(i.foreign_balance, i.balance)) ||
+                                       ' ' || coalesce(i.currency, (SELECT currency_code FROM platform.company WHERE id = platform.current_company())) || ' left to apply', b.id
+                                  FROM accounting.bill b JOIN contacts.contact c ON c.id = b.contact_id
+                                  JOIN accounting.open_item i ON i.source_id = b.id AND i.source_type = 'accounting.bill' AND i.side = 'SUPPLIER' AND NOT i.owed
+                                 WHERE b.kind = 'CREDIT' AND b.state = 'OPEN' AND b.archived_at IS NULL AND coalesce(i.foreign_balance, i.balance) > 0
+                                   AND EXISTS (SELECT 1 FROM accounting.order_link l WHERE l.document_id = b.id AND l.order_type = 'purchasing.order'
+                                     AND l.way = 'CREDITED' AND l.state = 'DONE' AND EXISTS (SELECT 1 FROM accounting.order_link r
+                                       WHERE r.order_id = l.order_id AND r.order_line_id = l.order_line_id AND r.way = 'BACK' AND r.state = 'DONE'))
+                                """, "b.date, b.id")),
                 new Watch("purchasing.papers", "Papers of suppliers that end soon", Watch.Kind.LATE, "They end within 30 days or have ended. Ask for a new one, check it and accept it.", Purchasing.SUPPLIER_PAPER + ".view", day -> Watch.rows(db, Purchasing.SUPPLIER_PAPER, """
                         SELECT c.name || ', ' || p.name || ', until ' || p.expires_on, p.id FROM purchasing.supplier_paper p JOIN contacts.contact c ON c.id = p.contact_id WHERE p.archived_at IS NULL AND p.state = 'ACCEPTED' AND p.expires_on <= ?::date + 30
                            AND NOT EXISTS (SELECT 1 FROM purchasing.supplier_paper n WHERE n.contact_id = p.contact_id AND n.kind = p.kind AND n.id <> p.id AND n.archived_at IS NULL AND n.state = 'ACCEPTED' AND (n.expires_on IS NULL OR n.expires_on > p.expires_on)) ORDER BY p.expires_on, p.id""", day)),

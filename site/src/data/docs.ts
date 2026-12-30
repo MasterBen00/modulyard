@@ -14,15 +14,17 @@ export const groups: { title: string; text: string; pages: Listed[] }[] = [
   { title: 'Start here', text: 'Install it, sign in, and find your way.', pages: [
     { file: 'using/README.md', slug: 'start-here', title: 'New here?', summary: 'What Modulyard is, and which guide to open for what you want.' },
     { file: 'using/1-set-up.md', slug: 'set-up', short: 'Set it up', summary: 'From an empty computer to a running app: one module, a kit, or everything.' },
+    { file: 'using/13-upgrade.md', slug: 'upgrade', short: 'Upgrade Modulyard', summary: 'Back up and update your existing app while keeping your data.' },
     { file: 'using/2-first-day.md', slug: 'your-first-day', summary: 'Your company, your people, and your first records.' },
     { file: 'using/3-around-the-app.md', slug: 'around-the-app', short: 'Around the app', summary: 'Lists, forms, search, files, and bringing in your data.' },
     { file: 'using/10-words.md', slug: 'words', summary: 'What the words in the app mean.' },
   ] },
   { title: 'Everyday work', text: 'Do the daily jobs of your business.', pages: [
+    { file: 'using/12-kits-and-modules.md', slug: 'kits-and-modules', short: 'Kits and modules', summary: 'Find your kit workflow, module guides, and optional provider connections.' },
     { file: 'using/4-sell.md', slug: 'sell', summary: 'Deals, quotes, orders, the till, the online store, and subscriptions.' },
     { file: 'using/11-online-store.md', slug: 'online-store', short: 'Online store', summary: 'Products, payment, delivery, and going online with your own shop.' },
     { file: 'using/5-stock.md', slug: 'buy-store-make-deliver', short: 'Stock and delivery', summary: 'Purchasing, stock, manufacturing, and delivery.' },
-    { file: 'using/6-services.md', slug: 'services', summary: 'Projects, bookings, rental, property, assets, and the help desk.' },
+    { file: 'using/6-services.md', slug: 'services', summary: 'Projects, bookings, rental, property, assets, the help desk, and restaurant, hotel, school, gym, and repair shop.' },
     { file: 'using/7-people.md', slug: 'people', summary: 'Employees, leave, payroll, and learning.' },
     { file: 'using/8-money.md', slug: 'money', short: 'Money', summary: 'Invoices, payments, the books, reports, and compliance.' },
     { file: 'using/9-work-together.md', slug: 'work-together', summary: 'Contacts, documents, team chat, automation, and connections.' },

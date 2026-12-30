@@ -36,7 +36,8 @@ class ManufacturingController {
     record Named(UUID id, String name) {}
 
     /** @param missing what is neither kept for this order nor free in the warehouse */
-    record MaterialView(UUID id, UUID item, String name, String unit, String tracking, BigDecimal quantity, BigDecimal used, BigDecimal reserved, BigDecimal free, BigDecimal missing, int step, String taken, List<String> lots) {}
+    record MaterialView(UUID id, UUID item, String name, String unit, String tracking, BigDecimal quantity, BigDecimal used, BigDecimal reserved, BigDecimal free, BigDecimal missing, int step, String taken, List<String> lots,
+                        BigDecimal held, BigDecimal expired, BigDecimal incoming) {}
     record StepView(UUID id, int step, String name, String centre, String state, BigDecimal good, BigDecimal scrapped, BigDecimal left, List<String> people, String supplier, List<Named> outside) {}
     record OrderView(BigDecimal left, String unit, String tracking, List<MaterialView> materials, List<StepView> steps, List<OutputView> output, List<Named> checks, boolean mayFinish) {}
     record OutputView(LocalDate date, BigDecimal quantity, List<String> lots, String person) {}
@@ -45,7 +46,7 @@ class ManufacturingController {
     record CostView(BigDecimal plannedMaterials, BigDecimal plannedWork, BigDecimal plannedOverhead, BigDecimal materials, BigDecimal labour, BigDecimal machine, BigDecimal overhead, BigDecimal finished, BigDecimal scrap, BigDecimal unfinished, BigDecimal outside,
             BigDecimal made, BigDecimal each, BigDecimal plannedEach, List<CostLine> lines) {}
 
-    record Row(UUID id, UUID order, String number, String product, String step, String centre, String state, BigDecimal left, String unit, LocalDate dueOn, boolean late, boolean urgent, List<String> people, boolean mine) {}
+    record Row(UUID id, UUID order, String number, String product, String step, String centre, String state, BigDecimal left, String unit, LocalDate dueOn, boolean late, boolean urgent, List<String> people, boolean mine, LocalDate scheduledOn) {}
     record Floor(List<Named> centres, List<Row> work, Named running) {}
     record Job(UUID id, UUID order, String number, UUID product, String productName, String unit, String tracking, int step, int steps, String name, String centre, String state, BigDecimal left, BigDecimal good, BigDecimal scrapped, BigDecimal quantity, LocalDate dueOn, boolean urgent,
             String instructions, String note, UUID list, BigDecimal plannedMinutes, BigDecimal workedMinutes, OffsetDateTime since, List<String> others, List<MaterialView> materials, List<Named> reasons, String lot, boolean last, boolean mayFinish, BigDecimal counted) {}
@@ -68,9 +69,11 @@ class ManufacturingController {
     private final History history;
     private final Company.Current companies;
     private final MaterialPlan planning;
+    private final FactoryMaterials recovery;
 
-    ManufacturingController(DSLContext db, Records records, MaterialLists lists, Production production, Quality quality, Workshop workshop, Stock stock, History history, Company.Current companies, MaterialPlan planning) {
+    ManufacturingController(DSLContext db, Records records, MaterialLists lists, Production production, Quality quality, Workshop workshop, Stock stock, History history, Company.Current companies, MaterialPlan planning, FactoryMaterials recovery) {
         this.planning = planning;
+        this.recovery = recovery;
         this.db = db;
         this.records = records;
         this.lists = lists;
@@ -128,17 +131,35 @@ class ManufacturingController {
     }
 
     private List<MaterialView> materials(UUID order, UUID warehouse, Integer step, int steps) {
-        return db.fetch("""
-                SELECT m.id, m.item_id, i.name, u.symbol, coalesce(k.tracking, 'NONE'), m.quantity, m.used, (SELECT coalesce(sum(r.quantity), 0) FROM inventory.reservation r WHERE r.line_id = m.id),
-                       (SELECT coalesce(sum(s.quantity - s.reserved), 0) FROM inventory.stock s JOIN inventory.location p ON p.id = s.location_id WHERE s.item_id = m.item_id AND p.warehouse_id = ?::uuid AND p.kind = 'STORAGE' AND s.quantity > 0), least(m.step, ?), m.taken,
+        var today = companies.get().today();
+        var materials = db.fetch("""
+                SELECT m.id, m.item_id, i.name, u.symbol, coalesce(k.tracking, 'NONE'), m.quantity, m.used, (%s),
+                       least(m.step, ?), m.taken,
                        (SELECT array_agg(x.n ORDER BY x.n) FROM (SELECT g.lot_number || CASE WHEN sum(g.quantity) = 1 THEN '' ELSE ': ' || trim_scale(sum(g.quantity)) END AS n FROM manufacturing.issue g WHERE g.material_id = m.id AND g.lot_number IS NOT NULL GROUP BY g.lot_number HAVING sum(g.quantity) > 0) x)
-                  FROM manufacturing.order_material m JOIN catalogue.item i ON i.id = m.item_id JOIN catalogue.unit u ON u.id = i.unit_id LEFT JOIN inventory.item_rule k ON k.item_id = m.item_id WHERE m.parent_id = ?::uuid AND (?::int IS NULL OR least(m.step, ?) = ?::int) ORDER BY m.position""",
-                warehouse, Math.max(steps, 1), order, step, Math.max(steps, 1), step).map(r -> {
+                  FROM manufacturing.order_material m JOIN catalogue.item i ON i.id = m.item_id JOIN catalogue.unit u ON u.id = i.unit_id LEFT JOIN inventory.item_rule k ON k.item_id = m.item_id WHERE m.parent_id = ?::uuid AND (?::int IS NULL OR least(m.step, ?) = ?::int) ORDER BY m.position
+                """.formatted(FactoryMaterials.RESERVED.formatted("m.id")),
+                today, Math.max(steps, 1), order, step, Math.max(steps, 1), step);
+        if (materials.isEmpty()) return List.of();
+        var balances = recovery.balances(warehouse, today).stream().collect(java.util.stream.Collectors.toMap(FactoryMaterials.Balance::item, b -> b));
+        var incoming = new HashMap<UUID, BigDecimal>();
+        db.fetch("""
+                SELECT l.item_id, sum(inventory.in_own_unit(l.item_id, l.unit_id, l.quantity)) FROM inventory.receipt r
+                  JOIN inventory.receipt_line l ON l.parent_id = r.id WHERE r.warehouse_id = ?::uuid AND r.state = 'WAITING' AND r.archived_at IS NULL
+                 GROUP BY l.item_id
+                """, warehouse).forEach(r -> incoming.put(r.get(0, UUID.class), r.get(1, BigDecimal.class)));
+        for (var t : recovery.incoming(warehouse, today, false)) incoming.merge(t.item(), t.quantity(), BigDecimal::add);
+        var allocated = new HashMap<UUID, BigDecimal>();
+        return materials.map(r -> {
+            var item = r.get(1, UUID.class);
+            var balance = balances.get(item);
             var reserved = r.get(7, BigDecimal.class);
-            var free = r.get(8, BigDecimal.class);
-            var missing = r.get(5, BigDecimal.class).subtract(r.get(6, BigDecimal.class)).subtract(reserved).subtract(free).max(BigDecimal.ZERO);
-            var lots = r.get(11, String[].class);
-            return new MaterialView(r.get(0, UUID.class), r.get(1, UUID.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(5, BigDecimal.class), r.get(6, BigDecimal.class), reserved, free, missing, r.get(9, Integer.class), r.get(10, String.class), lots == null ? List.of() : List.of(lots));
+            var need = r.get(5, BigDecimal.class).subtract(r.get(6, BigDecimal.class)).subtract(reserved).max(BigDecimal.ZERO);
+            var free = balance == null ? BigDecimal.ZERO : balance.free().subtract(allocated.getOrDefault(item, BigDecimal.ZERO)).max(BigDecimal.ZERO);
+            allocated.merge(item, free.min(need), BigDecimal::add);
+            var missing = need.subtract(free).max(BigDecimal.ZERO);
+            var lots = r.get(10, String[].class);
+            return new MaterialView(r.get(0, UUID.class), item, r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(5, BigDecimal.class), r.get(6, BigDecimal.class), reserved, free, missing, r.get(8, Integer.class), r.get(9, String.class), lots == null ? List.of() : List.of(lots),
+                    balance == null ? BigDecimal.ZERO : balance.held(), balance == null ? BigDecimal.ZERO : balance.expired(), incoming.getOrDefault(item, BigDecimal.ZERO));
         });
     }
 
@@ -195,6 +216,12 @@ class ManufacturingController {
                 });
     }
 
+    record Size(BigDecimal quantity) {}
+
+    @PostMapping("/orders/{id}/quantity")
+    @Transactional
+    public void resize(@PathVariable UUID id, @RequestBody Size size) { production.resize(run(id), size.quantity()); }
+
     @PostMapping("/orders/{id}/reserve")
     @Transactional
     public void reserve(@PathVariable UUID id) { production.reserve(run(id)); }
@@ -223,12 +250,12 @@ class ManufacturingController {
         var centres = db.fetch("SELECT id, name FROM manufacturing.work_centre WHERE archived_at IS NULL ORDER BY name").map(r -> new Named(r.get(0, UUID.class), r.get(1, String.class)));
         var work = db.fetch("SELECT w.id, o.id, o.number, i.name, w.name, c.name, w.state, u.symbol, o.due_on, o.urgent, " + PEOPLE + """
                 , EXISTS (SELECT 1 FROM manufacturing.work_time t WHERE t.work_order_id = w.id AND t.ended_at IS NULL AND t.user_id = ?::uuid),
-                       CASE WHEN w.step = 1 THEN o.quantity ELSE b.good - (SELECT coalesce(sum(q.quantity), 0) FROM manufacturing.quality_check q WHERE q.work_order_id = b.id AND q.state = 'WAITING') END - w.good - w.scrapped
+                       CASE WHEN w.step = 1 THEN o.quantity ELSE b.good - (SELECT coalesce(sum(q.quantity), 0) FROM manufacturing.quality_check q WHERE q.work_order_id = b.id AND q.state = 'WAITING') END - w.good - w.scrapped, o.scheduled_on
                   FROM manufacturing.work_order w JOIN manufacturing.production_order o ON o.id = w.order_id JOIN catalogue.item i ON i.id = o.item_id JOIN catalogue.unit u ON u.id = i.unit_id LEFT JOIN manufacturing.work_centre c ON c.id = w.centre_id
                   LEFT JOIN manufacturing.work_order b ON b.order_id = w.order_id AND b.step = w.step - 1
                  WHERE w.supplier_id IS NULL AND w.state IN ('READY', 'DOING', 'PAUSED') AND o.state IN ('RELEASED', 'DOING') AND (?::uuid IS NULL OR w.centre_id = ?::uuid) ORDER BY w.state <> 'DOING', o.urgent DESC, o.due_on, o.number, w.step LIMIT 200""", actor.userId(), centre, centre)
                 .map(r -> new Row(r.get(0, UUID.class), r.get(1, UUID.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class).substring(r.get(2, String.class).length() + 2), r.get(5, String.class), r.get(6, String.class), r.get(12, BigDecimal.class), r.get(7, String.class),
-                        r.get(8, LocalDate.class), r.get(8, LocalDate.class).isBefore(today), r.get(9, Boolean.class), list(r.get(10, String[].class)), r.get(11, Boolean.class)));
+                        r.get(8, LocalDate.class), r.get(8, LocalDate.class).isBefore(today), r.get(9, Boolean.class), list(r.get(10, String[].class)), r.get(11, Boolean.class), r.get(13, LocalDate.class)));
         var running = db.fetchOne("SELECT w.id, w.name FROM manufacturing.work_time t JOIN manufacturing.work_order w ON w.id = t.work_order_id WHERE t.user_id = ?::uuid AND t.ended_at IS NULL", actor.userId());
         return new Floor(centres, work, running == null ? null : new Named(running.get(0, UUID.class), running.get(1, String.class)));
     }
@@ -349,14 +376,18 @@ class ManufacturingController {
     @GetMapping("/plan")
     @Transactional(readOnly = true)
     public MaterialPlan.Plan plan(@RequestParam UUID warehouse, @RequestParam(defaultValue = "60") int days, @RequestParam(defaultValue = "7") int together) {
-        Actor.current().require(ORDER + ".create");
+        mayPlanMaterials();
         return planning.plan(warehouse, days, together);
     }
 
     @PostMapping("/plan")
     @Transactional
     public MaterialPlan.Made carryOut(@RequestBody Planned plan) {
-        Actor.current().require(ORDER + ".create");
+        mayPlanMaterials();
         return planning.carryOut(plan.warehouse(), plan.rows());
+    }
+
+    private static void mayPlanMaterials() {
+        if (!Actor.current().can(ORDER + ".create")) Actor.current().require(ManufacturingTypes.PLAN_VIEW);
     }
 }

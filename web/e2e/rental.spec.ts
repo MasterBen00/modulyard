@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { change, dayAhead, create, emailedLink, noSidewaysScroll, SIGNED_IN, unique } from './help'
+import { change, companyTimeZone, dayAhead, create, emailedLink, noSidewaysScroll, SIGNED_IN, unique } from './help'
 
 test.use({ storageState: SIGNED_IN })
 const inDays = (days: number) => dayAhead(days)
@@ -31,9 +31,10 @@ async function sign(page: Page) {
 
 test('a rental goes from the question on the phone to the invoice', async ({ page }) => {
   const { name, item, one, customer } = await prepare(page)
+  const zone = await companyTimeZone(page)
   await page.goto(`/r/rental.item/${item}`)
   const offer = page.getByRole('region', { name: 'Free and price' })
-  await offer.getByLabel('Until').fill(inDays(3))
+  await offer.getByLabel('Until').fill(dayAhead(3, zone))
   await expect(offer).toContainText('2 free')
   await expect(offer).toContainText('3 days')
   await offer.getByRole('link', { name: 'Start a rental' }).click()
@@ -58,7 +59,7 @@ test('a rental goes from the question on the phone to the invoice', async ({ pag
   await expect(counter.getByRole('img', { name: 'Signature' })).toBeVisible()
 
   await counter.getByRole('button', { name: 'Change the end' }).click()
-  await dialog.getByLabel('Until (required)').fill(inDays(4))
+  await dialog.getByLabel('Until (required)').fill(dayAhead(4, zone))
   await dialog.getByRole('button', { name: 'Change', exact: true }).click()
   await expect(dialog).toBeHidden()
   const money = page.getByRole('region', { name: 'Money' })

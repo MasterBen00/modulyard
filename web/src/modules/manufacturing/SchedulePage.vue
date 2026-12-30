@@ -11,13 +11,13 @@ import PageHeader from '../../core/ui/PageHeader.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
-import { daysFrom, share, span } from './schedule'
+import { daysFrom, remainingHours, share, span, type Maintenance } from './schedule'
 
 /** All open production orders on the hours the work centres have. Trying something changes nothing until it is used. */
 interface Block { step: string; centre: string | null; centreName: string | null; from: string; to: string; minutes: string }
-interface Row { id: string; number: string; item: string; product: string; quantity: string; unit: string; state: string; urgent: boolean; forWhom: string | null; dueOn: string; startsOn: string; endsOn: string | null; daysLate: number; waitsFor: string | null; missing: string[]; blocks: Block[] }
+interface Row { id: string; number: string; item: string; product: string; quantity: string; unit: string; state: string; urgent: boolean; forWhom: string | null; dueOn: string; startsOn: string; endsOn: string | null; daysLate: number; waitsFor: string | null; missing: string[]; blocks: Block[]; scheduledOn: string | null }
 interface Late { order: string; item: string; name: string; unit: string; quantity: string; neededOn: string; expectedOn: string | null; daysLate: number }
-interface Plan { today: string; daysOff: number[]; centres: { id: string; name: string; hours: string; load: { day: string; minutes: string }[] }[]; rows: Row[]; late: Late[]; inTime: number; byHand: boolean }
+interface Plan { today: string; daysOff: number[]; centres: { id: string; name: string; hours: string; load: { day: string; minutes: string }[]; maintenance: Maintenance[] }[]; rows: Row[]; late: Late[]; inTime: number; byHand: boolean }
 interface Extra { item: string; name: string; quantity: string; dueOn: string | null }
 interface Try { turn: string[]; hours: Record<string, string>; extra: Extra[]; early: boolean }
 interface Copy { id: string; name: string; content: Try; by: string | null }
@@ -39,7 +39,7 @@ const lateRows = computed(() => data.value?.rows.filter((r) => r.daysLate > 0 ||
 
 const search = ref('')
 const allCentres = ref(false)
-const shown = computed(() => (data.value?.centres ?? []).filter((c) => allCentres.value || c.load.length || trying.value.hours[c.id] !== undefined))
+const shown = computed(() => (data.value?.centres ?? []).filter((c) => allCentres.value || c.load.length || c.maintenance.length || trying.value.hours[c.id] !== undefined))
 const most = ref(50)
 const found = computed(() => {
   const words = search.value.trim().toLowerCase()
@@ -101,10 +101,21 @@ async function forget(c: Copy) {
   await client.invalidateQueries({ queryKey: ['list', 'schedule-copies'] })
 }
 const tone = (s: number) => (s > 0.95 ? 'bg-brand text-white' : s > 0.5 ? 'bg-brand/50' : s > 0 ? 'bg-brand/20' : 'bg-raised')
+const savingOrder = ref<string | null>(null)
+async function applyStart(row: Row) {
+  savingOrder.value = row.id
+  try {
+    await attempt(() => post(`/api/manufacturing/schedule/orders/${row.id}/apply`, { startsOn: row.startsOn }), 'Scheduled start saved')
+    await client.invalidateQueries({ queryKey: ['list'] })
+  } finally {
+    savingOrder.value = null
+  }
+}
 </script>
 
 <template>
   <PageHeader title="Schedule" note="When each production order is ready, with the hours that the work centres really have.">
+    <UButton v-if="can('manufacturing.maintenance_window.view')" to="/r/manufacturing.maintenance_window" color="neutral" variant="outline">Maintenance windows</UButton>
     <UButton color="neutral" variant="outline" icon="i-lucide-plus" @click="adding = true">Try a new order</UButton>
     <UButton v-if="may && changed" color="neutral" variant="outline" icon="i-lucide-copy" @click="keeping = true">Keep a copy</UButton>
     <UButton v-if="may && trying.turn.length" icon="i-lucide-check" @click="use">Use this line</UButton>
@@ -143,9 +154,11 @@ const tone = (s: number) => (s > 0.95 ? 'bg-brand text-white' : s > 0.5 ? 'bg-br
             <div class="flex shrink-0 flex-col"><button type="button" class="p-1 text-quiet hover:text-ink disabled:opacity-30" :disabled="i === 0" :aria-label="`Move ${r.number} to the front`" @click="move(i, 0)"><UIcon name="i-lucide-chevrons-up" class="block size-4" /></button><button type="button" class="p-1 text-quiet hover:text-ink disabled:opacity-30" :disabled="i === 0" :aria-label="`Move ${r.number} up`" @click="move(i, i - 1)"><UIcon name="i-lucide-chevron-up" class="block size-4" /></button><button type="button" class="p-1 text-quiet hover:text-ink disabled:opacity-30" :disabled="i === data.rows.length - 1" :aria-label="`Move ${r.number} down`" @click="move(i, i + 1)"><UIcon name="i-lucide-chevron-down" class="block size-4" /></button></div>
             <div class="min-w-0">
               <p class="break-words"><RouterLink v-if="!r.id.startsWith('00000000-')" :to="`/r/manufacturing.order/${r.id}`" class="link" draggable="false">{{ r.number }}</RouterLink><strong v-else>{{ r.number }}</strong> {{ formatNumber(r.quantity) }} {{ r.unit }} {{ r.product }}<UIcon v-if="r.urgent" name="i-lucide-flame" class="ml-1 inline-block size-3.5 text-bad" role="img" aria-label="Urgent" /></p>
-              <p :class="r.daysLate || !r.endsOn ? 'text-bad' : 'text-quiet'">{{ r.endsOn ? `Ready ${formatDate(r.endsOn)}` : 'Not ready within a year' }}{{ r.endsOn && r.daysLate ? `, ${r.daysLate} ${r.daysLate === 1 ? 'day' : 'days'} late` : '' }}</p>
-              <p v-if="r.missing.length" class="break-words text-bad">Nobody ordered {{ r.missing.slice(0, 3).join(', ') }}{{ r.missing.length > 3 ? ` and ${r.missing.length - 3} more` : '' }}</p>
+              <p :class="r.daysLate || !r.endsOn ? 'text-bad' : 'text-quiet'">{{ r.endsOn ? `Ready ${formatDate(r.endsOn)}` : r.missing.length ? 'Start blocked' : 'Not ready within a year' }}{{ r.endsOn && r.daysLate ? `, ${r.daysLate} ${r.daysLate === 1 ? 'day' : 'days'} late` : '' }}</p>
+              <p v-if="r.missing.length" class="break-words text-bad">Missing usable material: {{ r.missing.slice(0, 3).join(', ') }}{{ r.missing.length > 3 ? ` and ${r.missing.length - 3} more` : '' }}</p>
               <p v-else-if="r.waitsFor" class="break-words text-quiet">Waits for {{ r.waitsFor }}</p>
+              <p v-if="r.scheduledOn" class="text-quiet">Scheduled for {{ formatDate(r.scheduledOn) }}</p>
+              <UButton v-if="may && can('manufacturing.order.edit') && !changed && r.endsOn && !r.missing.length && r.state !== 'DOING' && r.scheduledOn !== r.startsOn" size="xs" color="neutral" variant="outline" :loading="savingOrder === r.id" :disabled="isFetching || !!savingOrder" @click="applyStart(r)">Use forecast start</UButton>
               <p v-if="r.forWhom" class="truncate text-quiet" :title="r.forWhom">For {{ r.forWhom }}</p>
             </div>
           </div>
@@ -169,8 +182,11 @@ const tone = (s: number) => (s > 0.95 ? 'bg-brand text-white' : s > 0.5 ? 'bg-br
           <span class="w-48 min-w-0 break-words">{{ c.name }}</span>
           <label class="flex items-center gap-2 text-quiet"><input class="input w-20 text-right" inputmode="decimal" :value="trying.hours[c.id] ?? String(Number(c.hours))" :aria-label="`Hours a day of ${c.name}`" @change="setHours(c.id, c.hours, ($event.target as HTMLInputElement).value)" />hours a day</label>
           <ol class="flex min-w-0 flex-1 basis-72 gap-0.5" :aria-label="`Use of ${c.name}`">
-            <li v-for="d in days.slice(0, 14)" :key="d.day" class="min-w-0 flex-1 rounded py-1.5 text-center text-xs" :class="tone(share(c, d.day))" :title="`${formatDate(d.day)}: ${Math.round(share(c, d.day) * 100)} %`"><span aria-hidden="true">{{ Number(d.day.slice(8)) }}</span><span class="sr-only">{{ formatDate(d.day) }}: {{ Math.round(share(c, d.day) * 100) }} %</span></li>
+            <li v-for="d in days.slice(0, 14)" :key="d.day" class="min-w-0 flex-1 rounded py-1.5 text-center text-xs" :class="remainingHours(c, d.day) < Number(c.hours) ? 'bg-warning/20' : tone(share(c, d.day))" :title="`${formatDate(d.day)} · ${data.daysOff.includes(d.week) ? 0 : remainingHours(c, d.day)} working hours · ${Math.round(share(c, d.day) * 100)}% booked`"><span aria-hidden="true">{{ Number(d.day.slice(8)) }}</span><span class="sr-only">{{ formatDate(d.day) }} · {{ data.daysOff.includes(d.week) ? 0 : remainingHours(c, d.day) }} working hours · {{ Math.round(share(c, d.day) * 100) }}% booked</span></li>
           </ol>
+          <ul v-if="c.maintenance.length" class="w-full text-sm text-quiet">
+            <li v-for="m in c.maintenance" :key="m.id"><RouterLink v-if="can('manufacturing.maintenance_window.view')" class="link" :to="`/r/manufacturing.maintenance_window/${m.id}`">{{ m.name }}</RouterLink><span v-else>{{ m.name }}</span> · {{ formatDate(m.from) }} to {{ formatDate(m.to) }} · {{ m.hoursPerDay === null ? 'Closed' : `${formatNumber(m.hoursPerDay)} hours unavailable per day` }}</li>
+          </ul>
         </li>
       </ul>
       <button v-if="shown.length < data.centres.length" type="button" class="link mt-2" @click="allCentres = true">Show {{ data.centres.length - shown.length }} without work</button>

@@ -52,10 +52,10 @@ class BookingSteps {
     /** For one booking, never more than its price, or null. */
     BigDecimal fee(UUID service, BigDecimal price) {
         var fee = rule(service).noShowFee();
-        return fee == null || price == null || price.signum() == 0 ? fee : fee.min(price);
+        return fee == null || price == null || price.signum() <= 0 ? null : fee.min(price);
     }
 
-    void waive(Rec r) { records.getObject().set(BOOKING, r.id(), Map.of("noShowFee", BigDecimal.ZERO), "let off the no-show fee"); }
+    void waive(Rec r) { records.getObject().set(BOOKING, r.id(), Map.of("feeWaivedAt", Places.utc(Instant.now())), "let off the no-show fee"); }
 
     static boolean started(Rec r) { return !Places.instant(r.get("startsAt")).isAfter(Instant.now()); }
 

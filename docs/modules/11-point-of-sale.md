@@ -64,6 +64,16 @@ Head office can give some tills other prices, buttons and limits. All other till
 
 A till gets changes within 15 minutes, or at once when somebody opens it. **Last got its prices** in the list of tills shows which one has not been online. A till without a connection goes on with the prices it has, so its receipts can carry a mark that the price was another one.
 
+### Publishing an assortment
+
+Open **Till assortments** and choose the shop rules and catalogue items for a draft. A manager marks it reviewed, then publishes it to every till using those rules. The till shows the name of the saved assortment with its items. **Get items again** fetches the latest release. An offline sale made from an older assortment is kept with a note for review when it reconnects.
+
+### Cross-store returns and shift settlement
+
+- In **Return or exchange**, enter the original receipt number. Check the selling and receiving stores, then choose what comes back. A manager enters a PIN before the receiving till can give the refund. The return uses the original price and tax and puts sellable goods into the receiving store's stock.
+- **Shift settlement** lists closed shifts with counted differences. The shop manager records what happened. A different person with review permission can confirm the explanation. A late receipt can reopen the exception. The original count and accounting entries remain available.
+- **Not sent yet** on the till distinguishes pending and rejected entries. After resolving a rejection, retry its receipt from the list. **Till stock exceptions** in the office shows saved receipts whose stock movements still need attention.
+
 ### Goods kept for a customer, and stock in other shops
 
 - **Keep for a customer**: put the goods on the bill, choose the customer, and choose "Keep for a customer" in the menu of the till. They pay a part or nothing. The price stays, and the goods are reserved in stock.

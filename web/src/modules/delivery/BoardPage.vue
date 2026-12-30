@@ -71,6 +71,7 @@ async function act(id: string, action: string, done: string) {
 
 <template>
   <PageHeader title="Dispatch board" :note="[day === today() ? `Today, ${formatDate(day)}` : formatDate(day), room].filter(Boolean).join('. ')">
+    <UButton v-if="can('delivery.job.view')" to="/delivery/exceptions" color="neutral" variant="outline" icon="i-lucide-list-checks">Exceptions</UButton>
     <UButton v-if="data && !past && data.drivers.length" color="neutral" variant="outline" icon="i-lucide-route" @click="planning = true">{{ off ? 'Plan again' : 'Plan the day' }}</UButton>
     <UButton v-if="can('delivery.job.create')" icon="i-lucide-plus" :to="newWith('delivery.job', { date: day })">New job</UButton>
   </PageHeader>

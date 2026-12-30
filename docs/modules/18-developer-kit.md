@@ -57,7 +57,7 @@ What turns Modulyard from a business app into a foundation.
 | **Salon** | 02, 06, 10, 15 | Salons, studios, tutors |
 | **Small factory** | 02, 03, 04, 05, 07, 12, 13 | Garments, food, furniture |
 
-A kit includes suitable roles, menus, dashboard, settings and a realistic sample company. There are ten kits, and each one is made, tested and started by `node dev.mjs check-generator`.
+A kit includes suitable roles, menus, dashboard, settings and a realistic sample company. There are fifteen kits, and each one is made, tested and started by `node dev.mjs check-generator`.
 
 ## Must always be true
 
@@ -74,3 +74,6 @@ The generator lists every module it added, what needed it, and what each part cr
 ## Main records
 
 Module manifest, Kit, Extension point, Generator answers, App lock file, Upgrade report.
+## Rehearse an upgrade locally
+
+Generate a disposable app from the current release and add a custom module. From that app, run `node cli/modulyard.mjs upgrade --from <candidate-folder>` to inspect the changes. Repeat with `--apply` in the disposable app. Verify the custom module is still present and boot the updated app with `node dev.mjs full`. Run the custom module's generated integration test to check record operations and permissions.

@@ -30,15 +30,17 @@ class Settings {
      * @param payDays days after the period in which wages must be paid
      * @param smallestGroup a department with fewer people has no line of its own in the books, so nobody's pay can be read there
      * @param wageAccountId where wage costs go; empty for the usual account
+     * @param festivalMost how many festival bonuses a person gets in a calendar year, or null when nobody counts
+     * @param piecesFrom pay for pieces made from this day on gets on the payslip by itself, or null when it does not
      */
-    record View(BigDecimal unusualPercent, LocalDate attendanceFrom, String dailyPays, String hourlyPays, BigDecimal loanPercent, BigDecimal loanLeaves, int lookBack, boolean withClaims, int payDays, int smallestGroup, UUID wageAccountId) {
+    record View(BigDecimal unusualPercent, LocalDate attendanceFrom, String dailyPays, String hourlyPays, BigDecimal loanPercent, BigDecimal loanLeaves, int lookBack, boolean withClaims, int payDays, int smallestGroup, UUID wageAccountId, Integer festivalMost, LocalDate piecesFrom) {
         /** Which kind of run pays a contract with this kind of wage. */
         String paysFor(String wageKind) {
             return switch (wageKind) { case "MONTHLY" -> "MONTH"; case "WEEKLY" -> "WEEK"; case "DAILY" -> dailyPays; default -> hourlyPays; };
         }
     }
 
-    private static final View FIRST = new View(new BigDecimal(20), null, "MONTH", "MONTH", new BigDecimal(50), BigDecimal.ZERO, 3, true, 7, 2, null);
+    private static final View FIRST = new View(new BigDecimal(20), null, "MONTH", "MONTH", new BigDecimal(50), BigDecimal.ZERO, 3, true, 7, 2, null, null, null);
 
     private final DSLContext db;
     private final History history;
@@ -51,8 +53,8 @@ class Settings {
     }
 
     View get() {
-        return db.resultQuery("SELECT unusual_percent, attendance_from, daily_pays, hourly_pays, loan_percent, loan_leaves, look_back, with_claims, pay_days, smallest_group, wage_account_id FROM payroll.setting")
-                .fetchOptional(r -> new View(r.get(0, BigDecimal.class), r.get(1, LocalDate.class), r.get(2, String.class), r.get(3, String.class), r.get(4, BigDecimal.class), r.get(5, BigDecimal.class), r.get(6, Integer.class), r.get(7, Boolean.class), r.get(8, Integer.class), r.get(9, Integer.class), r.get(10, UUID.class))).orElse(FIRST);
+        return db.resultQuery("SELECT unusual_percent, attendance_from, daily_pays, hourly_pays, loan_percent, loan_leaves, look_back, with_claims, pay_days, smallest_group, wage_account_id, festival_most, pieces_from FROM payroll.setting")
+                .fetchOptional(r -> new View(r.get(0, BigDecimal.class), r.get(1, LocalDate.class), r.get(2, String.class), r.get(3, String.class), r.get(4, BigDecimal.class), r.get(5, BigDecimal.class), r.get(6, Integer.class), r.get(7, Boolean.class), r.get(8, Integer.class), r.get(9, Integer.class), r.get(10, UUID.class), r.get(11, Integer.class), r.get(12, LocalDate.class))).orElse(FIRST);
     }
 
     void set(View next) {
@@ -65,6 +67,7 @@ class Settings {
         if (next.lookBack() < 0 || next.lookBack() > 12) problems.put("lookBack", "Use between 0 and 12.");
         if (next.payDays() < 0 || next.payDays() > 60) problems.put("payDays", "Use between 0 and 60.");
         if (next.smallestGroup() < 1 || next.smallestGroup() > 50) problems.put("smallestGroup", "Use between 1 and 50.");
+        if (next.festivalMost() != null && (next.festivalMost() < 1 || next.festivalMost() > 12)) problems.put("festivalMost", "Use between 1 and 12, or leave it empty.");
         boolean approved = db.fetchOne("SELECT 1 FROM payroll.run WHERE state IN ('APPROVED', 'PAID') LIMIT 1") != null;
         var ways = List.of("MONTH", "WEEK");
         if (!ways.contains(String.valueOf(next.dailyPays()))) problems.put("dailyPays", "Choose one from the list.");
@@ -75,11 +78,11 @@ class Settings {
         if (!problems.isEmpty()) throw Problem.invalidFields(problems);
         var company = Actor.current().requireCompany();
         db.execute("""
-                INSERT INTO payroll.setting (company_id, unusual_percent, attendance_from, daily_pays, hourly_pays, loan_percent, loan_leaves, look_back, with_claims, pay_days, smallest_group, wage_account_id)
-                VALUES (?::uuid, ?, ?::date, ?, ?, ?, ?, ?, ?, ?, ?, ?::uuid) ON CONFLICT (company_id) DO UPDATE SET unusual_percent = excluded.unusual_percent, attendance_from = excluded.attendance_from,
+                INSERT INTO payroll.setting (company_id, unusual_percent, attendance_from, daily_pays, hourly_pays, loan_percent, loan_leaves, look_back, with_claims, pay_days, smallest_group, wage_account_id, festival_most, pieces_from)
+                VALUES (?::uuid, ?, ?::date, ?, ?, ?, ?, ?, ?, ?, ?, ?::uuid, ?::integer, ?::date) ON CONFLICT (company_id) DO UPDATE SET unusual_percent = excluded.unusual_percent, attendance_from = excluded.attendance_from,
                   daily_pays = excluded.daily_pays, hourly_pays = excluded.hourly_pays, loan_percent = excluded.loan_percent, loan_leaves = excluded.loan_leaves, look_back = excluded.look_back,
-                  with_claims = excluded.with_claims, pay_days = excluded.pay_days, smallest_group = excluded.smallest_group, wage_account_id = excluded.wage_account_id""",
-                company, next.unusualPercent(), next.attendanceFrom(), next.dailyPays(), next.hourlyPays(), next.loanPercent(), next.loanLeaves(), next.lookBack(), next.withClaims(), next.payDays(), next.smallestGroup(), next.wageAccountId());
+                  with_claims = excluded.with_claims, pay_days = excluded.pay_days, smallest_group = excluded.smallest_group, wage_account_id = excluded.wage_account_id, festival_most = excluded.festival_most, pieces_from = excluded.pieces_from""",
+                company, next.unusualPercent(), next.attendanceFrom(), next.dailyPays(), next.hourlyPays(), next.loanPercent(), next.loanLeaves(), next.lookBack(), next.withClaims(), next.payDays(), next.smallestGroup(), next.wageAccountId(), next.festivalMost(), next.piecesFrom());
         history.add("company", company, "payroll settings changed", Map.of("Payroll settings", new History.Change(before.toString(), next.toString())));
     }
 }

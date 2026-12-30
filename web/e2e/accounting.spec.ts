@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dayAhead, create, noSidewaysScroll, SIGNED_IN, unique } from './help'
+import { dayAhead, create, kitRequest, noSidewaysScroll, SIGNED_IN, unique } from './help'
 
 test.use({ storageState: SIGNED_IN })
 
@@ -52,6 +52,11 @@ test('accounting goes from an invoice to a payment, the bank and the reports', a
   await page.getByRole('button', { name: 'Import a statement' }).click()
   await (await chooser).setFiles({ name: 'bank.csv', mimeType: 'text/csv', buffer: Buffer.from(`Date,Description,Amount\n${today},${text},${amount}\n`) })
   const line = page.getByRole('listitem', { name: text })
+  const review = page.getByRole('dialog', { name: 'Review bank statement' })
+  await expect(review.getByText('bank.csv')).toBeVisible()
+  await expect(review.getByText('Transactions in file')).toBeVisible()
+  await expect(line).toHaveCount(0)
+  await review.getByRole('button', { name: 'Confirm import' }).click()
   await line.getByRole('button', { name: new RegExp(shop) }).click()
   await expect(page.getByLabel('Matched lately').getByText(text)).toBeVisible()
   await noSidewaysScroll(page)
@@ -69,6 +74,15 @@ test('accounting goes from an invoice to a payment, the bank and the reports', a
   await page.goto('/accounting/months')
   await expect(page.getByRole('columnheader', { name: 'Drafts' })).toBeVisible()
   await noSidewaysScroll(page)
+  const carryover = await create(page, 'contacts.contact', { name: unique('Close review customer'), kind: 'ORGANISATION', customer: true })
+  // The oldest open month is the one that can be closed next.
+  const months = await kitRequest<{ month: string; closed: boolean }[]>(page, '/api/accounting/months')
+  await create(page, 'accounting.invoice', { contactId: carryover, date: `${months.filter((m) => !m.closed).at(-1)!.month}-15`, lines: [{ description: 'Review this draft', price: 12 }] })
+  await page.reload()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  const closing = page.getByRole('dialog')
+  await expect(closing.getByLabel('Through the closing date').getByText('Drafts', { exact: true })).toBeVisible()
+  await expect(closing.getByRole('button', { name: 'Close', exact: true }).last()).toBeDisabled()
   await page.goto('/settings/numbers')
   await expect(page.getByText('INV-')).toBeVisible()
   await noSidewaysScroll(page)

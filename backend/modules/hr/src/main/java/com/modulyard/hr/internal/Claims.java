@@ -7,9 +7,11 @@ import com.modulyard.hr.ClaimRepaid;
 import com.modulyard.hr.internal.People.Person;
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.Approvals;
+import com.modulyard.platform.BoughtFor;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.Numbers;
 import com.modulyard.platform.Problem;
+import com.modulyard.platform.StaffCosts;
 import com.modulyard.platform.records.Draft;
 import com.modulyard.platform.records.Rec;
 import com.modulyard.platform.records.Records;
@@ -49,8 +51,10 @@ class Claims implements Decisions.Handler {
     private final Approvals approvals;
     private final Numbers numbers;
     private final ApplicationEventPublisher events;
+    private final ObjectProvider<StaffCosts> books;
+    private final Optional<BoughtFor> projects;
 
-    Claims(DSLContext db, ObjectProvider<Records> records, Company.Current companies, People people, Decisions decisions, Approvals approvals, Numbers numbers, ApplicationEventPublisher events) {
+    Claims(DSLContext db, ObjectProvider<Records> records, Company.Current companies, People people, Decisions decisions, Approvals approvals, Numbers numbers, ApplicationEventPublisher events, ObjectProvider<StaffCosts> books, ObjectProvider<BoughtFor> boughtFor) {
         this.db = db;
         this.records = records;
         this.companies = companies;
@@ -59,6 +63,36 @@ class Claims implements Decisions.Handler {
         this.approvals = approvals;
         this.numbers = numbers;
         this.events = events;
+        this.books = books;
+        this.projects = boughtFor.stream().filter(b -> b.kind() == BoughtFor.Kind.PROJECT).findFirst();
+    }
+
+    /** What an expense can be for, when the app has projects. */
+    Optional<BoughtFor> projects() { return projects; }
+
+    /** People choose only projects that they may see. */
+    void checkProjects(Object lines) {
+        if (projects.isEmpty() || !(lines instanceof Collection<?> all)) return;
+        var type = projects.get().type();
+        for (var line : all) if (line instanceof Map<?, ?> values && values.get("projectId") != null) {
+            var found = Actor.current().can(type + ".view") ? records.getObject().find(type, Records.Query.all().where("id", "is", values.get("projectId"))).total() : 0;
+            if (found == 0) throw Problem.invalidField("lines", "Choose a project from the list.");
+        }
+    }
+
+    private void owe(Rec claim, Person person, LocalDate on) {
+        var kinds = db.fetch("SELECT id, name, account_id FROM hr.claim_kind").intoMap(r -> r.get(0, UUID.class));
+        var group = person.departmentId() == null ? null : db.fetchSingle("SELECT name FROM platform.department WHERE id = ?::uuid", person.departmentId()).get(0, String.class);
+        books.getObject().owe(CLAIM, claim.id(), claim.text("number"), on, claim.lines("lines").stream().map(l -> {
+            var kind = kinds.get((UUID) l.get("kindId"));
+            var project = l.get("projectId") == null || projects.isEmpty() ? null : projects.get().label((UUID) l.get("projectId"));
+            return new StaffCosts.Cost(kind.get(1, String.class) + ": " + l.get("description"), (BigDecimal) l.get("amount"), kind.get(2, UUID.class), project, group);
+        }).toList());
+    }
+
+    /** Whether this claim goes into the books of this company. A claim in a currency of earlier days does not. */
+    private boolean booked(Rec claim) {
+        return books.getIfAvailable() != null && books.getObject().ready() && claim.text("currency").equals(companies.get().currencyCode());
     }
 
     static Optional<String> locked(Rec claim) {
@@ -177,6 +211,7 @@ class Claims implements Decisions.Handler {
     public void approved(Rec claim, Person person) {
         var today = companies.get().today();
         decisions.set(CLAIM, claim.id(), Map.of("approvedOn", today), "to be repaid");
+        if (booked(claim)) owe(claim, person, today);
         events.publishEvent(new ClaimApproved(claim.id(), claim.text("number"), person.id(), person.contactId(), claim.number("total"), claim.text("currency"), today));
     }
 
@@ -191,7 +226,11 @@ class Claims implements Decisions.Handler {
         decisions.set(CLAIM, id, Map.of("state", "DRAFT", "managerOk", false, "rulesOk", false), "taken back");
     }
 
-    void repaid(Collection<UUID> ids, LocalDate on, String how, String reference) {
+    /** With the wages: the pay run writes it in the books. */
+    void repaid(Collection<UUID> ids, LocalDate on, String how, String reference) { repaid(ids, on, how, reference, null, false); }
+
+    /** @param bank the cash or bank account it was paid from, or null for the usual one; @param write whether it goes into the books here */
+    void repaid(Collection<UUID> ids, LocalDate on, String how, String reference, UUID bank, boolean write) {
         if (on == null || on.isAfter(companies.get().today())) throw Problem.invalidField("on", "Enter the day it was paid, today or before.");
         if (!HOW.contains(how)) throw Problem.invalidField("how", "Choose how it was paid.");
         if (reference != null && reference.length() > 200) throw Problem.invalidField("reference", "Use at most 200 characters.");
@@ -204,6 +243,11 @@ class Claims implements Decisions.Handler {
             values.put("paidReference", reference == null || reference.isBlank() ? null : reference.strip());
             decisions.set(CLAIM, id, values, "paid back");
             var person = people.get(claim.link("employeeId"));
+            if (write && booked(claim)) {
+                // Approved before the books were kept here.
+                if (books.getObject().owed(CLAIM, id).signum() == 0) owe(claim, person, on);
+                books.getObject().paid(CLAIM, id, claim.text("number"), on, bank, how.equals("CASH"));
+            }
             events.publishEvent(new ClaimRepaid(id, claim.text("number"), person.id(), person.contactId(), claim.number("total"), claim.text("currency"), on, how, reference));
             decisions.tell(person, "Paid back: " + claim.text("number") + ", " + companies.get().money(claim.number("total"), claim.text("currency")) + " " + claim.text("currency"), CLAIM, id);
         }

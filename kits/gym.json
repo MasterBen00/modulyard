@@ -1,0 +1,160 @@
+{
+  "title": "Gym",
+  "about": "Members, front desk, classes, training plans, workouts, progress, lockers, challenges and a training page for every member, for gyms, studios and sports clubs.",
+  "modules": [
+    "accounting",
+    "gym",
+    "bookings",
+    "subscriptions",
+    "pos",
+    "hr",
+    "marketing",
+    "website",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Front desk",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "gym.*.view": "ALL",
+        "gym.health.view": "NONE",
+        "gym.measure.view": "NONE",
+        "gym.workout.view": "NONE",
+        "gym.desk.work": "ALL",
+        "gym.money.record": "ALL",
+        "gym.member.*": "ALL",
+        "gym.member.archive": "NONE",
+        "gym.member.export": "NONE",
+        "gym.trial.*": "ALL",
+        "gym.trial.export": "NONE",
+        "gym.care.*": "ALL",
+        "gym.rent.*": "ALL",
+        "gym.locker.edit": "ALL",
+        "gym.health.create": "ALL",
+        "bookings.*.view": "ALL",
+        "bookings.booking.*": "ALL",
+        "bookings.booking.export": "NONE",
+        "bookings.session.*": "ALL",
+        "subscriptions.*.view": "ALL",
+        "subscriptions.subscription.create": "ALL",
+        "subscriptions.subscription.edit": "ALL",
+        "subscriptions.card.*": "ALL",
+        "subscriptions.door_check.view": "ALL",
+        "pos.sale.create": "ALL",
+        "pos.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Trainer",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "gym.desk.work": "ALL",
+        "gym.train.work": "ALL",
+        "gym.member.view": "ALL",
+        "gym.exercise.*": "ALL",
+        "gym.exercise.export": "NONE",
+        "gym.programme.*": "ALL",
+        "gym.programme.export": "NONE",
+        "gym.plan.*": "ALL",
+        "gym.plan.export": "NONE",
+        "gym.workout.*": "ALL",
+        "gym.workout.export": "NONE",
+        "gym.measure.*": "ALL",
+        "gym.measure.export": "NONE",
+        "gym.goal.*": "ALL",
+        "gym.goal.export": "NONE",
+        "gym.health.view": "ALL",
+        "gym.health.create": "ALL",
+        "gym.health.edit": "ALL",
+        "gym.care.*": "ALL",
+        "gym.care.export": "NONE",
+        "gym.challenge.*": "ALL",
+        "gym.challenge.export": "NONE",
+        "gym.trial.view": "ALL",
+        "gym.question.view": "ALL",
+        "bookings.*.view": "ALL",
+        "bookings.session.edit": "ALL",
+        "bookings.booking.edit": "ALL"
+      }
+    },
+    {
+      "name": "Gym manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*": "ALL",
+        "gym.*": "ALL",
+        "gym.settings.*": "NONE",
+        "bookings.*": "ALL",
+        "bookings.settings.*": "NONE",
+        "subscriptions.*": "ALL",
+        "subscriptions.settings.*": "NONE",
+        "pos.*": "ALL",
+        "pos.settings.*": "NONE",
+        "accounting.invoice.view": "ALL",
+        "marketing.*": "ALL",
+        "hr.employee.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "gym.member.view": "ALL",
+        "gym.rent.view": "ALL",
+        "gym.locker.view": "ALL",
+        "gym.money.record": "ALL",
+        "gym.reports.see": "ALL",
+        "subscriptions.*.view": "ALL",
+        "pos.*.view": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/gym/desk",
+      "title": "Front desk",
+      "icon": "i-lucide-door-open",
+      "permission": "gym.desk.work"
+    },
+    {
+      "to": "/r/gym.member",
+      "title": "Members",
+      "icon": "i-lucide-id-card",
+      "permission": "gym.member.view"
+    },
+    {
+      "to": "/gym/train",
+      "title": "My members",
+      "icon": "i-lucide-dumbbell",
+      "permission": "gym.workout.view"
+    },
+    {
+      "to": "/r/bookings.session",
+      "title": "Classes",
+      "icon": "i-lucide-calendar-days",
+      "permission": "bookings.session.view"
+    },
+    {
+      "to": "/r/subscriptions.subscription",
+      "title": "Memberships",
+      "icon": "i-lucide-repeat",
+      "permission": "subscriptions.subscription.view"
+    },
+    {
+      "to": "/gym/care",
+      "title": "Who may leave",
+      "icon": "i-lucide-heart-handshake",
+      "permission": "gym.care.view"
+    }
+  ]
+}

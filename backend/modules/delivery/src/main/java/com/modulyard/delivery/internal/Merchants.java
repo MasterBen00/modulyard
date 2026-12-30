@@ -6,6 +6,7 @@ import static com.modulyard.delivery.Delivery.MERCHANT;
 import static com.modulyard.delivery.Delivery.PAYOUT;
 
 import com.modulyard.contacts.Contacts;
+import com.modulyard.accounting.Accounting;
 import com.modulyard.contacts.PortalPart;
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.Company;
@@ -87,19 +88,37 @@ class Merchants {
         if (d.date("untilDate").isAfter(companies.get().today())) { d.problem("untilDate", "This day is still to come."); return; }
         var id = d.isNew() ? null : d.before().id();
         if (d.isNew() && db.fetchOne("SELECT 1 FROM delivery.payout WHERE merchant_id = ?::uuid AND state = 'DRAFT' AND archived_at IS NULL LIMIT 1", d.link("merchantId")) != null) { d.problem("merchantId", "There is a draft for this merchant already."); return; }
-        var m = db.fetchSingle("SELECT cash_percent, return_percent FROM delivery.merchant WHERE id = ?::uuid", d.link("merchantId"));
+        var m = db.fetchSingle("SELECT cash_percent, return_percent, settle_in_books FROM delivery.merchant WHERE id = ?::uuid", d.link("merchantId"));
         BigDecimal cash = BigDecimal.ZERO, charges = BigDecimal.ZERO;
         var lines = new ArrayList<Map<String, Object>>();
         for (var j : db.fetch("""
                 SELECT j.id, j.recipient, j.state, j.cash_collected, coalesce(j.charge, 0) FROM delivery.job j WHERE j.merchant_id = ?::uuid AND j.state IN ('DONE', 'RETURNED') AND j.archived_at IS NULL
-                   AND (coalesce(j.done_at, j.updated_at) AT TIME ZONE ?)::date <= ?::date AND NOT EXISTS (SELECT 1 FROM delivery.payout_line l WHERE l.job_id = j.id AND l.parent_id IS DISTINCT FROM ?::uuid) ORDER BY j.number LIMIT 5000""",
+                   AND (coalesce(j.done_at, j.updated_at) AT TIME ZONE ?)::date <= ?::date AND NOT EXISTS (SELECT 1 FROM delivery.payout_line l WHERE l.job_id = j.id AND NOT l.adjustment AND l.parent_id IS DISTINCT FROM ?::uuid) ORDER BY j.number LIMIT 5000""",
                 d.link("merchantId"), companies.get().timeZone().getId(), d.date("untilDate"), id)) {
             boolean done = j.get(2, String.class).equals("DONE");
             var in = done ? j.get(3, BigDecimal.class) : BigDecimal.ZERO;
             var charge = round(done ? j.get(4, BigDecimal.class).add(in.multiply(m.get(0, BigDecimal.class)).movePointLeft(2)) : j.get(4, BigDecimal.class).multiply(m.get(1, BigDecimal.class)).movePointLeft(2));
             cash = cash.add(in);
             charges = charges.add(charge);
-            lines.add(new HashMap<>(Map.of("jobId", j.get(0, UUID.class), "recipient", j.get(1), "ended", done ? "Delivered" : "Returned", "cash", in, "charge", charge, "net", in.subtract(charge))));
+            lines.add(new HashMap<>(Map.of("jobId", j.get(0, UUID.class), "recipient", j.get(1), "ended", done ? "Delivered" : "Returned",
+                    "cash", in, "charge", charge, "net", in.subtract(charge), "adjustment", false, "cashRate", m.get(0))));
+        }
+        if (Boolean.TRUE.equals(m.get(2))) for (var j : db.fetch("""
+                SELECT j.id, j.recipient, j.cash_collected, sum(l.cash), max(l.cash_rate) FILTER (WHERE NOT l.adjustment)
+                  FROM delivery.job j JOIN delivery.payout_line l ON l.job_id = j.id JOIN delivery.payout p ON p.id = l.parent_id
+                 WHERE j.merchant_id = ?::uuid AND j.state = 'DONE' AND p.state = 'PAID'
+                   AND (j.updated_at AT TIME ZONE ?)::date <= ?::date
+                 GROUP BY j.id HAVING j.cash_collected > sum(l.cash) ORDER BY j.number LIMIT 5000
+                """, d.link("merchantId"), companies.get().timeZone().getId(), d.date("untilDate"))) {
+            var collected = j.get(2, BigDecimal.class);
+            var settled = j.get(3, BigDecimal.class);
+            var rate = j.get(4, BigDecimal.class).movePointLeft(2);
+            var in = collected.subtract(settled);
+            var charge = round(collected.multiply(rate)).subtract(round(settled.multiply(rate)));
+            cash = cash.add(in);
+            charges = charges.add(charge);
+            lines.add(new HashMap<>(Map.of("jobId", j.get(0, UUID.class), "recipient", j.get(1), "ended", "Cash correction",
+                    "cash", in, "charge", charge, "net", in.subtract(charge), "adjustment", true, "cashRate", j.get(4))));
         }
         if (d.isNew() && lines.isEmpty()) { d.problem("merchantId", "There is nothing to settle until this day."); return; }
         d.set("lines", lines);
@@ -112,6 +131,7 @@ class Merchants {
     }
 
     void paid(Rec r) {
+        if (CourierAccounts.inBooks(db, r.link("merchantId"))) throw Problem.conflict("Ask Accounting to post this payout.");
         if (r.lines("lines").isEmpty()) throw Problem.conflict("There is nothing on this payout.");
         records.getObject().set(PAYOUT, r.id(), Map.of("state", "PAID", "paidOn", companies.get().today()), "paid");
     }
@@ -189,8 +209,17 @@ class Merchants {
         RecordType deliveryMerchant(DSLContext db) {
             return new RecordType(MERCHANT, "Merchant", "Merchants", "delivery.merchant", "name", Field.text("name", "Name").asReadOnly().searchable(), Field.link("contactId", "Contact", Contacts.CONTACT).asRequired().hiddenInList(),
                     percent("cashPercent", "Part of the collected cash we keep, %", "0"), percent("returnPercent", "Part of the charge for a parcel that comes back, %", "100"), Field.of("payEvery", "Pay every so many days. Empty for only by hand", Kind.WHOLE_NUMBER), Field.of("payTo", "Where we pay, such as a bank account", Kind.LONG_TEXT).hiddenInList(), Field.of("note", "Note for us", Kind.LONG_TEXT).hiddenInList(),
+                    Field.of("settleInBooks", "Reconcile deposits and post payouts in Accounting", Kind.YES_NO).startingWith("false"),
                     Field.lines("charges", "What we charge. The first line that fits counts. Without one, the charge of the area", "delivery.merchant_charge", Field.link("areaId", "Area. Empty for everywhere", AREA), Field.of("upToKg", "Up to kg. Empty for everything heavier", Kind.DECIMAL), money("charge", "Charge").asRequired()))
                     .beforeSave(d -> {
+                        if (!d.isNew() && (d.yes("settleInBooks") != d.before().yes("settleInBooks") || !java.util.Objects.equals(d.get("contactId"), d.before().get("contactId")))) {
+                            var papers = db.fetchOne("""
+                                    SELECT 1 WHERE EXISTS (SELECT 1 FROM delivery.payout WHERE merchant_id = ?::uuid AND state = 'PAID')
+                                       OR EXISTS (SELECT 1 FROM delivery.job j JOIN delivery.deposit_allocation a ON a.job_id = j.id WHERE j.merchant_id = ?::uuid)
+                                       OR EXISTS (SELECT 1 FROM delivery.job j JOIN delivery.claim c ON c.job_id = j.id WHERE j.merchant_id = ?::uuid AND c.entry_id IS NOT NULL)
+                                    """, d.before().id(), d.before().id(), d.before().id());
+                            if (papers != null) d.problem("settleInBooks", "Keep the merchant and settlement method on existing financial records.");
+                        }
                         if (d.get("contactId") != null) {
                             d.set("name", db.fetchSingle("SELECT name FROM contacts.contact WHERE id = ?::uuid", d.link("contactId")).get(0, String.class));
                             if (db.fetchOne("SELECT 1 FROM delivery.merchant WHERE contact_id = ?::uuid AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("contactId"), d.isNew() ? null : d.before().id()) != null) d.problem("contactId", "This contact is a merchant already.");
@@ -212,12 +241,14 @@ class Merchants {
             return new RecordType(PAYOUT, "Payout to a merchant", "Payouts to merchants", "delivery.payout", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.link("merchantId", "Merchant", MERCHANT).asRequired(), Field.of("untilDate", "Everything until", Kind.DATE).startingWith("TODAY"),
                     Field.choice("state", "State", "DRAFT", "Draft", "PAID", "Paid").asReadOnly(), money("cash", "Cash we collected").asReadOnly(), money("charges", "Our charges").asReadOnly(), money("net", "To pay. Below zero, they owe us").asReadOnly(), Field.of("paidOn", "Paid on", Kind.DATE).asReadOnly().hiddenInList(),
                     Field.text("reference", "Reference of the payment").searchable().hiddenInList(), Field.of("note", "Note", Kind.LONG_TEXT).hiddenInList(),
-                    Field.lines("lines", "Parcels", "delivery.payout_line", Field.link("jobId", "Parcel", JOB).asReadOnly(), Field.text("recipient", "Customer").asReadOnly(), Field.text("ended", "How it ended").asReadOnly(), money("cash", "Cash").asReadOnly(), money("charge", "Charge").asReadOnly(), money("net", "For the merchant").asReadOnly()))
-                    .sortedBy("-number").beforeSave(d -> merchants.getObject().fill(d)).printed(r -> "Payout", r -> null)
+                    Field.link("entryId", "Accounting entry", Accounting.ENTRY).asReadOnly().hiddenInList(),
+                    Field.lines("lines", "Parcels", "delivery.payout_line", Field.link("jobId", "Parcel", JOB).asReadOnly(), Field.text("recipient", "Customer").asReadOnly(), Field.text("ended", "How it ended").asReadOnly(), money("cash", "Cash").asReadOnly(), money("charge", "Charge").asReadOnly(), money("net", "For the merchant").asReadOnly(),
+                            Field.of("adjustment", "Cash correction", Kind.YES_NO).asReadOnly().hiddenInList(), Field.of("cashRate", "Cash fee rate", Kind.DECIMAL).asReadOnly().hiddenInList()))
+                    .sortedBy("-number").beforeSave(d -> merchants.getObject().fill(d)).printed(r -> "Payout", r -> null, "entryId", "lines.cashRate", "lines.adjustment")
                     .lockedWhen(r -> r.is("state", "PAID") ? Optional.of("This was paid.") : Optional.empty())
                     .beforeArchive(r -> { if (r.is("state", "PAID")) throw Problem.conflict("This was paid."); db.execute("DELETE FROM delivery.payout_line WHERE parent_id = ?::uuid", r.id()); })
                     .action(new Action("refresh", "Work it out again", PAYOUT + ".edit", false, r -> r.is("state", "DRAFT"), r -> records.getObject().change(PAYOUT, r.id(), r.version(), Map.of())))
-                    .action(new Action("paid", "Mark as paid", PAYOUT + ".edit", true, r -> r.is("state", "DRAFT"), r -> merchants.getObject().paid(r)));
+                    .action(new Action("paid", "Mark as paid", PAYOUT + ".edit", true, r -> r.is("state", "DRAFT") && !CourierAccounts.inBooks(db, r.link("merchantId")), r -> merchants.getObject().paid(r)));
         }
 
         /** A draft on the day it is due. A person looks at it and pays. */
@@ -227,7 +258,12 @@ class Merchants {
                     SELECT m.id, m.name, m.owner_id FROM delivery.merchant m WHERE m.archived_at IS NULL AND m.pay_every IS NOT NULL
                        AND coalesce((SELECT max(until_date) FROM delivery.payout p WHERE p.merchant_id = m.id AND p.archived_at IS NULL), m.created_at::date) + m.pay_every <= ?::date
                        AND NOT EXISTS (SELECT 1 FROM delivery.payout p WHERE p.merchant_id = m.id AND p.state = 'DRAFT' AND p.archived_at IS NULL)
-                       AND EXISTS (SELECT 1 FROM delivery.job j WHERE j.merchant_id = m.id AND j.state IN ('DONE', 'RETURNED') AND j.archived_at IS NULL AND j.updated_at < ?::date - 1 AND NOT EXISTS (SELECT 1 FROM delivery.payout_line l WHERE l.job_id = j.id))""", today, today)
+                       AND EXISTS (SELECT 1 FROM delivery.job j WHERE j.merchant_id = m.id AND j.state IN ('DONE', 'RETURNED')
+                           AND j.archived_at IS NULL AND j.updated_at < ?::date - 1
+                           AND (NOT EXISTS (SELECT 1 FROM delivery.payout_line l WHERE l.job_id = j.id)
+                                OR m.settle_in_books AND j.state = 'DONE' AND j.cash_collected > (
+                                    SELECT coalesce(sum(l.cash), 0) FROM delivery.payout_line l
+                                      JOIN delivery.payout p ON p.id = l.parent_id WHERE l.job_id = j.id AND p.state = 'PAID')))""", today, today)
                     .forEach(r -> {
                         var payout = records.getObject().make(PAYOUT, Map.of("merchantId", r.get(0, UUID.class), "untilDate", today.minusDays(1)));
                         if (r.get(2) != null) notifications.remind(Notifications.Kind.TASK, List.of(r.get(2, UUID.class)), "The payout for " + r.get(1) + " is ready to look at.", PAYOUT, payout);
@@ -296,7 +332,9 @@ class Merchants {
                     return db.resultQuery("SELECT p.id, p.number, p.paid_on, p.net, p.reference, p.cash, p.charges FROM delivery.payout p JOIN delivery.merchant m ON m.id = p.merchant_id WHERE m.contact_id = ?::uuid AND p.state = 'PAID' ORDER BY p.paid_on DESC, p.id DESC LIMIT 100", contact).fetch(r -> {
                         var about = new ArrayList<>(List.of("Cash collected " + company.money(r.get(5, BigDecimal.class)) + ", our charges " + company.money(r.get(6, BigDecimal.class))));
                         if (r.get(4) != null) about.add("Reference " + r.get(4));
-                        return new Item(r.get(0, UUID.class), "Payout " + r.get(1), r.get(2, LocalDate.class), company.currencyCode() + " " + company.money(r.get(3, BigDecimal.class)), "Paid", false, about, PAYOUT, List.of());
+                        var net = r.get(3, BigDecimal.class);
+                        return new Item(r.get(0, UUID.class), "Payout " + r.get(1), r.get(2, LocalDate.class), company.currencyCode() + " " + company.money(net),
+                                net.signum() < 0 ? "Owed by you" : "Paid", false, about, PAYOUT, List.of());
                     });
                 }
             };

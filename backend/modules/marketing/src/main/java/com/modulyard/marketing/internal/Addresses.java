@@ -98,6 +98,8 @@ class Addresses {
     String api(String path) { return webUrl + "/api/open/marketing/" + path; }
     String leavePage(UUID message) { return webUrl + "/open/marketing/leave/" + token(LEAVE, message, null); }
     String confirmPage(UUID consent, UUID consentKey) { return webUrl + "/open/marketing/confirm/" + token(CONFIRM, consent, consentKey); }
+    /** Short enough for a text, though it is signed like the others. */
+    String textStop(UUID message) { return webUrl + "/open/marketing/text/" + token(TextCampaigns.STOP, message, null); }
     String form(String code) { return webUrl + "/open/marketing/form/" + code; }
     String survey(String code) { return webUrl + "/open/marketing/survey/" + code; }
     String event(String code) { return webUrl + "/open/marketing/event/" + code; }

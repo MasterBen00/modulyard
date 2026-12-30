@@ -77,7 +77,7 @@ class ProjectsTypes {
                 Field.link("managerId", "Manager", Field.MEMBER), Field.link("templateId", "Start from template", TEMPLATE).hiddenInList(), Field.of("startsOn", "Starts", Kind.DATE).startingWith("TODAY"), Field.of("endsOn", "Ends", Kind.DATE),
                 Field.choice("billing", "Billing", BILLING), Field.of("price", "Fixed price", Kind.MONEY).hiddenInList().sensitive(MONEY), Field.link("itemId", "Bill as this service", Catalogue.ITEM).hiddenInList(),
                 Field.of("budget", "Budget for all costs", Kind.MONEY).hiddenInList().sensitive(MONEY), Field.of("budgetHours", "Budget in hours", Kind.DECIMAL).hiddenInList(),
-                Field.of("holdPercent", "Client holds back from each invoice, in %", Kind.DECIMAL).hiddenInList().sensitive(MONEY), Field.of("holdUntil", "Held back until", Kind.DATE).hiddenInList().sensitive(MONEY),
+                Field.of("costMarkup", "Added to costs the client pays, in %", Kind.DECIMAL).hiddenInList().sensitive(MONEY), Field.of("holdPercent", "Client holds back from each invoice, in %", Kind.DECIMAL).hiddenInList().sensitive(MONEY), Field.of("holdUntil", "Held back until", Kind.DATE).hiddenInList().sensitive(MONEY),
                 Field.link("costCentreId", "Label for its bills and expenses", Accounting.COST_CENTRE).asReadOnly().hiddenInList(),
                 Field.link("workflowId", "Workflow with own steps", WORKFLOW).hiddenInList(),
                 Field.of("planSavedOn", "Plan saved on", Kind.DATE).asReadOnly().hiddenInList(),
@@ -85,8 +85,9 @@ class ProjectsTypes {
                 Field.of("description", "Description", Kind.LONG_TEXT).hiddenInList())
                 .beforeSave(plans::checkProject).afterSave(p -> { plans.afterProject(p); Workflows.project(db, p); })
                 // A printed project may go to the client, so what is only for us stays off it.
+                .beforeSave(d -> { if (d.number("costMarkup") != null && (d.number("costMarkup").signum() < 0 || d.number("costMarkup").compareTo(java.math.BigDecimal.valueOf(1000)) > 0)) d.problem("costMarkup", "Use between 0 and 1,000."); })
                 .beforeSave(d -> { if (d.number("holdPercent") != null && (d.number("holdPercent").signum() < 0 || d.number("holdPercent").compareTo(java.math.BigDecimal.valueOf(50)) > 0)) d.problem("holdPercent", "Use between 0 and 50."); })
-                .printed(r -> "Project", r -> null, "holdPercent", "holdUntil", "price", "budget", "budgetHours", "billing", "itemId", "costCentreId", "templateId", "planSavedOn", "workflowId", "members.roleId", "ownerId")
+                .printed(r -> "Project", r -> null, "costMarkup", "holdPercent", "holdUntil", "price", "budget", "budgetHours", "billing", "itemId", "costCentreId", "templateId", "planSavedOn", "workflowId", "members.roleId", "ownerId")
                 .action(new Action("save_plan", "Save this plan to compare later", PROJECT + ".edit", true, r -> true, r -> log.getObject().savePlan(r)))
                 .action(new Action("template", "Save as template", TEMPLATE + ".create", false, r -> true, plans::saveAsTemplate));
     }
@@ -144,12 +145,14 @@ class ProjectsTypes {
     }
 
     @Bean
-    ModuleManifest projectsManifest(RecordType projectWorkItem, RecordType projectMeasurement, RecordType projectSiteDay, RecordType projectSubcontract, RecordType projectWorkflow, RecordType projectRequestForm, RecordType projectPlan, RecordType projectTask, RecordType projectTimeEntry, RecordType projectTemplate, RecordType projectRole, RecordType projectRate, RecordType projectHourPack, RecordType projectLogEntry, RecordType projectSprint, RecordType projectBooking) {
+    ModuleManifest projectsManifest(RecordType projectWorkItem, RecordType projectMeasurement, RecordType projectSiteDay, RecordType projectSubcontract, RecordType projectWorkflow, RecordType projectRequestForm, RecordType projectPlan, RecordType projectTask, RecordType projectTimeEntry, RecordType projectTemplate, RecordType projectRole, RecordType projectRate, RecordType projectHourPack, RecordType projectLogEntry, RecordType projectSprint, RecordType projectBooking, RecordType projectChangeOrder) {
         var all = new ArrayList<Permission>(List.of(new Permission(MONEY, "See prices, costs, budgets and profit of projects", false), new Permission(APPROVE, "Approve time, and enter it for others", false),
                 new Permission(BILL, "Start invoices from projects", false), new Permission(REPORTS, "See project reports with everyone's time", false), new Permission(SETTINGS, "Change project settings", false), new Permission(Construction.APPROVE, "Approve what was measured on site", false)));
         for (var type : List.of(projectPlan, projectTask, projectTimeEntry, projectTemplate, projectRole, projectRate, projectHourPack, projectLogEntry, projectSprint, projectBooking, projectWorkflow, projectRequestForm, projectWorkItem, projectMeasurement, projectSiteDay, projectSubcontract)) for (var p : type.permissions()) {
             all.add(p.forStaff(type == projectTimeEntry ? Staff.OWN : type == projectPlan && !p.key().endsWith(".view") || type == projectRate || type == projectHourPack || type == projectSubcontract || type == projectWorkItem && !p.key().endsWith(".view") || type == projectBooking ? Staff.NOTHING : Staff.USUAL));
         }
+        projectChangeOrder.permissions().forEach(p -> all.add(p.forStaff(Staff.NOTHING)));
+        all.add(new Permission(ChangeOrders.APPROVE, "Approve project change orders", false, Staff.NOTHING));
         return new ModuleManifest("projects", "Projects", List.of("contacts", "catalogue", "accounting"), all);
     }
 

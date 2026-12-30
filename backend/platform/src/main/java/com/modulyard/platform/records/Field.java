@@ -14,7 +14,8 @@ public record Field(String name, String title, Kind kind, boolean required, bool
 
     /** This field counts only for records whose other field has one of these values, or any value when there are none. */
     public record Only(String field, List<String> values) {
-        public boolean fits(Object value) { return value != null && !value.toString().isBlank() && (values.isEmpty() || values.contains(value.toString())) || values.contains("*"); }
+        /** A yes or no counts as filled in when it is yes. */
+        public boolean fits(Object value) { return value != null && !Boolean.FALSE.equals(value) && !value.toString().isBlank() && (values.isEmpty() || values.contains(value.toString())) || values.contains("*"); }
     }
 
     public record Choice(String value, String title) {}
@@ -78,7 +79,7 @@ public record Field(String name, String title, Kind kind, boolean required, bool
         return new Field(name, title, kind, required, readOnly, search, inList, choices, linkTo, linkWhere, viewPermission, linesTable, lines, custom, start, only, formula);
     }
 
-    /** Filled in when someone opens a new record. "TODAY" works for dates. Set it again when saving, as the API does not use it. */
+    /** Filled in when someone opens a new record. "TODAY" works for dates. Counts too when a new record comes through the API without this field. */
     public Field startingWith(String start) {
         return new Field(name, title, kind, required, readOnly, search, inList, choices, linkTo, linkWhere, viewPermission, linesTable, lines, custom, start, only, formula);
     }

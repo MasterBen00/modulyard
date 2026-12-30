@@ -33,10 +33,14 @@ class CrmFill implements Fill {
         owner.post("/api/m/crm/follow-ups", Map.of("type", "crm.lead", "id", lead, "sequenceId", sequence)).ok();
         owner.post("/api/m/crm/inbound-email", Map.of("messageId", "<fill@example.test>", "from", "ada@example.test", "subject", "Hi", "text", "Hi")).ok();
         owner.post("/api/crm/calendar").ok();
-        c.deal("Shared", "ownerId", me, "shares", List.of());
+        var shared = c.deal("Shared", "ownerId", me, "shares", List.of());
+        var plan = "/api/m/crm/deals/" + shared + "/plan";
+        owner.post(plan, Map.of("title", "Confirm delivery", "dueOn", java.time.LocalDate.now().plusDays(7), "side", "CUSTOMER")).ok();
+        owner.post(plan + "/share").ok();
         IntegrationTest.everything().sql("INSERT INTO crm.deal_share (company_id, parent_id, position, person_id, percent) SELECT company_id, id, 0, ?::uuid, 10 FROM crm.deal WHERE name = 'Shared' AND owner_id = ?::uuid").params(me, me).update();
         owner.put("/api/crm/own-mail", Map.of("share", "ALL", "skip", List.of())).ok();
         IntegrationTest.everything().sql("INSERT INTO crm.own_email (company_id, activity_id, user_id, message_id, sent, address, share, at) SELECT company_id, id, ?::uuid, '<own@example.test>', false, 'ada@example.test', 'ALL', now() FROM crm.activity WHERE company_id = ? ORDER BY id LIMIT 1").param(me).param(owner.companyId()).update();
+        IntegrationTest.everything().sql("INSERT INTO crm.deal_quote (company_id, deal_id, quote_id) SELECT company_id, id, gen_random_uuid() FROM crm.deal WHERE name = 'Shared' AND company_id = ?").param(owner.companyId()).update();
         c.convert(lead).ok();
         owner.daily();
     }

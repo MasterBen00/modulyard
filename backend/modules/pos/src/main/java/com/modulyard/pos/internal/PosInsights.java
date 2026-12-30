@@ -28,6 +28,22 @@ class PosInsights {
     @Bean
     Insights tillInsights(DSLContext db) {
         return new Insights("pos", List.of(
+                Watch.forQueue("pos.stock_pending", "Receipts awaiting stock movement", Watch.Kind.UNUSUAL,
+                        "Open the saved receipt, correct the stock problem and run the stock movement again.", Pos.SALE,
+                        day -> Watch.scopedRows(db, Pos.SALE, "s", """
+                                SELECT s.number || coalesce(' · ' || s.goods_problem, ''), s.id
+                                FROM pos.sale s WHERE s.goods = 'WAITING'
+                                """, "s.sold_at, s.id")),
+                Watch.forQueue("pos.settlement", "Shift settlement differences", Watch.Kind.UNUSUAL,
+                        "Open the shift to explain the difference or review an explanation.", Pos.SHIFT,
+                        day -> Watch.scopedRows(db, Pos.SHIFT, "s", """
+                                SELECT s.name || CASE WHEN e.explanation IS NULL THEN ' · Needs explanation' ELSE ' · Awaiting review' END, s.id
+                                FROM pos.shift s
+                                LEFT JOIN pos.shift_settlement e ON e.company_id = s.company_id AND e.shift_id = s.id AND e.revision = s.settlement_revision
+                                WHERE s.state = 'CLOSED' AND e.reviewed_at IS NULL AND EXISTS (
+                                    SELECT 1 FROM pos.shift_settlement_amount a
+                                    WHERE a.company_id = s.company_id AND a.shift_id = s.id AND a.expected <> a.counted)
+                                """, "s.closed_at DESC, s.id")),
                 new Watch("pos.check", "Till sales somebody should check", Watch.Kind.CHECK, "They were kept because the customer had already left. Open one, read why, and press Checked.", Pos.SALE + ".view", day -> Watch.rows(db, Pos.SALE,
                         "SELECT number || ': ' || to_check, id FROM pos.sale WHERE to_check IS NOT NULL ORDER BY sold_at")),
                 new Watch("pos.goods", "Sold goods that are still in stock", Watch.Kind.CHECK, "The stock could not be changed. It is tried again each morning. Correct the stock, then press Take from stock now.", Pos.SALE + ".view", day -> Watch.rows(db, Pos.SALE,

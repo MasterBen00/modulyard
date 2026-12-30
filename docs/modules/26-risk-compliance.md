@@ -93,3 +93,6 @@ Turn the page on in the risk settings, and give people its address. Anybody can 
 The app does not keep the network address or the account of the sender, and the web server that comes with it writes no log for these pages. The time of a report is kept. A company network, a proxy in front of the app or the person's own device may still show who opened the page, and the page says so.
 
 Only owners can read the reports at first, not managers. Give the right to one or two people you trust. If a report may be about an owner, use somebody outside the company as well. Some countries have their own rules for such channels, for example about how fast to answer.
+## Sales transaction holds
+
+A staff member who can create transaction holds can open a draft sales order and choose **Add transaction hold**. Record why confirmation must wait. Sales can confirm after the hold is released or after another person approves an exception linked to that hold. Exceptions apply through their stated end date. A confirmation that uses an exception is recorded on both the order and the exception.

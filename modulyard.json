@@ -22,6 +22,11 @@
     "learning",
     "bookings",
     "rental",
+    "restaurant",
+    "hotel",
+    "school",
+    "gym",
+    "repairs",
     "property",
     "assets",
     "risk",
@@ -31,5 +36,5 @@
     "marketing"
   ],
   "own": [],
-  "foundation": "0.1.0"
+  "foundation": "0.2.0"
 }

@@ -42,8 +42,10 @@ class PosDesk {
     JsonNode start() { return owner.get("/api/pos/start").ok().body(); }
     void pin(String who, String pin) { owner.put("/api/pos/cashiers/" + who + "/pin", Map.of("pin", pin)).ok(); }
 
-    PosDesk open(Object opening) {
-        shift = owner.post("/api/pos/shifts", Map.of("tillId", till, "device", device, "cashierId", cashier, "pin", "1973", "opening", opening)).ok().body().get("id").asString();
+    PosDesk open(Object opening) { return open(till, opening); }
+
+    PosDesk open(String tillId, Object opening) {
+        shift = owner.post("/api/pos/shifts", Map.of("tillId", tillId, "device", device, "cashierId", cashier, "pin", "1973", "opening", opening)).ok().body().get("id").asString();
         sequence = 0;
         return this;
     }

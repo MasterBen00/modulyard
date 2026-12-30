@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { create, noSidewaysScroll, SIGNED_IN, unique } from './help'
+import { create, dayAhead, noSidewaysScroll, SIGNED_IN, unique } from './help'
 
 test.use({ storageState: SIGNED_IN })
 
@@ -16,7 +16,7 @@ test('a box goes out and the customer moves the next one', async ({ page, browse
   const plan = await create(page, 'subscriptions.plan', { name: unique('Coffee club'), kind: 'PLAN', every: 1, unit: 'MONTH', boxEvery: 2, boxUnit: 'WEEK', goods: [{ itemId: beans, quantity: 2 }] })
   await create(page, 'subscriptions.price', { planId: plan, kind: 'FIXED', basePrice: 30, startsOn: '2020-01-01' })
   const customer = await create(page, 'contacts.contact', { name: unique('Drinker'), kind: 'PERSON', customer: true })
-  const day = await page.evaluate(() => new Date().toLocaleDateString('en-CA'))
+  const day = dayAhead(0)
   const id = await create(page, 'subscriptions.subscription', { planId: plan, contactId: customer, startsOn: day })
   await send(`/api/records/subscriptions.subscription/${id}/actions/start`)
   await page.goto(`/r/subscriptions.subscription/${id}`)

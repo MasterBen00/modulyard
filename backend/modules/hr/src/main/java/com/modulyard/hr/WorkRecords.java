@@ -67,6 +67,14 @@ public interface WorkRecords {
     record Claim(UUID id, String number, LocalDate approvedOn, BigDecimal amount, String currency) {}
 
     /**
+     * A benefit that goes through the wages, for the days it does.
+     *
+     * @param employeePays the person's part of a whole month
+     * @param companyPays the company's part of a whole month
+     */
+    record Benefit(UUID id, String name, LocalDate from, LocalDate to, BigDecimal employeePays, BigDecimal companyPays) {}
+
+    /**
      * The days added up.
      *
      * @param plannedDays days with a planned shift, before leave
@@ -83,7 +91,7 @@ public interface WorkRecords {
 
     /** @param days only days on which the person was employed, from joining to leaving */
     record Period(UUID employeeId, String code, String name, UUID contactId, LocalDate joinedOn, LocalDate leftOn, List<Contract> contracts, List<Day> days, Totals totals,
-            List<Leave> leave, List<Claim> claims) {}
+            List<Leave> leave, List<Claim> claims, List<Benefit> benefits) {}
 
     /** Everybody who was employed on at least one day of the period, by name. */
     List<UUID> employed(LocalDate from, LocalDate to);

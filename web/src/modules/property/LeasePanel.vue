@@ -54,11 +54,14 @@ async function bill() {
     <ul v-if="view.rents.length" class="mt-3 divide-y divide-line border-y border-line">
       <li v-for="r in view.rents" :key="r.from" class="flex justify-between gap-3 py-2"><span>{{ rentWords[r.kind] }} <span class="block text-xs text-quiet">{{ r.from > today() ? 'From' : 'Since' }} {{ formatDate(r.from) }}{{ r.reason ? `, ${r.reason}` : '' }}</span></span><span class="shrink-0 tabular-nums">{{ formatMoney(r.rent) }}</span></li>
     </ul>
+    <ul v-if="view.fees.length" class="mt-3 divide-y divide-line border-y border-line" aria-label="Fees">
+      <li v-for="f in view.fees" :key="f.text + f.from" class="flex justify-between gap-3 py-2"><span>{{ f.text }} <span class="block text-xs text-quiet">{{ f.from > today() ? 'From' : 'Since' }} {{ formatDate(f.from) }}{{ f.reason ? `, ${f.reason}` : '' }}</span></span><span class="shrink-0 tabular-nums">{{ Number(f.amount) ? formatMoney(f.amount) : 'Ended' }}</span></li>
+    </ul>
     <ul v-if="view.checks.length" class="mt-3 space-y-1"><li v-for="c in view.checks" :key="c.id" class="flex justify-between gap-3"><RouterLink class="link min-w-0" :to="`/r/property.inspection/${c.id}`">{{ c.name }}</RouterLink><span class="shrink-0 text-quiet">{{ c.state === 'DONE' ? 'Finished' : 'Open' }}</span></li></ul>
     <div v-if="type.canEdit && !record.archived" class="mt-3 flex flex-wrap gap-2">
       <template v-if="live">
         <UButton v-if="state === 'ACTIVE'" color="neutral" variant="outline" icon="i-lucide-door-open" @click="staying = 'notice'">Give notice</UButton>
-        <UButton color="neutral" variant="outline" icon="i-lucide-calendar-clock" @click="staying = 'change'">Change end or rent</UButton>
+        <UButton color="neutral" variant="outline" icon="i-lucide-calendar-clock" @click="staying = 'change'">Change end, rent or fees</UButton>
         <UButton color="neutral" variant="outline" icon="i-lucide-log-out" @click="staying = 'end'">End lease</UButton>
       </template>
       <UButton v-if="can('property.inspection.create')" color="neutral" variant="outline" icon="i-lucide-clipboard-check" :to="check(state === 'ACTIVE' ? 'IN' : 'OUT')">{{ state === 'ACTIVE' ? 'Move-in check' : 'Move-out check' }}</UButton>
@@ -110,6 +113,6 @@ async function bill() {
       <UButton v-if="view.canCharge && Number(money.held) && Number(money.owed) > 0" color="neutral" variant="outline" @click="paying = 'keep'">Keep part</UButton>
     </div>
   </section>
-  <StayDialog v-if="staying" :id="record.id" :kind="staying" :notice-days="Number(v.noticeDays)" :ends-on="v.endsOn ?? null" :last-on="v.lastOn ?? null" :rent="v.rent!" @close="staying = null" />
+  <StayDialog v-if="staying" :id="record.id" :kind="staying" :notice-days="Number(v.noticeDays)" :ends-on="v.endsOn ?? null" :last-on="v.lastOn ?? null" :rent="v.rent!" :fees="(v.fees as unknown as { text: string; amount: string }[] | undefined) ?? []" @close="staying = null" />
   <MoneyDialog v-if="money && (paying || undoing)" :id="record.id" :money :kind="paying ?? 'undo'" :charge="undoing" @close="paying = undoing = null" />
 </template>

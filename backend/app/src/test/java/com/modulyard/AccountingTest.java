@@ -213,6 +213,33 @@ class AccountingTest extends IntegrationTest {
     }
 
     @Test
+    void monthCloseFindsDraftsOlderThanTheFirstPostedEntry() {
+        var b = new Books(signUp("Review the close"));
+        var customer = customer(b, "Buying office");
+        var older = b.add(INVOICE, doc(customer, "2026-01-10", List.of(line(30))));
+        b.post(INVOICE, doc(customer, "2026-02-15", List.of(line(90))));
+        b.add(INVOICE, doc(customer, "2026-03-03", List.of(line(40))));
+        var months = "/api/accounting/months";
+        var close = Map.of("month", "2026-02");
+        assertThat(b.owner.post(months + "/close", close).is(409).body().toString()).contains("One document");
+        var step = b.add("accounting.close_step", Map.of("name", "Review carryover", "assigneeId", b.owner.me().get("userId").asString(), "dueDay", 3, "needed", true));
+        b.owner.upload("/api/accounting/bank/" + b.account("1020") + "/import", "bank.csv", "Date,Description,Amount\n2026-01-20,Unmatched,10\n".getBytes()).ok();
+        var reviewPath = months + "/2026-02/review";
+        var review = b.owner.get(reviewPath).ok().body();
+        assertThat(review.get("drafts").asInt()).isEqualTo(1);
+        assertThat(review.get("unmatched").asInt()).isEqualTo(1);
+        assertThat(review.get("missingRequired").get(0).asString()).contains("Review carryover");
+        assertThat(b.owner.get(months).ok().body().valueStream().filter(m -> m.get("month").asString().equals("2026-01")).findFirst().orElseThrow().get("drafts").asInt()).isEqualTo(1);
+        addMember(b.owner, "Staff").get(reviewPath).is(403);
+        b.owner.post("/api/records/" + INVOICE + "/" + older + "/archive").ok();
+        b.owner.post(months + "/close", close).is(409);
+        b.owner.post(months + "/2026-02/steps/" + step, Map.of("done", true)).ok();
+        assertThat(b.owner.get(reviewPath).ok().body().get("drafts").asInt()).isZero();
+        b.owner.post(months + "/close", close).ok();
+        same(b.figure(b.report("trial_balance", "on=2026-02-28"), "1100 Customers", 1), 90);
+    }
+
+    @Test
     void nothingIsPaidTwiceAndTheRestStaysAsAnAdvance() throws Exception {
         var b = new Books(signUp("Paying"));
         var shop = customer(b, "Shop");
@@ -325,6 +352,17 @@ class AccountingTest extends IntegrationTest {
         b.post("accounting.cash_entry", Map.of("direction", "SPENT", "date", "2026-05-03", "bankId", bank, "accountId", b.account("6100"), "description", "Rent", "amount", 80));
         var invoice = b.post(INVOICE, doc(shop, "2026-05-01", List.of(line(200))));
         var file = "My bank\nDate,Details,Money out,Money in\n04/05/2026,RENT,80.00,\n05/05/2026,SHOP,,200.00\n06/05/2026,FEE,2.50,\n06/05/2026,FEE,2.50,\n";
+        var preview = b.owner.upload(path + bank + "/preview", "s.csv", file.getBytes()).ok().body();
+        assertThat(preview.get("transactions").asInt()).isEqualTo(4);
+        assertThat(preview.get("from").asString()).isEqualTo("2026-05-04");
+        assertThat(preview.get("to").asString()).isEqualTo("2026-05-06");
+        same(Books.number(preview.get("inflow")), 200);
+        same(Books.number(preview.get("outflow")), 85);
+        var invalid = (file + "07/05/2026,ERROR,invalid,\n").getBytes();
+        b.owner.upload(path + bank + "/preview", "s.csv", invalid).is(422);
+        b.owner.upload(path + bank + "/import", "s.csv", invalid).is(422);
+        signUp("Separate bank company").upload(path + bank + "/preview", "s.csv", file.getBytes()).is(404);
+        assertThat(b.owner.get(path + bank).ok().body().get("waiting").asInt()).isZero();
         assertThat(b.owner.upload(path + bank + "/import", "s.csv", file.getBytes()).ok().body().get("added").asInt()).isEqualTo(4);
         assertThat(b.owner.upload(path + bank + "/import", "s.csv", (file + "07/05/2026,NEW,1,\n").getBytes()).ok().body().get("known").asInt()).isEqualTo(4);
         var view = b.owner.get(path + bank).ok().body();

@@ -3,7 +3,7 @@ import type { Field } from '../../../core/records/types'
 export interface Condition { field: string; operator: string; value: unknown; days: number | null; label: string | null }
 export interface Settings { person: string | null; title: string | null; text: string | null; days: number | null; to: string | null; toField: string | null; field: string | null; value: unknown; address: string | null; label: string | null }
 export interface Rule { name: string; type: string; startsWhen: keyof typeof whens; conditions: Condition[]; action: keyof typeof actions; settings: Settings; once: boolean; active: boolean }
-export interface SavedRule extends Rule { id: string; worksAs: string; lastRunAt: string | null; failed: number }
+export interface SavedRule extends Rule { id: string; worksAs: string; lastRunAt: string | null; failed: number; revision: number }
 export interface Run { id: string; recordId: string; recordName: string; status: 'waiting' | 'done' | 'failed'; result: string | null; attempts: number; at: string; canRepeat: boolean }
 
 export const whens = { CREATED: 'is added', CHANGED: 'is changed', SAVED: 'is added or changed', DAILY: 'fits, each morning' }

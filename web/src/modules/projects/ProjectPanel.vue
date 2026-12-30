@@ -31,7 +31,7 @@ const used = computed(() => Number(data.value?.budgetUsed ?? 0))
       <UButton v-if="open && can('projects.site_day.create')" color="neutral" variant="outline" icon="i-lucide-notebook-pen" class="justify-center" :to="newWith('projects.site_day', project.values, project.labels)">Add site day</UButton>
       <UButton v-if="open && can('projects.task.create')" color="neutral" variant="outline" icon="i-lucide-plus" class="justify-center" :to="newWith('projects.task', project.values, project.labels)">Add task</UButton>
       <UButton v-if="open && can('projects.time.create')" color="neutral" variant="outline" icon="i-lucide-clock" class="justify-center" :to="newWith('projects.time', project.values, project.labels)">Enter time</UButton>
-      <UButton v-if="open && can('projects.project.bill') && !['PREPAID', 'MEASURED'].includes(record.values.billing as string)" color="neutral" variant="outline" icon="i-lucide-receipt-text" class="justify-center" @click="billing = true">Make invoice</UButton>
+      <UButton v-if="open && can('projects.project.bill')" color="neutral" variant="outline" icon="i-lucide-receipt-text" class="justify-center" @click="billing = true">{{ ['PREPAID', 'MEASURED', 'NONE'].includes(record.values.billing as string) ? 'Bill costs' : 'Make invoice' }}</UButton>
     </div>
   </section>
   <PrepaidPanel v-if="record.values.billing === 'PREPAID' && can('projects.money.see')" :record />

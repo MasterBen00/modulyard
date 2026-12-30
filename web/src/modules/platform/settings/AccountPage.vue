@@ -11,6 +11,8 @@ import TextField from '../../../core/ui/TextField.vue'
 import { useForm } from '../../../core/ui/form'
 import { attempt, toast } from '../../../core/ui/toast'
 import PasskeysPanel from './PasskeysPanel.vue'
+import CalendarPanel from './CalendarPanel.vue'
+import PushPanel from './PushPanel.vue'
 import StandInPanel from './StandInPanel.vue'
 
 const client = useQueryClient()
@@ -88,6 +90,8 @@ const end = async (work: () => Promise<unknown>) => { await attempt(work, 'Signe
       <label v-for="(title, kind) in emailKinds" :key="kind" class="flex items-center gap-3 py-1 text-sm"><input type="checkbox" class="size-4 accent-brand" :checked="emails.data.value?.includes(kind)" :disabled="!emails.data.value" @change="toggleEmail(kind)" />{{ title }}</label>
       <p v-if="!me.emailConfirmed" class="mt-2 text-sm text-quiet">Emails start after you confirm your address.</p>
     </section>
+    <PushPanel v-if="me?.companyId" :kinds="emailKinds" />
+    <CalendarPanel v-if="me?.companyId" />
     <StandInPanel v-if="me?.companyId" />
     <section class="panel p-5"><FormField v-slot="f" label="Appearance"><select :id="f.id" v-model="theme" class="input" @change="applyTheme(theme)"><option value="system">Same as this device</option><option value="light">Light</option><option value="dark">Dark</option></select></FormField></section>
   </div>

@@ -6,18 +6,24 @@ import { toast } from '../../core/ui/toast'
 import { addItem, couponProblem, discountOf, needsManager, newBill, setQuantity, totals, terms } from './bill'
 import { lineNote } from './lots'
 import * as money from './money'
-import { atShop } from './shop'
+import { atShop, itemsOn } from './shop'
 import { newKey, Store } from './store'
-import type { Bill, Customer, Item, Line, Payment, Receipt, SavedReceipt, Shift, ShiftSums, Start, Unit, Waiting, Layaway } from './types'
+import type { Assortment, Bill, Customer, Item, Line, Payment, Receipt, SavedReceipt, Shift, ShiftSums, Start, Unit, Waiting, Layaway } from './types'
 
 // One till per page. Everything here survives a reload, a closed browser and a lost connection.
 
 /** 'other' means that another tab of this browser has the till. */
 export const phase = ref<'loading' | 'other' | 'empty' | 'closed' | 'open'>('loading')
 export const start = shallowRef<Start | null>(null)
-export const items = shallowRef<Item[]>([])
-export const itemsAt = ref<string | null>(null)
 export const shift = ref<Shift | null>(null)
+/** @param later the items with the prices of the next change, which count from that day on, with or without a connection */
+interface ItemSnapshot { tillId: string | null; items: Item[]; at: string | null; assortment: Assortment | null; later?: { from: string; items: Item[] } | null }
+const itemSnapshot = shallowRef<ItemSnapshot | null>(null)
+const currentItems = computed(() => itemSnapshot.value?.tillId === (shift.value?.tillId ?? null) ? itemSnapshot.value : null)
+const day = ref(today())
+export const items = computed(() => itemsOn(currentItems.value, day.value))
+export const itemsAt = computed(() => currentItems.value?.at ?? null)
+export const itemsAssortment = computed(() => currentItems.value?.assortment ?? null)
 export const cashierId = ref('')
 export const bill = ref<Bill>(newBill(true))
 export const held = ref<Bill[]>([])
@@ -36,7 +42,8 @@ export const decimals = computed(() => start.value?.company.decimals ?? 2)
 export const till = computed(() => start.value?.tills.find((t) => t.id === shift.value?.tillId) ?? null)
 export const cashier = computed(() => start.value?.cashiers.find((c) => c.id === cashierId.value) ?? null)
 export const sums = computed(() => totals(bill.value, decimals.value, start.value?.roundTo ?? null))
-export const askManager = computed(() => !!start.value && !cashier.value?.manager && !bill.value.approvalId && needsManager(bill.value, start.value.settings.maxDiscount, start.value.settings.returnsByManagers))
+export const askManager = computed(() => !!start.value && !bill.value.approvalId && (bill.value.lines.some((line) => line.crossStore)
+  || (!cashier.value?.manager && needsManager(bill.value, start.value.settings.maxDiscount, start.value.settings.returnsByManagers))))
 /** Sales that the server refused stay here until somebody looked at them. */
 export const troubled = computed(() => waiting.value.filter((w) => w.problem).length)
 export const amount = (value: string) => formatMoney(value)
@@ -69,9 +76,13 @@ export async function openPage() {
   void navigator.storage?.persist?.()
   device = (await store.get<string>('device')) ?? newKey()
   start.value = (await store.get<Start>('start')) ?? null
-  items.value = (await store.get<Item[]>('items')) ?? []
-  itemsAt.value = (await store.get<string>('itemsAt')) ?? null
   shift.value = (await store.get<Shift>('shift')) ?? null
+  itemSnapshot.value = (await store.get<ItemSnapshot>('itemSnapshot')) ?? {
+    tillId: shift.value?.tillId ?? null,
+    items: (await store.get<Item[]>('items')) ?? [],
+    at: (await store.get<string>('itemsAt')) ?? null,
+    assortment: (await store.get<Assortment>('itemsAssortment')) ?? null,
+  }
   sequence = (await store.get<number>('sequence')) ?? 1
   cashierId.value = (await store.get<string>('cashier')) ?? ''
   held.value = (await store.get<Bill[]>('held')) ?? []
@@ -80,11 +91,12 @@ export async function openPage() {
   // A reload while a sale was being sent: we do not know whether it arrived. Sending it again is safe.
   for (const w of waiting.value) if (w.body.offline === false) { w.body.offline = true; await store.change(toRaw(w)) }
   const open = await store.get<Bill>('bill')
-  if (open) bill.value = open
+  if (open) bill.value = waiting.value.some((entry) => entry.path === '/api/pos/sales' && entry.body.key === open.key)
+    ? newBill(start.value?.settings.taxIncluded ?? open.included) : open
   await store.set({ device })
   await refresh()
   if (!shift.value && start.value) phase.value = ready() ? 'closed' : 'empty'
-  setInterval(() => void sync(), 20_000)
+  setInterval(() => { day.value = today(); void sync() }, 20_000)
   setInterval(() => void refresh(), 15 * 60_000)
   addEventListener('online', () => void refresh())
   addEventListener('offline', () => (online.value = false))
@@ -126,22 +138,37 @@ export async function refresh() {
   }
 }
 
+/** @param on a day to come, or nothing for today */
+async function itemsFor(tillId?: string, on?: string) {
+  const all: Item[] = []
+  const mine = `${tillId ? `till=${tillId}&` : ''}${on ? `on=${on}&` : ''}`
+  let assortment: Assortment | null = null
+  let changes: string | null = null
+  for (let next: string | null = null, first = true; first || next; first = false) {
+    const page: { items: Item[]; next: string | null; assortment: Assortment | null; changes: string | null } = await ask('GET', `/api/pos/items?${mine}${next ? `after=${next}` : ''}`, undefined, 60)
+    if (!first && assortment?.id !== page.assortment?.id) throw new Error('The assortment changed while loading. Get the items again.')
+    if (first) changes = page.changes
+    assortment = page.assortment
+    all.push(...page.items)
+    next = page.next
+  }
+  return { all, assortment, changes }
+}
+
 let askAgain = false
 export async function loadItems() {
   // Another till was opened meanwhile, and it can have other prices.
   if (loadingItems.value) return void (askAgain = true)
   loadingItems.value = true
   try {
-    const all: Item[] = []
-    const mine = shift.value ? `till=${shift.value.tillId}&` : ''
-    for (let next: string | null = null, first = true; first || next; first = false) {
-      const page: { items: Item[]; next: string | null } = await ask('GET', `/api/pos/items?${mine}${next ? `after=${next}` : ''}`, undefined, 60)
-      all.push(...page.items)
-      next = page.next
+    const tillId = shift.value?.tillId
+    const { all, assortment, changes } = await itemsFor(tillId)
+    const later = changes ? { from: changes, items: (await itemsFor(tillId, changes)).all } : null
+    if (tillId === shift.value?.tillId) {
+      const snapshot = { tillId: tillId ?? null, items: all, at: new Date().toISOString(), assortment, later }
+      await store.set({ itemSnapshot: snapshot })
+      itemSnapshot.value = snapshot
     }
-    items.value = all
-    itemsAt.value = new Date().toISOString()
-    await store.set({ items: all, itemsAt: itemsAt.value })
   } finally {
     loadingItems.value = false
   }
@@ -157,6 +184,7 @@ export const saveBill = () => store.set({ bill: bill.value, held: held.value })
 
 export async function add(item: Item, unit: Unit = item.units[0]!, quantity = '1'): Promise<Line> {
   bill.value.approvalId = null
+  if (!bill.value.lines.some((line) => !line.returnsLine)) bill.value.assortmentId = itemsAssortment.value?.id ?? null
   const line = addItem(bill.value, item, unit, quantity, decimals.value, item.id === start.value?.settings.giftItemId)
   if (bill.value.customer) await priceFor(bill.value)
   await saveBill()
@@ -261,9 +289,21 @@ export const layawayStep = (id: string, what: 'deposits' | 'cancel', body: objec
  * When nobody answers, the sale counts and is sent later.
  */
 export async function finish(payments: Payment[], tip: string | null = null): Promise<Receipt> {
+  finishing = true
+  try {
+    await syncing
+    return await saveSale(payments, tip)
+  } finally {
+    finishing = false
+    if (online.value) void sync()
+  }
+}
+
+async function saveSale(payments: Payment[], tip: string | null): Promise<Receipt> {
   const b = bill.value
   const s = sums.value
   const settings = start.value!
+  const nextBill = newBill(settings.settings.taxIncluded)
   const number = `${shift.value!.name}-${String(sequence).padStart(4, '0')}`
   const soldAt = new Date().toISOString()
   const receipt: Receipt = {
@@ -273,15 +313,18 @@ export async function finish(payments: Payment[], tip: string | null = null): Pr
   }
   const entry: Waiting = {
     path: '/api/pos/sales', title: `Receipt ${number}`, problem: null,
+    crossStore: b.lines.some((line) => line.crossStore),
     body: {
       key: b.key, shiftId: shift.value!.id, sequence, cashierId: cashierId.value, contactId: b.customer?.id ?? null, soldAt, offline: false, approvalId: b.approvalId, note: b.note || null, taxIncluded: b.included, roundTo: settings.roundTo,
       lines: b.lines.map((l) => ({
         itemId: l.itemId, unitId: l.unitId || null, description: l.name, quantity: l.quantity, price: l.price, listPrice: l.list, discount: discountOf(l, b.coupon), cardCode: l.card ?? null, tableLine: b.order ? (l.tableLine ?? l.id) : null, taxGroupId: l.taxGroupId, taxPercent: l.taxPercent, note: l.note, returnsLine: l.returnsLine, damaged: l.damaged, lots: l.lots ?? [],
       })),
       payments: payments.map((p) => ({ methodId: p.methodId, amount: p.amount, received: p.received, reference: p.reference })), total: s.total, coupon: b.coupon?.code ?? null, tip, guestOrderId: b.order?.id ?? null, layawayId: b.layaway?.id ?? null,
+      assortmentId: b.assortmentId,
     },
   }
-  entry.at = await store.keep(entry, { sequence: sequence + 1 })
+  const nextRecent = [receipt, ...recent.value].slice(0, 30)
+  entry.at = await store.keep(entry, { sequence: sequence + 1, bill: nextBill, recent: nextRecent })
   const known = online.value && !signedOut.value
   if (known) {
     try {
@@ -289,23 +332,21 @@ export async function finish(payments: Payment[], tip: string | null = null): Pr
     } catch (error) {
       if (error instanceof Problem && error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429) {
         // The number was not used, so the next sale gets it.
-        await store.sent(entry.at, { sequence })
+        if (entry.crossStore && error.status === 403) b.approvalId = null
+        await store.sent(entry.at, { sequence, bill: b, recent: recent.value })
         throw error
       }
     }
   }
   sequence++
-  recent.value = [receipt, ...recent.value].slice(0, 30)
-  bill.value = newBill(settings.settings.taxIncluded)
-  const after = { bill: bill.value, recent: recent.value }
-  if (receipt.id) await store.sent(entry.at, after)
+  recent.value = nextRecent
+  bill.value = nextBill
+  if (receipt.id) await store.sent(entry.at, { recent: recent.value })
   else {
     entry.body.offline = true
     await store.change(entry)
-    await store.set(after)
     waiting.value.push(entry)
   }
-  if (online.value) void sync()
   return receipt
 }
 
@@ -327,16 +368,34 @@ async function drop(entry: Waiting) {
 }
 
 let syncing: Promise<void> | null = null
+let finishing = false
 /** Sends what waits, oldest first. One at a time, as the server keeps them in order. */
 export function sync(): Promise<void> {
+  if (finishing) return Promise.resolve()
   return (syncing ??= send().finally(() => (syncing = null)))
 }
-async function send() {
+export async function retryWaiting(at?: number) {
+  while (syncing) await syncing
+  return (syncing = send({ at }).finally(() => (syncing = null)))
+}
+export async function approveWaiting(entry: Waiting, managerId: string, pin: string) {
+  if (!entry.crossStore || !waiting.value.some((candidate) => candidate.at === entry.at)) return
+  const approved = await ask<{ id: string }>('POST', '/api/pos/approvals', { shiftId: entry.body.shiftId, managerId, pin })
+  if (!waiting.value.some((candidate) => candidate.at === entry.at)) return
+  await store.change({ ...entry, body: { ...entry.body, approvalId: approved.id } })
+  entry.body.approvalId = approved.id
+  await retryWaiting(entry.at)
+}
+async function send(retry?: { at?: number }) {
   for (const entry of [...waiting.value]) {
+    if (retry?.at !== undefined && entry.at !== retry.at) continue
+    if (!retry && entry.problem) continue
     try {
       const saved = await ask<{ id: string }>('POST', entry.path, entry.body, 20)
-      const receipt = recent.value.find((r) => entry.title === `Receipt ${r.number}`)
-      if (receipt) receipt.id = saved.id
+      if (entry.path === '/api/pos/sales') {
+        const receipt = recent.value.find((r) => entry.title === `Receipt ${r.number}`)
+        if (receipt) receipt.id = saved.id
+      }
       await store.sent(entry.at!, { recent: recent.value })
       waiting.value = waiting.value.filter((w) => w.at !== entry.at)
     } catch (error) {
@@ -344,8 +403,10 @@ async function send() {
       // It stays, and is tried again. Somebody has to see why the server does not take it.
       const problem = error instanceof Error ? error.message : 'Something went wrong.'
       const here = waiting.value.find((w) => w.at === entry.at)
-      if (here && here.problem !== problem) {
+      const status = error instanceof Problem ? error.status : undefined
+      if (here && (here.problem !== problem || here.rejectedStatus !== status)) {
         here.problem = problem
+        here.rejectedStatus = status
         await store.change(toRaw(here))
       }
     }
@@ -381,7 +442,11 @@ export async function approve(managerId: string, pin: string) {
 
 // ---- receipts
 
-export const findReceipt = (number: string) => ask<SavedReceipt>('GET', `/api/pos/receipts?number=${encodeURIComponent(number)}`)
+export const findReceipt = (number: string) => {
+  const params = new URLSearchParams({ number })
+  if (shift.value) params.set('tillId', shift.value.tillId)
+  return ask<SavedReceipt>('GET', `/api/pos/receipts?${params}`)
+}
 export const emailReceipt = (id: string, email: string) => ask('POST', `/api/pos/receipts/${id}/email`, { email })
 
 /** Bill changes and prices for a total of nothing are easy to miss, so the bill says it. */

@@ -67,6 +67,8 @@ class StoreBuyerTest extends IntegrationTest {
         var order = d.only();
         assertThat(order.get("values").get("state").asString()).isEqualTo("OPEN");
         assertThat(order.get("values").get("contactId").asString()).isEqualTo(contact);
+        assertThat(order.get("values").get("reference").asString()).isEqualTo("PO 77");
+        assertThat(d.get("sales.order", order.get("values").get("orderId").asString()).get("reference").asString()).isEqualTo("PO 77");
         d.act(ORDER, order.get("id").asString(), "paid").is(409);
 
         // 300 of 500 is used, sent or not.
@@ -87,6 +89,101 @@ class StoreBuyerTest extends IntegrationTest {
         d.act(BUYER, buyer, "stop").ok();
         assertThat(stranger.see("/shop").plain()).doesNotContain("Coffee beans");
         stranger.press(path + "/again").is(409);
+    }
+
+    @Test
+    void colleaguesApproveTheExactPurchaseBeforeAnOrderExists() {
+        var d = new WebsiteDesk(signUp("Purchase review"), port, json);
+        d.site.put("trade", "ALSO");
+        d.save();
+        var item = d.work("Office tea", 20);
+        d.product(item);
+        var email = newEmail();
+        var payer = d.add(BUYER, Map.of("business", "Corner Cafe", "name", "Buyer", "email", email, "onAccount", true,
+                "purchaseApproval", true, "approvesPurchases", true));
+        d.act(BUYER, payer, "approve").ok();
+        var contact = d.get(BUYER, payer).get("contactId").asString();
+        var managerEmail = newEmail();
+        var manager = d.add(BUYER, Map.of("business", "Corner Cafe", "name", "Approver", "email", managerEmail,
+                "contactId", contact, "approvesPurchases", true));
+        d.act(BUYER, manager, "approve").ok();
+        var outsiderEmail = newEmail();
+        var outsider = d.add(BUYER, Map.of("business", "Other company", "name", "Outsider", "email", outsiderEmail, "approvesPurchases", true));
+        d.act(BUYER, outsider, "approve").ok();
+        var buyer = d.shopper();
+        var approver = d.shopper();
+        var other = d.shopper();
+        enter(buyer, email);
+        enter(approver, managerEmail);
+        enter(other, outsiderEmail);
+
+        String path = "/account/purchases";
+        buyer.takes(item, 1).says(email, "reference", "PO A");
+        assertThat(buyer.done("ACCOUNT")).isEqualTo(path);
+        assertThat(d.orders()).isEmpty();
+        assertThat(buyer.done("ACCOUNT")).isEqualTo(path);
+        var first = approver.see(path).is(200).field("request");
+        assertThat(other.see(path).plain()).doesNotContain("PO A");
+        other.press(path, "request", first, "decision", "approve").is(404);
+        buyer.press(path, "request", first, "decision", "approve").is(403);
+        approver.press(path, "request", first, "decision", "reject").is(303);
+        assertThat(buyer.see(path).plain()).contains("Rejected");
+        assertThat(buyer.done("ACCOUNT")).isEqualTo(path);
+        assertThat(d.orders()).isEmpty();
+
+        buyer.says(email, "reference", "PO B");
+        assertThat(buyer.done("ACCOUNT")).isEqualTo(path);
+        var replacement = approver.see(path).field("request");
+        assertThat(replacement).isNotEqualTo(first);
+        for (int attempt = 0; attempt < 2; attempt++) approver.press(path, "request", replacement, "decision", "approve").is(303);
+        buyer.press("/basket/change", "item", item, "quantity", 2).is(303);
+        assertThat(buyer.done("ACCOUNT")).isEqualTo(path);
+        var changed = approver.see(path).field("request");
+        assertThat(changed).isNotEqualTo(replacement);
+        assertThat(d.orders()).isEmpty();
+        approver.press(path, "request", changed, "decision", "approve").is(303);
+        assertThat(buyer.see(buyer.done("ACCOUNT")).plain()).contains("PO B", "40.00");
+        assertThat(d.orders()).hasSize(1);
+    }
+
+    @Test
+    void aSavedListKeepsQuantitiesAndUsesTheCurrentCatalogue() {
+        var d = new WebsiteDesk(signUp("Reorder lists"), port, json);
+        var tea = d.work("Black tea", 20);
+        var coffee = d.work("Old coffee", 10);
+        var room = new Stockroom(d.owner);
+        var filters = room.item("Coffee filters", 10);
+        d.edit("catalogue.item", filters, "salesPrice", 25).ok();
+        d.product(filters);
+        room.receive(Stockroom.line(filters, 2));
+        d.product(tea);
+        var old = d.product(coffee);
+        var email = newEmail();
+        var shopper = d.shopper();
+        var other = d.shopper();
+        enter(shopper, email);
+        enter(other, newEmail());
+        shopper.takes(tea, 2).takes(coffee, 1).takes(filters, 2);
+        assertThat(shopper.see("/basket").plain()).contains("Save basket as a list");
+        var path = "/account/lists";
+        shopper.press(path, "action", "save", "name", "Office supplies").is(303);
+        shopper.press(path, "action", "save", "name", "office supplies").is(409);
+        var id = shopper.see(path).is(200).field("list");
+        other.press(path, "action", "load", "list", id).is(404);
+        other.press(path, "action", "remove", "list", id).is(404);
+        shopper.press("/basket/change", "item", tea, "remove", "1").is(303);
+        shopper.press("/basket/change", "item", coffee, "remove", "1").is(303);
+        shopper.press("/basket/change", "item", filters, "remove", "1").is(303);
+        d.edit("catalogue.item", tea, "salesPrice", 30).ok();
+        d.edit(PRODUCT, old, "online", false).ok();
+        d.shopper().takes(filters, 1).says(newEmail()).done("BANK");
+        assertThat(shopper.press(path, "action", "load", "list", id).is(200).plain()).contains(
+                "Added 1 lines", "Skipped items", "Old coffee", "This item is no longer available online.",
+                "Coffee filters", "There is not enough stock for the saved quantity.");
+        assertThat(shopper.press(path, "action", "load", "list", id).is(200).plain()).contains("0 lines", "1 already in the basket");
+        assertThat(shopper.see("/basket").plain()).contains("Black tea", "60.00").doesNotContain("Old coffee", "Coffee filters");
+        shopper.press(path, "action", "remove", "list", id).is(303);
+        assertThat(shopper.see(path).plain()).contains("Save a list from your basket");
     }
 
     @Test

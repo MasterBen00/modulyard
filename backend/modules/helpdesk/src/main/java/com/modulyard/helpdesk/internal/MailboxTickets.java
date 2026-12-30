@@ -22,7 +22,7 @@ class MailboxTickets implements MailReceiver {
 
     @Override
     public String received(IncomingMail mail) {
-        var outcome = transaction.execute(s -> incoming.receive(Incoming.parse(mail.raw())));
+        var outcome = transaction.execute(s -> incoming.receive(mail.raw()));
         return switch (outcome.result()) { case "new" -> "New ticket"; case "answer" -> "Added to a ticket"; default -> outcome.reason(); };
     }
 }

@@ -12,6 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 /** What other modules may need to know about an item while they work. Checks no permission. */
 @Component
 public class ItemLookup {
+    /** A deliberately scheduled item is unavailable until its approved release has run. */
+    public boolean awaitingLaunch(UUID item) {
+        return db.fetchOne("""
+                SELECT 1 FROM catalogue.item WHERE id = ?::uuid AND launch_on IS NOT NULL AND launched_at IS NULL
+                """, item) != null;
+    }
 
     public record Info(UUID id, String name, String code, String kind, String state, UUID unit, UUID category, UUID taxGroup,
             BigDecimal salesPrice, BigDecimal cost, UUID variantOf) {

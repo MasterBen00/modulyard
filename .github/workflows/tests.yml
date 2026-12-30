@@ -22,6 +22,8 @@ jobs:
         with: { distribution: temurin, java-version: 25, cache: maven }
       - run: ./mvnw -B -q verify
         working-directory: backend
+        # These computers are two to five times slower than a normal one, so the speed test gets twice the time.
+        env: { MODULYARD_TEST_SLOWER: 2 }
 
   web:
     runs-on: ubuntu-latest
@@ -42,6 +44,216 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - run: node --test cli/modulyard.test.mjs
+
+  wholesale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build a generated Wholesale app and rehearse an order
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-wholesale" --name "Wholesale Release Check" --kit wholesale
+          cd "$RUNNER_TEMP/modulyard-wholesale"
+          node dev.mjs full
+          node dev.mjs e2e wholesale.spec.ts --workers=1
+
+  retail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build a generated Retail app and rehearse till operations
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-retail" --name "Retail Release Check" --kit retail
+          cd "$RUNNER_TEMP/modulyard-retail"
+          node dev.mjs full
+          node dev.mjs e2e retail.spec.ts --workers=1
+
+  online-shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Online shop kit and rehearse a business purchase
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-online-shop" --name "Online Shop Release Check" --kit online-shop
+          cd "$RUNNER_TEMP/modulyard-online-shop"
+          node dev.mjs full
+          node dev.mjs e2e online-shop.spec.ts --workers=1
+
+  agency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Agency kit and rehearse a client engagement
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-agency" --name "Agency Release Check" --kit agency
+          cd "$RUNNER_TEMP/modulyard-agency"
+          node dev.mjs full
+          node dev.mjs e2e agency.spec.ts --workers=1
+
+  salon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Salon kit and rehearse an absence and deposit
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-salon" --name "Salon Release Check" --kit salon
+          cd "$RUNNER_TEMP/modulyard-salon"
+          node dev.mjs full
+          node dev.mjs e2e salon.spec.ts --workers=1
+
+  courier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Courier kit and rehearse a merchant settlement
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-courier" --name "Courier Release Check" --kit courier
+          cd "$RUNNER_TEMP/modulyard-courier"
+          node dev.mjs full
+          node dev.mjs e2e courier-kit.spec.ts --workers=1
+
+  factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Factory kit and rehearse a production delay
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-factory" --name "Factory Release Check" --kit factory
+          cd "$RUNNER_TEMP/modulyard-factory"
+          node dev.mjs full
+          node dev.mjs e2e factory-kit.spec.ts --workers=1
+
+  rental:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Rental kit and rehearse shortage recovery
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-rental" --name "Rental Release Check" --kit rental
+          cd "$RUNNER_TEMP/modulyard-rental"
+          node dev.mjs full
+          node dev.mjs e2e rental-kit.spec.ts --workers=1
+
+  property:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Property kit and rehearse a building close
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-property" --name "Property Release Check" --kit property
+          cd "$RUNNER_TEMP/modulyard-property"
+          node dev.mjs full
+          node dev.mjs e2e property-kit.spec.ts --workers=1
+
+  training:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Training kit and rehearse a mandatory course
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-training" --name "Training Release Check" --kit training
+          cd "$RUNNER_TEMP/modulyard-training"
+          node dev.mjs full
+          node dev.mjs e2e training-kit.spec.ts --workers=1
+
+  restaurant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Restaurant kit and rehearse an evening
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-restaurant" --name "Restaurant Release Check" --kit restaurant
+          cd "$RUNNER_TEMP/modulyard-restaurant"
+          node dev.mjs full
+          node dev.mjs e2e restaurant-kit.spec.ts --workers=1
+
+  hotel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Hotel kit and rehearse a stay
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-hotel" --name "Hotel Release Check" --kit hotel
+          cd "$RUNNER_TEMP/modulyard-hotel"
+          node dev.mjs full
+          node dev.mjs e2e hotel-kit.spec.ts --workers=1
+
+  school:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the School kit and rehearse a school day
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-school" --name "School Release Check" --kit school
+          cd "$RUNNER_TEMP/modulyard-school"
+          node dev.mjs full
+          node dev.mjs e2e school-kit.spec.ts --workers=1
+
+  gym:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Gym kit and rehearse a member
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-gym" --name "Gym Release Check" --kit gym
+          cd "$RUNNER_TEMP/modulyard-gym"
+          node dev.mjs full
+          node dev.mjs e2e gym-kit.spec.ts --workers=1
+
+  repair-shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Repair shop kit and rehearse a repair
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-repair-shop" --name "Repair shop Release Check" --kit repair-shop
+          cd "$RUNNER_TEMP/modulyard-repair-shop"
+          node dev.mjs full
+          node dev.mjs e2e repair-shop-kit.spec.ts --workers=1
 
   website:
     runs-on: ubuntu-latest

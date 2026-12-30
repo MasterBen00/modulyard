@@ -10,5 +10,8 @@ public interface Busy {
 
     record Span(UUID person, OffsetDateTime from, OffsetDateTime to) {}
 
+    /** True for days that everybody has off, such as holidays. A business with opening hours of its own decides about those itself. */
+    default boolean general() { return false; }
+
     List<Span> between(Collection<UUID> people, OffsetDateTime from, OffsetDateTime to);
 }

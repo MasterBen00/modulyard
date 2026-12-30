@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { get, post } from '../../core/api'
 import { formatMoment, formatMoney } from '../../core/format'
 import type { Rec, RecordType } from '../../core/records/types'
@@ -27,6 +28,11 @@ const props = defineProps<{ type: RecordType; record: Rec }>()
 const refresh = useRefresh()
 const form = useForm()
 const { data, error } = useQuery({ queryKey: computed(() => ['delivery', 'job', props.record.id, props.record.version]), queryFn: () => get<View>(`/api/delivery/jobs/${props.record.id}`), refetchInterval: 60_000 })
+const route = useRoute()
+const evidence = ref<HTMLElement | null>(null)
+watch([() => route.hash, evidence], ([hash, section]) => {
+  if (hash === '#delivery-proof') section?.focus()
+}, { flush: 'post', immediate: true })
 const v = computed(() => props.record.values as Record<string, string>)
 const dialog = ref<'assign' | 'cash' | ''>('')
 const places = { DEPOT: 'At the depot', DRIVER: 'With', COURIER: 'With the courier', CUSTOMER: 'At the customer', MOVING: 'On the way to', LOST: 'Missing, last seen at' }
@@ -71,7 +77,7 @@ const openToPlan = computed(() => data.value?.canPlan && !(props.record.values.c
     </section>
     <CourierPanel :job="record.id" :version="record.version" :cash-due="v.cashDue ?? '0'" />
     <ColdPanel :job="record.id" :version="record.version" />
-    <section v-if="data.attempts.length" class="panel p-4 text-sm" aria-label="At the door">
+    <section v-if="data.attempts.length" id="delivery-proof" ref="evidence" tabindex="-1" class="panel p-4 text-sm" aria-label="At the door">
       <h2 class="font-semibold">At the door</h2>
       <div v-for="a in data.attempts" :key="a.at" class="mt-3 border-t border-line pt-3 first-of-type:border-0 first-of-type:pt-0">
         <p class="font-medium" :class="a.result === 'FAILED' && 'text-bad'">{{ a.result === 'DONE' ? 'Done' : a.reason }}</p><p class="text-quiet">{{ a.driver }}, {{ formatMoment(a.at) }}</p>

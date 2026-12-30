@@ -38,7 +38,7 @@ class SubscriptionsController {
 
     record Attempt(String invoice, UUID invoiceId, int step, String kind, String state, BigDecimal amount, LocalDate on, String error) {}
     /** @param problem why the next bill cannot be worked out, or null; @param today another day for a test */
-    record Overview(LocalDate today, BillView next, String problem, List<BillView> bills, List<UsageView> usage, List<Attempt> attempts, BigDecimal owed, boolean automatic, boolean canRun, Terms.View contract) {}
+    record Overview(LocalDate today, BillView next, String problem, List<BillView> bills, List<UsageView> usage, List<Attempt> attempts, BigDecimal owed, boolean automatic, boolean canRun, Terms.View contract, boolean canRetryBilling) {}
     record ChangeAsk(int version, Life.Change change, BigDecimal expected) {}
     /** @param bill null when nothing is billed now */
     record Preview(BillView bill, BigDecimal monthlyBefore, BigDecimal monthlyAfter) {}
@@ -68,12 +68,15 @@ class SubscriptionsController {
     private final Usage usage;
     private final Views views;
     private final Payments payments;
+    private final Morning morning;
     private final Messages messages;
     private final Settings settings;
     private final Connections connections;
     private final Company.Current companies;
+    private final com.modulyard.platform.History history;
 
-    SubscriptionsController(DSLContext db, Records records, Store store, Billing billing, Life life, Usage usage, Views views, Payments payments, Messages messages, Settings settings, Connections connections, Company.Current companies, Terms terms) {
+    SubscriptionsController(DSLContext db, Records records, Store store, Billing billing, Life life, Usage usage, Views views, Payments payments, Morning morning, Messages messages, Settings settings, Connections connections, Company.Current companies, Terms terms, com.modulyard.platform.History history) {
+        this.history = history;
         this.terms = terms;
         this.db = db;
         this.records = records;
@@ -83,6 +86,7 @@ class SubscriptionsController {
         this.usage = usage;
         this.views = views;
         this.payments = payments;
+        this.morning = morning;
         this.messages = messages;
         this.settings = settings;
         this.connections = connections;
@@ -103,7 +107,8 @@ class SubscriptionsController {
     @GetMapping("/{id}/overview")
     @Transactional(readOnly = true)
     public Overview overview(@PathVariable UUID id) {
-        var s = store.sub(records.get(SUBSCRIPTION, id));
+        var record = records.get(SUBSCRIPTION, id);
+        var s = store.sub(record);
         BillView next = null;
         String problem = null;
         try {
@@ -113,7 +118,17 @@ class SubscriptionsController {
         }
         var attempts = db.resultQuery("SELECT i.number, i.id, a.step, a.kind, a.state, a.amount, a.made_on, a.error FROM subscriptions.attempt a JOIN accounting.invoice i ON i.id = a.invoice_id WHERE a.subscription_id = ?::uuid ORDER BY a.id DESC LIMIT 20", id)
                 .fetch(r -> new Attempt(r.get(0, String.class), r.get(1, UUID.class), r.get(2, Integer.class), r.get(3, String.class), r.get(4, String.class), r.get(5, BigDecimal.class), r.get(6, LocalDate.class), r.get(7, String.class)));
-        return new Overview(s.today(), next, problem, views.bills(id), views.usage(s), attempts, payments.owed(id).stream().map(Payments.Owed::balance).reduce(BigDecimal.ZERO, BigDecimal::add), settings.automatic(s.payRef()), Actor.current().can(SubscriptionsTypes.RUN), terms.view(s));
+        boolean canRun = Actor.current().can(SubscriptionsTypes.RUN);
+        boolean canRetry = !record.archived() && Actor.current().can(SubscriptionsTypes.RETRY_BILLING) && morning.canRetry(s);
+        return new Overview(s.today(), next, problem, views.bills(id), views.usage(s), attempts, payments.owed(id).stream().map(Payments.Owed::balance).reduce(BigDecimal.ZERO, BigDecimal::add), settings.automatic(s.payRef()), canRun, terms.view(s), canRetry);
+    }
+
+    @PostMapping("/{id}/billing/retry")
+    @Transactional
+    public void retryBilling(@PathVariable UUID id) {
+        Actor.current().require(SubscriptionsTypes.RETRY_BILLING);
+        if (records.lock(SUBSCRIPTION, id).archived()) throw Problem.conflict("Restore this subscription first.");
+        morning.retry(life.lock(id, null));
     }
 
     /** A period that is due is billed first, so the preview starts from the same place as the change itself. */
@@ -150,6 +165,23 @@ class SubscriptionsController {
     public void cancel(@PathVariable UUID id, @RequestBody Stop ask) {
         life.stop(locked(id, ask.version()), true, ask.now(), null, reason(ask.reason()));
         life.left(id, ask.why());
+    }
+
+    record CouponAsk(int version, UUID couponId) {}
+
+    @PostMapping("/{id}/coupon")
+    @Transactional
+    public void coupon(@PathVariable UUID id, @RequestBody CouponAsk ask) {
+        if (ask.couponId() != null) records.get(COUPON, ask.couponId());
+        life.coupon(locked(id, ask.version()), ask.couponId());
+    }
+
+    /** Makes the invoice of a bill again after the first one was credited in full. */
+    @PostMapping("/{id}/bills/{bill}/again")
+    @Transactional
+    public void billAgain(@PathVariable UUID id, @PathVariable UUID bill) {
+        var s = locked(id, null);
+        history.add(SUBSCRIPTION, id, "made the invoice again: " + db.fetchSingle("SELECT number FROM accounting.invoice WHERE id = ?::uuid", billing.again(s, bill)).get(0));
     }
 
     @PostMapping("/{id}/clock")

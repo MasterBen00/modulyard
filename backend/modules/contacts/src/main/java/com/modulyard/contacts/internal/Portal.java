@@ -253,14 +253,26 @@ class Portal {
                     text = text == null || text.isBlank() ? null : text.strip();
                     if (text == null && ask.required()) problems.put(ask.key(), "Fill this in.");
                     if (text == null) continue;
-                    if (text.length() > (switch (ask.kind()) { case "TABLE" -> 200_000; case "LONG" -> 5000; default -> 200; })) problems.put(ask.key(), "This is too long.");
+                    if (text.length() > (switch (ask.kind()) { case "TABLE" -> 200_000; case "PHOTO" -> 5_000_000; case "LONG" -> 5000; default -> 200; })) problems.put(ask.key(), "This is too long.");
                     else if (ask.kind().equals("NUMBER") && !text.matches("\\d{1,12}([.]\\d{1,6})?")) problems.put(ask.key(), "Enter a number.");
                     else if (ask.kind().equals("DATE") && !isDate(text)) problems.put(ask.key(), "Enter a date.");
+                    else if (ask.kind().equals("CHOICE") && !ask.choices().stream().map(PortalPart.Choice::value).toList().contains(text)) problems.put(ask.key(), "Choose one of these.");
+                    else if (ask.kind().equals("PHOTO") && !isPhoto(text)) problems.put(ask.key(), "Choose a photo in a common format, such as JPEG or PNG.");
                     else values.put(ask.key(), text);
                 }
                 if (!problems.isEmpty()) throw Problem.invalidFields(problems);
                 return new Said(f.part().run(act.key(), f.person().contact(), f.item().id(), values, f.person().name()));
             });
+        }
+
+        /** By what is in it. The browser sends JPEG. */
+        private static boolean isPhoto(String text) {
+            try {
+                var b = PortalPart.photo(text);
+                return b.length > 12 && ((b[0] & 0xff) == 0xff && (b[1] & 0xff) == 0xd8 && (b[2] & 0xff) == 0xff || (b[0] & 0xff) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G');
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
         }
 
         private static boolean isDate(String text) {

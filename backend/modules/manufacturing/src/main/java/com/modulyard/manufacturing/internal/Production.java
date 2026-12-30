@@ -146,11 +146,69 @@ class Production {
 
     /** Copies the steps, so later changes to the list do not touch this order, and keeps the materials. */
     void release(Rec order) {
-        var quantity = order.number("quantity");
-        int decimals = decimals();
         var steps = lists.steps(order.link("listId"));
         var materials = materials(order.id());
         workshop.lock(materials.stream().map(Material::item).toList());
+        var shares = lists.shares(plan(order, order.number("quantity"), steps, materials));
+        for (var s : steps) {
+            db.execute("INSERT INTO manufacturing.work_order (company_id, created_by, name, order_id, step, centre_id, state, setup_minutes, run_minutes, instructions, share, supplier_id, price, days, piece_rate) VALUES (?::uuid, ?::uuid, ?, ?::uuid, ?, ?::uuid, ?, ?, ?, ?, ?, ?::uuid, ?, ?, ?)",
+                    company(), person(), order.text("number") + ", " + s.name(), order.id(), s.step(), s.centre(), s.step() == 1 ? "READY" : "WAITING", s.setupMinutes(), s.runMinutes(), s.instructions(), shares.get(s.step()).min(BigDecimal.ONE), s.supplier(), s.supplier() == null ? null : s.price(), s.supplier() == null ? null : s.days(), s.pieceRate());
+        }
+        records.getObject().set(ORDER, order.id(), Map.of("state", "RELEASED"), "released");
+        reserve(order);
+    }
+
+    /**
+     * More or fewer than planned, also while people work on it. What was made and used stays as it was; only what is still to come changes.
+     */
+    void resize(Rec order, BigDecimal quantity) {
+        if (!order.is("kind", "MAKE")) throw Problem.conflict("An order that repairs pieces is for exactly those pieces.");
+        if (quantity == null || quantity.signum() <= 0) throw Problem.invalidField("quantity", "Enter an amount above zero.");
+        lists.wrongAmount(order.link("itemId"), quantity).ifPresent(p -> { throw Problem.invalidField("quantity", p); });
+        var before = order.number("quantity");
+        if (quantity.compareTo(before) == 0) throw Problem.invalidField("quantity", "This is what is planned already.");
+        var list = order.link("listId");
+        var batch = lists.batch(list);
+        if (batch.most() != null && quantity.compareTo(batch.most()) > 0) throw Problem.invalidField("quantity", "One batch holds at most " + companies.get().number(batch.most()) + ". Make another order for the rest.");
+        var least = begun(order);
+        if (quantity.compareTo(least) < 0) throw Problem.invalidField("quantity", companies.get().number(least) + " were made or begun already, so it cannot be fewer.");
+
+        var old = materials(order.id());
+        workshop.lock(old.stream().map(Material::item).toList());
+        // A line that somebody changed keeps its own proportion. The others follow the list, which also knows the waste.
+        var planned = lists.needs(list, before);
+        var next = lists.needs(list, quantity);
+        for (var m : old) {
+            if (m.quantity().signum() == 0) continue;
+            int same = -1;
+            for (int i = 0; i < planned.size() && same < 0; i++) if (planned.get(i).item().equals(m.item()) && planned.get(i).step() == m.step() && planned.get(i).quantity().compareTo(m.quantity()) == 0) same = i;
+            var needed = same >= 0 ? next.get(same).quantity() : m.quantity().multiply(quantity).divide(before, 10, RoundingMode.HALF_UP).setScale(Math.max(lists.digits(m.item()), 0), RoundingMode.CEILING);
+            db.execute("UPDATE manufacturing.order_material SET quantity = ? WHERE id = ?::uuid", needed, m.id());
+        }
+        plan(order, quantity, lists.steps(list), materials(order.id()));
+        records.getObject().set(ORDER, order.id(), Map.of("quantity", quantity), "quantity changed from " + companies.get().number(before) + " to " + companies.get().number(quantity));
+        var now = records.getObject().get(ORDER, order.id());
+        // Everything it kept goes back first. What it needs no more is then there for the orders that wait.
+        workshop.release(order.id(), order.link("warehouseId"));
+        reserve(now);
+        reserveWaiting(order.link("warehouseId"), old.stream().map(Material::item).distinct().toList());
+        refresh(now);
+    }
+
+    /** Pieces that the first step has had in its hands, or that are cut into bundles, or away at another company. */
+    private BigDecimal begun(Rec order) {
+        var jobs = jobs(order.id());
+        if (jobs.isEmpty()) return order.number("made").add(order.number("scrapped"));
+        var first = jobs.getFirst();
+        var done = first.good().add(first.scrapped());
+        var bundles = db.fetchSingle("SELECT coalesce(sum(b.quantity), 0), coalesce(sum((SELECT sum(w.good + w.lost) FROM manufacturing.bundle_work w WHERE w.bundle_id = b.id AND w.work_id = ?::uuid)), 0) FROM manufacturing.bundle b WHERE b.order_id = ?::uuid", first.id(), order.id());
+        var away = db.fetchSingle("SELECT coalesce(sum(quantity - good - lost), 0) FROM manufacturing.outside WHERE work_id = ?::uuid AND state = 'SENT'", first.id()).get(0, BigDecimal.class);
+        return done.add(away).max(bundles.get(0, BigDecimal.class).add(done.subtract(bundles.get(1, BigDecimal.class)).max(BigDecimal.ZERO)));
+    }
+
+    /** Writes down what so many should cost. @return the cost after each step */
+    private List<BigDecimal> plan(Rec order, BigDecimal quantity, List<MaterialLists.Step> steps, List<Material> materials) {
+        int decimals = decimals();
         var overhead = lists.settings().overhead();
         var after = new ArrayList<BigDecimal>();
         BigDecimal goods = BigDecimal.ZERO, work = BigDecimal.ZERO, outside = BigDecimal.ZERO;
@@ -163,14 +221,8 @@ class Production {
             outside = outside.add(s.outside(quantity, decimals));
             after.add(goods.add(work).add(outside).add(MaterialLists.percent(work, overhead, decimals)));
         }
-        var shares = lists.shares(after);
-        for (var s : steps) {
-            db.execute("INSERT INTO manufacturing.work_order (company_id, created_by, name, order_id, step, centre_id, state, setup_minutes, run_minutes, instructions, share, supplier_id, price, days, piece_rate) VALUES (?::uuid, ?::uuid, ?, ?::uuid, ?, ?::uuid, ?, ?, ?, ?, ?, ?::uuid, ?, ?, ?)",
-                    company(), person(), order.text("number") + ", " + s.name(), order.id(), s.step(), s.centre(), s.step() == 1 ? "READY" : "WAITING", s.setupMinutes(), s.runMinutes(), s.instructions(), shares.get(s.step()).min(BigDecimal.ONE), s.supplier(), s.supplier() == null ? null : s.price(), s.supplier() == null ? null : s.days(), s.pieceRate());
-        }
         db.execute("UPDATE manufacturing.production_order SET planned_materials = ?, planned_work = ?, planned_overhead = ? WHERE id = ?::uuid", goods.setScale(decimals, RoundingMode.HALF_UP).subtract(byProducts.worth(order.link("listId"), quantity, decimals)).max(BigDecimal.ZERO), work, MaterialLists.percent(work, overhead, decimals), order.id());
-        records.getObject().set(ORDER, order.id(), Map.of("state", "RELEASED"), "released");
-        reserve(order);
+        return after;
     }
 
     /** Keeps what is free for this order. */
@@ -571,8 +623,11 @@ class Production {
 
     private void plannedTime(Rec order, Job job) {
         var done = job.good().add(job.scrapped());
-        if (done.signum() == 0 || db.fetchSingle("SELECT piece_rate FROM manufacturing.work_order WHERE id = ?::uuid", job.id()).get(0) != null || !lists.settings().plannedTime() || db.fetchOne("SELECT 1 FROM manufacturing.work_time WHERE work_order_id = ?::uuid UNION ALL SELECT 1 FROM manufacturing.work_cost WHERE work_order_id = ?::uuid LIMIT 1", job.id(), job.id()) != null) return;
-        var minutes = job.setupMinutes().add(job.runMinutes().multiply(done)).setScale(2, RoundingMode.HALF_UP);
+        if (done.signum() == 0 || db.fetchSingle("SELECT piece_rate FROM manufacturing.work_order WHERE id = ?::uuid", job.id()).get(0) != null || !lists.settings().plannedTime() || db.fetchOne("SELECT 1 FROM manufacturing.work_time WHERE work_order_id = ?::uuid UNION ALL SELECT 1 FROM manufacturing.work_cost WHERE work_order_id = ?::uuid AND NOT planned AND kind <> 'OVERHEAD' LIMIT 1", job.id(), job.id()) != null) return;
+        // A step that was done can go on when the order grows. Then only the pieces since then are added.
+        var charged = db.fetchSingle("SELECT coalesce(sum(minutes), 0) FROM manufacturing.work_cost WHERE work_order_id = ?::uuid AND kind = 'LABOUR'", job.id()).get(0, BigDecimal.class);
+        var minutes = job.setupMinutes().add(job.runMinutes().multiply(done)).setScale(2, RoundingMode.HALF_UP).subtract(charged);
+        if (minutes.signum() <= 0) return;
         charge(order, job.id(), null, minutes, minutes, true);
     }
 

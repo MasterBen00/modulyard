@@ -18,7 +18,10 @@ class HrFill implements Fill {
         var branch = Fill.add(owner, "organisation.branch", Map.of("name", "London"));
         d.make("hr.branch_time", "branchId", branch, "timeZone", "Europe/London");
         d.make("hr.checklist", "name", "First days", "kind", "JOINING", "lines", List.of(Map.of("task", "Prepare a desk", "who", "HR", "days", 0)));
-        var me = d.person("Ada Example", owner, "positionId", d.make("hr.position", "name", "Clerk"));
+        var position = d.make("hr.position", "name", "Clerk");
+        var department = Fill.add(owner, "organisation.department", Map.of("name", "Administration"));
+        d.make("hr.headcount_plan", "name", "Office staffing", "positionId", position, "departmentId", department, "seats", 2);
+        var me = d.person("Ada Example", owner, "positionId", position);
         owner.post("/api/hr/people/" + me + "/joining-list").ok();
         var contract = d.make(CONTRACT, "employeeId", me, "startsOn", "2025-01-01", "endsOn", "2025-06-30", "wageKind", "MONTHLY");
         owner.put("/api/hr/contracts/" + contract + "/wage", Map.of("amount", "1000")).ok();

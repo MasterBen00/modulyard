@@ -82,7 +82,7 @@ class SampleBookings implements SampleData.Part {
                 "about", wholesale ? "Walk through our warehouse and see how your orders are packed." : "A quiet room for up to 8 people, with a screen and coffee.", "needs", wholesale ? List.of(need("Guide", two), need("Guide", one), need("Place", hall)) : List.of(need("Room", room))));
         var third = records.create(SERVICE, with("name", wholesale ? "Safe lifting class" : "Drawing class", "kind", "CLASS", "capacity", 10, "minutes", 90, "prepareMinutes", 15, "cleanMinutes", 15, "price", 12 * size, "perPerson", true, "online", true, "cancelRuleId", rule,
                 "about", wholesale ? "Learn to load and lift without hurting your back." : "Draw from life with a small group. Paper and pencils are here for you.", "needs", List.of(need("Teacher", two), need("Place", hall), need("Equipment", tool))));
-        settings.save(new Settings.Values(null, true, wholesale ? "Visit Harbour Wholesale" : "Book a time at Bright Studio", wholesale ? "See our goods and our warehouse. We are happy to show you around." : "Choose what you need and pick a time. You get an email with everything.", "Please ring the bell when you arrive.", 10, 24, 12, null));
+        settings.save(new Settings.Values(null, true, wholesale ? "Visit Harbour Wholesale" : "Book a time at Bright Studio", wholesale ? "See our goods and our warehouse. We are happy to show you around." : "Choose what you need and pick a time. You get an email with everything.", "Please ring the bell when you arrive.", 10, 24, 12, null, false));
 
         var a = contact(wholesale ? "Karim Traders" : "Oak and Ash Cafe");
         var b = contact(wholesale ? "Meghna Stores" : "Northside Gym");

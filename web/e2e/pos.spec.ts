@@ -79,7 +79,27 @@ test('a till sells, takes back and closes, also without a connection', async ({ 
   await expect(page.getByRole('button', { name: '1 not sent' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: '1 not sent' })).toBeVisible()
+  await page.getByRole('button', { name: '1 not sent' }).click()
+  await expect(dialog.getByText('Pending', { exact: true })).toBeVisible()
+  const recoveryKeys: string[] = []
+  let reject = true
+  await page.route('**/api/pos/sales', async (route) => {
+    recoveryKeys.push(route.request().postDataJSON().key)
+    if (reject) return route.fulfill({ status: 422, json: { detail: 'Resolve the till exception before retrying.' } })
+    return route.continue()
+  })
   await context.setOffline(false)
+  await expect(dialog.getByText(/Rejected/)).toBeVisible({ timeout: 30_000 })
+  await page.reload()
+  await page.getByRole('button', { name: '1 not sent' }).click()
+  await expect(dialog.getByText(/Rejected/)).toBeVisible()
+  reject = false
+  await dialog.getByRole('button', { name: `Retry Receipt ${till.code}-1-0002` }).click()
+  await expect(dialog.getByRole('status')).toHaveText('All entries sent.')
+  expect(recoveryKeys).toHaveLength(2)
+  expect(recoveryKeys[0]).toEqual(recoveryKeys[1])
+  await page.unroute('**/api/pos/sales')
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: '1 not sent' })).toHaveCount(0, { timeout: 30_000 })
 
   // One tea comes back.
@@ -106,6 +126,29 @@ test('a till sells, takes back and closes, also without a connection', async ({ 
 
   await page.goto('/r/pos.sale')
   await expect(page.getByText(`${till.code}-1-0002`).first()).toBeVisible()
+})
+
+test('a closed shift with a cash difference can be explained from settlement', async ({ page }) => {
+  const till = await newTill(page)
+  await openTill(page, till)
+  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Close the shift' }).click()
+  const close = page.getByRole('dialog')
+  await close.getByLabel('Cash in the drawer').fill('95')
+  await close.getByLabel('PIN', { exact: true }).fill('8264')
+  await close.getByRole('button', { name: 'Close the shift' }).click()
+  await expect(page.getByText(/the drawer has .* less/i)).toBeVisible()
+
+  await page.goto('/pos/settlement')
+  await page.getByRole('link', { name: `${till.code}-1 · Needs explanation` }).click()
+  const settlement = page.getByRole('region', { name: 'Shift settlement' })
+  await expect(settlement.getByRole('row', { name: /Cash.*100\.00.*95\.00.*-5\.00/ })).toBeVisible()
+  await settlement.getByRole('textbox', { name: 'Explanation' }).fill('Five short when counting the drawer.')
+  await settlement.getByRole('button', { name: 'Save explanation' }).click()
+  await expect(settlement.getByRole('status')).toHaveText('Awaiting review')
+  await expect(settlement.getByText('Five short when counting the drawer.')).toBeVisible()
+  await expect(settlement.getByRole('button', { name: 'Confirm review' })).toHaveCount(0)
+  await noSidewaysScroll(page)
 })
 
 test('a bill is held, changed and paid in two ways', async ({ page }) => {
@@ -211,7 +254,7 @@ test('guests order at a table, the kitchen cooks, and they pay apart', async ({ 
   const table = unique('Table')
   await create(page, 'pos.table', { name: table, area: 'Garden', seats: 4 })
   await openTill(page, till)
-  await page.getByRole('button', { name: 'Tables', exact: true }).click()
+  await page.locator('main > header').getByRole('button', { name: /^Tables/ }).click()
   await page.getByRole('region', { name: 'Tables' }).getByRole('button', { name: table }).click()
   await page.getByRole('dialog').getByLabel('Guests').fill('2')
   await page.getByRole('dialog').getByRole('button', { name: 'Start the order' }).click()
@@ -289,7 +332,7 @@ test('a guest orders with a phone, and the staff put it on the bill', async ({ p
   await expect(asked).toContainText('Waiting for our staff')
 
   await openTill(page, till)
-  await page.getByRole('button', { name: /^Tables/ }).click()
+  await page.locator('main > header').getByRole('button', { name: /^Tables/ }).click()
   const ask = page.getByRole('region', { name: 'Guests ask' }).getByRole('listitem').filter({ hasText: table })
   await expect(ask).toContainText(`2 × ${curry} (Not hot)`)
   await page.screenshot({ path: `test-results/shots/guest-asks-${page.viewportSize()!.width}.png` })

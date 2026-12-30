@@ -9,6 +9,7 @@ import com.modulyard.platform.records.Field;
 import com.modulyard.platform.records.Field.Kind;
 import com.modulyard.platform.records.Rec;
 import com.modulyard.platform.records.RecordChanged;
+import com.modulyard.platform.records.RecordScope;
 import com.modulyard.platform.records.RecordType;
 import com.modulyard.platform.records.Records;
 import java.util.ArrayList;
@@ -122,10 +123,27 @@ class RecordStore implements Records {
         var fields = withLinked(visible(types.fields(type)), Stream.concat(names(query), also.stream()));
         var where = where(type, fields, scope, query);
         long total = db.fetchSingle("SELECT count(*) FROM " + type.source() + " t" + where.text, where.values.toArray()).get(0, Long.class);
+        var order = orderBy(type, fields, query.sort());
+        if (total == 0) return new Page(List.of(), 0);
         var shown = fields.stream().filter(f -> f.kind() != Kind.LINES).toList();
         var sql = select(type, shown).add(where.text.toString(), where.values.toArray())
-                .add(orderBy(type, fields, query.sort())).add(" LIMIT ? OFFSET ?", Math.clamp(query.size(), 1, 500), (long) query.page() * query.size());
+                .add(order).add(" LIMIT ? OFFSET ?", Math.clamp(query.size(), 1, 500), (long) query.page() * query.size());
         return new Page(db.fetch(sql.text.toString(), sql.values.toArray()).map(r -> record(shown, r)), total);
+    }
+
+    /** The first few with these words, for the search over every list. Only their names, and nothing is counted. */
+    @Transactional(readOnly = true)
+    public List<Rec> named(RecordType type, String text, int most) {
+        var scope = Actor.current().require(type.key() + ".view");
+        var fields = visible(types.fields(type));
+        var name = fields.stream().filter(f -> f.name().equals(type.nameField())).toList();
+        if (name.isEmpty() || fields.stream().noneMatch(Field::search)) return List.of();
+        var where = where(type, fields, scope, new Query(text, List.of(), null, false, 0, most));
+        var names = select(type, name);
+        // Found first and sorted afterwards. Otherwise a rare word makes the database read the whole list in its order. A word that is nearly everywhere ends early.
+        var sql = new Sql().add("WITH found AS MATERIALIZED (SELECT t.id FROM " + type.source() + " t").add(where.text.toString(), where.values.toArray()).add(" LIMIT 2000) ")
+                .add(names.text.toString(), names.values.toArray()).add(" WHERE t.id IN (SELECT id FROM found)").add(orderBy(type, fields, null)).add(" LIMIT ?", most);
+        return db.fetch(sql.text.toString(), sql.values.toArray()).map(r -> record(name, r));
     }
 
     @Override
@@ -332,7 +350,8 @@ class RecordStore implements Records {
         for (var filter : query.filters()) {
             if (filter.field().equals("id")) {
                 try {
-                    sql.add(" AND t.id = ?::uuid", UUID.fromString(String.valueOf(filter.value())));
+                    var ids = (filter.value() instanceof Collection<?> many ? many : java.util.Collections.singletonList(filter.value())).stream().map(v -> (Object) UUID.fromString(String.valueOf(v))).toList();
+                    sql.add(ids.isEmpty() ? " AND false" : " AND t.id IN (" + String.join(", ", java.util.Collections.nCopies(ids.size(), "?::uuid")) + ")", ids.toArray());
                 } catch (IllegalArgumentException e) {
                     throw Problem.invalid("This is not the id of a record.");
                 }
@@ -383,17 +402,8 @@ class RecordStore implements Records {
 
     /** OWN: records you own. TEAM and BRANCH: owned by someone in your department or branch. */
     private static void addScope(Sql sql, Scope scope) {
-        var user = Actor.current().userId();
-        switch (scope) {
-            case ALL -> {}
-            case OWN -> sql.add(" AND t.owner_id = ?::uuid", user);
-            case TEAM, BRANCH -> {
-                var column = scope == Scope.TEAM ? "department_id" : "branch_id";
-                sql.add(" AND (t.owner_id = ?::uuid OR t.owner_id IN (SELECT o.user_id FROM platform.membership o"
-                        + " JOIN platform.membership me ON me.company_id = o.company_id AND me." + column + " = o." + column
-                        + " WHERE o.company_id = platform.current_company() AND me.user_id = ?::uuid))", user, user);
-            }
-        }
+        var filter = RecordScope.forOwner("t", scope, Actor.current().userId());
+        sql.add(filter.sql(), filter.parameters().toArray());
     }
 
     private static String orderBy(RecordType type, List<Field> fields, String wanted) {
@@ -425,7 +435,7 @@ class RecordStore implements Records {
         actor.require(type.key() + ".create");
         var fields = types.fields(type);
         var values = new LinkedHashMap<String, Object>();
-        for (var field : fields) if (field.kind() == Kind.YES_NO && !field.custom()) values.put(field.name(), false);
+        for (var field : fields) if (field.kind() == Kind.YES_NO && !field.custom() && field.start() == null) values.put(field.name(), false);
         var draft = new Draft(null, values);
         read(fields, input, draft, system);
         for (var field : fields) {
@@ -437,6 +447,7 @@ class RecordStore implements Records {
                 throw new IllegalStateException(type.key() + "." + field.name() + " starts with a value it does not accept: " + e.getMessage());
             }
         }
+        for (var field : fields) if (field.kind() == Kind.YES_NO && !field.custom()) draft.setIfEmpty(field.name(), false);
         draft.setIfEmpty("ownerId", actor.userId());
         check(type, fields, draft);
 

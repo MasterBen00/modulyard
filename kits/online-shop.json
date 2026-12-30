@@ -7,6 +7,7 @@
     "purchasing",
     "sales",
     "website",
+    "subscriptions",
     "delivery",
     "marketing",
     "documents",
@@ -113,6 +114,8 @@
     {
       "name": "Accountant",
       "permissions": {
+        "subscriptions.subscription.view": "ALL",
+        "subscriptions.billing.retry": "ALL",
         "contacts.contact.*": "ALL",
         "catalogue.*.view": "ALL",
         "accounting.*": "ALL",
@@ -169,6 +172,12 @@
       "title": "Invoices",
       "icon": "i-lucide-receipt-text",
       "permission": "accounting.invoice.view"
+    },
+    {
+      "to": "/subscriptions/billing",
+      "title": "Billing exceptions",
+      "icon": "i-lucide-receipt-text",
+      "permission": "subscriptions.subscription.view"
     }
   ]
 }

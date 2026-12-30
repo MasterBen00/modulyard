@@ -21,7 +21,7 @@ Reach the right people, with permission, and see what worked.
 ## Full
 
 - [x] Customer journeys with waits, conditions, branches and goals
-- [ ] SMS, WhatsApp and push campaigns through connectors
+- [x] Text campaigns (SMS) through the connected service, with a permission of their own
 - [x] Loyalty: points, levels, rewards and expiry (kept with the till, in Point of sale)
 - [x] Referral codes with misuse checks
 - [x] Coupons shared with Sales and Point of sale: an offer code from Sales works on orders, on the website and at the till
@@ -34,6 +34,17 @@ Reach the right people, with permission, and see what worked.
 - [x] Campaign approval by another person
 - [x] Brand assets: logos, colours, letters and pictures with their rules and licence, and a warning before it ends
 - [x] Product suggestions: what is often bought together, from invoices and till sales, on the item and in the store. Products chosen by hand come first
+
+## Text campaigns
+
+Connect a service for texts first (Settings, Connections). Then write down who said yes under **Text permissions**: a yes to email does not count for texts. A text campaign has an audience and up to 400 characters. The panel shows the whole text as people read it, how many texts the service counts for it, and who gets it.
+
+- The name of your company and an address to stop are added to every text. Only the button on that page stops the texts, because programs that check links open them too. Somebody who left can only come back there, by themselves.
+- Each number gets one copy, also when several contacts share it. Everybody who is left out is listed with the reason.
+- The quiet hours, the speed, the most messages for one person in seven days and the approval by another person come from the marketing settings. The most for one person is counted for mails and for texts apart.
+- "Handed to the service" means the service of your choice has it or will get it in a moment. Whether it reached the phone is shown in that service.
+
+**Limits.** WhatsApp only lets companies start a talk with words that WhatsApp approved before, so it is used for answers and reminders and not for campaigns. Notifications in the browser go to people of the company, not to customers.
 
 ## Surveys
 
@@ -125,5 +136,9 @@ A journey takes each person of an audience through steps, one after the other: s
 - **The goal** is an audience too. Whoever is in it, for example because they bought something, gets nothing more from this journey.
 - New people are let in once an hour. Tick "Only people who come into this audience after the start" to leave out those who are there already.
 - Consent, topics, quiet hours, mails a week and returned mail work as for every campaign. A mail that is not allowed is left out, and the person goes on. Whoever says no to all mail leaves the journey.
+- Under **People** on a journey, check the latest mail state beside a person. A skipped or failed message includes its reason. The person's step status also shows whether they continued through the journey.
 - To change a running journey, pause it. Everybody waits where they are. Whoever stood at a step that you took out leaves the journey.
 - When the campaign of a step was stopped, the journey pauses by itself and tells its owner.
+## Campaign contribution
+
+Set a holdout percentage to compare people who were sent the campaign with eligible people who received no message. Existing consent and opt-out rules apply before this selection. **Campaign contribution** reports posted invoices and credits excluding tax for each group during the first 30 days. The report estimates product cost from current item costs and pack sizes. It shows estimated margin and contribution after campaign spend only when the viewer has cost access and the invoice lines have costs.

@@ -70,6 +70,11 @@ We do not compete on module count. We compete on these five points:
 | 24 | [Team chat](docs/modules/24-team-chat.md) | 00 | everything |
 | 25 | [Learning](docs/modules/25-learning.md) | 01 | 02, 07, 10, 14, 19 |
 | 26 | [Risk and compliance](docs/modules/26-risk-compliance.md) | 01 | 04, 07, 12, 13 |
+| 27 | [Restaurant](docs/modules/27-restaurant.md) | 01, 02, 11 | 03, 04, 06, 19 |
+| 28 | [Hotel](docs/modules/28-hotel.md) | 01, 02 | 03, 11, 19 |
+| 29 | [School](docs/modules/29-school.md) | 01, 02 | 06, 19, 25 |
+| 30 | [Gym](docs/modules/30-gym.md) | 01, 02, 10, 14 | 11, 13, 15, 19 |
+| 31 | [Repair shop](docs/modules/31-repairs.md) | 01, 02 | 03, 04, 11, 19 |
 
 Modules 16, 17, 18, 21 and 24 connect to every module, so they are not repeated in each row.
 

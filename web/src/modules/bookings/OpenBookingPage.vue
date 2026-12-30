@@ -161,7 +161,7 @@ const length = (m: number) => (m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} 
         <form v-else-if="step === 'details' && held" class="mt-4 space-y-4" novalidate @submit.prevent="book">
           <div class="rounded-lg bg-raised p-4 text-sm">
             <p class="font-medium break-words">{{ service.name }}</p><p>{{ held.when }}<template v-if="service.place">, {{ service.place }}</template></p><p v-if="people > 1">{{ people }} people</p>
-            <p v-if="held.price">Price: {{ held.price }}</p><p v-if="held.deposit">Deposit: {{ held.deposit }}. We tell you how to pay it.</p>
+            <p v-if="held.price">Price: {{ held.price }}</p><p v-if="held.deposit">Deposit: {{ held.deposit }}. You find how to pay it in the email we send you.</p>
             <p class="mt-2 text-quiet">We keep this time for you for <span class="font-medium tabular-nums" :class="left < 60 && 'text-bad'">{{ remaining }}</span> minutes.</p>
           </div>
           <DetailFields v-model="person" :fields="form.fields.value" />

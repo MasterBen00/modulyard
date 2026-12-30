@@ -17,7 +17,8 @@ class PosFill implements Fill {
         var unit = add(owner, "catalogue.unit", Map.of("name", "Till piece", "symbol", "tp", "decimals", 0));
         var item = add(owner, "catalogue.item", Map.of("name", "Cap", "kind", "GOODS", "state", "ACTIVE", "unitId", unit, "salesPrice", 10));
         add(owner, "pos.favourite", Map.of("itemId", item));
-        add(owner, "pos.shop_rules", Map.of("name", "Airport", "buttons", java.util.List.of(Map.of("itemId", item)), "methods", java.util.List.of(Map.of("methodId", p.cash), Map.of("methodId", p.account))));
+        var rules = add(owner, "pos.shop_rules", Map.of("name", "Airport", "buttons", List.of(Map.of("itemId", item)), "methods", List.of(Map.of("methodId", p.cash), Map.of("methodId", p.account))));
+        add(owner, "pos.assortment", Map.of("name", "Airport caps", "shops", List.of(Map.of("rulesId", rules)), "items", List.of(Map.of("itemId", item))));
         owner.put("/api/pos/settings", Map.of("taxIncluded", true, "maxDiscount", 10, "returnsByManagers", true)).ok();
         PosRewardsTest.fill(owner, p, item, unit);
         p.open(100);
@@ -35,7 +36,10 @@ class PosFill implements Fill {
         owner.post("/api/open/menu/" + code + "/asks", Map.of("id", java.util.UUID.randomUUID(), "kind", "HELP")).ok();
         owner.post("/api/pos/layaways", Map.of("key", java.util.UUID.randomUUID(), "shiftId", p.shift, "cashierId", p.cashier, "contactId", add(owner, "contacts.contact", Map.of("name", "Kept", "kind", "PERSON", "customer", true)), "keepUntil", "2027-12-01",
                 "lines", List.of(line(item, 1, 10)), "deposit", pay(p.card, 4))).ok();
-        p.close(115).ok();
+        p.close(110).ok();
+        var settlement = "/api/pos/shifts/" + p.shift + "/settlement";
+        var revision = owner.get(settlement).ok().body().get("revision").asLong();
+        owner.post(settlement + "/explain", Map.of("revision", revision, "note", "Count checked at handover")).ok();
         // Only an app that counts stock writes this one.
         IntegrationTest.everything().sql("INSERT INTO pos.goods_link (company_id, document_line_id, sale_line_id) SELECT company_id, uuidv7(), id FROM pos.sale_line WHERE company_id = ? LIMIT 1").param(owner.companyId()).update();
         add(owner, "pos.recipe", Map.of("itemId", add(owner, "catalogue.item", Map.of("name", "Cap tea", "kind", "SERVICE", "state", "ACTIVE", "unitId", unit, "salesPrice", 3)), "makes", 1, "parts", List.of(Map.of("itemId", item, "quantity", 1))));

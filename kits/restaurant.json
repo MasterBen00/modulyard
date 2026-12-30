@@ -1,0 +1,155 @@
+{
+  "title": "Restaurant",
+  "about": "Tables, waiting list, kitchen, till, parties and catering, with allergens and food safety written down.",
+  "modules": [
+    "accounting",
+    "inventory",
+    "purchasing",
+    "pos",
+    "restaurant",
+    "hr",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Host",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "pos.*.view": "ALL",
+        "restaurant.*.view": "ALL",
+        "restaurant.reservation.*": "ALL",
+        "restaurant.reservation.archive": "NONE",
+        "restaurant.reservation.export": "NONE",
+        "restaurant.waiting.*": "ALL",
+        "restaurant.guest.*": "ALL",
+        "restaurant.guest.archive": "NONE",
+        "restaurant.guest.export": "NONE",
+        "restaurant.tip_share.*": "NONE",
+        "restaurant.money.record": "ALL"
+      }
+    },
+    {
+      "name": "Chef",
+      "permissions": {
+        "catalogue.*.view": "ALL",
+        "inventory.*.view": "ALL",
+        "inventory.stock_count.create": "ALL",
+        "purchasing.*.view": "ALL",
+        "purchasing.request.*": "ALL",
+        "pos.*.view": "ALL",
+        "pos.recipe.*": "ALL",
+        "restaurant.*.view": "ALL",
+        "restaurant.kitchen.work": "ALL",
+        "restaurant.dish.*": "ALL",
+        "restaurant.set_menu.*": "ALL",
+        "restaurant.prep_item.*": "ALL",
+        "restaurant.waste.*": "ALL",
+        "restaurant.safety_check.*": "ALL",
+        "restaurant.safety_point.*": "ALL",
+        "restaurant.tip_share.*": "NONE",
+        "restaurant.reports.see": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Kitchen staff",
+      "permissions": {
+        "restaurant.kitchen.work": "ALL",
+        "restaurant.dish.view": "ALL",
+        "restaurant.waste.view": "ALL",
+        "restaurant.waste.create": "ALL",
+        "restaurant.safety_check.view": "ALL",
+        "restaurant.safety_check.create": "ALL",
+        "restaurant.prep_item.view": "ALL",
+        "catalogue.item.view": "ALL",
+        "pos.recipe.view": "ALL"
+      }
+    },
+    {
+      "name": "Restaurant manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*": "ALL",
+        "inventory.*.view": "ALL",
+        "purchasing.*.view": "ALL",
+        "pos.*": "ALL",
+        "pos.settings.*": "NONE",
+        "restaurant.*": "ALL",
+        "restaurant.settings.*": "NONE",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "purchasing.*.view": "ALL",
+        "inventory.*.view": "ALL",
+        "pos.*.view": "ALL",
+        "restaurant.*.view": "ALL",
+        "restaurant.money.record": "ALL",
+        "restaurant.reports.see": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/restaurant/day",
+      "title": "Tables today",
+      "icon": "i-lucide-utensils",
+      "permission": "restaurant.reservation.view"
+    },
+    {
+      "to": "/till",
+      "title": "Open the till",
+      "icon": "i-lucide-store",
+      "permission": "pos.sell"
+    },
+    {
+      "to": "/restaurant/kitchen",
+      "title": "Kitchen list",
+      "icon": "i-lucide-chef-hat",
+      "permission": "restaurant.kitchen.work"
+    },
+    {
+      "to": "/r/restaurant.event",
+      "title": "Parties and catering",
+      "icon": "i-lucide-party-popper",
+      "permission": "restaurant.event.view"
+    },
+    {
+      "to": "/r/restaurant.dish",
+      "title": "Dishes and allergens",
+      "icon": "i-lucide-salad",
+      "permission": "restaurant.dish.view"
+    },
+    {
+      "to": "/r/restaurant.waste",
+      "title": "Waste",
+      "icon": "i-lucide-trash-2",
+      "permission": "restaurant.waste.view"
+    }
+  ]
+}

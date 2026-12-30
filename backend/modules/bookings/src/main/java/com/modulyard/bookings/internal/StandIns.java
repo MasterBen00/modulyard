@@ -39,7 +39,7 @@ class StandIns {
 
     record Person(UUID id, String name) {}
     /** @param type booking or session; @param suggested one of the options, or null when nobody can */
-    record Job(String type, UUID id, int version, String title, String about, LocalDate date, String time, int minutes, List<Person> options, UUID suggested) {}
+    record Job(String type, UUID id, int version, String title, String about, LocalDate date, String time, int minutes, String branch, List<Person> options, UUID suggested) {}
     record Jobs(String name, List<Job> jobs) {}
     record Change(String type, UUID id, int version, UUID to) {}
     /** @param away also blocks these days, with this reason */
@@ -72,25 +72,25 @@ class StandIns {
     }
 
     private void days(LocalDate from, LocalDate to) {
-        if (to.isBefore(from)) throw Problem.invalidField("to", "Choose a day on or after the first.");
+        if (from == null || to == null || to.isBefore(from)) throw Problem.invalidField("to", "Choose a day on or after the first.");
         if (to.isAfter(from.plusDays(MOST_DAYS))) throw Problem.invalidField("to", "Choose at most one month.");
     }
 
-    private record Row(String type, UUID id, int version, String title, String about, UUID service, LocalDate date, String time, int minutes, ZoneId zone, OffsetDateTime from, OffsetDateTime until, List<UUID> resources) {
+    private record Row(String type, UUID id, int version, String title, String about, UUID service, LocalDate date, String time, int minutes, ZoneId zone, OffsetDateTime from, OffsetDateTime until, List<UUID> resources, String branch) {
         boolean overlaps(Row other) { return from.isBefore(other.until) && other.from.isBefore(until); }
     }
 
     private List<Row> of(UUID resource, LocalDate from, LocalDate to) {
         return db.resultQuery("""
-                SELECT 'booking', b.id, b.version, c.name, s.name, b.service_id, b.date, b.time, b.minutes, b.time_zone, b.starts_at, b.ends_at, ARRAY(SELECT x.resource_id FROM bookings.booking_resource x WHERE x.parent_id = b.id ORDER BY x.position)
+                SELECT 'booking', b.id, b.version, c.name, s.name, b.service_id, b.date, b.time, b.minutes, b.time_zone, b.starts_at, b.ends_at, ARRAY(SELECT x.resource_id FROM bookings.booking_resource x WHERE x.parent_id = b.id ORDER BY x.position), (SELECT name FROM platform.branch WHERE id = b.branch_id)
                   FROM bookings.booking b JOIN contacts.contact c ON c.id = b.contact_id JOIN bookings.service s ON s.id = b.service_id
                  WHERE b.state = 'BOOKED' AND b.session_id IS NULL AND b.archived_at IS NULL AND b.starts_at > now() AND b.date BETWEEN ?::date AND ?::date AND b.id IN (SELECT parent_id FROM bookings.booking_resource WHERE resource_id = ?::uuid)
-                UNION ALL SELECT 'session', e.id, e.version, s.name, e.booked || ' of ' || e.capacity || ' places booked', e.service_id, e.date, e.time, e.minutes, e.time_zone, e.starts_at, e.ends_at, ARRAY(SELECT x.resource_id FROM bookings.session_resource x WHERE x.parent_id = e.id ORDER BY x.position)
+                UNION ALL SELECT 'session', e.id, e.version, s.name, e.booked || ' of ' || e.capacity || ' places booked', e.service_id, e.date, e.time, e.minutes, e.time_zone, e.starts_at, e.ends_at, ARRAY(SELECT x.resource_id FROM bookings.session_resource x WHERE x.parent_id = e.id ORDER BY x.position), (SELECT name FROM platform.branch WHERE id = e.branch_id)
                   FROM bookings.session e JOIN bookings.service s ON s.id = e.service_id
                  WHERE e.state = 'PLANNED' AND e.archived_at IS NULL AND e.starts_at > now() AND e.date BETWEEN ?::date AND ?::date AND e.id IN (SELECT parent_id FROM bookings.session_resource WHERE resource_id = ?::uuid)
                 ORDER BY 11, 2 LIMIT 200""", from, to, resource, from, to, resource)
                 .fetch(r -> new Row(r.get(0, String.class), r.get(1, UUID.class), r.get(2, Integer.class), r.get(3, String.class), r.get(4, String.class), r.get(5, UUID.class), r.get(6, LocalDate.class), r.get(7, String.class), r.get(8, Integer.class), ZoneId.of(r.get(9, String.class)),
-                        r.get(10, OffsetDateTime.class), r.get(11, OffsetDateTime.class), List.of(r.get(12, UUID[].class))));
+                        r.get(10, OffsetDateTime.class), r.get(11, OffsetDateTime.class), List.of(r.get(12, UUID[].class)), r.get(13, String.class)));
     }
 
     @GetMapping("/stand-ins")
@@ -119,7 +119,7 @@ class StandIns {
             // Whoever took over least so far, and not two things at once.
             var suggested = able.stream().filter(id -> given.getOrDefault(id, List.of()).stream().noneMatch(row::overlaps)).min(java.util.Comparator.comparingInt(id -> given.getOrDefault(id, List.of()).size())).orElse(null);
             if (suggested != null) given.computeIfAbsent(suggested, k -> new ArrayList<>()).add(row);
-            jobs.add(new Job(row.type(), row.id(), row.version(), row.title(), row.about(), row.date(), row.time(), row.minutes(), able.stream().map(id -> new Person(id, plan.resources.get(id).name())).toList(), suggested));
+            jobs.add(new Job(row.type(), row.id(), row.version(), row.title(), row.about(), row.date(), row.time(), row.minutes(), row.branch(), able.stream().map(id -> new Person(id, plan.resources.get(id).name())).toList(), suggested));
         }
         return new Jobs(name.get(0, String.class), jobs);
     }
@@ -133,7 +133,11 @@ class StandIns {
         days(ask.from(), ask.to());
         var told = new HashMap<UUID, Integer>();
         var changes = ask.changes() == null ? List.<Change>of() : ask.changes();
+        var affected = of(ask.resource(), ask.from(), ask.to()).stream().collect(java.util.stream.Collectors.toMap(Row::id, row -> row));
         for (var c : changes) {
+            var affectedRow = affected.get(c.id());
+            if (affectedRow == null || !affectedRow.type().equals(c.type()))
+                throw Problem.conflict("Choose an appointment affected by these days away.");
             var key = switch (String.valueOf(c.type())) { case "booking" -> BOOKING; case "session" -> SESSION; default -> throw Problem.notFound(); };
             var r = records.lock(key, c.id());
             var now = BookingRules.resources(r.lines("resources"));
@@ -141,6 +145,7 @@ class StandIns {
             records.change(key, c.id(), c.version(), Map.of("resources", BookingRules.lines(now.stream().map(x -> x.equals(ask.resource()) ? c.to() : x).toList())));
             told.merge(c.to(), 1, Integer::sum);
         }
+        if (ask.away() != null && !ask.away().isBlank()) places.lock(List.of(ask.resource()));
         int left = of(ask.resource(), ask.from(), ask.to()).size();
         if (ask.away() != null && !ask.away().isBlank()) {
             if (left > 0) throw Problem.conflict(left == 1 ? "One booking still needs somebody else before the days can be blocked." : left + " bookings still need somebody else before the days can be blocked.");

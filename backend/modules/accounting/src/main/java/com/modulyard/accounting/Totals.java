@@ -63,7 +63,10 @@ public class Totals {
                 draft.problem(place + "quantity", "This must be more than zero.");
                 continue;
             }
-            if (line.get("itemId") != null) fill(line, date, contact, sales, cost, draft.isNew() || !same(draft, i));
+            if (line.get("itemId") instanceof UUID item) {
+                if (sales && items.awaitingLaunch(item)) draft.problem(place + "itemId", "This item has a scheduled release and is not available yet.");
+                fill(line, date, contact, sales, cost, draft.isNew() || !same(draft, i));
+            }
             if (line.get("description") == null) draft.problem(place + "description", "Say what this is for.");
             var price = (BigDecimal) line.get("price");
             var discount = (BigDecimal) line.get("discount");

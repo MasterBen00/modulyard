@@ -68,10 +68,15 @@ const pay = computed(() => can('bookings.payments.record') && !props.record.arch
     <dl class="mt-3 space-y-1.5 tabular-nums">
       <div class="flex justify-between gap-3"><dt class="text-quiet">Price, with tax</dt><dd>{{ formatMoney(money.price) }}</dd></div>
       <div v-if="Number(money.deposit)" class="flex justify-between gap-3"><dt class="text-quiet">Deposit</dt><dd>{{ formatMoney(money.deposit) }}</dd></div>
+      <div v-if="Number(money.depositDue)" class="flex justify-between gap-3"><dt class="text-quiet">Deposit still due</dt><dd>{{ formatMoney(money.depositDue) }}</dd></div>
       <div v-if="Number(money.kept)" class="flex justify-between gap-3"><dt class="text-quiet">We keep</dt><dd>{{ formatMoney(money.kept) }}</dd></div>
       <div class="flex justify-between gap-3"><dt class="text-quiet">Paid</dt><dd>{{ formatMoney(money.paid) }}</dd></div>
       <div v-if="Number(money.left)" class="flex justify-between gap-3 font-medium"><dt>Left to pay</dt><dd>{{ formatMoney(money.left) }}</dd></div>
       <div v-if="Number(money.giveBack)" class="flex justify-between gap-3 font-medium"><dt>To give back</dt><dd>{{ formatMoney(money.giveBack) }}</dd></div>
+      <div v-if="money.consent && Number(money.consent.agreedFee)" class="flex justify-between gap-3">
+        <dt class="text-quiet">Agreed no-show fee</dt>
+        <dd class="text-right">{{ formatMoney(money.consent.agreedFee) }}<span class="block text-quiet">{{ money.consent.waivedAt ? `Waived ${formatMoment(money.consent.waivedAt)}` : formatMoment(money.consent.agreedAt) }}</span></dd>
+      </div>
     </dl>
     <ul v-if="money.payments.length" class="mt-3 divide-y divide-line border-t border-line">
       <li v-for="p in money.payments" :key="p.id" class="flex justify-between gap-3 py-2"><span class="min-w-0"><component :is="can('accounting.receipt.view') ? 'RouterLink' : 'span'" :to="`/r/accounting.receipt/${p.id}`" :class="can('accounting.receipt.view') && 'link'">{{ p.number }}</component><span class="block text-quiet">{{ p.refund ? 'Refund' : 'Payment' }}, {{ formatDate(p.date) }}, {{ p.account }}{{ p.state === 'POSTED' ? '' : ' (cancelled)' }}</span></span><span class="tabular-nums">{{ p.refund ? '−' : '' }}{{ formatMoney(p.amount) }}</span></li>

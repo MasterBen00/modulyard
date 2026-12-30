@@ -60,7 +60,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
     private final DSLContext db;
     private final TransactionTemplate transaction;
     private final Map<String, Connector> connectors = new LinkedHashMap<>();
-    private final List<Listener> listeners;
+    private final org.springframework.beans.factory.ObjectProvider<Listener> listeners;
     private final Secrets secrets;
     private final JsonMapper json;
     private final Jobs jobs;
@@ -69,7 +69,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
     private final URI back;
     private final String incoming;
 
-    ConnectionService(DSLContext db, TransactionTemplate transaction, List<Connector> connectors, List<Listener> listeners, Secrets secrets, JsonMapper json, Jobs jobs, History history, Notifications notifications, @Value("${modulyard.web-url}") String webUrl) {
+    ConnectionService(DSLContext db, TransactionTemplate transaction, List<Connector> connectors, org.springframework.beans.factory.ObjectProvider<Listener> listeners, Secrets secrets, JsonMapper json, Jobs jobs, History history, Notifications notifications, @Value("${modulyard.web-url}") String webUrl) {
         this.db = db;
         this.transaction = transaction;
         connectors.stream().sorted(Comparator.comparing(Connector::title)).forEach(c -> this.connectors.put(c.key(), c));
@@ -112,6 +112,15 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
     }
 
     @Override
+    public boolean retry(Kind kind, String operation, String reference) {
+        return transaction.execute(s -> db.execute("""
+                UPDATE platform.job SET status = 'waiting', attempts = 0, run_at = now(), finished_at = NULL
+                 WHERE company_id = ?::uuid AND kind = ? AND status = 'failed'
+                   AND payload->>'callId' IN (SELECT id::text FROM platform.connection_call WHERE kind = ? AND operation = ? AND reference = ?)""",
+                Actor.current().requireCompany(), KIND, kind.name(), operation, reference)) > 0;
+    }
+
+    @Override
     public Map<String, Object> ask(Kind kind, String operation, Map<String, Object> data) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) throw new IllegalStateException("Do not wait for an outside service inside a transaction");
         return askNow(transaction.execute(s -> need(kind)), operation, data);
@@ -136,7 +145,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
     }
 
     /** Reads one page of a list. The log shows how many items came, not what was in them. */
-    Connector.Page pull(UUID connectionId, String feed, String cursor) {
+    Connector.Page pull(UUID connectionId, String feed, String cursor) throws Connector.RateLimited {
         var connection = transaction.execute(s -> byId(connectionId));
         var reference = UUID.randomUUID().toString();
         var id = transaction.execute(s -> add(connection, "list " + feed, Map.of(), reference));
@@ -150,6 +159,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
             boolean refused = e instanceof Connector.Refused;
             var error = hide(connection, e);
             transaction.executeWithoutResult(s -> finish(id, connection, refused ? "refused" : "failed", null, error, e instanceof Connector.KeyRefused, started));
+            if (e instanceof Connector.RateLimited limited) throw limited;
             throw Problem.invalid(connection.connector().title() + ": " + error);
         }
     }
@@ -312,7 +322,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
     // Managing
 
     List<Available> available() {
-        return connectors.values().stream().map(c -> new Available(c.key(), c.title(), c.kind(), c.settings(), c.signIn() != null, c.about(), BACKUP.contains(c.kind()))).toList();
+        return connectors.values().stream().map(c -> new Available(c.key(), c.title(), c.kind(), c.settings(), c.signIn() != null && !c.personal(), c.about(), BACKUP.contains(c.kind()))).toList();
     }
 
     List<View> list() {
@@ -324,7 +334,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
             int used = done(c.id(), 0);
             var price = r.get(6, BigDecimal.class);
             return new View(c.id(), c.kind().name(), c.connector().key(), c.connector().title(), c.live(), shown, r.get(1, OffsetDateTime.class), r.get(2, String.class),
-                    r.get(3, OffsetDateTime.class), c.connector().signIn() == null ? null : r.get(4, Boolean.class),
+                    r.get(3, OffsetDateTime.class), c.connector().signIn() == null || c.connector().personal() ? null : r.get(4, Boolean.class),
                     c.connector().listens() ? incoming + Actor.current().companyId() + "/" + c.id() : null, r.get(5, OffsetDateTime.class), c.connector().feeds(), c.backup(),
                     new Use(used, done(c.id(), 1), price, price == null ? null : price.multiply(BigDecimal.valueOf(used)), r.get(7, Integer.class), r.get(8, Integer.class)));
         }));
@@ -366,6 +376,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
             if (db.execute("UPDATE platform.connection SET active = false, settings = ?, tokens = NULL, tokens_until = NULL, broken_at = NULL WHERE id = ?::uuid AND active", secrets.encrypt("{}".getBytes(StandardCharsets.UTF_8)), id) == 0) throw Problem.notFound();
             db.execute("UPDATE platform.connection_sync SET active = false, next_at = NULL WHERE connection_id = ?::uuid", id);
             db.execute("DELETE FROM platform.connection_sign_in WHERE connection_id = ?::uuid", id);
+            db.execute("DELETE FROM platform.own_calendar WHERE connection_id = ?::uuid", id);
             // The backup goes on as the only one.
             db.execute("UPDATE platform.connection b SET backup = false WHERE b.active AND b.backup AND b.kind = (SELECT kind FROM platform.connection WHERE id = ?::uuid AND NOT backup)", id);
             history.add("connection", id, "disconnected");
@@ -384,7 +395,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
         Actor.current().require(PlatformModule.MANAGE_CONNECTIONS);
         return transaction.execute(s -> {
             var connection = byId(id);
-            if (!connection.active() || connection.connector().signIn() == null) throw Problem.notFound();
+            if (!connection.active() || connection.connector().signIn() == null || connection.connector().personal()) throw Problem.notFound();
             var state = token();
             var verifier = token();
             db.execute("DELETE FROM platform.connection_sign_in WHERE connection_id = ?::uuid OR expires_at < now()", id);
@@ -432,7 +443,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
      */
     private Connection withAccess(Connection connection) throws Exception {
         var signIn = connection.connector().signIn();
-        if (signIn == null) return connection;
+        if (signIn == null || connection.connector().personal()) return connection;
         record Kept(String access, String problem) {}
         var kept = transaction.execute(s -> {
             var row = db.fetchOne("SELECT tokens, tokens_until < now() + interval '1 minute' FROM platform.connection WHERE id = ?::uuid FOR UPDATE", connection.id());
@@ -486,7 +497,7 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
         return connection;
     }
 
-    private Connection active(Kind kind) {
+    Connection active(Kind kind) {
         var row = db.fetchOne("SELECT id FROM platform.connection WHERE kind = ? AND active AND NOT backup", kind.name());
         return row == null ? null : byId(row.get(0, UUID.class));
     }

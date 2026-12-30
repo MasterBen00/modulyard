@@ -51,6 +51,7 @@ public class Prices {
     public Price find(Ask ask) {
         var company = companies.get();
         var item = items.get(ask.item());
+        if (items.awaitingLaunch(item.id())) throw Problem.invalid("This item has a scheduled release and is not available yet.");
         var pack = items.pack(item, ask.unit());
         var currency = ask.currency() == null ? company.currencyCode() : ask.currency();
         var date = ask.date() == null ? company.today() : ask.date();

@@ -101,7 +101,7 @@ class DeliveryReports {
                 planned = planned.add(n(r, 5));
                 used = used.add(n(r, 8));
             }
-            return sheet.total("Total", null, null, jobs, planned, null, null, used).note("Planned km are straight lines, so roads are longer.").done();
+            return sheet.total("Total", null, null, jobs, planned, null, null, used).note("Planned kilometres use the configured road service when available and straight-line estimates otherwise.").done();
         });
     }
 

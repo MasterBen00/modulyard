@@ -140,7 +140,8 @@ class Quotes implements Daily {
         for (var name : List.of("net", "tax", "rounding", "total")) values.put(name, sums.get(name));
         if (by != null) values.put("answeredBy", by);
         var accepted = set(quote, values, by == null ? "accepted" : "accepted by " + by);
-        var order = new HashMap<String, Object>(Map.of("quoteId", quote.id()));
+        // The customer accepted these prices, so offers are not worked out again.
+        var order = new HashMap<String, Object>(Map.of("quoteId", quote.id(), "offers", false));
         for (var name : List.of("contactId", "ownerId", "teamId", "areaId", "branchId", "taxIncluded", "billing", "depositPercent", "terms", "approvedTotal", "approvedPercent")) if (accepted.get(name) != null) order.put(name, accepted.get(name));
         if ("MILESTONES".equals(accepted.get("billing"))) order.put("milestones", List.of(Map.of("name", "Everything", "percent", 100)));
         order.put("lines", accepted.lines("lines").stream().filter(l -> !SalesRules.leftOut(l)).map(l -> {

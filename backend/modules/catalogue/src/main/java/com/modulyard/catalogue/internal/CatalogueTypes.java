@@ -35,7 +35,7 @@ class CatalogueTypes {
     }
 
     @Bean
-    RecordType item(ItemRules rules) {
+    RecordType item(ItemRules rules, Launches launches) {
         return new RecordType(ITEM, "Item", "Items", "catalogue.item", "name",
                 Field.text("name", "Name").asRequired().searchable(),
                 Field.text("code", "Code").searchable(),
@@ -46,6 +46,10 @@ class CatalogueTypes {
                 Field.link("unitId", "Counted in", UNIT).asRequired().hiddenInList(),
                 Field.text("barcode", "Barcode").searchable().hiddenInList(),
                 Field.of("salesPrice", "Sales price", Kind.MONEY),
+                Field.of("launchOn", "Scheduled release date", Kind.DATE).hiddenInList(),
+                Field.link("launchRequestedById", "Release requested by", Field.MEMBER).asReadOnly().hiddenInList(),
+                Field.link("launchApprovedById", "Release approved by", Field.MEMBER).asReadOnly().hiddenInList(),
+                Field.of("launchedAt", "Released at", Kind.MOMENT).asReadOnly().hiddenInList(),
                 Field.of("cost", "Cost", Kind.MONEY).hiddenInList().sensitive(SEE_COST),
                 Field.link("taxGroupId", "Tax", TAX_GROUP).hiddenInList(),
                 Field.of("tags", "Tags", Kind.TAGS),
@@ -68,7 +72,11 @@ class CatalogueTypes {
                 Field.lines("parts", "In this bundle", "catalogue.bundle_part",
                         Field.link("itemId", "Item", ITEM).asRequired(),
                         Field.of("quantity", "Quantity", Kind.DECIMAL).asRequired()))
-                .beforeSave(rules::check).afterSave(rules::saveBarcodes);
+                .beforeSave(d -> { rules.check(d); launches.check(d); }).afterSave(rules::saveBarcodes)
+                .lockedWhen(launches::locked)
+                .action(new RecordType.Action("approve_launch", "Approve scheduled release", Launches.APPROVE, true,
+                        r -> launches.pending(r) && r.get("launchApprovedById") == null && r.is("state", "DRAFT"), launches::approve))
+                .action(new RecordType.Action("cancel_launch", "Cancel scheduled release", Launches.APPROVE, true, launches::pending, launches::cancel));
     }
 
     @Bean
@@ -118,7 +126,8 @@ class CatalogueTypes {
     @Bean
     ModuleManifest catalogueManifest(RecordType item, RecordType category, RecordType brand, RecordType unit, RecordType taxGroup, RecordType priceList) {
         return new ModuleManifest("catalogue", "Items and prices", List.of("contacts"), Stream.concat(
-                Stream.of(new Permission(SEE_COST, "See what items cost", false)),
+                Stream.of(new Permission(SEE_COST, "See what items cost", false),
+                        new Permission(Launches.APPROVE, "Approve scheduled item releases", false, ModuleManifest.Staff.NOTHING)),
                 Stream.of(item, category, brand, unit, taxGroup, priceList).flatMap(t -> t.permissions().stream())).toList());
     }
 }

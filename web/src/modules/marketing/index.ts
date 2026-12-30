@@ -10,10 +10,12 @@ export default {
   icons: {
     'marketing.post': 'i-lucide-calendar-days', 'marketing.journey': 'i-lucide-route',
     'marketing.campaign': 'i-lucide-send', 'marketing.brand_asset': 'i-lucide-palette', 'marketing.audience': 'i-lucide-users-round', 'marketing.template': 'i-lucide-layout-template', 'marketing.consent': 'i-lucide-shield-check',
+    'marketing.text_campaign': 'i-lucide-message-square-text', 'marketing.text_consent': 'i-lucide-smartphone',
     'marketing.referral': 'i-lucide-user-round-plus', 'marketing.referral_code': 'i-lucide-ticket', 'marketing.referral_programme': 'i-lucide-gift',
     'marketing.topic': 'i-lucide-tags', 'marketing.form': 'i-lucide-panel-top', 'marketing.entry': 'i-lucide-inbox', 'marketing.tracked_link': 'i-lucide-link', 'marketing.survey': 'i-lucide-message-circle-question', 'marketing.event': 'i-lucide-calendar-heart', 'marketing.guest': 'i-lucide-ticket',
   },
   panels: {
+    'marketing.text_campaign': defineAsyncComponent(() => import('./TextCampaignPanel.vue')),
     'marketing.journey': defineAsyncComponent(() => import('./JourneyPanel.vue')),
     'marketing.post': defineAsyncComponent(() => import('./PostPanel.vue')),
     'marketing.referral_code': defineAsyncComponent(() => import('./ReferralPanel.vue')),
@@ -34,6 +36,7 @@ export default {
     { path: '/open/marketing/invite/:code', meta: { open: 'page' }, component: () => import('./InvitePage.vue') },
     { path: '/open/marketing/ticket/:token', meta: { open: 'page' }, component: () => import('./TicketPage.vue') },
     { path: '/open/marketing/leave/:token', meta: { open: 'page' }, component: () => import('./LeavePage.vue') },
+    { path: '/open/marketing/text/:token', meta: { open: 'page' }, component: () => import('./TextStopPage.vue') },
     { path: '/open/marketing/confirm/:token', meta: { open: 'page' }, component: () => import('./ConfirmPage.vue') },
   ],
 } satisfies WebModule

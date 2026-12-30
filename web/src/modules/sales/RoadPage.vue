@@ -5,14 +5,19 @@ import { newKey } from '../../core/offline'
 import OfflinePage from '../../core/ui/OfflinePage.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { attempt } from '../../core/ui/toast'
-import { myRoad, results, search, type Customer, type Phone, type Result, type Stop } from './road'
+import { myRoad, results, search, type Phone, type Result, type Stop } from './road'
 
 /** The round of a seller. Customers in the order of the visits, and their orders, also without a connection. */
 const work = myRoad()
 const known = computed<Phone | null>(() => work.shown.value)
 const day = ref(0)
-const at = ref<{ customer: Customer; stop: Stop } | null>(null)
+const selectedStop = ref<Stop | null>(null)
 const customer = (id: string) => known.value?.customers.find((c) => c.id === id)
+const at = computed(() => {
+  const stop = selectedStop.value
+  const current = stop && customer(stop.contactId)
+  return stop && current ? { stop, customer: current } : null
+})
 const item = computed(() => new Map(known.value?.items.map((i) => [i.id, i])))
 const done = (id: string) => known.value?.done.filter((d) => d.contactId === id) ?? []
 
@@ -26,9 +31,8 @@ const price = (id: string) => at.value?.customer.usual.find((u) => u.itemId === 
 const total = computed(() => lines.value.reduce((n, l) => n + (amount(l.quantity) || 0) * Number(price(l.itemId) ?? 0), 0))
 
 function visit(stop: Stop) {
-  const c = customer(stop.contactId)
-  if (!c) return
-  at.value = { customer: c, stop }
+  if (!customer(stop.contactId)) return
+  selectedStop.value = stop
   lines.value = []
   typed.value = note.value = problem.value = ''
   scrollTo(0, 0)
@@ -41,13 +45,13 @@ async function save(result: Result) {
   if (problem.value) return
   const { customer: c, stop } = at.value!
   const key = newKey()
-  if (await attempt(() => work.add(`${results[result]}, ${c.name}`, key, { key, contactId: c.id, roundId: stop.roundId, at: new Date().toISOString(), result, note: note.value.trim() || null, lines: result === 'ORDER' ? ordered.map((l) => ({ itemId: l.itemId, quantity: String(amount(l.quantity)) })) : [] }))) at.value = null
+  if (await attempt(() => work.add(`${results[result]}, ${c.name}`, key, { key, contactId: c.id, roundId: stop.roundId, at: new Date().toISOString(), result, note: note.value.trim() || null, lines: result === 'ORDER' ? ordered.map((l) => ({ itemId: l.itemId, quantity: String(amount(l.quantity)) })) : [] }))) selectedStop.value = null
 }
 const map = (address: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`
 </script>
 
 <template>
-  <OfflinePage :title="at ? at.customer.name : 'My round'" :work :back="!!at" @back="at = null">
+  <OfflinePage :title="at ? at.customer.name : 'My round'" :work :back="!!at" @back="selectedStop = null">
     <template #default="{ known: phone }">
       <template v-if="at">
         <div class="panel space-y-2 p-4 text-sm">

@@ -34,7 +34,7 @@ class HelpdeskTypes {
 
     static final String[] PRIORITIES = {"URGENT", "Urgent", "HIGH", "High", "NORMAL", "Normal", "LOW", "Low"};
     static final String[] KINDS = {"QUESTION", "Question", "PROBLEM", "Problem", "REQUEST", "Request", "COMPLAINT", "Complaint"};
-    static final String[] SOURCES = {"EMAIL", "Email", "FORM", "Web form", "PORTAL", "Customer page", "API", "API or import", "MANUAL", "Added by hand", "STAFF", "A colleague", "CHAT", "Live chat"};
+    static final String[] SOURCES = {"EMAIL", "Email", "FORM", "Web form", "PORTAL", "Customer page", "API", "API or import", "MANUAL", "Added by hand", "STAFF", "A colleague", "CHAT", "Live chat", "WHATSAPP", "WhatsApp"};
 
     /** Business papers stay as they are: the law asks for them, and the contact on them has no name any more. */
     @Bean
@@ -43,12 +43,12 @@ class HelpdeskTypes {
                 com.modulyard.platform.PersonalData.Place.of("Messages on tickets", "helpdesk.message").where("t.ticket_id IN (SELECT k.id FROM helpdesk.ticket k WHERE (k.contact_id = who.contact OR lower(k.requester_email) = who.email))").erase("author_name", "author_email", "sent_to", "text = 'Erased'"),
                 com.modulyard.platform.PersonalData.Place.of("Support plans", "helpdesk.support_contract").erase("name = 'Erased'", "note"),
                 com.modulyard.platform.PersonalData.Place.of("Answers about our help", "helpdesk.survey").erase("comment"),
-                com.modulyard.platform.PersonalData.Place.of("Tickets", "helpdesk.ticket").orEmail("requester_email").erase("subject = 'Erased'", "description", "requester_name", "requester_email").busyWhen("t.state IN ('NEW', 'OPEN', 'WAITING')", "A ticket is still open."));
+                com.modulyard.platform.PersonalData.Place.of("Tickets", "helpdesk.ticket").orEmail("requester_email").erase("subject = 'Erased'", "description", "requester_name", "requester_email", "requester_phone").busyWhen("t.state IN ('NEW', 'OPEN', 'WAITING')", "A ticket is still open."));
     }
 
     @Bean
     static ModuleTables helpdeskTables() {
-        return new ModuleTables("helpdesk", List.of("contacts"));
+        return new ModuleTables("helpdesk", List.of("contacts", "catalogue", "accounting"));
     }
 
     private static Predicate<Rec> in(String... states) { return r -> List.of(states).contains(r.text("state")); }
@@ -60,7 +60,7 @@ class HelpdeskTypes {
                 Field.choice("state", "State", "NEW", "New", "OPEN", "Open", "WAITING", "Waiting for customer", "SOLVED", "Solved", "CLOSED", "Closed without answer", "MERGED", "Merged").asRequired().startingWith("NEW"),
                 Field.of("dueAt", "Due", Kind.MOMENT).asReadOnly(), Field.choice("priority", "Priority", PRIORITIES).asRequired().startingWith("NORMAL"),
                 Field.link("queueId", "Queue", QUEUE), Field.link("assigneeId", "Assigned to", Field.MEMBER), Field.link("contactId", "Customer", Contacts.CONTACT),
-                Field.text("requesterName", "Customer's name").hiddenInList(), Field.of("requesterEmail", "Customer's email", Kind.EMAIL).hiddenInList().searchable(),
+                Field.text("requesterName", "Customer's name").hiddenInList(), Field.of("requesterEmail", "Customer's email", Kind.EMAIL).hiddenInList().searchable(), Field.of("requesterPhone", "Customer's phone", Kind.PHONE).asReadOnly().hiddenInList().searchable(),
                 Field.choice("kind", "Type", KINDS), Field.of("tags", "Tags", Kind.TAGS), Field.of("description", "What did the customer ask?", Kind.LONG_TEXT).hiddenInList().searchable(),
                 Field.choice("source", "Came by", SOURCES).asReadOnly().hiddenInList(), Field.of("escalated", "Needs help now", Kind.YES_NO).asReadOnly().hiddenInList(),
                 Field.of("firstReplyAt", "First reply", Kind.MOMENT).asReadOnly().hiddenInList(), Field.of("solvedAt", "Solved", Kind.MOMENT).asReadOnly().hiddenInList(),
@@ -73,7 +73,7 @@ class HelpdeskTypes {
                 .action(new Action("wait", "Wait for customer", ANSWER, false, in("NEW", "OPEN"), r -> tickets.to(r, "WAITING", "waiting for the customer")))
                 .action(new Action("close", "Close without answer", ANSWER, true, in("NEW", "OPEN", "WAITING"), r -> tickets.to(r, "CLOSED", "closed without answer")))
                 .action(new Action("reopen", "Open again", ANSWER, false, in("WAITING", "SOLVED", "CLOSED"), r -> tickets.to(r, "OPEN", "opened again")))
-                .action(new Action("contact", "Add customer to contacts", Contacts.CONTACT + ".create", false, r -> in("NEW", "OPEN", "WAITING", "SOLVED").test(r) && r.get("contactId") == null && r.get("requesterEmail") != null, tickets::addContact));
+                .action(new Action("contact", "Add customer to contacts", Contacts.CONTACT + ".create", false, r -> in("NEW", "OPEN", "WAITING", "SOLVED").test(r) && r.get("contactId") == null && (r.get("requesterEmail") != null || r.get("requesterPhone") != null), tickets::addContact));
     }
 
     @Bean
@@ -139,7 +139,9 @@ class HelpdeskTypes {
                 new Permission(RECEIVE, "Hand in email for the help desk (for an API key)", false), new Permission(REPORTS, "See help desk reports", false), new Permission(SETTINGS, "Change help desk settings", false)));
         for (var type : List.of(ticket, helpArticle, savedReply, ticketQueue, helpTeam, serviceTarget, workingHours, helpSurvey, supportContract, supportPlan, helpProblem, helpRepair, helpVisit, helpVisitKind, helpQuestion)) all.addAll(type.permissions());
         for (var type : List.of(helpQuality, helpBlockedSender)) type.permissions().forEach(p -> all.add(p.forStaff(ModuleManifest.Staff.NOTHING)));
-        return new ModuleManifest("helpdesk", "Help desk", List.of("contacts"), all);
+        all.add(new Permission(Repairs.BILL, "Start invoices from completed repairs", false, ModuleManifest.Staff.NOTHING));
+        all.add(new Permission(Repairs.ISSUE, "Issue stock to completed repairs", false, ModuleManifest.Staff.NOTHING));
+        return new ModuleManifest("helpdesk", "Help desk", List.of("contacts", "catalogue", "accounting"), all);
     }
 
     @Bean NumberSeries helpVisitNumbers() { return new NumberSeries("FV", "Visits to customers"); }

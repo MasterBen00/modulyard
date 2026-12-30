@@ -150,7 +150,7 @@ class Edi implements Connections.Listener {
         }
         if (!unknown.isEmpty()) throw Problem.invalid("We have no item with the barcode or code " + String.join(", ", unknown.subList(0, Math.min(10, unknown.size()))) + (unknown.size() > 10 ? " and " + (unknown.size() - 10) + " more" : "") + ". Enter it at the item, then read the file again.");
 
-        var values = new HashMap<String, Object>(Map.of("contactId", contact, "reference", order.number(), "lines", lines));
+        var values = new HashMap<String, Object>(Map.of("contactId", contact, "reference", order.number(), "offers", false, "lines", lines));
         if (order.place() != null) values.put("address", order.place());
         if (order.wantedOn() != null && !order.wantedOn().isBefore(companies.get().today())) values.put("promisedOn", order.wantedOn());
         var made = records.getObject().create(ORDER, values);

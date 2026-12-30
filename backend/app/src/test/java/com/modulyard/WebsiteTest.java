@@ -27,6 +27,40 @@ class WebsiteTest extends IntegrationTest {
 
     private static void number(tools.jackson.databind.JsonNode value, String expected) { assertThat(new BigDecimal(value.asString())).isEqualByComparingTo(expected); }
 
+    @Test
+    void erasingACustomerRemovesTheirSavedListsAndKeepsTheOtherCustomersLists() {
+        var d = desk("Saved-list privacy");
+        var email = "erase-list@example.test";
+        var other = "keep-list@example.test";
+        var contact = d.add("contacts.contact", Map.of("name", "Casey Example", "kind", "PERSON", "email", email));
+        var item = d.work("Office supplies", 100);
+        d.product(item);
+        for (var address : List.of(email, other)) {
+            var shopper = d.shopper();
+            shopper.press("/account", "email", address).is(200);
+            shopper.press("/account/enter", "token", WebsiteFill.token(address)).is(303);
+            shopper.takes(item, 1).press("/account/lists", "action", "save", "name", "Repeat supplies").is(303);
+        }
+
+        var owner = d.owner;
+        var lists = everything().sql("""
+                SELECT c.email, l.id FROM website.saved_list l JOIN website.customer c
+                       ON c.company_id = l.company_id AND c.id = l.customer_id
+                 WHERE l.company_id = ?
+                """).param(owner.companyId()).query((row, index) -> Map.entry(row.getString(1), row.getObject(2, java.util.UUID.class)))
+                .list().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        assertThat(lists).containsOnlyKeys(email, other);
+        var path = "/api/contacts/" + contact + "/personal-data";
+        assertThat(owner.get(path).ok().body().toString()).contains("Saved reorder lists", "Items in saved reorder lists");
+        owner.post(path + "/erase", Map.of("name", "Casey Example")).ok();
+
+        assertThat(count("SELECT count(*) FROM website.customer WHERE company_id = ? AND email = ?", owner.companyId(), email)).isZero();
+        assertThat(count("SELECT count(*) FROM website.saved_list WHERE company_id = ? AND id = ?", owner.companyId(), lists.get(email))).isZero();
+        assertThat(count("SELECT count(*) FROM website.saved_list_line WHERE company_id = ? AND list_id = ?", owner.companyId(), lists.get(email))).isZero();
+        assertThat(count("SELECT count(*) FROM website.saved_list WHERE company_id = ? AND id = ?", owner.companyId(), lists.get(other))).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM website.saved_list_line WHERE company_id = ? AND list_id = ?", owner.companyId(), lists.get(other))).isEqualTo(1);
+    }
+
     // ---- pages
 
     @Test
@@ -455,5 +489,41 @@ class WebsiteTest extends IntegrationTest {
         d.act(ORDER, first.get("id").asString(), "sent").ok();
         assertThat(bought(d, item, email).get("values").get("review").isNull()).isTrue();
         assertThat(bought(d, item, email).get("values").get("reviewWhy").asString()).isEqualTo("Three in a day");
+    }
+
+    @Test
+    void theWebsiteIsLightDarkOrAsTheDeviceIsSet() {
+        var d = new WebsiteDesk(signUp("Dark look"), port, json);
+        java.util.function.Supplier<String> home = () -> d.shopper().see("/shop").is(200).text();
+        assertThat(home.get()).doesNotContain("color-scheme:dark");
+        d.site.put("look", "DARK");
+        d.save();
+        assertThat(home.get()).contains("color-scheme:dark").doesNotContain("@media (prefers-color-scheme:dark)");
+        d.site.put("look", "DEVICE");
+        d.site.put("color", "#101040");
+        d.save();
+        var page = home.get();
+        assertThat(page).contains("@media (prefers-color-scheme:dark)");
+        // Links in the colour of the company can be read on both papers.
+        var inks = java.util.regex.Pattern.compile("--ink-brand:(#[0-9a-f]{6})").matcher(page).results().map(m -> m.group(1)).toList();
+        assertThat(inks).hasSize(2);
+        assertThat(contrast(inks.get(0), "#ffffff")).isGreaterThanOrEqualTo(4.5);
+        assertThat(contrast(inks.get(1), "#14171b")).isGreaterThanOrEqualTo(4.5);
+        d.site.put("look", "PINK");
+        d.owner.put(WebsiteDesk.API + "/settings", d.site).is(422);
+    }
+
+    private static double contrast(String a, String b) {
+        java.util.function.ToDoubleFunction<String> light = c -> {
+            double sum = 0;
+            double[] share = {0.2126, 0.7152, 0.0722};
+            for (int i = 0; i < 3; i++) {
+                double v = Integer.parseInt(c.substring(1 + 2 * i, 3 + 2 * i), 16) / 255.0;
+                sum += share[i] * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+            }
+            return sum;
+        };
+        double x = light.applyAsDouble(a), y = light.applyAsDouble(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     }
 }

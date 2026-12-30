@@ -7,6 +7,8 @@ import type { Rec, RecordType } from '../../core/records/types'
 import ReasonDialog from './ReasonDialog.vue'
 import FollowUps from './FollowUps.vue'
 import TimelinePanel from './TimelinePanel.vue'
+import ActionPlanPanel from './ActionPlanPanel.vue'
+import QuotesPanel from './QuotesPanel.vue'
 
 const props = defineProps<{ type: RecordType; record: Rec }>()
 interface Visit { stageId: string; stage: string; enteredAt: string; leftAt: string | null; seconds: number; person: string | null }
@@ -34,6 +36,8 @@ const spent = (seconds: number) => {
       <li v-for="v in data.visits" :key="v.enteredAt" class="flex items-start justify-between gap-3"><span class="min-w-0"><span class="block font-medium break-words">{{ v.stage }}</span><span class="block text-quiet">{{ formatMoment(v.enteredAt) }}</span></span><span class="shrink-0 tabular-nums" :class="v.leftAt && 'text-quiet'">{{ spent(v.seconds) }}{{ v.leftAt ? '' : ' so far' }}</span></li>
     </ol>
   </section>
+  <QuotesPanel :id="record.id" :key="`${record.id}-${record.version}`" />
+  <ActionPlanPanel :id="record.id" :editable="type.canEdit && !record.archived" />
   <FollowUps :type :record />
   <TimelinePanel :type :record />
   <ReasonDialog v-if="closing" :title="closing === 'won' ? 'Mark as won' : 'Mark as lost'" :path="`/api/m/crm/deals/${record.id}/close`" :won="closing === 'won'" :done="closing === 'won' ? 'Won. Well done!' : 'Marked as lost'" @close="closing = null" />

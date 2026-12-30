@@ -4,6 +4,8 @@ import com.modulyard.platform.Actor;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.Scope;
 import com.modulyard.platform.Company;
+import com.modulyard.platform.Together;
+import com.modulyard.platform.internal.ActorLookup;
 import com.modulyard.platform.insight.Insights;
 import com.modulyard.platform.insight.Undo;
 import com.modulyard.platform.insight.Watch;
@@ -12,10 +14,12 @@ import com.modulyard.platform.records.RecordType;
 import com.modulyard.platform.records.Records;
 import com.modulyard.platform.reports.Careful;
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.slf4j.Logger;
@@ -25,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -46,8 +51,10 @@ class InsightController {
     private final DSLContext db;
     private final Types types;
     private final Records records;
+    private final Together together;
+    private final ActorLookup actors;
 
-    InsightController(ObjectProvider<Insights> modules, Company.Current companies, Careful careful, DSLContext db, Types types, Records records) {
+    InsightController(ObjectProvider<Insights> modules, Company.Current companies, Careful careful, DSLContext db, Types types, Records records, Together together, ActorLookup actors) {
         this.modules = modules.stream().toList();
         this.modules.forEach(m -> m.undos().forEach(u -> undos.put(u.type(), u)));
         this.companies = companies;
@@ -55,25 +62,64 @@ class InsightController {
         this.db = db;
         this.types = types;
         this.records = records;
+        this.together = together;
+        this.actors = actors;
     }
 
     @GetMapping("/api/morning")
-    List<Result> morning() { return look(false, IN_SUMMARY).stream().filter(r -> r.count() > 0 || r.failed()).toList(); }
+    List<Result> morning() { return look(false, IN_SUMMARY, Set.of()).stream().filter(r -> r.count() > 0 || r.failed()).toList(); }
+
+    @GetMapping("/api/morning/focus")
+    List<Result> focus(@RequestParam List<String> keys) {
+        if (keys.isEmpty() || keys.size() > 12) throw Problem.invalid("Choose between one and twelve checks.");
+        return look(false, Watch.MOST, Set.copyOf(keys));
+    }
+
+    record Assignment(UUID assigneeId, LocalDate dueOn) {}
+
+    @PostMapping("/api/morning/focus/{key}/{id}/task")
+    void assign(@PathVariable String key, @PathVariable UUID id, @RequestBody Assignment assignment) {
+        var actor = Actor.current();
+        var watch = modules.stream().flatMap(module -> module.watches().stream())
+                .filter(candidate -> candidate.key().equals(key) && candidate.recordType() != null && candidate.kind() != Watch.Kind.CHECK)
+                .findFirst().orElseThrow(Problem::notFound);
+        actor.require(watch.permission());
+        records.get(watch.recordType(), id);
+        if (assignment.assigneeId() == null) throw Problem.invalidField("assigneeId", "Choose who will follow up.");
+        if (assignment.dueOn() == null) throw Problem.invalidField("dueOn", "Choose a due date.");
+        var active = careful.read(() -> watch.find().apply(companies.get().today()).stream().anyMatch(finding -> id.equals(finding.recordId())));
+        if (!active) throw Problem.conflict("This exception is no longer in the queue. Refresh to see what changed.");
+        var recipient = actors.actor(assignment.assigneeId(), actor.requireCompany(), null);
+        try (var ignored = Actor.enter(recipient)) {
+            if (recipient.companyId() == null) throw Problem.notFound();
+            records.get(watch.recordType(), id);
+        } catch (Problem problem) {
+            if (problem.status() != 403 && problem.status() != 404) throw problem;
+            throw Problem.invalidField("assigneeId", "Choose someone who can open this record.");
+        }
+        together.followUp(watch.recordType(), id, key, watch.title(), assignment.assigneeId(), assignment.dueOn());
+    }
 
     @GetMapping("/api/health-check")
-    List<Result> health() { return look(true, Watch.MOST); }
+    List<Result> health() { return look(true, Watch.MOST, Set.of()); }
 
-    private List<Result> look(boolean checks, int most) {
+    private List<Result> look(boolean checks, int most, Set<String> keys) {
         var actor = Actor.current();
         actor.requireCompany();
         var results = new ArrayList<Result>();
         for (var module : modules) for (var watch : module.watches()) {
-            if ((watch.kind() == Watch.Kind.CHECK) != checks || !actor.scopeOf(watch.permission()).equals(java.util.Optional.of(Scope.ALL))) continue;
+            if (keys.isEmpty() ? watch.queueOnly() : !keys.contains(watch.key())) continue;
+            var scope = actor.scopeOf(watch.permission()).orElse(null);
+            boolean scopedQueue = !keys.isEmpty() && watch.recordType() != null;
+            if ((watch.kind() == Watch.Kind.CHECK) != checks || scope == null || !scopedQueue && scope != Scope.ALL) continue;
             List<Watch.Finding> found = List.of();
             boolean failed = false;
             // Each on its own, so one that fails does not hide the others.
             try {
-                found = careful.read(() -> watch.find().apply(companies.get().today()));
+                found = careful.read(() -> {
+                    var findings = watch.find().apply(companies.get().today());
+                    return scopedQueue ? attachFollowUps(watch, findings) : findings;
+                });
             } catch (RuntimeException e) {
                 LOG.warn("{} could not be looked up", watch.key(), e);
                 failed = true;
@@ -82,6 +128,18 @@ class InsightController {
         }
         results.sort(java.util.Comparator.comparing(Result::kind));
         return results;
+    }
+
+    private List<Watch.Finding> attachFollowUps(Watch watch, List<Watch.Finding> findings) {
+        if (findings.isEmpty()) return findings;
+        var ids = findings.stream().map(Watch.Finding::recordId).toArray(UUID[]::new);
+        var tasks = db.fetch("""
+                SELECT t.record_id, t.id, u.name, t.due_on
+                  FROM platform.record_task t JOIN platform.app_user u ON u.id = t.assignee_id
+                 WHERE t.record_type = ? AND t.followup_key = ? AND t.done_at IS NULL AND t.record_id = ANY(?::uuid[])
+                """, watch.recordType(), watch.key(), ids).intoMap(r -> r.get(0, UUID.class),
+                r -> new Watch.FollowUp(r.get(1, UUID.class), r.get(2, String.class), r.get(3, LocalDate.class)));
+        return findings.stream().map(f -> new Watch.Finding(f.text(), f.link(), f.recordId(), tasks.get(f.recordId()))).toList();
     }
 
     /** What was done to records in the last two weeks and how it can be taken back. @param mine only what this person did */

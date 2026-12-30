@@ -7,10 +7,10 @@ From an empty company to a shop that customers can use. You need an app with the
 Open **Website**, **Website settings**:
 
 1. Type a **Name** and an **Address**, such as `my-shop`. Your store is at `/s/my-shop`.
-2. Choose your **Logo**, **Colour** and **Letters**, and fill in your email, phone and opening hours.
+2. Under **Look**, choose a **design**, such as Fashion or Food. Then change the logo, colour, letters and more, and watch the preview. Fill in your email, phone and opening hours. [More about the look](../modules/19-website-store.md#the-look).
 3. Tick **Customers can order online**. The settings for the store appear below it.
 4. Choose the **Ways to pay**, see step 3 below. Save.
-5. Choose **Make a first version** at the top. You get a first page, a page about you and a contact page.
+5. Choose **Make a first version** at the top. You get a first page, a page about you and a contact page. Open them under **Pages and posts** and add blocks: a slideshow, products, a video, a countdown, questions and more.
 
 ## 2. Add your products
 
@@ -26,13 +26,15 @@ Open **Website**, **Website settings**:
 | Cash on delivery, or at collection | Yes | You take the money when the goods arrive |
 | Bank transfer | Yes | The order waits until you say that the money is here. Unpaid orders end by themselves |
 | Test payment | Only for trying | No money moves, but the order counts as paid. **Turn it off before you open** |
-| Card, or a mobile wallet | Not yet | A developer connects a payment service with [a connector](../guide/3-extend.md) |
+| Card, or a mobile wallet | Yes, with your own account at Stripe or SSLCommerz | [Connect it](8-money.md#get-paid-online), then tick **Card and other online payments** in the website settings. The order counts as paid when the service says so |
 
 ## 4. Delivery
 
-Open **Ways of delivery** and add at least one, with its price and where it goes. Collection from your shop is one too. Without any, the checkout does not ask how the goods get to the customer.
+Open **Ways of delivery** and add at least one, with its price and where it goes. Collection from your shop is one too, and customers can [choose a time](../modules/19-website-store.md#times-to-collect). Without any, the checkout does not ask how the goods get to the customer.
 
-Courier companies are not connected yet. With the module **Delivery** you can plan your own drivers.
+No courier company is connected. With the module **Delivery** you can plan your own drivers. A courier needs a [connector](../guide/3-extend.md#a-connector-for-a-real-service) that your developer makes, with your own account there.
+
+> **Payment, couriers, text messages and other outside services always need your own account.** Stripe, SSLCommerz and Twilio are built in: you only type in your keys. For any other service, a developer writes a small connector. See [which services are ready](../modules/21-connections.md#what-is-ready-and-what-you-bring).
 
 ## 5. The rules of your shop
 
@@ -72,6 +74,7 @@ The part `/s/my-shop` always stays. A store without it needs [your own design](h
 ## Before you open
 
 - Test payment is off.
+- If you take cards: one small real payment went through, and you gave it back.
 - An order you placed yourself arrived, with its emails.
 - Prices, tax, delivery and stock are right.
 - Terms, privacy and returns are published.

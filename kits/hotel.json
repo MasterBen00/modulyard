@@ -1,0 +1,147 @@
+{
+  "title": "Hotel",
+  "about": "Rooms, reservations, front desk, cleaning, prices by season, online booking and check-in from home, for hotels, guest houses and hostels.",
+  "modules": [
+    "accounting",
+    "hotel",
+    "inventory",
+    "purchasing",
+    "pos",
+    "hr",
+    "documents",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Front desk",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "hotel.*.view": "ALL",
+        "hotel.reservation.*": "ALL",
+        "hotel.reservation.archive": "NONE",
+        "hotel.reservation.export": "NONE",
+        "hotel.stay_group.*": "ALL",
+        "hotel.stay_group.archive": "NONE",
+        "hotel.guest_card.*": "ALL",
+        "hotel.guest_card.export": "NONE",
+        "hotel.request.*": "ALL",
+        "hotel.found.*": "ALL",
+        "hotel.block.*": "ALL",
+        "hotel.cleaning.work": "ALL",
+        "hotel.money.record": "ALL",
+        "hotel.day.close": "ALL",
+        "pos.sell": "ALL",
+        "pos.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Cleaner",
+      "permissions": {
+        "hotel.cleaning.work": "ALL",
+        "hotel.room.view": "ALL",
+        "hotel.found.view": "ALL",
+        "hotel.found.create": "ALL",
+        "hotel.request.view": "OWN",
+        "hotel.request.create": "ALL"
+      }
+    },
+    {
+      "name": "Head of cleaning",
+      "permissions": {
+        "hotel.cleaning.work": "ALL",
+        "hotel.room.view": "ALL",
+        "hotel.room.edit": "ALL",
+        "hotel.room_type.view": "ALL",
+        "hotel.block.*": "ALL",
+        "hotel.found.*": "ALL",
+        "hotel.request.*": "ALL",
+        "catalogue.item.view": "ALL",
+        "inventory.*.view": "ALL",
+        "purchasing.request.*": "ALL"
+      }
+    },
+    {
+      "name": "Hotel manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*": "ALL",
+        "inventory.*.view": "ALL",
+        "purchasing.*.view": "ALL",
+        "pos.*": "ALL",
+        "pos.settings.*": "NONE",
+        "hotel.*": "ALL",
+        "hotel.settings.*": "NONE",
+        "accounting.invoice.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "purchasing.*.view": "ALL",
+        "inventory.*.view": "ALL",
+        "pos.*.view": "ALL",
+        "hotel.*.view": "ALL",
+        "hotel.guest_card.*": "NONE",
+        "hotel.money.record": "ALL",
+        "hotel.reports.see": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/hotel/day",
+      "title": "Front desk",
+      "icon": "i-lucide-concierge-bell",
+      "permission": "hotel.reservation.view"
+    },
+    {
+      "to": "/hotel/board",
+      "title": "Room board",
+      "icon": "i-lucide-gantt-chart",
+      "permission": "hotel.reservation.view"
+    },
+    {
+      "to": "/hotel/cleaning",
+      "title": "Cleaning",
+      "icon": "i-lucide-spray-can",
+      "permission": "hotel.cleaning.work"
+    },
+    {
+      "to": "/hotel/prices",
+      "title": "Price calendar",
+      "icon": "i-lucide-calendar-days",
+      "permission": "hotel.plan.view"
+    },
+    {
+      "to": "/r/hotel.stay_group",
+      "title": "Groups",
+      "icon": "i-lucide-users",
+      "permission": "hotel.stay_group.view"
+    },
+    {
+      "to": "/r/hotel.found",
+      "title": "Lost and found",
+      "icon": "i-lucide-umbrella",
+      "permission": "hotel.found.view"
+    }
+  ]
+}

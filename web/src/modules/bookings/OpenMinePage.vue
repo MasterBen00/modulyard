@@ -10,8 +10,9 @@ import VisitForm, { type Form } from './VisitForm.vue'
 import { nowIn, type ClassDate, type Free } from './times'
 
 /** The customer's own booking, opened with the private link from the email. */
-interface Mine { company: string; number: string; serviceName: string; isClass: boolean; when: string; people: number; state: string; price: string | null; deposit: string | null; paid: string | null; noMove: string | null; noCancel: string | null; mayArrive: boolean; fee: string | null; keeps: string | null; rule: string | null; form: Form | null; meeting: string | null }
-const base = `/api/open/bookings/my/${encodeURIComponent(useRoute().params.token as string)}`
+interface Mine { company: string; number: string; serviceName: string; isClass: boolean; when: string; people: number; state: string; price: string | null; deposit: string | null; paid: string | null; pay: string | null; payAll: string | null; pass: string | null; withPass: boolean; noMove: string | null; noCancel: string | null; mayArrive: boolean; fee: string | null; keeps: string | null; rule: string | null; form: Form | null; meeting: string | null }
+const route = useRoute()
+const base = `/api/open/bookings/my/${encodeURIComponent(route.params.token as string)}`
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['open', base], queryFn: () => get<Mine>(base), retry: false })
 watch(data, (d) => { if (d) document.title = `${d.serviceName}, ${d.company}` }, { immediate: true })
@@ -33,12 +34,14 @@ async function change(path: string, body: object, text: string) {
 }
 const move = (date: string, time: string) => change('move', { date, time }, 'Your booking has a new time.')
 const moveClass = (s: ClassDate) => change('move', { session: s.id }, 'Your booking has a new date.')
+const pay = (all: boolean) => form.submit(async () => { location.href = (await post<{ url: string }>(`${base}/pay`, { all })).url })
+const back = computed(() => ({ yes: 'Thank you. We received your payment.', soon: 'Thank you. Your bank is still working on the payment, and you do not have to do anything.', no: 'The payment was not finished, so nothing was taken.' })[route.query.paid as string])
 const again = ref(false)
 async function sendForm(body: object) {
   await change('form', body, 'Thank you. We have your answers.')
   if (told.value) again.value = false
 }
-const facts = computed(() => (data.value ? [['When', data.value.when], ['People', data.value.people > 1 ? data.value.people : null], ['Price', data.value.price], ['Deposit', data.value.deposit], ['Paid', data.value.paid], ['Booking number', data.value.number]].filter((f) => f[1]) : []))
+const facts = computed(() => (data.value ? [['When', data.value.when], ['People', data.value.people > 1 ? data.value.people : null], ['Price', data.value.withPass ? 'Paid with your pass' : data.value.price], ['Deposit', data.value.deposit], ['Paid', data.value.paid], ['Booking number', data.value.number]].filter((f) => f[1]) : []))
 </script>
 
 <template>
@@ -48,10 +51,16 @@ const facts = computed(() => (data.value ? [['When', data.value.when], ['People'
     <template v-else>
       <header class="mb-6"><p class="text-sm text-quiet">{{ data.company }}</p><h1 class="text-2xl font-semibold tracking-tight break-words">{{ data.serviceName }}</h1></header>
       <p v-if="told" role="status" class="panel mb-4 flex items-center gap-2 p-4 text-sm"><UIcon name="i-lucide-circle-check" class="size-5 shrink-0 text-success" />{{ told }}</p>
+      <UAlert v-if="back" role="status" class="mb-4" :color="route.query.paid === 'no' ? 'warning' : 'success'" variant="subtle" :icon="route.query.paid === 'no' ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'" :title="back" />
       <section class="panel p-5 sm:p-6" aria-label="Your booking">
         <UBadge :color="data.state === 'CANCELLED' || data.state === 'NO_SHOW' ? 'neutral' : 'success'" variant="subtle" class="rounded-full">{{ states[data.state] }}</UBadge>
         <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm"><template v-for="[k, v] in facts" :key="k!"><dt class="text-quiet">{{ k }}</dt><dd class="font-medium break-words">{{ v }}</dd></template></dl>
         <p v-if="form.problem.value && !Object.keys(form.fields.value).length" role="alert" class="mt-4 text-sm text-bad">{{ form.problem.value }}</p>
+        <div v-if="data.pay" class="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
+          <UButton icon="i-lucide-credit-card" :loading="form.busy.value" @click="pay(false)">Pay {{ data.pay }}</UButton>
+          <UButton v-if="data.payAll" color="neutral" variant="outline" :disabled="form.busy.value" @click="pay(true)">Pay all, {{ data.payAll }}</UButton>
+        </div>
+        <div v-if="data.pass" class="mt-5 border-t border-line pt-5"><p class="text-sm">You have a pass for this: {{ data.pass }}.</p><UButton class="mt-3" color="neutral" variant="outline" icon="i-lucide-ticket" :loading="form.busy.value" @click="change('pass', {}, 'Your pass pays for this booking.')">Use my pass</UButton></div>
         <template v-if="data.state === 'BOOKED'">
           <div class="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
             <UButton v-if="data.meeting" icon="i-lucide-video" :to="data.meeting" target="_blank" external>Join the video call</UButton>

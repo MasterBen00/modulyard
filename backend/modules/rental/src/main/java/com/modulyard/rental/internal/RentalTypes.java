@@ -75,7 +75,7 @@ class RentalTypes {
     @Bean
     RecordType rentalItem(Items items) {
         return RecordType.forSetUp(ITEM, "Rental item", "Rental items", "rental.item", "name", NAME, Field.choice("kind", "Kind", "UNIT", "Single units, each with a number", "COUNTED", "Counted pieces", "KIT", "A kit of other items").asRequired().startingWith("UNIT"),
-                Field.link("rateId", "Price list", RATE), Field.of("online", "Customers can ask for it online", Kind.YES_NO).hiddenInList(), whole("stock", "Pieces, when counted"), whole("held", "Of these, broken or missing").hiddenInList(), money("deposit", "Deposit for one"), money("worth", "Price of a new one, when it is lost").hiddenInList(), money("paid", "What we paid for each one").hiddenInList(),
+                Field.link("rateId", "Price list", RATE), Field.text("recoveryGroup", "Compatible substitute group").hiddenInList(), Field.of("online", "Customers can ask for it online", Kind.YES_NO).hiddenInList(), whole("stock", "Pieces, when counted"), whole("held", "Of these, broken or missing").hiddenInList(), money("deposit", "Deposit for one"), money("worth", "Price of a new one, when it is lost").hiddenInList(), money("paid", "What we paid for each one").hiddenInList(),
                 whole("prepareMinutes", "Minutes to clean and check it after a return").hiddenInList(), whole("graceMinutes", "Free minutes when it is late").hiddenInList(), Field.choice("latePer", "Late fee for each", "HOUR", "Hour", "DAY", "Day").hiddenInList(), money("latePrice", "Late fee").hiddenInList(),
                 money("lateMostDay", "Most for a late day").hiddenInList(), money("lateMost", "Most in total").hiddenInList(), Field.choice("meter", "Meter", "KM", "Kilometres", "MILE", "Miles", "HOUR", "Machine hours").hiddenInList(), whole("meterFree", "Free on the meter each day").hiddenInList(),
                 money("meterPrice", "Price for each one more").hiddenInList(), money("fuelPrice", "Price for each missing eighth of the tank").hiddenInList(), money("buyPrice", "Price to keep it, when customers may buy it").hiddenInList(), Field.of("rentCounts", "So much of the rent counts for it, in %", Kind.DECIMAL).hiddenInList(), Field.of("photos", "Needs photos at handover and return", Kind.YES_NO).hiddenInList(), Field.link("itemId", "Item for tax and accounts", Catalogue.ITEM).hiddenInList(),
@@ -113,7 +113,7 @@ class RentalTypes {
     @Bean
     RecordType rentalRoute(Items items) {
         return RecordType.forSetUp(ROUTE, "One-way price", "One-way prices", "rental.route", "name", Field.text("name", "Name").asReadOnly().searchable(), Field.link("fromId", "Starts in", BRANCH).asRequired(), Field.link("toId", "Brought back to", BRANCH).asRequired(),
-                money("price", "Price for each unit or kit").asRequired(), Field.of("bothWays", "The same the other way round", Kind.YES_NO)).beforeSave(items::checkRoute);
+                money("price", "Price for each unit or kit").asRequired(), money("transferCost", "Internal cost to transfer one unit").hiddenInList(), Field.of("bothWays", "The same the other way round", Kind.YES_NO)).beforeSave(items::checkRoute);
     }
 
     @Bean
@@ -121,7 +121,8 @@ class RentalTypes {
         return new RecordType(BLOCK, "Block", "Blocked days", "rental.block", "name", Field.text("name", "Why, such as yearly service").asRequired().searchable(), Field.link("itemId", "Item", ITEM).choosingFrom("kind!=KIT").asRequired(), Field.link("unitId", "Unit", UNIT), whole("quantity", "Pieces").hiddenInList(),
                 date("startsOn", "From").asRequired().startingWith("TODAY"), date("endsOn", "Last day, empty while it is open"), Field.choice("state", "State", "PLANNED", "Blocked", "ENDED", "Ended").asReadOnly(), Field.link("toBranchId", "Moves to this branch meanwhile", BRANCH).hiddenInList(), NOTE)
                 .sortedBy("-startsOn").beforeSave(items::checkBlock).afterSave(items::savedBlock).beforeArchive(r -> { if (r.is("state", "PLANNED")) throw Problem.conflict("End this block first."); })
-                .action(new Action("end", "End block", BLOCK + ".edit", false, r -> r.is("state", "PLANNED"), items::endBlock));
+                .action(new Action("end", "End block", BLOCK + ".edit", false, r -> r.is("state", "PLANNED") && !items.recoveryMove(r), items::endBlock))
+                .action(new Action("arrive", "Confirm branch arrival", BLOCK + ".edit", true, r -> r.is("state", "PLANNED") && items.recoveryMove(r), items::confirmRecoveryArrival));
     }
 
     @Bean
@@ -172,7 +173,7 @@ class RentalTypes {
     ModuleManifest rentalManifest(List<RecordType> types) {
         var all = new ArrayList<Permission>(List.of(new Permission(Handovers.WORK, "Hand over, take back and swap rented items", false), new Permission(Contracts.APPROVE, "Accept papers of customers, and approve rentals without them", false, Staff.NOTHING),
                 new Permission(Money.PAY, "Record payments and deposits of rentals", false, Staff.NOTHING), new Permission(Money.CHARGE, "Add charges and discounts, charge damage and keep deposits", false, Staff.NOTHING), new Permission(Money.BILL, "Start invoices for rentals", false, Staff.NOTHING),
-                new Permission(REPORTS, "See rental reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change rental settings", false, Staff.NOTHING)));
+                new Permission(REPORTS, "See rental reports", false, Staff.NOTHING), new Permission(Recovery.PLAN, "Compare and use rental shortage options", false, Staff.NOTHING), new Permission(SETTINGS, "Change rental settings", false, Staff.NOTHING)));
         for (var key : List.of(CONTRACT, HANDOVER, DAMAGE, com.modulyard.rental.Rental.OPERATOR_JOB, com.modulyard.rental.Rental.HIRED_IN, CUSTOMER_DOCUMENT, BLOCK, UPKEEP, COVER, ITEM, UNIT, RATE, ROUTE, SEASON, DOCUMENT_KIND)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> all.addAll(t.permissions()));
         return new ModuleManifest("rental", "Rental", List.of("contacts", "catalogue", "accounting"), all);
     }

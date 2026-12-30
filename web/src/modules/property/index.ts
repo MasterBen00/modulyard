@@ -16,6 +16,7 @@ export default {
     'property.big_work': 'i-lucide-hammer', 'property.parcel': 'i-lucide-package', 'property.vehicle_pass': 'i-lucide-car', 'property.found_thing': 'i-lucide-umbrella', 'property.hall': 'i-lucide-warehouse', 'property.hall_booking': 'i-lucide-calendar-check', 'property.duty': 'i-lucide-repeat',
   },
   panels: {
+    'property.building': defineAsyncComponent(() => import('./BuildingClosePanel.vue')),
     'property.meeting': defineAsyncComponent(() => import('./MeetingPanel.vue')),
     'property.lease': defineAsyncComponent(() => import('./LeasePanel.vue')), 'property.sale': defineAsyncComponent(() => import('./SalePanel.vue')), 'property.unit': defineAsyncComponent(() => import('./UnitPanel.vue')), 'property.property': defineAsyncComponent(() => import('./PlacePanel.vue')),
     'property.cost': defineAsyncComponent(() => import('./CostPanel.vue')), 'property.enquiry': defineAsyncComponent(() => import('./EnquiryPanel.vue')), 'property.repair': pictures, 'property.inspection': pictures, 'property.reading': pictures,

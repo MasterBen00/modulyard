@@ -46,6 +46,15 @@ test('somebody new chooses a plan and starts it from their email', async ({ page
 
 test('a page of the website shows the plans', async ({ page }, info) => {
   await page.goto('/')
+  const settings = '/api/m/subscriptions/settings'
+  const { values } = await ask(page, 'GET', settings)
+  await ask(page, 'PUT', settings, { ...values, signUp: true })
+  // Only a few are shown, and an earlier run may have left its own.
+  const { rows } = await ask(page, 'POST', '/api/records/subscriptions.plan/find', { size: 200, filters: [{ field: 'name', operator: 'contains', value: 'Coffee club' }] })
+  for (const old of rows as { id: string; values: { online: boolean } }[]) if (old.values.online) await ask(page, 'POST', `/api/records/subscriptions.plan/${old.id}/archive`, {})
+  const name = unique('Coffee club')
+  const plan = await create(page, 'subscriptions.plan', { name, kind: 'PLAN', every: 1, unit: 'MONTH', online: true })
+  await create(page, 'subscriptions.price', { planId: plan, kind: 'FIXED', startsOn: '2020-01-01', basePrice: 300 })
   const title = unique('Clubs')
   const id = await create(page, 'website.page', { title, address: title.toLowerCase().replace(' ', '-') })
   const block = { kind: 'OFFERS', title: 'Join a club', text: null, picture: null, about: null, button: null, to: null, look: 'PLANS', category: null, most: 3, items: [] }
@@ -56,5 +65,6 @@ test('a page of the website shows the plans', async ({ page }, info) => {
   await page.goto(`/website/pages/${id}`)
   await expect(page.getByText('Plans, bookings or rentals').first()).toBeVisible()
   await page.setContent(html)
+  await expect(page.getByRole('link', { name: `Choose ${name}` })).toHaveAttribute('href', new RegExp(`[?&]plan=${plan}(?:&|$)`))
   await page.screenshot({ path: `test-results/shots/offers-${info.project.name}.png` })
 })

@@ -9,6 +9,7 @@ import { formatMoment } from './format'
 import HelperPanel from './helper/HelperPanel.vue'
 import { iconOf, menu } from './menu'
 import { webModules } from './modules'
+import { switchOff } from './push'
 import { opened } from './recents'
 import { typesQuery } from './records/types'
 import { can, forgetSession, me } from './session'
@@ -44,6 +45,7 @@ async function showNotes(show: boolean) {
 }
 const choose = useChooseCompany()
 async function signOut() {
+  await switchOff().catch(() => undefined)
   await attempt(() => post('/api/auth/sign-out'))
   forgetSession()
   me.value = null

@@ -27,7 +27,7 @@ export interface Field {
 export const counts = (field: Field, values: Values) => {
   if (!field.only) return true
   const other = String(values[field.only.field] ?? '')
-  return field.only.values.length ? field.only.values.includes('*') || field.only.values.includes(other) : !!other
+  return field.only.values.length ? field.only.values.includes('*') || field.only.values.includes(other) : !!other && other !== 'false'
 }
 /** The currency of an amount in this record, or nothing when it is our own. */
 export const currencyOf = (field: Field, values?: Values) => {

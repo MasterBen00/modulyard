@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { get } from '../../core/api'
-import LinkInput from '../../core/records/LinkInput.vue'
-import type { One } from '../../core/records/types'
+import { get } from '../api'
+import LinkInput from './LinkInput.vue'
+import type { One } from './types'
 
 /** A link field that finds the name of what is chosen already by itself. */
 const props = defineProps<{ id?: string; linkTo: string; where?: string; invalid?: boolean; describedby?: string }>()

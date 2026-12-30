@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { get, post } from './api'
 import { formatMoment } from './format'
@@ -10,12 +10,13 @@ import { toast } from './ui/toast'
 
 /** What someone outside the company sees when they open the address in an email. */
 interface View {
-  company: string; title: string; html: string
+  company: string; title: string; html: string; pay: string | null
   choices: { id: string; title: string; amount: string; chosen: boolean }[]
   answers: { key: string; title: string; good: boolean }[]
   comments: { name: string; text: string; at: string }[]
 }
-const base = `/api/open/${encodeURIComponent(useRoute().params.token as string)}`
+const route = useRoute()
+const base = `/api/open/${encodeURIComponent(route.params.token as string)}`
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['open', base], queryFn: () => get<View>(base), retry: false, refetchOnWindowFocus: false })
 const form = useForm()
@@ -27,6 +28,10 @@ watch(data, (view) => { if (view) { chosen.value = view.choices.filter((c) => c.
 onMounted(() => post(`${base}/seen`).catch(() => {}))
 // The document cannot run scripts, so this page measures it.
 const fit = (event: Event) => { height.value = ((event.target as HTMLIFrameElement).contentDocument?.documentElement.scrollHeight ?? 700) + 8 }
+const paying = useForm()
+const pay = () => paying.submit(async () => { location.href = (await post<{ url: string }>(`${base}/pay`)).url })
+/** What the payment page said when it sent them back here. */
+const paid = computed(() => ({ yes: 'Thank you. We received your payment.', soon: 'Thank you. Your bank is still working on the payment. This can take a few days, and you do not have to do anything.', no: 'The payment was not finished, so nothing was taken.' })[route.query.paid as string])
 async function send(path: string, done: string) {
   if (!(await form.submit(() => post(`${base}/${path}`, { name: name.value, note: note.value, chosen: chosen.value })))) return
   note.value = ''
@@ -42,8 +47,13 @@ async function send(path: string, done: string) {
     <template v-else>
       <header class="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0"><p class="text-sm text-quiet">{{ data.company }}</p><h1 class="text-2xl font-semibold tracking-tight break-words">{{ data.title }}</h1></div>
-        <UButton color="neutral" variant="outline" icon="i-lucide-download" external :to="`${base}/pdf`" target="_blank">Save as PDF</UButton>
+        <div class="flex flex-wrap gap-2">
+          <UButton color="neutral" variant="outline" icon="i-lucide-download" external :to="`${base}/pdf`" target="_blank">Save as PDF</UButton>
+          <UButton v-if="data.pay" icon="i-lucide-credit-card" :loading="paying.busy.value" @click="pay">Pay {{ data.pay }}</UButton>
+        </div>
       </header>
+      <p v-if="paying.problem.value" role="alert" class="mb-5 text-sm text-bad">{{ paying.problem.value }}</p>
+      <UAlert v-if="paid" role="status" class="mb-5" :color="route.query.paid === 'no' ? 'warning' : 'success'" variant="subtle" :icon="route.query.paid === 'no' ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'" :title="paid" />
       <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div class="overflow-x-auto rounded-xl border border-line bg-white"><iframe :srcdoc="data.html" :title="data.title" sandbox="allow-same-origin" class="block w-full min-w-[40rem]" :style="{ height: `${height}px` }" @load="fit" /></div>
         <div class="space-y-6">

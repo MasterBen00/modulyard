@@ -151,7 +151,7 @@ class HelpdeskController {
     public Incoming.Outcome rawEmail(@RequestBody byte[] raw) {
         Actor.current().require(HelpdeskTypes.RECEIVE);
         if (raw.length > LARGEST) throw Problem.invalid("This email is too large. Use at most 20 MB.");
-        return incoming.receive(Incoming.parse(raw));
+        return incoming.receive(raw);
     }
 
     @GetMapping("/settings")

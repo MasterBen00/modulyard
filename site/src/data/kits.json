@@ -28,6 +28,7 @@
       "crm",
       "projects",
       "helpdesk",
+      "inventory",
       "documents",
       "reports"
     ],
@@ -73,6 +74,7 @@
       "purchasing",
       "sales",
       "website",
+      "subscriptions",
       "delivery",
       "marketing",
       "documents",
@@ -219,5 +221,118 @@
       "Accountant"
     ],
     "icon": "GraduationCap"
+  },
+  {
+    "id": "restaurant",
+    "title": "Restaurant",
+    "description": "Tables, waiting list, kitchen, till, parties and catering, with allergens and food safety written down.",
+    "modules": [
+      "accounting",
+      "inventory",
+      "purchasing",
+      "pos",
+      "restaurant",
+      "hr",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Host",
+      "Chef",
+      "Kitchen staff",
+      "Restaurant manager",
+      "Accountant"
+    ],
+    "icon": "UtensilsCrossed"
+  },
+  {
+    "id": "hotel",
+    "title": "Hotel",
+    "description": "Rooms, reservations, front desk, cleaning, prices by season, online booking and check-in from home, for hotels, guest houses and hostels.",
+    "modules": [
+      "accounting",
+      "hotel",
+      "inventory",
+      "purchasing",
+      "pos",
+      "hr",
+      "documents",
+      "reports"
+    ],
+    "roles": [
+      "Front desk",
+      "Cleaner",
+      "Head of cleaning",
+      "Hotel manager",
+      "Accountant"
+    ],
+    "icon": "BedDouble"
+  },
+  {
+    "id": "school",
+    "title": "School",
+    "description": "Students, classes, timetable, register, marks, report cards, homework, fees and a page for every family, for schools, academies and training centres.",
+    "modules": [
+      "accounting",
+      "school",
+      "hr",
+      "documents",
+      "learning",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Teacher",
+      "School office",
+      "Head of school",
+      "Accountant"
+    ],
+    "icon": "School"
+  },
+  {
+    "id": "gym",
+    "title": "Gym",
+    "description": "Members, front desk, classes, training plans, workouts, progress, lockers, challenges and a training page for every member, for gyms, studios and sports clubs.",
+    "modules": [
+      "accounting",
+      "gym",
+      "bookings",
+      "subscriptions",
+      "pos",
+      "hr",
+      "marketing",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Front desk",
+      "Trainer",
+      "Gym manager",
+      "Accountant"
+    ],
+    "icon": "Dumbbell"
+  },
+  {
+    "id": "repair-shop",
+    "title": "Repair shop",
+    "description": "Intake at the counter, a board, prices customers accept on their phone, parts from the stock, the clock, tests, warranty and a page for every repair, for shops that repair phones, computers, bicycles, cars or appliances.",
+    "modules": [
+      "accounting",
+      "repairs",
+      "inventory",
+      "purchasing",
+      "pos",
+      "hr",
+      "marketing",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Counter",
+      "Technician",
+      "Workshop manager",
+      "Accountant"
+    ],
+    "icon": "Hammer"
   }
 ]

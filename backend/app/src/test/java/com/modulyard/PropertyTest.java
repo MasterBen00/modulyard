@@ -122,7 +122,55 @@ class PropertyTest extends IntegrationTest {
         assertThat(p.charged(id)).isEqualByComparingTo("3100");
     }
 
+    @Test
+    void feesOfARunningLeaseChangeFromADay() {
+        var p = new PropertyDesk(signUp("Fees"));
+        var id = p.draft(p.a, p.person("Payer"), "fees", List.of(Map.of("text", "Service", "amount", 100), Map.of("text", "Parking", "amount", 50)));
+        p.owner.post("/api/records/" + LEASE, with("unitId", p.b, "contactId", p.person("Twice"), "startsOn", MONTH, "rent", 10, "fees", List.of(Map.of("text", "Lift", "amount", 1), Map.of("text", "Lift", "amount", 2)))).is(422);
+        p.act(LEASE, id, "start").ok();
+        // Three months of 1150.
+        assertThat(p.charged(id)).isEqualByComparingTo("3450");
+        p.post(id, "change", "from", MONTH, "reason", "x", "fees", List.of(Map.of("text", "Garden", "amount", 0))).is(422);
+        p.post(id, "change", "reason", "x", "fees", List.of(Map.of("text", "Service", "amount", 120))).is(422);
+        p.post(id, "change", "from", MONTH.minusMonths(1), "reason", "New prices", "fees", List.of(Map.of("text", "Service", "amount", 120), Map.of("text", "Parking", "amount", 0), Map.of("text", "Garden", "amount", 10))).ok();
+        // Two months with 20 more, without parking, and with the garden.
+        assertThat(p.charged(id)).isEqualByComparingTo("3410");
+        assertThat(p.values(LEASE, id).get("fees").valueStream().map(f -> f.get("text").asString()).toList()).containsExactly("Service", "Garden");
+        assertThat(p.owner.get("/api/property/leases/" + id).ok().body().get("fees")).hasSize(5);
+        p.post(id, "change", "from", MONTH.minusMonths(1), "reason", "Again", "fees", List.of(Map.of("text", "Service", "amount", 90))).is(422);
+        // Charging again changes nothing.
+        p.owner.daily();
+        assertThat(p.charged(id)).isEqualByComparingTo("3410");
+    }
+
     // ---- shared costs and meters
+
+    @Test
+    void whoMovesInHalfwayPaysForTheirOwnDays() {
+        var p = new PropertyDesk(signUp("Halfway"));
+        // Ten days of a cost: the first tenant had three of them, the next four, and between them three were empty.
+        var first = MONTH.minusMonths(1);
+        var left = p.lease(p.a, p.person("Leaver"), "startsOn", first.minusMonths(1));
+        p.post(left, "end", "last", first.plusDays(2), "reason", "Moved").ok();
+        var came = p.lease(p.a, p.person("Comer"), "startsOn", first.plusDays(6));
+        BigDecimal before = p.charged(left), beforeCame = p.charged(came);
+        var cost = p.cost(p.rule("UNIT"), "fromDate", first, "toDate", first.plusDays(9), "amount", 300);
+        var parts = p.division(cost).get("parts");
+        // Each unit pays 100. In A that is 30, 40 and 30 for the owner, who also pays for B and C.
+        assertThat(parts.valueStream().filter(x -> x.get("name").asString().equals("A")).map(x -> x.get("person").asString() + " " + amount(x, "amount").stripTrailingZeros().toPlainString() + " " + x.get("days").asInt()).toList())
+                .containsExactlyInAnyOrder("Leaver 30 3", "Comer 40 4", "Lora Lord 30 3");
+        p.act(COST, cost, "approve").ok();
+        p.act(COST, cost, "share").ok();
+        assertThat(p.charged(left).subtract(before)).isEqualByComparingTo("30");
+        assertThat(p.charged(came).subtract(beforeCame)).isEqualByComparingTo("40");
+        assertThat(p.division(cost).get("parts").toString()).contains("\"days\":4");
+
+        // Empty units do not pay: 300 for the seven days somebody was there.
+        assertThat(p.division(p.cost(p.rule("UNIT", "name", "Only let", "emptyPays", false), "fromDate", first, "toDate", first.plusDays(9), "amount", 70)).get("parts").valueStream().map(x -> amount(x, "amount").stripTrailingZeros().toPlainString()).toList()).containsExactlyInAnyOrder("30", "40");
+        // People, day by day: starting a lease puts one person there, and ending it takes them out.
+        assertThat(p.division(p.cost(p.rule("PERSON"), "fromDate", first, "toDate", first.plusDays(9), "amount", 70)).get("parts").valueStream().map(x -> x.get("person").asString() + " " + amount(x, "amount").stripTrailingZeros().toPlainString()).toList())
+                .containsExactlyInAnyOrder("Leaver 30", "Comer 40");
+    }
 
     @Test
     void aSharedCostIsDividedExactlyAndCanBeTakenBack() {

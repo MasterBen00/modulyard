@@ -277,6 +277,107 @@ class StockDocuments {
         records.getObject().set(DELIVERY, doc.id(), Map.of("state", all ? "READY" : "WAITING", "reserving", !all), all ? "reserved" : "reserved in part");
     }
 
+    /** Change the origin of an untouched delivery and replace its reservations as one transaction. */
+    void changeWarehouse(Rec doc, UUID warehouse, int version) {
+        requireOpenDelivery(doc);
+        var from = doc.link("warehouseId");
+        if (warehouse.equals(from)) return;
+        requireUntouched(doc, version);
+        release(doc);
+        records.getObject().change(DELIVERY, doc.id(), version, Map.of("warehouseId", warehouse));
+        reserveInFull(records.getObject().lock(DELIVERY, doc.id()));
+        if (from != null) reserveWaiting(from, itemsOf(doc));
+    }
+
+    private void requireOpenDelivery(Rec doc) {
+        if (doc.archived() || !doc.is("kind", "CUSTOMER") || !List.of("WAITING", "READY").contains(doc.text("state"))) {
+            throw Problem.conflict("Only an open customer delivery can move to another warehouse.");
+        }
+    }
+
+    private void requireUntouched(Rec doc, int version) {
+        if (doc.version() != version) throw Problem.conflict("Someone else changed this delivery. Reload to see their version.");
+        if (doc.lines("lines").stream().anyMatch(line -> line.get("picked") instanceof BigDecimal picked && picked.signum() > 0)
+                || db.fetchOne("""
+                     SELECT 1 FROM inventory.pick_step p JOIN inventory.pick_round w ON w.id = p.round_id
+                      WHERE p.delivery_id = ?::uuid AND w.state = 'OPEN'
+                     UNION ALL SELECT 1 FROM inventory.package WHERE delivery_id = ?::uuid AND archived_at IS NULL
+                     UNION ALL SELECT 1 FROM inventory.dock_load l JOIN inventory.dock_visit v ON v.id = l.parent_id
+                      WHERE l.delivery_id = ?::uuid AND v.archived_at IS NULL AND v.state IN ('PLANNED', 'ARRIVED', 'WORKING')
+                     LIMIT 1
+                     """, doc.id(), doc.id(), doc.id()) != null) {
+            throw Problem.conflict("This delivery is already in picking, packing or loading. Clear that work before moving it.");
+        }
+    }
+
+    private void reserveInFull(Rec doc) {
+        if (!reserveNow(doc)) throw Problem.conflict("The destination warehouse cannot reserve everything on this delivery.");
+        records.getObject().set(DELIVERY, doc.id(), Map.of("state", "READY", "reserving", false), "reserved at another warehouse");
+    }
+
+    private record Portion(UUID source, BigDecimal quantity, BigDecimal remaining) {}
+
+    /** Move part of an untouched delivery to its own document without posting any stock movement. */
+    UUID splitDelivery(Rec doc, UUID warehouse, int version, Map<UUID, BigDecimal> quantities) {
+        requireOpenDelivery(doc);
+        requireUntouched(doc, version);
+        if (warehouse.equals(doc.link("warehouseId"))) throw Problem.invalid("Choose a different warehouse for the new delivery.");
+        if (quantities == null || quantities.isEmpty()) throw Problem.invalid("Enter the quantities for the new delivery.");
+        var original = new ArrayList<Map<String, Object>>();
+        var moved = new ArrayList<Map<String, Object>>();
+        var portions = new ArrayList<Portion>();
+        for (var line : doc.lines("lines")) {
+            var id = (UUID) line.get("id");
+            if (!quantities.containsKey(id)) {
+                original.add(line);
+                continue;
+            }
+            var move = quantities.get(id);
+            var total = (BigDecimal) line.get("quantity");
+            if (move == null || move.signum() <= 0 || move.compareTo(total) > 0) throw Problem.invalid("Enter a quantity above zero and no more than the delivery line.");
+            move = move.stripTrailingZeros();
+            if (move.scale() > 6) throw Problem.invalid("Use at most six decimal places for a split quantity.");
+            var left = total.subtract(move);
+            var newLine = new LinkedHashMap<>(line);
+            newLine.remove("id");
+            newLine.put("quantity", move);
+            moved.add(newLine);
+            portions.add(new Portion(id, ownUnit(line, move), ownUnit(line, left)));
+            if (left.signum() > 0) {
+                var rest = new LinkedHashMap<>(line);
+                rest.put("quantity", left);
+                original.add(rest);
+            }
+        }
+        if (moved.size() != quantities.size()) throw Problem.invalid("Some of these lines are no longer part of the delivery.");
+        if (original.isEmpty()) throw Problem.invalid("To move everything, change the warehouse of this delivery.");
+
+        release(doc);
+        records.getObject().change(DELIVERY, doc.id(), version, Map.of("lines", original));
+        records.getObject().set(DELIVERY, doc.id(), Map.of(), "split for another warehouse");
+        var values = new HashMap<String, Object>();
+        for (var name : List.of("kind", "contactId", "date", "expectedOn", "orderNumber", "reference", "urgent", "address")) {
+            if (doc.get(name) != null) values.put(name, doc.get(name));
+        }
+        values.put("warehouseId", warehouse);
+        values.put("lines", moved);
+        var newDelivery = Actor.withModuleRights(() -> {
+            var id = records.getObject().make(DELIVERY, values);
+            return records.getObject().lock(DELIVERY, id);
+        });
+        reserveInFull(newDelivery);
+        reserve(records.getObject().lock(DELIVERY, doc.id()));
+        var newLines = newDelivery.lines("lines");
+        var splitLines = new ArrayList<Goods.SplitLine>();
+        for (int i = 0; i < portions.size(); i++) {
+            var portion = portions.get(i);
+            splitLines.add(new Goods.SplitLine(portion.source(), (UUID) newLines.get(i).get("id"), portion.quantity(), portion.remaining()));
+        }
+        events.publishEvent(new Goods.Split(DELIVERY, doc.id(), newDelivery.id(), splitLines));
+        if (doc.link("warehouseId") != null) reserveWaiting(doc.link("warehouseId"), itemsOf(doc));
+        return newDelivery.id();
+    }
+
     /** Promises free stock to this delivery. Items must be locked. @return whether everything is promised */
     private boolean reserveNow(Rec doc) {
         boolean all = true;
@@ -340,9 +441,14 @@ class StockDocuments {
 
     /** Picks from free stock in the right order, up to the amount needed. */
     List<Part> choose(UUID item, UUID place, BigDecimal need, List<String> lots, boolean withExpired) {
+        return choose(item, place, need, lots, withExpired, null);
+    }
+
+    private List<Part> choose(UUID item, UUID place, BigDecimal need, List<String> lots, boolean withExpired, LocalDate usableOn) {
         var parts = new ArrayList<Part>();
         for (var row : book.rows(item, place, withExpired)) {
             if (need.signum() == 0) break;
+            if (usableOn != null && (row.owner() != null || row.expiresOn() != null && row.expiresOn().isBefore(usableOn))) continue;
             if (!lots.isEmpty() && lots.stream().noneMatch(l -> l.equalsIgnoreCase(row.lotNumber()))) continue;
             var here = row.free().min(need);
             if (here.signum() <= 0) continue;
@@ -468,6 +574,8 @@ class StockDocuments {
         draft.setIfEmpty("state", "WAITING");
         checkPlace(draft, "fromId");
         checkPlace(draft, "toId");
+        if (draft.date("expectedOn") != null && draft.date("date") != null && draft.date("expectedOn").isBefore(draft.date("date")))
+            draft.problem("expectedOn", "Choose a date on or after the transfer date.");
         if (draft.get("fromId") != null && draft.get("fromId").equals(draft.get("toId"))) draft.problem("toId", "Choose another place.");
         checkLines(draft, "quantity");
     }
@@ -485,9 +593,10 @@ class StockDocuments {
 
     private void move(Work work, Rec doc, UUID from, UUID to, String reason) {
         var lines = doc.lines("lines");
+        var usableOn = doc.yes("usableOnly") ? doc.date("expectedOn") != null ? doc.date("expectedOn") : companies.get().today() : null;
         for (int i = 0; i < lines.size(); i++) {
             var need = ownUnit(lines.get(i), (BigDecimal) lines.get(i).get("quantity"));
-            for (var part : choose(item(lines.get(i)), from, need, lots(lines.get(i)), true)) {
+            for (var part : choose(item(lines.get(i)), from, need, lots(lines.get(i)), usableOn == null, usableOn)) {
                 book.shift(work, part.row(), to, part.quantity(), reason);
                 need = need.subtract(part.quantity());
             }
@@ -510,7 +619,10 @@ class StockDocuments {
             book.shift(work, new Row(sent.get(0, UUID.class), sent.get(1, UUID.class), sent.get(2, UUID.class), sent.get(3, UUID.class), sent.get(4, UUID.class), null, null, null, null), doc.link("toId"), sent.get(5, BigDecimal.class), "Arrived");
         }
         records.getObject().set(TRANSFER, doc.id(), Map.of("state", "DONE"), "arrived");
-        reserveWaiting(warehouseOf(doc.link("toId")), itemsOf(doc));
+        var warehouse = warehouseOf(doc.link("toId"));
+        var items = itemsOf(doc);
+        reserveWaiting(warehouse, items);
+        events.publishEvent(new com.modulyard.inventory.TransferArrived(warehouse, List.copyOf(items)));
     }
 
     void checkAdjustment(Draft draft) {

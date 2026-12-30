@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.json.JsonMapper;
@@ -44,7 +45,8 @@ class AutomationController {
     private static final int MOST = 200;
 
     record Asked(String name, String type, String startsWhen, List<Condition> conditions, String action, Settings settings, boolean once, boolean active) {}
-    record View(UUID id, String name, String type, String startsWhen, List<Condition> conditions, String action, Settings settings, boolean once, boolean active, String worksAs, OffsetDateTime lastRunAt, long failed) {}
+    record View(UUID id, String name, String type, String startsWhen, List<Condition> conditions, String action, Settings settings, boolean once, boolean active, String worksAs, OffsetDateTime lastRunAt, long failed, int revision) {}
+    record Revision(int revision, String author, OffsetDateTime savedAt, Asked config) {}
     record Run(UUID id, UUID recordId, String recordName, String status, String result, int attempts, OffsetDateTime at, boolean canRepeat) {}
     /** @param secret only when a new one was made */
     record Saved(UUID id, String secret) {}
@@ -83,10 +85,10 @@ class AutomationController {
         return db.fetch("""
                 SELECT a.id, a.name, a.record_type, a.starts_when, a.conditions::text, a.action, a.settings::text, a.once, a.works_as, a.active, u.name,
                        (SELECT max(r.created_at) FROM platform.automation_run r WHERE r.automation_id = a.id),
-                       (SELECT count(*) FROM platform.automation_run r WHERE r.automation_id = a.id AND r.status = 'failed' AND r.created_at > now() - interval '7 days')
+                       (SELECT count(*) FROM platform.automation_run r WHERE r.automation_id = a.id AND r.status = 'failed' AND r.created_at > now() - interval '7 days'), a.revision
                   FROM platform.automation a JOIN platform.app_user u ON u.id = a.works_as ORDER BY a.name, a.id""").map(r -> {
             var x = automations.rule(r);
-            return new View(x.id(), x.name(), x.type(), x.startsWhen(), x.conditions(), x.action(), x.settings(), x.once(), r.get(9, Boolean.class), r.get(10, String.class), r.get(11, OffsetDateTime.class), r.get(12, Long.class));
+            return new View(x.id(), x.name(), x.type(), x.startsWhen(), x.conditions(), x.action(), x.settings(), x.once(), r.get(9, Boolean.class), r.get(10, String.class), r.get(11, OffsetDateTime.class), r.get(12, Long.class), r.get(13, Integer.class));
         });
     }
 
@@ -110,16 +112,38 @@ class AutomationController {
     /** A rule keeps its record type, so its history stays true. */
     @PutMapping("/{id}")
     @Transactional
-    Saved change(@PathVariable UUID id, @RequestBody Asked asked) {
+    Saved change(@PathVariable UUID id, @RequestBody Asked asked, @RequestParam(required = false) Integer revision) {
         mayManage();
+        return update(id, asked, revision);
+    }
+
+    private Saved update(UUID id, Asked asked, Integer expectedRevision) {
+        var current = db.fetchOne("SELECT revision FROM platform.automation WHERE id = ?::uuid FOR UPDATE", id);
+        if (current == null) throw Problem.notFound();
+        if (expectedRevision != null && !expectedRevision.equals(current.get(0, Integer.class)))
+            throw Problem.conflict("This rule has a newer revision. Reload it before publishing changes.");
         var old = one(id);
         if (!old.type().equals(asked.type())) throw Problem.invalidField("type", "Make a new rule for other records.");
         check(asked);
         var secret = asked.action().equals("WEBHOOK") && !old.action().equals("WEBHOOK") ? newSecret() : null;
-        db.execute("UPDATE platform.automation SET name = ?, starts_when = ?, conditions = ?::jsonb, action = ?, settings = ?::jsonb, once = ?, active = ?, secret = coalesce(?, secret), works_as = ?::uuid WHERE id = ?::uuid",
+        db.execute("UPDATE platform.automation SET name = ?, starts_when = ?, conditions = ?::jsonb, action = ?, settings = ?::jsonb, once = ?, active = ?, secret = coalesce(?, secret), works_as = ?::uuid, revision = revision + 1 WHERE id = ?::uuid",
                 asked.name().strip(), asked.startsWhen(), json.writeValueAsString(asked.conditions()), asked.action(), json.writeValueAsString(asked.settings()), asked.once(), asked.active(), locked(secret), person(), id);
         history.add("platform.automation", id, "changed");
         return new Saved(id, secret);
+    }
+
+    @GetMapping("/{id}/revisions")
+    @Transactional(readOnly = true)
+    List<Revision> revisions(@PathVariable UUID id) {
+        mayManage();
+        var rule = one(id);
+        if (Actor.current().require(rule.type() + ".view") != Scope.ALL)
+            throw Problem.notAllowed("Seeing all records of this kind is required to view past rules.");
+        return db.fetch("""
+                SELECT r.revision, u.name, r.saved_at, r.config::text FROM platform.automation_revision r
+                  JOIN platform.app_user u ON u.id = r.saved_by WHERE r.automation_id = ?::uuid ORDER BY r.revision DESC
+                """, id).map(r -> new Revision(r.get(0, Integer.class), r.get(1, String.class), r.get(2, OffsetDateTime.class),
+                json.readValue(r.get(3, String.class), Asked.class)));
     }
 
     @PostMapping("/{id}/secret")
@@ -187,7 +211,12 @@ class AutomationController {
         var rule = one(id);
         // Names of records are shown only to those who may see all of them.
         boolean all = Actor.current().can(rule.type() + ".view") && Actor.current().require(rule.type() + ".view") == Scope.ALL;
-        return db.fetch("SELECT id, record_id, record_name, status, result, attempts, created_at, message IS NOT NULL AND status <> 'waiting' FROM platform.automation_run WHERE automation_id = ?::uuid ORDER BY id DESC LIMIT 100", id)
+        return db.fetch("""
+                SELECT r.id, r.record_id, r.record_name, r.status, r.result, r.attempts, r.created_at,
+                       r.message IS NOT NULL AND r.status <> 'waiting' AND r.revision = a.revision AND a.active
+                  FROM platform.automation_run r JOIN platform.automation a ON a.id = r.automation_id
+                 WHERE r.automation_id = ?::uuid ORDER BY r.id DESC LIMIT 100
+                """, id)
                 .map(r -> new Run(r.get(0, UUID.class), r.get(1, UUID.class), all ? r.get(2, String.class) : "Record", r.get(3, String.class), r.get(4, String.class), r.get(5, Integer.class), r.get(6, OffsetDateTime.class), r.get(7, Boolean.class)));
     }
 
@@ -196,7 +225,11 @@ class AutomationController {
     @Transactional
     void repeat(@PathVariable UUID run) {
         mayManage();
-        if (db.execute("UPDATE platform.automation_run SET status = 'waiting', attempts = 0, result = NULL, finished_at = NULL WHERE id = ?::uuid AND message IS NOT NULL AND status <> 'waiting'", run) == 0) throw Problem.notFound();
+        if (db.execute("""
+                UPDATE platform.automation_run r SET status = 'waiting', attempts = 0, result = NULL, finished_at = NULL
+                  FROM platform.automation a WHERE r.id = ?::uuid AND r.message IS NOT NULL AND r.status <> 'waiting'
+                   AND a.id = r.automation_id AND a.revision = r.revision AND a.active AND a.action = 'WEBHOOK'
+                """, run) == 0) throw Problem.notFound();
         jobs.add(Automations.CALL, new Automations.Call(run));
     }
 
@@ -207,7 +240,7 @@ class AutomationController {
     }
 
     private static Rule rule(UUID id, Asked a) {
-        return new Rule(id, a.name(), a.type(), a.startsWhen(), a.conditions(), a.action(), a.settings(), a.once(), null);
+        return new Rule(id, a.name(), a.type(), a.startsWhen(), a.conditions(), a.action(), a.settings(), a.once(), null, 0);
     }
 
     private static UUID person() {

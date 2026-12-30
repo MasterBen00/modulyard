@@ -17,6 +17,7 @@ export default {
     'accounting.payment_run': 'i-lucide-list-checks', 'accounting.cash_entry': 'i-lucide-wallet', 'accounting.transfer': 'i-lucide-arrow-left-right', 'accounting.entry': 'i-lucide-notebook-pen',
     'accounting.account': 'i-lucide-list-tree', 'accounting.cost_centre': 'i-lucide-tag', 'accounting.exchange_rate': 'i-lucide-coins', 'accounting.statement_layout': 'i-lucide-layout-list', 'accounting.item_accounts': 'i-lucide-route', 'accounting.withholding': 'i-lucide-scissors',
     'accounting.cheque_paper': 'i-lucide-printer', 'accounting.budget': 'i-lucide-target', 'accounting.payment_plan': 'i-lucide-calendar-range', 'accounting.debt_reserve': 'i-lucide-umbrella', 'accounting.repeat': 'i-lucide-repeat', 'accounting.guarantee': 'i-lucide-landmark', 'accounting.cheque_in': 'i-lucide-ticket-check', 'accounting.cheque_out': 'i-lucide-pen-line', 'accounting.loan': 'i-lucide-handshake', 'accounting.spread': 'i-lucide-calendar-range', 'accounting.close_step': 'i-lucide-list-checks',
+    'accounting.online_payment': 'i-lucide-credit-card', 'accounting.online_refund': 'i-lucide-undo-2', 'accounting.online_payout': 'i-lucide-banknote-arrow-down',
   },
   panels: {
     'purchasing.order': order, 'sales.order': order, 'inventory.receipt': order, 'inventory.delivery': order, 'purchasing.service_receipt': order,

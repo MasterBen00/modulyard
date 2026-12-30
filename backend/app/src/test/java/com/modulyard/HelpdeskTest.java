@@ -212,6 +212,11 @@ class HelpdeskTest extends IntegrationTest {
                 Content-Transfer-Encoding: base64
 
                 aGVsbG8=
+                --x
+                Content-Type: text/plain; name="list.txt"
+                Content-Disposition: attachment; filename="list.txt"
+
+                Two chairs
                 --x--
                 """.replace("\n", "\r\n");
         var http = HttpClient.newHttpClient();
@@ -223,7 +228,9 @@ class HelpdeskTest extends IntegrationTest {
         assertThat(d.values(ticket).get("requesterName").asString()).isEqualTo("René");
         assertThat(d.values(ticket).get("source").asString()).isEqualTo("EMAIL");
         var texts = texts(d.view(ticket).get("messages"));
-        assertThat(texts).contains("Two chairs & a table\nare broken").anyMatch(t -> t.contains("photo.png"));
+        assertThat(texts).contains("Two chairs & a table\nare broken").anyMatch(t -> t.contains("photo.png") && !t.contains("list.txt"));
+        // The picture was no picture, so only the list is kept.
+        assertThat(d.owner.get("/api/files/of/helpdesk.ticket/" + ticket).ok().body().findValuesAsString("name")).containsExactly("list.txt");
         // The key does nothing else.
         var other = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/m/helpdesk/tickets/" + ticket)).header("Authorization", "Bearer " + key).build();
         assertThat(http.send(other, BodyHandlers.ofString()).statusCode()).isEqualTo(403);
@@ -709,6 +716,41 @@ class HelpdeskTest extends IntegrationTest {
         var id = everything().sql("SELECT id::text FROM helpdesk.ticket WHERE company_id = ? AND source = 'STAFF'").param(d.owner.companyId()).query(String.class).single();
         d.change(TICKET, id, Map.of("requesterEmail", newEmail())).ok();
         assertThat(staff.get(ask).ok().body().get("requests").size()).isZero();
+    }
+
+    @Test
+    void aTicketStartsATaskAndItsAgentHearsWhenThatIsDone() {
+        var d = new HelpdeskDesk(signUp("Follow-ups"));
+        d.start();
+        d.owner.post("/api/roles", Map.of("name", "Agents only", "permissions", Map.of("helpdesk.ticket.view", "ALL", "helpdesk.ticket.edit", "ALL", "helpdesk.message.create", "ALL"))).ok();
+        var agent = addMember(d.owner, "Agents only");
+        var ticket = d.ticket("The door squeaks", "door@example.test");
+        d.change(HelpdeskDesk.TICKET, ticket, Map.of("assigneeId", HelpdeskDesk.userId(agent))).ok();
+        var path = "/api/m/helpdesk/tickets/" + ticket + "/follow-ups";
+        d.owner.post(path, Map.of("type", "projects.task")).is(422);
+        // The help desk's own right is not enough to add to a project.
+        var project = Fill.add(d.owner, "projects.project", Map.of("name", "Repairs"));
+        agent.post(path, Map.of("type", "projects.task", "projectId", project)).is(403);
+        assertThat(agent.get(path).ok().body().get("mayMake")).isEmpty();
+        d.owner.post(path, Map.of("type", "contacts.contact")).is(404);
+        var task = d.owner.post(path, Map.of("type", "projects.task", "projectId", project)).ok().body().get("id").asString();
+        assertThat(d.owner.get("/api/records/projects.task/" + task).ok().body().get("record").get("values").get("name").asString()).isEqualTo("The door squeaks");
+        assertThat(d.owner.get(path).ok().body().get("made").get(0).get("end").isNull()).isTrue();
+        // The agent may not see the project, so only learns that there is something.
+        var seen = agent.get(path).ok().body();
+        assertThat(seen.get("made")).isEmpty();
+        assertThat(seen.get("hidden").asInt()).isEqualTo(1);
+
+        for (var state : List.of("DOING", "DONE")) d.change("projects.task", task, Map.of("state", state)).ok();
+        d.change("projects.task", task, Map.of("name", "Oil the door")).ok();
+        var told = "SELECT count(*)::int FROM platform.notification WHERE user_id = ?::uuid AND text LIKE '%The task that this ticket started is finished.%'";
+        assertThat(everything().sql(told).param(HelpdeskDesk.userId(agent)).query(Integer.class).single()).isEqualTo(1);
+        assertThat(d.owner.get(path).ok().body().get("made").get(0).get("end").asString()).isEqualTo("finished");
+        // The customer never reads about our inner work.
+        assertThat(d.view(ticket).toString()).contains("started is finished");
+        assertThat(new Browser().get(OPEN + "t/" + d.token(ticket)).ok().body().toString()).doesNotContain("started is finished");
+        // Another company finds nothing.
+        signUp("Follow-up stranger").get(path).is(404);
     }
 
     @Test

@@ -74,7 +74,9 @@ const facts = computed(() => [['Staff number', props.slip.person.code], ['Positi
         <div v-if="Number(slip.tax.year.minimum) && Number(slip.tax.year.tax) === Number(slip.tax.year.minimum)"><dt>The lowest tax there is</dt><dd>{{ money(slip.tax.year.minimum) }}</dd></div>
         <div class="font-medium"><dt>Tax for the year</dt><dd>{{ money(slip.tax.year.tax) }}</dd></div>
         <div><dt>Withheld before</dt><dd>{{ money(slip.tax.withheldBefore) }}</dd></div>
-        <div class="font-medium"><dt>Now, with {{ slip.tax.paysLeft }} {{ slip.tax.paysLeft === 1 ? 'pay' : 'pays' }} left in the tax year</dt><dd>{{ money(slip.tax.amount) }}</dd></div>
+        <div v-if="slip.tax.without != null"><dt>Tax for the year without this extra pay</dt><dd>{{ money(slip.tax.without) }}</dd></div>
+        <div v-if="slip.tax.without != null" class="font-medium"><dt>Tax on this extra pay</dt><dd>{{ money(slip.tax.amount) }}</dd></div>
+        <div v-else class="font-medium"><dt>Now, with {{ slip.tax.paysLeft }} {{ slip.tax.paysLeft === 1 ? 'pay' : 'pays' }} left in the tax year</dt><dd>{{ money(slip.tax.amount) }}</dd></div>
       </dl>
       <p v-if="slip.tax.source" class="mt-3 break-words text-quiet">{{ slip.tax.source }}</p>
     </section>

@@ -68,7 +68,7 @@ export function takeBack(bill: Bill, receipt: SavedReceipt, chosen: { id: string
     const from = receipt.lines.find((l) => l.id === c.id)!
     bill.lines.push({
       id: newKey(), itemId: from.itemId, name: from.description, unitId: from.unitId ?? '', symbol: '', decimals: 6, quantity: money.negate(c.quantity), price: from.price, list: null, own: false, discount: from.discount,
-      taxGroupId: from.taxGroupId, taxPercent: from.taxPercent, note: null, returnsLine: from.id, most: from.left, damaged: c.damaged, soldLots: from.lots,
+      taxGroupId: from.taxGroupId, taxPercent: from.taxPercent, note: null, returnsLine: from.id, most: from.left, damaged: c.damaged, soldLots: from.lots, crossStore: receipt.crossStore,
       // Everything comes back, so there is nothing to choose.
       lots: (from.lots?.length ?? 0) === 1 || !money.compare(c.quantity, from.left) ? (from.lots ?? []) : [],
     })
@@ -98,7 +98,7 @@ export function needsManager(bill: Bill, maxDiscount: string, returnsByManagers:
 
 /** Moves some of each line to a bill of its own. @returns the new bill */
 export function split(bill: Bill, moved: Record<string, string>): Bill {
-  const next: Bill = { ...newBill(bill.included), customer: bill.customer, ...(bill.order ? { order: { ...bill.order, part: true } } : {}) }
+  const next: Bill = { ...newBill(bill.included), customer: bill.customer, assortmentId: bill.assortmentId, ...(bill.order ? { order: { ...bill.order, part: true } } : {}) }
   for (const l of [...bill.lines]) {
     const part = moved[l.id]
     if (!part || money.compare(part, 0) <= 0) continue

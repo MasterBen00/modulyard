@@ -4,8 +4,10 @@ import static com.modulyard.subscriptions.Subscriptions.SUBSCRIPTION;
 
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.Daily;
+import com.modulyard.platform.History;
 import com.modulyard.platform.Jobs;
 import com.modulyard.platform.Notifications;
+import com.modulyard.platform.Problem;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -28,8 +30,9 @@ class Morning implements Daily, Jobs.Handler<Morning.Due> {
     private final Messages messages;
     private final Notifications notifications;
     private final TransactionTemplate transaction;
+    private final History history;
 
-    Morning(DSLContext db, Jobs jobs, Settings settings, Life life, Billing billing, Payments payments, Messages messages, Notifications notifications, TransactionTemplate transaction) {
+    Morning(DSLContext db, Jobs jobs, Settings settings, Life life, Billing billing, Payments payments, Messages messages, Notifications notifications, TransactionTemplate transaction, History history) {
         this.db = db;
         this.jobs = jobs;
         this.settings = settings;
@@ -39,6 +42,7 @@ class Morning implements Daily, Jobs.Handler<Morning.Due> {
         this.messages = messages;
         this.notifications = notifications;
         this.transaction = transaction;
+        this.history = history;
     }
 
     /** Looks at everything until today, so days the computer was off are caught up. Test subscriptions have their own clock. */
@@ -52,6 +56,22 @@ class Morning implements Daily, Jobs.Handler<Morning.Due> {
 
     @Override public String kind() { return "subscriptions.due"; }
     @Override public Class<Due> payloadType() { return Due.class; }
+
+    boolean canRetry(Store.Sub s) {
+        return !s.test() && ((s.is("PLANNED", "TRIAL", "ACTIVE", "PAUSED") && s.nextOn() != null && !s.nextOn().isAfter(s.today()))
+                || payments.owed(s.id()).stream().anyMatch(i -> i.dueOn().isBefore(s.today())));
+    }
+
+    /** The same due job as the daily run. A payment awaiting a response is never charged again by this job. */
+    void retry(Store.Sub s) {
+        if (!canRetry(s)) throw Problem.conflict("No billing is due on this subscription.");
+        if (db.fetchOne("""
+                SELECT 1 FROM platform.job WHERE company_id = ?::uuid AND kind = ?
+                    AND status IN ('waiting', 'running') AND payload->>'subscription' = ? LIMIT 1
+                """, Actor.current().requireCompany(), kind(), s.id().toString()) != null) return;
+        jobs.add(kind(), new Due(s.id()));
+        history.add(SUBSCRIPTION, s.id(), "billing retry queued");
+    }
 
     @Override
     public void run(Due due) {

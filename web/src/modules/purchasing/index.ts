@@ -26,11 +26,13 @@ export default {
     'projects.project': defineAsyncComponent(() => import('./BoughtForPanel.vue')), 'assets.asset': defineAsyncComponent(() => import('./BoughtForPanel.vue')), 'sales.order': defineAsyncComponent(() => import('./BoughtForPanel.vue')),
     'accounting.bill': defineAsyncComponent(() => import('./MatchPanel.vue')), 'purchasing.quote_request': defineAsyncComponent(() => import('./ComparePanel.vue')), 'purchasing.tender': defineAsyncComponent(() => import('./TenderPanel.vue')) },
   links: [
+    { to: '/purchasing/supplier-close', title: 'Supplier follow-up', icon: 'i-lucide-list-checks', permission: 'purchasing.order.view' },
     { to: '/purchasing/supplier-list', title: "Supplier's price list", icon: 'i-lucide-file-spreadsheet', permission: 'purchasing.supplier_price.create' },
     { to: '/purchasing/low', title: 'Running low', icon: 'i-lucide-trending-down', permission: 'purchasing.order.create' },
     { to: '/purchasing/settings', title: 'Purchasing settings', icon: 'i-lucide-sliders-horizontal', permission: 'purchasing.settings.manage' },
   ],
   routes: [
+    { path: '/purchasing/supplier-close', component: () => import('./SupplierClosePage.vue') },
     { path: '/purchasing/supplier-list', component: () => import('./SupplierListPage.vue') },
     { path: '/suppliers/:company', meta: { open: 'page' }, component: () => import('./SignUpPage.vue') },
     { path: '/purchasing/low', component: () => import('./LowPage.vue') },

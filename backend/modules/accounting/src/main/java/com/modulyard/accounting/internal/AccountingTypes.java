@@ -177,20 +177,21 @@ class AccountingTypes {
         return number == null ? BigDecimal.ZERO : number;
     }
 
-    private static boolean draft(Rec record) {
+    static boolean draft(Rec record) {
         return record.text("state").equals("DRAFT");
     }
 
-    private static Optional<String> notDraft(Rec record) {
+    static Optional<String> notDraft(Rec record) {
         return draft(record) ? Optional.empty() : Optional.of("This is posted, so it stays as it is.");
     }
 
     // ---- invoices and bills
 
     @Bean
-    RecordType invoice(Documents documents, Company.Current companies, Instalments instalments, ObjectProvider<Settlements> settlements) {
+    RecordType invoice(Documents documents, Company.Current companies, Instalments instalments, ObjectProvider<Settlements> settlements, InvoiceMail mail) {
         return document(documents, companies, true).action(new Action("write_off", "Write off as bad debt", ENTRY + ".post", true,
-                r -> r.text("state").equals("OPEN") && !r.text("kind").equals("CREDIT"), r -> instalments.writeOff(r, settlements.getObject())));
+                r -> r.text("state").equals("OPEN") && !r.text("kind").equals("CREDIT"), r -> instalments.writeOff(r, settlements.getObject())))
+                .action(new Action("send", "Send by email", INVOICE + ".edit", true, r -> !draft(r), mail::send));
     }
 
     @Bean
@@ -313,13 +314,13 @@ class AccountingTypes {
 
     @Bean
     ModuleManifest accountingManifest(RecordType account, RecordType costCentre, RecordType itemAccounts, RecordType withholding, RecordType entry, RecordType invoice, RecordType bill,
-            RecordType receipt, RecordType supplierPayment, RecordType transfer, RecordType cashEntry, RecordType paymentRun, RecordType budget, RecordType repeat, RecordType closeStep, RecordType loan, RecordType spread, RecordType chequeIn, RecordType chequeOut, RecordType paymentPlan, RecordType debtReserve, RecordType bankGuarantee, RecordType chequePaperType, RecordType exchangeRate, RecordType statementLayout, RecordType taxForm, RecordType taxReturn, RecordType withholdingCertificate) {
+            RecordType receipt, RecordType supplierPayment, RecordType transfer, RecordType cashEntry, RecordType paymentRun, RecordType budget, RecordType repeat, RecordType closeStep, RecordType loan, RecordType spread, RecordType chequeIn, RecordType chequeOut, RecordType paymentPlan, RecordType debtReserve, RecordType bankGuarantee, RecordType chequePaperType, RecordType exchangeRate, RecordType statementLayout, RecordType taxForm, RecordType taxReturn, RecordType withholdingCertificate, RecordType onlinePayment, RecordType onlineRefund, RecordType onlinePayout) {
         var all = new ArrayList<Permission>(List.of(new Permission(REPORTS, "See accounting reports", false), new Permission(SETTINGS, "Change accounting settings and opening balances", false),
                 new Permission(CLOSE, "Close a month", false), new Permission(REOPEN, "Open a closed month again", false), new Permission(BANK, "Import and match bank statements", false),
                 new Permission(SETTLE, "Match payments and credits to invoices and bills", false), new Permission(APPROVE_RUN, "Approve payment runs", false)));
-        for (var type : List.of(entry, invoice, bill, receipt, supplierPayment, transfer, cashEntry, loan, spread, chequeIn, chequeOut, bankGuarantee, taxReturn, withholdingCertificate)) all.add(new Permission(type.key() + ".post", "Post " + type.pluralTitle().toLowerCase(java.util.Locale.ROOT), false));
+        for (var type : List.of(entry, invoice, bill, receipt, supplierPayment, transfer, cashEntry, loan, spread, chequeIn, chequeOut, bankGuarantee, taxReturn, withholdingCertificate, onlineRefund, onlinePayout)) all.add(new Permission(type.key() + ".post", "Post " + type.pluralTitle().toLowerCase(java.util.Locale.ROOT), false));
         for (var type : List.of(invoice, receipt, chequeIn, chequeOut, bill, supplierPayment, cashEntry, transfer, paymentRun, entry, budget, repeat, loan, spread, closeStep, account, costCentre, itemAccounts, withholding)) all.addAll(type.permissions());
-        for (var type : List.of(taxReturn, withholdingCertificate, taxForm, exchangeRate, statementLayout, paymentPlan, debtReserve, bankGuarantee, chequePaperType)) all.addAll(type.permissions());
+        for (var type : List.of(taxReturn, withholdingCertificate, taxForm, exchangeRate, statementLayout, paymentPlan, debtReserve, bankGuarantee, chequePaperType, onlinePayment, onlineRefund, onlinePayout)) all.addAll(type.permissions());
         return new ModuleManifest("accounting", "Accounting", List.of("contacts", "catalogue"), all, true);
     }
 

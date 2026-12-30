@@ -42,7 +42,7 @@ const ready = computed(() => data.value?.tickets.filter((t) => t.state === 'READ
           <li v-for="d in t.dishes" :key="d.id"><button type="button" class="flex min-h-12 w-full gap-3 rounded-lg px-2 py-2 text-left hover:bg-raised" :aria-pressed="d.done" @click="act(`/api/pos/kitchen/dishes/${d.id}`, { done: !d.done })">
             <span class="min-w-7 text-lg font-semibold tabular-nums">{{ formatNumber(d.quantity.replace('-', '')) }}</span>
             <span class="min-w-0 flex-1" :class="{ 'text-quiet line-through': d.done }"><span v-if="d.quantity.startsWith('-')" class="font-semibold text-bad">Stop: </span>{{ d.name }}<span v-if="d.guest" class="text-quiet">, guest {{ d.guest }}</span><span v-if="d.note" class="block text-sm font-medium text-warning">{{ d.note }}</span></span>
-            <UIcon v-if="d.done" name="i-lucide-check" class="size-5 text-good" />
+            <UIcon v-if="d.done" name="i-lucide-check" class="size-5 text-success" />
           </button></li>
         </ul>
         <div class="p-3 pt-0"><UButton size="lg" block @click="act(`/api/pos/kitchen/tickets/${t.id}`, { state: t.dishes.every((d) => d.quantity.startsWith('-')) ? 'SERVED' : 'READY' })">{{ t.dishes.every((d) => d.quantity.startsWith('-')) ? 'Understood' : 'Ready' }}</UButton></div>

@@ -180,13 +180,14 @@ class RiskTypes {
     ModuleManifest riskManifest(List<RecordType> types) {
         var all = new ArrayList<Permission>(List.of(new Permission(Duties.EXCUSE, "Excuse a duty that was due", false, Staff.NOTHING), new Permission(Cases.HANDLE, "Investigate and close incidents", false, Staff.NOTHING),
                 new Permission(Cases.CONFIRM, "Confirm that actions worked, and cancel them", false, Staff.NOTHING), new Permission(HURT, "See who was hurt and how", false, Staff.SECRET), new Permission(Audits.REPORT, "Make audit reports", false, Staff.NOTHING),
-                new Permission(REPORTS, "See risk and compliance reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change risk settings", false, Staff.NOTHING)));
+                new Permission(REPORTS, "See risk and compliance reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change risk settings", false, Staff.NOTHING),
+                new Permission(TransactionHolds.RELEASE, "Release business transaction holds", false, Staff.NOTHING)));
         // Everyone may report an incident, and sees only their own. Planning work for others is for those a role allows it.
         var planned = List.of(ACTION + ".create", INSPECTION + ".create", TASK + ".create");
         for (var key : List.of(INCIDENT, TASK, INSPECTION, ACTION, LICENCE, REQUIREMENT, DUTY, RISK, CONTROL, AUDIT, FINDING, CHECKLIST)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> t.permissions().stream()
                 .map(p -> planned.contains(p.key()) ? new Permission(p.key(), p.title(), p.scoped(), Staff.NOTHING) : List.of(INCIDENT, RISK, AUDIT, FINDING).contains(key) && p.key().endsWith(".view") ? new Permission(p.key(), p.title(), p.scoped(), key.equals(INCIDENT) ? Staff.OWN : Staff.NOTHING) : p).forEach(all::add));
         // Plans and substances are for everybody to look up. People see the equipment they have and the exceptions they asked for.
-        for (var key : List.of(PLAN, DRILL, SUBSTANCE, GEAR, EXCEPTION, READING, PAPER, ROOM, PROCESSING, DATA_REQUEST, BREACH)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> t.permissions().stream().map(p -> p.forStaff(p.key().endsWith(".view") && List.of(PLAN, SUBSTANCE).contains(key) ? Staff.USUAL
+        for (var key : List.of(PLAN, DRILL, SUBSTANCE, GEAR, EXCEPTION, READING, PAPER, ROOM, PROCESSING, DATA_REQUEST, BREACH, TransactionHolds.HOLD)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> t.permissions().stream().map(p -> p.forStaff(p.key().endsWith(".view") && List.of(PLAN, SUBSTANCE).contains(key) ? Staff.USUAL
                 : key.equals(GEAR) && p.key().endsWith(".view") || key.equals(EXCEPTION) && !p.key().endsWith(".export") ? Staff.OWN : Staff.NOTHING)).forEach(all::add));
         // Even managers do not read these unless a role says so: a report may be about them.
         types.stream().filter(t -> t.key().equals(CONCERN)).forEach(t -> t.permissions().stream().map(p -> p.forStaff(Staff.SECRET)).forEach(all::add));

@@ -113,8 +113,9 @@ class Start {
         leavingRules();
 
         var s = settings.get();
+        // Labour Rules 2015, rule 111: two festival bonuses a year.
         // Labour Rules 2015, rule 117: an instalment is at most one third of the wages. Act, section 123: wages within seven working days.
-        settings.set(new Settings.View(s.unusualPercent(), s.attendanceFrom(), s.dailyPays(), s.hourlyPays(), new BigDecimal("33.33"), s.loanLeaves(), s.lookBack(), s.withClaims(), 7, s.smallestGroup(), s.wageAccountId()));
+        settings.set(new Settings.View(s.unusualPercent(), s.attendanceFrom(), s.dailyPays(), s.hourlyPays(), new BigDecimal("33.33"), s.loanLeaves(), s.lookBack(), s.withClaims(), 7, s.smallestGroup(), s.wageAccountId(), 2, s.piecesFrom()));
     }
 
     void addLeavingRules() {

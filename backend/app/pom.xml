@@ -25,6 +25,26 @@
     </dependency>
     <dependency>
       <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-restaurant</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-hotel</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-school</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-gym</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-repairs</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
       <artifactId>modulyard-learning</artifactId>
     </dependency>
     <dependency>

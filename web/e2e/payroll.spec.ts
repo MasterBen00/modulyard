@@ -120,6 +120,8 @@ test('a month is paid from the first structure to the payslip', async ({ page, b
   await page.getByRole('dialog').getByRole('button', { name: 'Send' }).click()
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Mark as paid' })).toBeVisible()
+  const review = page.getByRole('region', { name: 'Payment review' })
+  await expect(review.getByText('Net paid in the books')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Work out again' })).toHaveCount(0)
   const file = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Bank file' }).click()
@@ -131,6 +133,7 @@ test('a month is paid from the first structure to the payslip', async ({ page, b
   await pay.getByRole('button', { name: 'Save' }).click()
   await expect(pay).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Entry of the payment' })).toBeVisible()
+  await expect(review.getByText('29,890.00', { exact: false })).toHaveCount(2)
   await noSidewaysScroll(page)
 
   // Their own payslip, who looked, and nothing else.

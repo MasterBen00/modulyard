@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.connections.Connections;
 import com.modulyard.platform.connections.Connector;
+import com.modulyard.platform.connections.OutsideWeb;
 import com.modulyard.platform.connections.Signatures;
 import com.modulyard.platform.internal.jobs.JobWorker;
 import com.sun.net.httpserver.HttpServer;
@@ -18,15 +19,40 @@ import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class ConnectionsTest extends IntegrationTest {
 
     @Autowired JobWorker worker;
     @Autowired Connections connections;
+
+    @TestConfiguration
+    static class PagedList {
+        @Bean Connector testPagedList(OutsideWeb web, JsonMapper json) {
+            return new Connector() {
+                public String key() { return "test-paged-list"; }
+                public String title() { return "Paged test list"; }
+                public Kind kind() { return Kind.LIST; }
+                public List<Setting> settings() { return List.of(new Setting("address", "Address", false)); }
+                public Map<String, Object> call(Call call) { return Map.of(); }
+                public List<Feed> feeds() { return List.of(new Feed("rows", "Rows", null)); }
+                public Page pull(Call call, String feed, String cursor) throws Exception {
+                    var response = web.get(call.settings().get("address") + (cursor == null ? "" : "?page=" + cursor), Map.of(), 1000);
+                    var item = json.readTree(response.body());
+                    return new Page(List.of(new Item(item.get("id").asString(), Map.of("name", item.get("name").asString()))),
+                            cursor == null ? "2" : null, cursor == null);
+                }
+            };
+        }
+    }
 
     private static String connect(Browser owner, String connector, Map<String, String> settings) {
         return owner.post("/api/connections", Map.of("connector", connector, "settings", settings)).ok().body().get("id").asString();
@@ -59,6 +85,72 @@ class ConnectionsTest extends IntegrationTest {
     }
 
     private static Map<String, Object> rule(String field, String from) { return Map.of("field", field, "from", from); }
+
+    @Test
+    void aRateLimitedListResumesAtItsCheckpoint() throws Exception {
+        var owner = signUp("Rate-limited list");
+        var requested = new CopyOnWriteArrayList<String>();
+        var limited = new AtomicBoolean(true);
+        var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/pages", exchange -> {
+            try (exchange) {
+                boolean second = "page=2".equals(exchange.getRequestURI().getQuery());
+                requested.add(second ? "2" : "1");
+                if (second && limited.get()) {
+                    exchange.getResponseHeaders().set("Retry-After", "120");
+                    exchange.sendResponseHeaders(429, -1);
+                    return;
+                }
+                var bytes = (second ? "{\"id\":\"2\",\"name\":\"Second page\"}" : "{\"id\":\"1\",\"name\":\"First page\"}").getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
+            }
+        });
+        server.start();
+        try {
+            var id = connect(owner, "test-paged-list", Map.of("address", "http://127.0.0.1:" + server.getAddress().getPort() + "/pages"));
+            var sync = "/api/connections/syncs/" + owner.post("/api/connections/" + id + "/syncs", Map.of(
+                    "feed", "rows", "recordType", "organisation.department", "mapping", List.of(rule("name", "name")))).ok().body().get("id").asString();
+            var run = owner.post(sync + "/run").ok().body();
+            everything().sql("UPDATE platform.job SET payload = payload - 'rateRetries' - 'completedPages' WHERE company_id = ? AND kind = 'connection.sync'")
+                    .param(owner.companyId()).update();
+            worker.runWaiting();
+            var pending = owner.get(sync).ok().body();
+            assertThat(pending.get("health").get("work").asString()).isEqualTo("retrying");
+            assertThat(owner.post(sync + "/run").ok().body()).isEqualTo(run);
+            assertThat(names(owner)).contains("First page").doesNotContain("Second page");
+            worker.runWaiting();
+            assertThat(requested).containsExactly("1", "2");
+            assertThat(everything().sql("SELECT count(*) FROM platform.job WHERE company_id = ? AND kind = 'connection.sync' AND status = 'waiting' AND run_at > now() + interval '100 seconds'")
+                    .param(owner.companyId()).query(Integer.class).single()).isEqualTo(1);
+
+            limited.set(false);
+            dueSync(owner);
+            var done = owner.get(sync).ok().body();
+            assertThat(done.get("runs")).hasSize(1);
+            assertThat(done.get("runs").get(0).get("status").asString()).isEqualTo("done");
+            assertThat(done.get("runs").get(0).get("added").asInt()).isEqualTo(2);
+            assertThat(requested).containsExactly("1", "2", "2");
+            assertThat(names(owner).stream().filter(n -> n.endsWith("page"))).containsExactlyInAnyOrder("First page", "Second page");
+
+            limited.set(true);
+            owner.post(sync + "/run").ok();
+            worker.runWaiting();
+            for (int i = 0; i < 3; i++) dueSync(owner);
+            var exhausted = owner.get(sync).ok().body();
+            assertThat(exhausted.get("runs").get(0).get("status").asString()).isEqualTo("failed");
+            assertThat(exhausted.get("runs").get(0).get("error").asString()).contains("rate limit");
+            assertThat(exhausted.get("health").get("work").asString()).isEqualTo("idle");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private void dueSync(Browser owner) {
+        everything().sql("UPDATE platform.job SET run_at = now() WHERE company_id = ? AND kind = 'connection.sync' AND status = 'waiting'")
+                .param(owner.companyId()).update();
+        worker.runWaiting();
+    }
 
     @Test
     void signingInIsNeededOnceAndRenewedByItself() {
@@ -221,16 +313,43 @@ class ConnectionsTest extends IntegrationTest {
         try {
             var id = connect(owner, "web-list", Map.of("address", "http://127.0.0.1:" + server.getAddress().getPort() + "/list", "number", "id"));
             var sync = "/api/connections/syncs/" + owner.post("/api/connections/" + id + "/syncs", Map.of("feed", "rows", "recordType", "organisation.department",
+                    "everyMinutes", 15,
                     "mapping", List.of(Map.of("field", "name", "from", "unit.name", "words", Map.of("East", "Eastern"))))).ok().body().get("id").asString();
-            owner.post(sync + "/run").ok();
+            var syncId = sync.substring(sync.lastIndexOf('/') + 1);
+            var queued = owner.post(sync + "/run").ok().body();
+            assertThat(owner.post(sync + "/run").ok().body()).isEqualTo(queued);
+            var health = owner.get(sync).ok().body().get("health");
+            assertThat(health.get("work").asString()).isEqualTo("queued");
+            assertThat(health.get("scheduleOverdue").asBoolean()).isFalse();
+            assertThat(health.get("nextAttemptAt").isNull()).isFalse();
+            everything().sql("UPDATE platform.connection_sync SET next_at = now() - interval '1 minute' WHERE id = ?::uuid")
+                    .param(syncId).update();
+            assertThat(owner.get(sync).ok().body().get("health").get("scheduleOverdue").asBoolean()).isTrue();
             worker.runWaiting();
             assertThat(names(owner)).contains("Eastern");
-            assertThat(owner.get(sync).ok().body().get("items")).hasSize(1);
+            var failedRun = owner.get(sync).ok().body();
+            assertThat(failedRun.get("items")).hasSize(1);
+            assertThat(failedRun.get("health").get("lastCleanAt").isNull()).isTrue();
+            var reconciliation = sync + "/runs/" + failedRun.get("runs").get(0).get("id").asString() + "/reconciliation";
+            assertThat(owner.get(reconciliation).ok().body().get("total").asInt()).isEqualTo(2);
+            var problem = owner.get(reconciliation + "?outcome=failed").ok().body().get("rows");
+            assertThat(problem).hasSize(1);
+            assertThat(problem.get(0).get("outsideId").asString()).isEqualTo("8");
             owner.put("/api/records/organisation.department/" + taken, Map.of("version", 1, "values", Map.of("name", "Free again"))).ok();
             content.set(null);
-            owner.post(sync + "/again", Map.of()).ok();
+            var replay = owner.post(sync + "/again", Map.of()).ok().body().get("run").asString();
             worker.runWaiting();
-            assertThat(owner.get(sync).ok().body().get("items")).isEmpty();
+            var repaired = owner.get(sync).ok().body();
+            assertThat(repaired.get("items")).isEmpty();
+            assertThat(repaired.get("health").get("work").asString()).isEqualTo("idle");
+            assertThat(repaired.get("health").get("lastCleanAt").isNull()).isFalse();
+            assertThat(repaired.get("runs").get(0).get("replayCount").asInt()).isEqualTo(1);
+            var reconciled = owner.get(sync + "/runs/" + replay + "/reconciliation").ok().body().get("rows");
+            assertThat(reconciled).hasSize(1);
+            assertThat(reconciled.get(0).get("outcome").asString()).isEqualTo("added");
+            assertThat(reconciled.get(0).get("recordId").isNull()).isFalse();
+            assertThat(owner.get(reconciliation + "?outcome=failed").ok().body().get("rows")).isEqualTo(problem);
+            owner.post(sync + "/again", Map.of()).is(422);
             assertThat(names(owner)).contains("Taken");
 
             for (int i = 0; i < 4; i++) {

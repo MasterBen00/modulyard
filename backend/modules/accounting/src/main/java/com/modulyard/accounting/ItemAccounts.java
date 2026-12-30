@@ -44,6 +44,6 @@ public class ItemAccounts {
 
     @Transactional(readOnly = true)
     public UUID sales(ItemLookup.Info item) {
-        return chosen(item, true).orElseGet(() -> ledger.account("SALES"));
+        return item == null ? ledger.account("SALES") : chosen(item, true).orElseGet(() -> ledger.account("SALES"));
     }
 }

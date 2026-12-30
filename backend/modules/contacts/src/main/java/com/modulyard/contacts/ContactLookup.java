@@ -14,6 +14,7 @@ public class ContactLookup {
 
     public record Info(UUID id, String name, List<String> tags, boolean customer, boolean supplier, boolean blocked, String blockReason,
             String currencyCode, Integer paymentDays, BigDecimal creditLimit) {}
+    public record CreditPool(Info account, List<UUID> contacts) {}
 
     private final DSLContext db;
 
@@ -30,5 +31,30 @@ public class ContactLookup {
                         r.get(4, Boolean.class), r.get(5, Boolean.class), r.get(6, String.class), r.get(7, String.class), r.get(8, Integer.class), r.get(9, BigDecimal.class)));
         if (found == null) throw Problem.notFound();
         return found;
+    }
+
+    /** The nearest account that shares credit. A nested account with its own pool starts a separate group. */
+    @Transactional(readOnly = true)
+    public CreditPool creditPool(UUID contact) {
+        var account = db.fetchOne("""
+                WITH RECURSIVE up AS (
+                    SELECT id, parent_id, shared_credit, ARRAY[id] AS trail FROM contacts.contact WHERE id = ?::uuid
+                    UNION ALL
+                    SELECT p.id, p.parent_id, p.shared_credit, u.trail || p.id FROM up u JOIN contacts.contact p ON p.id = u.parent_id
+                     WHERE NOT p.id = ANY(u.trail)
+                )
+                SELECT id FROM up WHERE shared_credit ORDER BY cardinality(trail) LIMIT 1
+                """, contact);
+        if (account == null) return null;
+        var id = account.get(0, UUID.class);
+        var members = db.fetch("""
+                WITH RECURSIVE pool AS (
+                    SELECT id FROM contacts.contact WHERE id = ?::uuid
+                    UNION
+                    SELECT c.id FROM contacts.contact c JOIN pool p ON p.id = c.parent_id WHERE NOT c.shared_credit
+                )
+                SELECT id FROM pool ORDER BY id
+                """, id).getValues(0, UUID.class);
+        return new CreditPool(get(id), List.copyOf(members));
     }
 }

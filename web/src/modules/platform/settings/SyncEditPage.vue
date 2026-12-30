@@ -23,34 +23,38 @@ const existing = useQuery({ queryKey: ['connections', 'sync', id], queryFn: () =
 const all = useQuery({ queryKey: ['connections'], queryFn: () => get<{ connections: Connection[] }>('/api/connections') })
 const connectionId = computed(() => (route.params.connection as string | undefined) ?? existing.data.value?.sync.connectionId)
 const connection = computed(() => all.data.value?.connections.find((c) => c.id === connectionId.value))
-const form = reactive({ feed: '', recordType: '', matchField: '', every: '', theirsWin: false })
+const form = reactive({ feed: '', recordType: '', matchField: '', every: '', theirsWin: false, gone: 'keep' as Sync['gone'] })
 const conditions = ref<Condition[]>([])
 const alone = (way: string) => way === 'filled' || way === 'empty'
 const rows = reactive<Record<string, { from: string; fixed: string; words: [string, string][] }>>({})
 watch(connection, (c) => { if (c && !id && !form.feed && c.feeds[0]) { form.feed = c.feeds[0].key; form.recordType = c.feeds[0].recordType ?? '' } }, { immediate: true })
 watch(existing.data, (d) => {
   if (!d || form.feed) return
-  Object.assign(form, { feed: d.sync.feed, recordType: d.sync.recordType, matchField: d.sync.matchField ?? '', every: d.sync.everyMinutes ? String(d.sync.everyMinutes) : '', theirsWin: d.sync.theirsWin })
+  Object.assign(form, { feed: d.sync.feed, recordType: d.sync.recordType, matchField: d.sync.matchField ?? '', every: d.sync.everyMinutes ? String(d.sync.everyMinutes) : '', theirsWin: d.sync.theirsWin, gone: d.sync.gone })
   conditions.value = d.sync.conditions.map((c) => ({ ...c, value: c.value ?? '' }))
   for (const r of d.sync.mapping) rows[r.field] = { from: r.from ?? '', fixed: r.fixed ?? '', words: Object.entries(r.words ?? {}) }
 }, { immediate: true })
 const columns = useQuery({ queryKey: computed(() => ['columns', connectionId.value, form.feed]), queryFn: () => get<Column[]>(`/api/connections/${connectionId.value}/lists/${form.feed}`), enabled: computed(() => !!connectionId.value && !!form.feed), retry: false, refetchOnWindowFocus: false })
 const choices = computed(() => (types.data.value ?? []).filter((t) => t.canCreate && t.canEdit).sort((a, b) => a.pluralTitle.localeCompare(b.pluralTitle)))
 const type = computed(() => types.data.value?.find((t) => t.key === form.recordType))
-const fields = computed(() => type.value?.fields.filter((f) => !f.readOnly && f.kind !== 'LINES') ?? [])
+// A field of a line is called "lines.itemId", and gets its value from a list inside their item, called "rows[].sku".
+const fields = computed(() => (type.value?.fields ?? []).filter((f) => !f.readOnly).flatMap((f) => (f.kind !== 'LINES' ? [f] : (f.lines ?? []).filter((l) => !l.readOnly).map((l) => ({ ...l, name: `${f.name}.${l.name}`, title: `${f.title}: ${l.title}` })))))
+const ofLine = (name: string) => name.includes('.') && !name.startsWith('custom.')
+const from = (field: string) => (columns.data.value ?? []).filter((c) => ofLine(field) || !c.name.includes('[]'))
+const last = (t: string) => t.split(': ').at(-1)!
 const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 // Same names are matched at once.
 watch([fields, columns.data], ([list, cols]) => {
   if (id ? !form.feed : !cols) return
-  for (const f of list) rows[f.name] ??= { from: id ? '' : cols?.find((c) => plain(c.name.split('.').at(-1)!) === plain(f.title))?.name ?? '', fixed: '', words: [] }
+  for (const f of list) rows[f.name] ??= { from: id ? '' : cols?.find((c) => ofLine(f.name) === c.name.includes('[]') && plain(c.name.split('.').at(-1)!) === plain(last(f.title)))?.name ?? '', fixed: '', words: [] }
 }, { immediate: true })
 const mapping = computed<Rule[]>(() => fields.value.filter((f) => rows[f.name]?.from || rows[f.name]?.fixed).map((f) => {
   const r = rows[f.name]!
   const words = r.words.filter(([a]) => a)
   return { field: f.name, from: r.from || null, fixed: r.fixed || null, words: words.length ? Object.fromEntries(words) : null }
 }))
-const missing = computed(() => fields.value.filter((f) => f.required && !mapping.value.some((m) => m.field === f.name)))
-const body = () => ({ feed: form.feed, recordType: form.recordType, mapping: mapping.value, matchField: form.matchField || null, everyMinutes: form.every ? Number(form.every) : null, theirsWin: form.theirsWin, conditions: conditions.value.map((c) => ({ ...c, value: alone(c.way) ? null : c.value })), version: existing.data.value?.sync.version ?? null })
+const missing = computed(() => fields.value.filter((f) => f.required && (!ofLine(f.name) || mapping.value.some((m) => m.field.startsWith(`${f.name.split('.')[0]}.`))) && !mapping.value.some((m) => m.field === f.name)))
+const body = () => ({ feed: form.feed, recordType: form.recordType, mapping: mapping.value, matchField: form.matchField || null, everyMinutes: form.every ? Number(form.every) : null, theirsWin: form.theirsWin, gone: form.gone, conditions: conditions.value.map((c) => ({ ...c, value: alone(c.way) ? null : c.value })), version: existing.data.value?.sync.version ?? null })
 const { busy, problem, submit } = useForm()
 const tried = ref<Tried[] | null>(null)
 watch(() => JSON.stringify(body()), () => { tried.value = null })
@@ -86,7 +90,7 @@ const problems = computed(() => problem.value || all.error.value?.message || exi
           <li v-for="f in fields" :key="f.name" class="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
             <span class="text-sm font-medium sm:pt-2">{{ f.title }}<span v-if="f.required" class="font-normal text-quiet"> (required)</span></span>
             <template v-if="rows[f.name]">
-              <span><select v-model="rows[f.name]!.from" class="input" :aria-label="`${f.title} comes from`"><option value="">Nothing</option><option v-for="c in columns.data.value" :key="c.name" :value="c.name">{{ c.name }}</option><option v-if="rows[f.name]!.from && !columns.data.value?.some((c) => c.name === rows[f.name]!.from)" :value="rows[f.name]!.from">{{ rows[f.name]!.from }}</option></select>
+              <span><select v-model="rows[f.name]!.from" class="input" :aria-label="`${f.title} comes from`"><option value="">Nothing</option><option v-for="c in from(f.name)" :key="c.name" :value="c.name">{{ c.name }}</option><option v-if="rows[f.name]!.from && !columns.data.value?.some((c) => c.name === rows[f.name]!.from)" :value="rows[f.name]!.from">{{ rows[f.name]!.from }}</option></select>
                 <span v-if="rows[f.name]!.from" class="mt-1 block truncate text-xs text-quiet">{{ columns.data.value?.find((c) => c.name === rows[f.name]!.from)?.examples.join(', ') }}</span></span>
               <select v-if="f.kind === 'CHOICE'" v-model="rows[f.name]!.fixed" class="input" :aria-label="`${f.title}, fixed text`"><option value="">No fixed value</option><option v-for="c in f.choices" :key="c.value" :value="c.value">{{ c.title }}</option></select>
               <input v-else v-model="rows[f.name]!.fixed" class="input" placeholder="Fixed text" :aria-label="`${f.title}, fixed text`" />
@@ -107,7 +111,7 @@ const problems = computed(() => problem.value || all.error.value?.message || exi
         <p class="mt-1 text-sm text-quiet">{{ conditions.length ? 'Only items for which all of this is true.' : 'All of them. Add a condition to take only some.' }}</p>
         <ul v-if="conditions.length" class="mt-4 space-y-2">
           <li v-for="(c, i) in conditions" :key="i" class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_minmax(0,1fr)_auto]">
-            <select v-model="c.from" class="input" :aria-label="`Condition ${i + 1}, their value`"><option value="" disabled>Choose…</option><option v-for="x in columns.data.value" :key="x.name" :value="x.name">{{ x.name }}</option><option v-if="c.from && !columns.data.value?.some((x) => x.name === c.from)" :value="c.from">{{ c.from }}</option></select>
+            <select v-model="c.from" class="input" :aria-label="`Condition ${i + 1}, their value`"><option value="" disabled>Choose…</option><option v-for="x in columns.data.value?.filter((y) => !y.name.includes('[]'))" :key="x.name" :value="x.name">{{ x.name }}</option><option v-if="c.from && !columns.data.value?.some((x) => x.name === c.from)" :value="c.from">{{ c.from }}</option></select>
             <select v-model="c.way" class="input" :aria-label="`Condition ${i + 1}, rule`"><option v-for="[way, title] in ways" :key="way" :value="way">{{ title }}</option></select>
             <input v-if="!alone(c.way)" v-model="c.value" class="input" :aria-label="`Condition ${i + 1}, compared with`" /><span v-else />
             <UButton color="neutral" variant="ghost" icon="i-lucide-x" class="justify-self-start" :aria-label="`Remove condition ${i + 1}`" @click="conditions.splice(i, 1)" />
@@ -117,7 +121,8 @@ const problems = computed(() => problem.value || all.error.value?.message || exi
       </section>
       <section class="panel grid grid-cols-1 gap-5 p-5 sm:grid-cols-2">
         <FormField v-slot="f" label="When both sides changed a value"><select :id="f.id" v-model="form.theirsWin" class="input"><option :value="false">Ours stays, and we are told</option><option :value="true">Theirs wins</option></select></FormField>
-        <FormField v-slot="f" label="Find records that exist already by" help="Without this, every new item of the list becomes a new record."><select :id="f.id" v-model="form.matchField" class="input" :aria-describedby="f.describedby"><option value="">Always make new ones</option><option v-for="m in mapping" :key="m.field" :value="m.field">{{ fields.find((x) => x.name === m.field)?.title }}</option></select></FormField>
+        <FormField v-slot="f" label="Find records that exist already by" help="Without this, every new item of the list becomes a new record."><select :id="f.id" v-model="form.matchField" class="input" :aria-describedby="f.describedby"><option value="">Always make new ones</option><option v-for="m in mapping.filter((x) => !ofLine(x.field))" :key="m.field" :value="m.field">{{ fields.find((x) => x.name === m.field)?.title }}</option></select></FormField>
+        <FormField v-slot="f" label="When an item is no longer in the list" help="Archiving needs the whole list every time, and never clears most of it at once."><select :id="f.id" v-model="form.gone" class="input" :aria-describedby="f.describedby"><option value="keep">The record stays</option><option value="archive">Archive the record</option></select></FormField>
         <FormField v-slot="f" label="Read the list"><select :id="f.id" v-model="form.every" class="input"><option v-for="[minutes, title] in often" :key="title" :value="minutes ? String(minutes) : ''">{{ title }}</option></select></FormField>
       </section>
       <section v-if="tried" class="panel p-5" aria-label="First items">

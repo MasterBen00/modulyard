@@ -22,14 +22,20 @@ const client = useQueryClient()
 const types = useQuery(typesQuery)
 const saved = useQuery({ queryKey: ['automations'], queryFn: () => get<SavedRule[]>('/api/automations'), enabled: computed(() => !!id.value) })
 const runs = useQuery({ queryKey: computed(() => ['automation-runs', id.value]), queryFn: () => get<Run[]>(`/api/automations/${id.value}/runs`), enabled: computed(() => !!id.value), refetchInterval: 10_000 })
+interface Revision { revision: number; author: string; savedAt: string; config: Rule }
+const revisions = useQuery({ queryKey: computed(() => ['automation-revisions', id.value]), queryFn: () => get<Revision[]>(`/api/automations/${id.value}/revisions`), enabled: computed(() => !!id.value), retry: false })
 const missing = computed(() => !!id.value && !!saved.data.value && !saved.data.value.some((r) => r.id === id.value))
 
 const rule = ref<Rule>({ name: '', type: '', startsWhen: 'CREATED', conditions: [], action: 'TASK', settings: noSettings(), once: true, active: true })
 let loaded = ''
+const loadedRevision = ref<number>()
+const fromRevision = ref<number>()
 watch(() => [saved.data.value, id.value] as const, ([all]) => {
   const found = all?.find((r) => r.id === id.value)
   if (!found || loaded === found.id) return
   loaded = found.id
+  loadedRevision.value = found.revision
+  fromRevision.value = undefined
   const { name, type, startsWhen, conditions, action, settings, once, active } = found
   rule.value = JSON.parse(JSON.stringify({ name, type, startsWhen, conditions, action, settings, once, active }))
 }, { immediate: true })
@@ -59,12 +65,17 @@ const { busy, problem, fields, submit } = useForm()
 const secret = ref('')
 async function save() {
   let made: { id: string; secret: string | null } | undefined
-  if (!(await submit(async () => { made = await (id.value ? put<{ id: string; secret: string | null }>(`/api/automations/${id.value}`, body()) : post<{ id: string; secret: string | null }>('/api/automations', body())) }))) return
+  const expected = loadedRevision.value === undefined ? '' : `?revision=${loadedRevision.value}`
+  if (!(await submit(async () => { made = await (id.value ? put<{ id: string; secret: string | null }>(`/api/automations/${id.value}${expected}`, body()) : post<{ id: string; secret: string | null }>('/api/automations', body())) }))) return
   toast('Rule saved')
   secret.value = made?.secret ?? ''
-  loaded = made!.id
-  await client.invalidateQueries({ queryKey: ['automations'] })
+  loaded = ''
+  await Promise.all([client.invalidateQueries({ queryKey: ['automations'] }), client.invalidateQueries({ queryKey: ['automation-revisions'] })])
   if (!id.value) await router.replace(`/settings/automations/${made!.id}`)
+}
+function loadRevision(revision: Revision) {
+  rule.value = JSON.parse(JSON.stringify(revision.config))
+  fromRevision.value = revision.revision
 }
 const preview = ref<{ matching: number; record: string | null; title: string | null; text: string | null } | null>(null)
 const tryIt = () => submit(async () => { preview.value = await post('/api/automations/preview', body()) })
@@ -161,7 +172,18 @@ const words = { done: 'Done', failed: 'Failed', waiting: 'Waiting' }
       <UButton color="neutral" variant="outline" icon="i-lucide-flask-conical" :disabled="busy" @click="tryIt">Try it</UButton>
       <label class="ml-auto flex items-center gap-3 text-sm"><input v-model="rule.active" type="checkbox" class="size-4 accent-brand" />The rule is on</label>
     </div>
+    <p v-if="fromRevision" role="status" class="text-sm text-quiet">Revision {{ fromRevision }} is loaded in the form. Save to publish it as a new revision.</p>
   </form>
+
+  <section v-if="id && revisions.data.value?.length" class="mt-8 max-w-3xl" aria-label="Rule revisions">
+    <h2 class="mb-3 text-lg font-semibold">Rule revisions</h2>
+    <ul class="panel divide-y divide-line text-sm">
+      <li v-for="r in revisions.data.value" :key="r.revision" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <span>Revision {{ r.revision }} · {{ r.author }} · {{ formatMoment(r.savedAt) }} · {{ r.config.active ? 'Enabled' : 'Disabled' }}</span>
+        <UButton v-if="r.revision !== loadedRevision" size="sm" color="neutral" variant="outline" :aria-label="`Load revision ${r.revision}`" @click="loadRevision(r)">Load revision</UButton>
+      </li>
+    </ul>
+  </section>
 
   <section v-if="id && runs.data.value" class="mt-8 max-w-3xl" aria-labelledby="history">
     <h2 id="history" class="mb-3 text-lg font-semibold">What it did</h2>

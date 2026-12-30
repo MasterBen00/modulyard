@@ -106,7 +106,7 @@ class LearningTypes {
     RecordType learningEnrolment(Enrolments enrolments, Access access) {
         return new RecordType(ENROLMENT, "Learner", "Learners", "learning.enrolment", "name", name().hiddenInList(), Field.text("learner", "Learner").asReadOnly().searchable(), COURSE_LINK,
                 Field.choice("state", "State", "ACTIVE", "Learning", "DONE", "Finished", "STOPPED", "Stopped").asReadOnly(), whole("progress", "Progress %").asReadOnly(), number("score", "Quiz score %"), Field.of("dueOn", "Due", Kind.DATE), Field.of("completedOn", "Finished on", Kind.DATE).asReadOnly(),
-                Field.choice("how", "Added", "PERSON", "By name", "ROLE", "With a role", "DEPARTMENT", "With a department", "POSITION", "With a position", "RULE", "By a rule", "SELF", "Joined", "PUBLIC", "Registered on the public page", "BOUGHT", "Bought it").asReadOnly().hiddenInList(), Field.of("openUntil", "Paid until", Kind.DATE).asReadOnly().hiddenInList(),
+                Field.choice("how", "Added", "PERSON", "By name", "ROLE", "With a role", "DEPARTMENT", "With a department", "POSITION", "With a position", "RULE", "By a rule", "SELF", "Joined", "PUBLIC", "Registered on the public page", "BOUGHT", "Bought it", "REQUIRED", "Required by a published issue").asReadOnly().hiddenInList(), Field.of("openUntil", "Paid until", Kind.DATE).asReadOnly().hiddenInList(),
                 Field.link("userId", "Signs in as", Field.MEMBER).asReadOnly().hiddenInList(), Field.link("contactId", "Contact", Contacts.CONTACT).asReadOnly().hiddenInList())
                 .createdBySystem().sortedBy("-createdAt").beforeSave(enrolments::check).beforeArchive(stays("Stop this person instead, so what they did is kept."))
                 .lockedWhen(r -> r.is("state", "ACTIVE") ? Optional.empty() : Optional.of(r.is("state", "DONE") ? "This course is finished." : "This person was stopped."))
@@ -151,7 +151,10 @@ class LearningTypes {
 
     @Bean
     ModuleManifest learningManifest(List<RecordType> types) {
-        var all = new ArrayList<Permission>(List.of(new Permission(LEARN, "Take courses, and join open ones", false, Staff.USUAL), new Permission(REPORTS, "See learning reports", false, Staff.NOTHING), new Permission(TEAM, "See how far the people of the own department are", false, Staff.NOTHING), new Permission(SETTINGS, "Change learning settings", false, Staff.NOTHING)));
+        var all = new ArrayList<Permission>(List.of(new Permission(LEARN, "Take courses, and join open ones", false, Staff.USUAL), new Permission(REPORTS, "See learning reports", false, Staff.NOTHING), new Permission(TEAM, "See how far the people of the own department are", false, Staff.NOTHING), new Permission(SETTINGS, "Change learning settings", false, Staff.NOTHING),
+                new Permission(Requirements.VIEW, "See mandatory learning evidence", false, Staff.NOTHING),
+                new Permission(Requirements.ISSUE, "Publish a course requirement for a staff role", false, Staff.NOTHING),
+                new Permission(Requirements.EXEMPT, "Approve a mandatory learning exemption", false, Staff.NOTHING)));
         // Staff learn. What others do and score, and the right answers, are for trainers.
         for (var key : List.of(COURSE, Rules.PATH, Rules.RULE, BANK, QUESTION, ENROLMENT, CLASS, SESSION, ATTEMPT, ASSIGNMENT, CERTIFICATE, com.modulyard.learning.Learning.BADGE, com.modulyard.learning.Learning.OFFER, com.modulyard.learning.Learning.PURCHASE)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> t.permissions().forEach(p -> all.add(p.forStaff(Staff.NOTHING))));
         return new ModuleManifest("learning", "Learning", List.of("contacts", "catalogue"), all);

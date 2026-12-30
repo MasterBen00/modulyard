@@ -8,12 +8,42 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class OutsideWebTest {
+
+    @Test
+    void readRateLimitsKeepTheServiceWaitWhenItIsSupplied() throws Exception {
+        var retryAfter = new AtomicReference<>("60");
+        var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            try (exchange) {
+                exchange.getResponseHeaders().set("Retry-After", retryAfter.get());
+                exchange.sendResponseHeaders(429, -1);
+            }
+        });
+        server.start();
+        try (var web = new OutsideWeb(true, org.mockito.Mockito.mock(com.modulyard.platform.Trial.class))) {
+            var address = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+            assertThatThrownBy(() -> web.get(address, Map.of(), 1000)).isInstanceOfSatisfying(Connector.RateLimited.class,
+                    e -> assertThat(e.retryAfter()).isEqualTo(Duration.ofMinutes(1)));
+            retryAfter.set(ZonedDateTime.now(ZoneOffset.UTC).plusMinutes(2).format(DateTimeFormatter.RFC_1123_DATE_TIME));
+            assertThatThrownBy(() -> web.get(address, Map.of(), 1000)).isInstanceOfSatisfying(Connector.RateLimited.class,
+                    e -> assertThat(e.retryAfter()).isBetween(Duration.ofSeconds(105), Duration.ofMinutes(2)));
+            retryAfter.set("invalid");
+            assertThatThrownBy(() -> web.get(address, Map.of(), 1000)).isInstanceOfSatisfying(Connector.RateLimited.class,
+                    e -> assertThat(e.retryAfter()).isNull());
+        } finally {
+            server.stop(0);
+        }
+    }
 
     @Test
     void addressesInsideOurNetworkAreNeverReached() throws Exception {

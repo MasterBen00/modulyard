@@ -30,7 +30,7 @@ Talk about work beside the work itself.
 - [x] Urgent messages that need confirmation, as company news
 - [x] Company news feed and staff directory
 - [x] Message translation through the company's own AI service
-- [ ] Phone app with push messages
+- [x] Messages on the phone while the app is closed, through the browser or the app on the home screen
 
 ## Must always be true
 
@@ -55,7 +55,7 @@ Channel, Channel member, Message, Thread, Reaction, Read marker, Record link, Ca
 
 **Order.** A message gets the next number of its chat while the chat is locked. The browser gives each message an id of its own, so sending again after a lost answer finds the message instead of adding it twice. Every edit, reaction or deletion raises a second number. After any break the browser asks for everything after the last number it knows.
 
-**Live updates.** Each browser keeps one connection open (Server-Sent Events), shared by its tabs. Servers tell each other over PostgreSQL that a chat changed, with ids only. Each server uses one database connection for that, not one for each person. Access is checked again for every update, and when somebody is removed or suspended their open pages end at once. A sign-out elsewhere or a changed role is noticed within 15 seconds on an open page; a new request is refused at once.
+**Live updates.** Each browser keeps one connection open (Server-Sent Events), shared by its tabs. Servers tell each other over PostgreSQL that a chat changed, with ids only. Each server uses one database connection for that, not one for each person. Access is checked again for every update, and when somebody is removed or suspended their open pages end at once. After a lost connection every open chat asks for what it missed, and a message that could not be sent stays with **Try again**, which never sends it twice. A sign-out elsewhere or a changed role is noticed within 15 seconds on an open page; a new request is refused at once.
 
 **Records.** A message or channel keeps only the id of a record. Each reader's own rights decide whether they see its card or "You cannot open this". Turning a message into a task, ticket or note makes a copy, and the dialog says who can read it. A task without a record gets a small note of its own, owned by whoever does the task. Tickets appear only with the Helpdesk module.
 
@@ -67,7 +67,7 @@ Channel, Channel member, Message, Thread, Reaction, Read marker, Record link, Ca
 - Somebody added to a private channel or group can read its earlier messages. The dialog says so.
 - A public channel stays public and a private one private. Start a new channel to change that.
 - Editing keeps no older versions. Deleting removes the text and files for good, except in backups.
-- Alerts show in the app and by email. There are no push messages when the app is closed.
+- Alerts show in the app and by email. While the app is closed they show on devices where somebody [switched them on](00-platform.md#notifications-while-the-app-is-closed).
 - Voice notes are at most 5 minutes, files at most 25 MB and 10 for each message. A voice note recorded in one browser may not play in a very old one.
 - A thread shows its newest 500 answers. A search shows the newest 60 messages and the newest 60 files.
 - Messages that were not sent stay only until the page is closed or loaded again.

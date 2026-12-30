@@ -54,7 +54,7 @@ The shared base that every app has: sign-in, companies, roles, lists, forms, fil
 - [x] Automation builder with test run and run history
 - [x] Signed webhooks with retry and replay
 - [x] Passkeys, single sign-on, and automatic user setup from a company directory
-- [ ] SMS, WhatsApp and push notification connectors
+- [x] Text messages, WhatsApp, and notifications on phones and computers while the app is closed
 - [x] Form layout editor: order, headings, width and leaving out fields
 - [x] Custom fields that count only for some records, and ones worked out from other numbers
 - [x] Kinds of records a company makes itself, with custom fields, rights for each role, lists, import, search, reports and automations
@@ -128,11 +128,17 @@ Rules that fit a record are asked step by step; rules with the same step are ask
 ## Signing in
 
 - **Passkeys**: under "Your account" a person adds a key that their phone, computer or password manager keeps. It replaces the password and the code. Passkeys work only at the address in `MODULYARD_WEB_URL`, and outside your own computer only with https.
-- **Company sign-in**: an owner connects the company's own service with OpenID Connect (code with PKCE). It can add new people whose email ends as the company says, and it can be a must for everybody but owners.
+- **Company sign-in**: an owner connects the company's own service with OpenID Connect (code with PKCE) or SAML 2.0. It can add new people whose email ends as the company says, and it can be a must for everybody but owners.
 - That service could say that somebody is anybody. So a session from there opens only this company: no other company of the person, no password, no passkeys and not the pages of the server operator.
 - **Directory**: Okta, Entra ID and others add and suspend people and put them in roles with SCIM 2.0 at `/api/scim/v2`. A new group is a role that may do nothing until an owner gives it rights. The last owner cannot be suspended, and email addresses cannot be changed from there.
 
-Limits: tested with a practice service only, not yet with a real one. SAML is not there. The phone app signs in only with a password.
+Limits: tested with a practice service only, not yet with a real one. With SAML our question is not signed, and encrypted answers and signing out everywhere are not there. The phone app signs in only with a password.
+
+## Notifications while the app is closed
+
+Under **Your account**, press **Switch on for this device**, and allow it in the browser. Mentions, tasks and alerts then show on that phone or computer. Choose which ones there. On an iPhone or iPad, first add the app to the home screen.
+
+There is nothing to set up. The app must be opened at an address that starts with `https://`. Messages travel through the service of the browser's maker, locked so that only that browser can read them. Signing out switches it off, so the next person on a shared computer sees nothing.
 
 ## Explain it
 
@@ -155,3 +161,6 @@ Each contact has a "Personal data" part, for people with the right "Hand out or 
 ## All data of a company
 
 An owner finds "Download all data" under Settings, Company. It is a zip with one CSV file for each kind of information, taken at one moment. Attached files, passwords, keys and locked payslip amounts are not in it, and it cannot be read back in. To move or restore the whole app, use `node dev.mjs backup` and `node dev.mjs restore`.
+## Automation revisions
+
+Save a rule to publish a revision. Use **Try it** to preview matches and output before saving. To restore earlier settings, load that revision into the form and save it as a new revision. Signing keys stay outside revision history. Queued work runs only for the active revision that scheduled it.

@@ -7,6 +7,7 @@
     "crm",
     "projects",
     "helpdesk",
+    "inventory",
     "documents",
     "reports"
   ],
@@ -52,6 +53,7 @@
         "catalogue.*.view": "ALL",
         "projects.*": "ALL",
         "projects.settings.*": "NONE",
+        "projects.change_order.approve": "NONE",
         "sales.order.view": "ALL",
         "helpdesk.ticket.view": "ALL",
         "accounting.invoice.view": "ALL",
@@ -89,6 +91,9 @@
         "catalogue.*.view": "ALL",
         "helpdesk.*": "ALL",
         "helpdesk.settings.*": "NONE",
+        "helpdesk.repair.bill": "NONE",
+        "inventory.warehouse.view": "ALL",
+        "inventory.delivery.view": "ALL",
         "projects.project.view": "ALL",
         "sales.order.view": "ALL",
         "documents.*.view": "ALL"
@@ -104,6 +109,9 @@
         "sales.order.release": "ALL",
         "projects.*.view": "ALL",
         "projects.project.bill": "ALL",
+        "projects.change_order.approve": "ALL",
+        "helpdesk.repair.view": "ALL",
+        "helpdesk.repair.bill": "ALL",
         "projects.money.see": "ALL",
         "projects.reports.see": "ALL",
         "documents.*.view": "ALL",
@@ -137,6 +145,18 @@
       "title": "Tickets",
       "icon": "i-lucide-ticket",
       "permission": "helpdesk.ticket.view"
+    },
+    {
+      "to": "/r/projects.change_order",
+      "title": "Change orders",
+      "icon": "i-lucide-file-diff",
+      "permission": "projects.change_order.view"
+    },
+    {
+      "to": "/r/helpdesk.repair",
+      "title": "Repairs",
+      "icon": "i-lucide-wrench",
+      "permission": "helpdesk.repair.view"
     },
     {
       "to": "/r/accounting.invoice",

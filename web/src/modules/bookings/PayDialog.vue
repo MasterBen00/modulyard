@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { post } from '../../core/api'
 import { today } from '../../core/format'
+import { newKey } from '../../core/offline'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import TextField from '../../core/ui/TextField.vue'
@@ -14,15 +15,15 @@ const props = defineProps<{ id: string; money: Money; back?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const refresh = useRefresh()
 const form = useForm()
-const toPay = Math.max(Number(props.money.deposit) - Number(props.money.paid), 0)
-const amount = ref(props.back ? (Number(props.money.giveBack) ? props.money.giveBack : props.money.paid) : toPay ? (Number(props.money.paid) ? String(toPay) : props.money.deposit) : props.money.left)
+const amount = ref(props.back ? (Number(props.money.giveBack) ? props.money.giveBack : props.money.paid) : Number(props.money.depositDue) ? props.money.depositDue : props.money.left)
+const requestId = newKey()
 const account = ref(props.money.accounts[0]?.id ?? '')
 const method = ref('CASH')
 const reference = ref('')
 const date = ref(today())
 const methods = { CASH: 'Cash', BANK: 'Bank transfer', CHEQUE: 'Cheque', CARD: 'Card', WALLET: 'Mobile wallet', OTHER: 'Other' }
 async function save() {
-  if (!(await form.submit(() => post(`/api/bookings/${props.id}/${props.back ? 'refunds' : 'payments'}`, { amount: amount.value, accountId: account.value || null, method: method.value, reference: reference.value, date: date.value || null })))) return
+  if (!(await form.submit(() => post(`/api/bookings/${props.id}/${props.back ? 'refunds' : 'payments'}`, { amount: amount.value, accountId: account.value || null, method: method.value, reference: reference.value, date: date.value || null, requestId })))) return
   toast(props.back ? 'Refund recorded' : 'Payment recorded')
   await refresh()
   emit('close')

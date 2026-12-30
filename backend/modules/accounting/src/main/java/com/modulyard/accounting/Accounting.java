@@ -10,6 +10,8 @@ public final class Accounting {
     public static final String TAX_RETURN = "accounting.tax_return";
     public static final String WITHHOLDING_CERTIFICATE = "accounting.withholding_certificate";
     public static final String WITHHOLDING = "accounting.withholding";
+    /** The role of the account for what employees paid for the company. */
+    public static final String STAFF_OWED = "STAFF_OWED";
     public static final String ENTRY = "accounting.entry";
     public static final String INVOICE = "accounting.invoice";
     public static final String RECEIPT = "accounting.receipt";
@@ -28,6 +30,9 @@ public final class Accounting {
     public static final String CHEQUE_IN = "accounting.cheque_in";
     public static final String CHEQUE_OUT = "accounting.cheque_out";
     public static final String PAYMENT_RUN = "accounting.payment_run";
+    public static final String ONLINE_PAYMENT = "accounting.online_payment";
+    public static final String ONLINE_REFUND = "accounting.online_refund";
+    public static final String ONLINE_PAYOUT = "accounting.online_payout";
 
     private Accounting() {}
 }

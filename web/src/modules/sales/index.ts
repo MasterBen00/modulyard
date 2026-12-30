@@ -33,7 +33,8 @@ export default {
     'sales.commission': 'i-lucide-hand-coins',
     'sales.commission_rule': 'i-lucide-percent',
   },
-  panels: { 'sales.edi_message': EdiPanel, 'sales.quote': InsightPanel, 'sales.order': InsightPanel },
-  links: [{ to: '/sales/files', title: 'Orders as files', icon: 'i-lucide-file-up', permission: 'sales.edi_message.view' }, { to: '/sell', title: 'My round', icon: 'i-lucide-smartphone', permission: 'sales.visit.create' }, { to: '/sales/settings', title: 'Sales settings', icon: 'i-lucide-sliders-horizontal', permission: 'sales.settings.manage' }],
-  routes: [{ path: '/sales/files', component: () => import('./EdiPage.vue') }, { path: '/sell', meta: { full: true }, component: () => import('./RoadPage.vue') }, { path: '/sales/settings', component: () => import('./SettingsPage.vue') }],
+  panels: { 'sales.edi_message': EdiPanel, 'sales.quote': InsightPanel, 'sales.order': InsightPanel,
+    'sales.contract': defineAsyncComponent(() => import('./ContractObligationsPanel.vue')) },
+  links: [{ to: '/sales/exceptions', title: 'Order exceptions', icon: 'i-lucide-list-checks', permission: 'sales.order.view' }, { to: '/sales/files', title: 'Orders as files', icon: 'i-lucide-file-up', permission: 'sales.edi_message.view' }, { to: '/sell', title: 'My round', icon: 'i-lucide-smartphone', permission: 'sales.visit.create' }, { to: '/sales/settings', title: 'Sales settings', icon: 'i-lucide-sliders-horizontal', permission: 'sales.settings.manage' }],
+  routes: [{ path: '/sales/exceptions', component: () => import('./ExceptionsPage.vue') }, { path: '/sales/files', component: () => import('./EdiPage.vue') }, { path: '/sell', meta: { full: true }, component: () => import('./RoadPage.vue') }, { path: '/sales/settings', component: () => import('./SettingsPage.vue') }],
 } satisfies WebModule

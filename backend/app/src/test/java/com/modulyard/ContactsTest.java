@@ -59,22 +59,35 @@ class ContactsTest extends IntegrationTest {
         var owner = signUp("Merging");
         owner.post("/api/custom-fields", Map.of("recordType", "organisation.branch", "title", "Landlord", "kind", "LINK", "linkTo", "contacts.contact")).ok();
         var keep = add(owner, "Rahman Stores", Map.of("customer", true, "phone", "+880 1711-000001", "tags", List.of("a")));
-        var other = add(owner, "Rahman Store", Map.of("supplier", true, "phone", "01711000001", "email", "r@example.test", "tags", List.of("b"), "blocked", true, "blockReason", "Unpaid"));
+        var other = add(owner, "Rahman Store", Map.of("supplier", true, "phone", "01711000001", "email", "r@example.test", "tags", List.of("b"), "blocked", true, "blockReason", "Unpaid", "paymentDays", 25));
         add(owner, "Someone else", Map.of());
         var worker = add(owner, "Worker", Map.of("kind", "PERSON", "organisationId", other));
+        var site = add(owner, "Warehouse shop", Map.of("parentId", other));
         var branch = owner.post("/api/records/organisation.branch", Map.of("name", "Rented", "custom.landlord", other)).ok().body().get("id").asString();
 
         var matches = owner.get("/api/contacts/" + keep + "/duplicates").ok().body();
         assertThat(matches).hasSize(1);
         assertThat(matches.get(0).get("why").asString()).isEqualTo("Same phone");
 
-        owner.post("/api/contacts/" + keep + "/merge", Map.of("other", other)).ok();
+        var reviewPath = "/api/contacts/" + keep + "/merge-review/" + other;
+        var review = owner.get(reviewPath).ok().body();
+        assertThat(review.get("keep").get("name").asString()).isEqualTo("Rahman Stores");
+        assertThat(review.get("other").get("childSites").asInt()).isEqualTo(1);
+        assertThat(review.get("differentCreditTerms").asBoolean()).isTrue();
+        var version = review.get("other").get("version").asInt();
+        owner.put(CONTACTS + "/" + other, Map.of("version", version, "values", Map.of("paymentDays", 30))).ok();
+        var merge = "/api/contacts/" + keep + "/merge";
+        owner.post(merge, Map.of("other", other, "keepVersion", review.get("keep").get("version").asInt(), "otherVersion", version)).is(409);
+        assertThat(values(owner, site).get("parentId").asString()).isEqualTo(other);
+        review = owner.get(reviewPath).ok().body();
+        owner.post(merge, Map.of("other", other, "keepVersion", review.get("keep").get("version").asInt(), "otherVersion", review.get("other").get("version").asInt())).ok();
         var joined = values(owner, keep);
         assertThat(joined.get("customer").asBoolean() && joined.get("supplier").asBoolean() && joined.get("blocked").asBoolean()).isTrue();
         assertThat(joined.get("email").asString()).isEqualTo("r@example.test");
         assertThat(joined.get("tags")).hasSize(2);
         assertThat(joined.get("channels").get(0).get("value").asString()).isEqualTo("01711000001");
         assertThat(values(owner, worker).get("organisationId").asString()).isEqualTo(keep);
+        assertThat(values(owner, site).get("parentId").asString()).isEqualTo(keep);
         assertThat(owner.get("/api/records/organisation.branch/" + branch).ok().body().get("record").get("values").get("custom.landlord").asString()).isEqualTo(keep);
         assertThat(values(owner, other).get("mergedIntoId").asString()).isEqualTo(keep);
         assertThat(owner.get(CONTACTS + "/" + other + "/history").ok().body().valueStream().map(e -> e.get("action").asString())).contains("created", "merged into Rahman Stores", "archived");
@@ -87,10 +100,13 @@ class ContactsTest extends IntegrationTest {
         var a = add(owner, "A", Map.of());
         var b = add(owner, "B", Map.of());
         owner.post("/api/roles", Map.of("name", "Own contacts", "permissions", Map.of("contacts.contact.view", "OWN", "contacts.contact.edit", "OWN", "contacts.contact.archive", "OWN"))).ok();
-        addMember(owner, "Own contacts").post("/api/contacts/" + a + "/merge", Map.of("other", b)).is(403);
+        var scoped = addMember(owner, "Own contacts");
+        scoped.post("/api/contacts/" + a + "/merge", Map.of("other", b)).is(403);
+        scoped.get("/api/contacts/" + a + "/merge-review/" + b).is(403);
         var stranger = signUp("Stranger");
         stranger.post("/api/contacts/" + add(stranger, "Mine", Map.of()) + "/merge", Map.of("other", b)).is(404);
         stranger.get("/api/contacts/" + a + "/duplicates").is(404);
+        stranger.get("/api/contacts/" + a + "/merge-review/" + b).is(404);
     }
 
     @Test

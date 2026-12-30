@@ -39,6 +39,8 @@ class ManufacturingTypes {
     static final String RUN = "manufacturing.order.run";
     static final String DECIDE = "manufacturing.quality_check.decide";
     static final String SETTINGS = "manufacturing.settings.manage";
+    static final String MAINTENANCE = "manufacturing.maintenance_window";
+    static final String PLAN_VIEW = "manufacturing.material_plan.view";
 
     private static final String[] TAKEN = {"AUTO", "When work is reported", "HAND", "By hand"};
 
@@ -67,6 +69,25 @@ class ManufacturingTypes {
     }
 
     @Bean
+    RecordType maintenanceWindow() {
+        return new RecordType(MAINTENANCE, "Maintenance window", "Maintenance windows", MAINTENANCE, "name",
+                Field.text("name", "Name").asRequired().searchable(), Field.link("centreId", "Work centre", CENTRE).asRequired(),
+                Field.of("startsOn", "First day", Kind.DATE).startingWith("TODAY").asRequired(),
+                Field.of("endsOn", "Last day", Kind.DATE).asRequired(),
+                Field.of("hoursPerDay", "Hours unavailable each day. Empty for the whole day", Kind.DECIMAL),
+                Field.text("reference", "Maintenance reference").hiddenInList())
+                .sortedBy("-startsOn").beforeSave(d -> {
+                    var start = d.date("startsOn");
+                    var end = d.date("endsOn");
+                    if (start != null && end != null && (end.isBefore(start) || end.isAfter(start.plusDays(365))))
+                        d.problem("endsOn", "Choose a last day from the first day through the next year.");
+                    var hours = d.number("hoursPerDay");
+                    if (hours != null && (hours.signum() <= 0 || hours.compareTo(BigDecimal.valueOf(24)) > 0))
+                        d.problem("hoursPerDay", "Enter more than zero and at most 24 hours.");
+                });
+    }
+
+    @Bean
     RecordType materialList(MaterialLists lists, ByProducts byProducts, VariantLists variants, DSLContext db) {
         return RecordType.forSetUp(LIST, "Material list", "Material lists", "manufacturing.material_list", "name", Field.text("name", "Name").asReadOnly().searchable(), Field.link("itemId", "Product", Catalogue.ITEM).asRequired(),
                 Field.of("edition", "Version", Kind.WHOLE_NUMBER).asReadOnly(), Field.choice("state", "Status", "DRAFT", "Draft", "ACTIVE", "In use", "OLD", "Out of use").asReadOnly(), Field.of("makes", "These materials make", Kind.DECIMAL).startingWith("1"),
@@ -90,6 +111,7 @@ class ManufacturingTypes {
         return new RecordType(ORDER, "Production order", "Production orders", "manufacturing.production_order", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.link("itemId", "Product", Catalogue.ITEM).asRequired(),
                 Field.of("quantity", "Quantity", Kind.DECIMAL).asRequired(), Field.of("made", "Made", Kind.DECIMAL).asReadOnly(), Field.of("scrapped", "Scrap", Kind.DECIMAL).asReadOnly(),
                 Field.choice("state", "Status", "PLANNED", "Planned", "RELEASED", "Released", "DOING", "Being made", "DONE", "Finished", "CANCELLED", "Cancelled").asReadOnly(), Field.of("startsOn", "Start", Kind.DATE).startingWith("TODAY"), Field.of("dueOn", "Due", Kind.DATE),
+                Field.of("scheduledOn", "Scheduled start", Kind.DATE).asReadOnly().hiddenInList(),
                 Field.of("urgent", "Urgent", Kind.YES_NO), Field.text("orderNumber", "For").searchable(), Field.link("listId", "Material list", LIST).hiddenInList(), Field.link("warehouseId", "Warehouse", Inventory.WAREHOUSE).hiddenInList(),
                 Field.choice("kind", "Kind", "MAKE", "Make", "REWORK", "Rework").asReadOnly().hiddenInList(), Field.text("lot", "Batch number").hiddenInList(), Field.of("expiresOn", "Best before", Kind.DATE).hiddenInList(),
                 Field.lines("materials", "Materials", "manufacturing.order_material", Field.link("itemId", "Material", Catalogue.ITEM).asRequired(), Field.of("quantity", "Needed", Kind.DECIMAL).asRequired(), Field.of("used", "Taken", Kind.DECIMAL).asReadOnly(), Field.of("step", "In step", Kind.WHOLE_NUMBER), Field.choice("taken", "Taken from stock", TAKEN)),
@@ -126,7 +148,7 @@ class ManufacturingTypes {
         return new RecordType(CHECK, "Quality check", "Quality checks", "manufacturing.quality_check", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.link("itemId", "Item", Catalogue.ITEM).asRequired(), Field.link("warehouseId", "Warehouse", Inventory.WAREHOUSE).asRequired().hiddenInList(),
                 Field.of("quantity", "Quantity", Kind.DECIMAL).asRequired(), Field.of("sampleSize", "Look at", Kind.WHOLE_NUMBER).asReadOnly().hiddenInList(), Field.of("mostBad", "Bad ones allowed in the sample", Kind.WHOLE_NUMBER).asReadOnly().hiddenInList(), Field.of("foundBad", "Bad ones found in the sample", Kind.WHOLE_NUMBER).asReadOnly().hiddenInList(), Field.of("lots", "Batch or serial numbers", Kind.TAGS), Field.choice("state", "Status", "WAITING", "Waiting", "DONE", "Decided").asReadOnly(),
                 Field.choice("moment", "Why", "RECEIPT", "Received", "STEP", "After a step", "END", "Made", "STOCK", "Put aside by hand").asReadOnly(), Field.text("source", "From").asReadOnly().searchable(),
-                Field.of("accepted", "Accepted", Kind.DECIMAL).asReadOnly(), Field.of("reworked", "To rework", Kind.DECIMAL).asReadOnly(), Field.of("scrapped", "Thrown away", Kind.DECIMAL).asReadOnly(),
+                Field.of("accepted", "Accepted", Kind.DECIMAL).asReadOnly(), Field.of("reworked", "To rework", Kind.DECIMAL).asReadOnly(), Field.of("scrapped", "Thrown away", Kind.DECIMAL).asReadOnly(), Field.of("returned", "Back to the supplier", Kind.DECIMAL).asReadOnly().hiddenInList(), Field.link("receiptId", "Receipt", Inventory.RECEIPT).asReadOnly().hiddenInList(),
                 Field.link("planId", "Quality plan", PLAN).asReadOnly().hiddenInList(), Field.link("orderId", "Production order", ORDER).asReadOnly().hiddenInList(), Field.link("workOrderId", "Work order", WORK).asReadOnly().hiddenInList(), Field.link("reworkId", "Rework order", ORDER).asReadOnly().hiddenInList(),
                 Field.link("reasonId", "Reason", REASON).asReadOnly().hiddenInList(), Field.link("decidedById", "Decided by", Field.MEMBER).asReadOnly().hiddenInList(), Field.of("decidedOn", "Decided on", Kind.DATE).asReadOnly().hiddenInList(),
                 Field.lines("answers", "Results", "manufacturing.quality_answer", Field.text("question", "Question").asReadOnly(), Field.of("least", "At least", Kind.DECIMAL).asReadOnly(), Field.of("most", "At most", Kind.DECIMAL).asReadOnly(), Field.of("measured", "Measured", Kind.DECIMAL).asReadOnly(),
@@ -153,11 +175,13 @@ class ManufacturingTypes {
     }
 
     @Bean
-    ModuleManifest manufacturingManifest(RecordType materialList, RecordType workCentre, RecordType productionOrder, RecordType manufacturingWork, RecordType scrapReason, RecordType qualityPlan, RecordType qualityCheck, RecordType machineStop, RecordType problemReport, RecordType measuringTool, RecordType calibration, RecordType engineeringChange, RecordType outsideWork, RecordType ingredientFacts) {
+    ModuleManifest manufacturingManifest(RecordType materialList, RecordType workCentre, RecordType productionOrder, RecordType manufacturingWork, RecordType scrapReason, RecordType qualityPlan, RecordType qualityCheck, RecordType machineStop, RecordType problemReport, RecordType measuringTool, RecordType calibration, RecordType engineeringChange, RecordType outsideWork, RecordType ingredientFacts, RecordType maintenanceWindow) {
         var all = new ArrayList<Permission>(List.of(new Permission(FLOOR, "Work on the floor screen: start, pause and report", false), new Permission(RUN, "Release, finish and cancel production orders, and take materials", false, Staff.NOTHING),
                 new Permission(DECIDE, "Accept, rework or throw away goods that wait for a check", false, Staff.NOTHING), new Permission(COSTS, "See what products cost to make", false, Staff.NOTHING),
-                new Permission(REPORTS, "See production reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change production settings", false, Staff.NOTHING)));
-        for (var type : List.of(productionOrder, manufacturingWork, outsideWork, qualityCheck, materialList, workCentre, qualityPlan, scrapReason, machineStop, problemReport, measuringTool, calibration, engineeringChange, ingredientFacts)) for (var p : type.permissions()) all.add(type == productionOrder && !p.key().endsWith(".view") ? p.forStaff(Staff.NOTHING) : p);
+                new Permission(REPORTS, "See production reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change production settings", false, Staff.NOTHING),
+                new Permission(PLAN_VIEW, "See the material plan", false, Staff.NOTHING)));
+        for (var type : List.of(productionOrder, manufacturingWork, outsideWork, qualityCheck, materialList, workCentre, qualityPlan, scrapReason, machineStop, problemReport, measuringTool, calibration, engineeringChange, ingredientFacts, maintenanceWindow))
+            for (var p : type.permissions()) all.add((type == productionOrder || type == maintenanceWindow) && !p.key().endsWith(".view") ? p.forStaff(Staff.NOTHING) : p);
         return new ModuleManifest("manufacturing", "Manufacturing", List.of("contacts", "catalogue", "accounting", "inventory"), all);
     }
 
@@ -182,6 +206,11 @@ class ManufacturingTypes {
             if (done.cancelled() || !done.type().equals(Inventory.RECEIPT)) return;
             var place = db.fetchOne("SELECT warehouse_id FROM inventory.receipt WHERE id = ?::uuid", done.id());
             if (place != null) production.reserveWaiting(place.get(0, UUID.class), done.lines().stream().filter(l -> l.quantity().signum() > 0).map(Goods.DoneLine::item).distinct().toList());
+        }
+
+        @EventListener
+        void transferred(com.modulyard.inventory.TransferArrived event) {
+            production.reserveWaiting(event.warehouse(), event.items());
         }
     }
 }

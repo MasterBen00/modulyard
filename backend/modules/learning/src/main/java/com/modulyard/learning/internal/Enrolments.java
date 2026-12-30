@@ -103,7 +103,7 @@ class Enrolments {
 
     private static Candidate contact(Rec c) { return new Candidate(null, c.id(), c.text("name"), c.archived() ? "Is archived." : c.yes("blocked") ? "Is blocked." : c.text("email") == null ? "Has no email address for the private link." : null); }
 
-    private List<Candidate> role(UUID role) {
+    List<Candidate> role(UUID role) {
         if (role == null) throw Problem.invalidField("group", "Choose a role.");
         return db.fetch("""
                 SELECT u.id, u.name FROM platform.membership m JOIN platform.membership_role x ON x.membership_id = m.id JOIN platform.app_user u ON u.id = m.user_id
@@ -179,10 +179,26 @@ class Enrolments {
     }
 
     private UUID add(UUID course, Who who, String name, String how, LocalDate due, boolean tell) {
+        return add(course, courses.newest(course).id(), who, name, how, due, tell);
+    }
+
+    /** The caller holds the course lock and has chosen the version that the requirement relies on. */
+    UUID required(UUID course, UUID version, Candidate person, LocalDate due) {
+        var current = db.fetchOne("""
+                SELECT id FROM learning.enrolment WHERE course_id = ?::uuid AND version_id = ?::uuid AND user_id = ?::uuid
+                  AND state = 'ACTIVE' AND archived_at IS NULL ORDER BY id LIMIT 1 FOR UPDATE
+                """, course, version, person.user());
+        if (current == null) return add(course, version, person.who(), person.name(), "REQUIRED", due, true);
+        var id = current.get(0, UUID.class);
+        db.execute("UPDATE learning.enrolment SET due_on = ?::date WHERE id = ?::uuid AND (due_on IS NULL OR due_on > ?::date)", due, id, due);
+        return id;
+    }
+
+    private UUID add(UUID course, UUID version, Who who, String name, String how, LocalDate due, boolean tell) {
         var c = db.fetchSingle("SELECT name, days_to_finish, owner_id FROM learning.course WHERE id = ?::uuid", course);
         var id = db.fetchSingle("""
                 INSERT INTO learning.enrolment (company_id, name, course_id, version_id, user_id, contact_id, learner, how, due_on, owner_id, created_by)
-                VALUES (?::uuid, ?, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?::date, ?::uuid, ?::uuid) RETURNING id""", Actor.current().requireCompany(), name + ", " + c.get(0, String.class), course, courses.newest(course).id(), who.user(), who.contact(), name, how,
+                VALUES (?::uuid, ?, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?::date, ?::uuid, ?::uuid) RETURNING id""", Actor.current().requireCompany(), name + ", " + c.get(0, String.class), course, version, who.user(), who.contact(), name, how,
                 due != null ? due : c.get(1) == null ? null : companies.get().today().plusDays(c.get(1, Integer.class)), c.get(2, UUID.class), Actor.current().userId()).get(0, UUID.class);
         history.add(ENROLMENT, id, "created");
         events.publishEvent(new RecordChanged(ENROLMENT, id, "created"));
@@ -239,6 +255,8 @@ class Enrolments {
         var from = courses.version(e.version());
         var to = courses.newest(e.course());
         if (from.number() == to.number()) return "This is the newest version already.";
+        if (db.fetchOne("SELECT 1 FROM learning.requirement_person WHERE enrolment_id = ?::uuid LIMIT 1", e.id()) != null)
+            return "This enrolment belongs to a published requirement. Issue the new version separately.";
         if (db.fetchOne("SELECT 1 FROM learning.attempt WHERE enrolment_id = ?::uuid AND state = 'OPEN'", e.id()) != null) return "A quiz is open right now. Try again when it is submitted.";
         db.execute("UPDATE learning.enrolment SET version_id = ?::uuid, updated_at = now() WHERE id = ?::uuid", to.id(), e.id());
         history.add(ENROLMENT, e.id(), "moved to version " + to.number(), Map.of("Version", new History.Change(from.number(), to.number())));

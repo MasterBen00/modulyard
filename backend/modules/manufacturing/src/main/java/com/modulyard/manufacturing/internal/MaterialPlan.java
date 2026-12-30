@@ -3,7 +3,6 @@ package com.modulyard.manufacturing.internal;
 import static com.modulyard.manufacturing.Manufacturing.ORDER;
 
 import com.modulyard.catalogue.Buying;
-import com.modulyard.inventory.Stock;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.records.Records;
@@ -43,24 +42,25 @@ class MaterialPlan {
     record Row(UUID item, String name, String unit, boolean make, BigDecimal quantity, LocalDate neededOn, LocalDate startOn, boolean late, boolean unknown, UUID supplier, String supplierName, List<String> reasons) {}
     /** Something that is on its way already, but too late. */
     record Hurry(UUID item, String name, String unit, BigDecimal quantity, String what, LocalDate comesOn, LocalDate neededOn) {}
-    record Plan(LocalDate today, LocalDate until, List<Row> rows, List<Hurry> hurry, boolean mayBuy) {}
+    record Plan(LocalDate today, LocalDate until, List<Row> rows, List<Hurry> hurry, boolean mayBuy,
+                List<FactoryMaterials.Suggestion> transfers, List<FactoryMaterials.Incoming> incoming, List<FactoryMaterials.Balance> unavailable) {}
     record Chosen(UUID item, boolean make, BigDecimal quantity, LocalDate neededOn, LocalDate startOn, UUID supplier, String reasons) {}
     record Made(int make, int buy) {}
 
     private final DSLContext db;
     private final MaterialLists lists;
-    private final Stock stock;
     private final ObjectProvider<Buying> buying;
     private final ObjectProvider<Records> records;
     private final Company.Current companies;
+    private final FactoryMaterials recovery;
 
-    MaterialPlan(DSLContext db, MaterialLists lists, Stock stock, ObjectProvider<Buying> buying, ObjectProvider<Records> records, Company.Current companies) {
+    MaterialPlan(DSLContext db, MaterialLists lists, ObjectProvider<Buying> buying, ObjectProvider<Records> records, Company.Current companies, FactoryMaterials recovery) {
         this.db = db;
         this.lists = lists;
-        this.stock = stock;
         this.buying = buying;
         this.records = records;
         this.companies = companies;
+        this.recovery = recovery;
     }
 
     /** @param days how far to look; @param together needs within this many days are met at once */
@@ -72,6 +72,13 @@ class MaterialPlan {
         var until = today.plusDays(days);
         var needs = needs(warehouse, today);
         var coming = coming(warehouse, today);
+        var balances = recovery.balances(warehouse, today).stream().collect(java.util.stream.Collectors.toMap(FactoryMaterials.Balance::item, b -> b));
+        var transfers = recovery.incoming(warehouse, today, true);
+        for (var transfer : transfers) {
+            var arrival = transfer.arrivesOn().isBefore(today) ? today : transfer.arrivesOn();
+            coming.computeIfAbsent(transfer.item(), k -> new ArrayList<>()).add(new Move(arrival, transfer.quantity(),
+                    transfer.state().equals("SENT") ? transfer.number() : "Draft stock transfer"));
+        }
         var rules = new HashMap<UUID, Rule>();
         for (var r : db.fetch("SELECT item_id, at_least, fill_to, supplier_id FROM inventory.reorder_rule WHERE warehouse_id = ?::uuid AND archived_at IS NULL", warehouse)) rules.put(r.get(0, UUID.class), new Rule(r.get(1, BigDecimal.class), r.get(2, BigDecimal.class), r.get(3, UUID.class)));
         var materials = new HashMap<UUID, Set<UUID>>();
@@ -88,15 +95,20 @@ class MaterialPlan {
             var rule = rules.getOrDefault(item, new Rule(BigDecimal.ZERO, BigDecimal.ZERO, null));
             var asked = needs.getOrDefault(item, List.of());
             if (asked.isEmpty() && rule.atLeast().signum() == 0) continue;
-            one(item, info.get(0, String.class), info.get(1, String.class), info.get(2, Integer.class), warehouse, today, until, together, rule, asked, coming.getOrDefault(item, List.of()), needs, rows, hurry);
+            var balance = balances.get(item);
+            one(item, info.get(0, String.class), info.get(1, String.class), info.get(2, Integer.class), warehouse, today, until, together, rule, asked,
+                    coming.getOrDefault(item, List.of()), needs, rows, hurry, balance == null ? BigDecimal.ZERO : balance.usable());
             if (rows.size() > MOST) throw Problem.conflict("This plan is too long. Look at fewer days, or put more needs together.");
         }
         rows.sort(Comparator.comparing(Row::startOn).thenComparing(Row::name));
-        return new Plan(today, until, rows, hurry, buying.getIfAvailable() != null);
+        return new Plan(today, until, rows, hurry, buying.getIfAvailable() != null, recovery.suggestions(warehouse, today, rows),
+                transfers.stream().filter(t -> !t.arrivesOn().isAfter(until)).toList(), balances.values().stream()
+                        .filter(b -> needs.containsKey(b.item()) || rules.containsKey(b.item()))
+                        .filter(b -> b.held().signum() > 0 || b.expired().signum() > 0)
+                        .sorted(Comparator.comparing(FactoryMaterials.Balance::name).thenComparing(FactoryMaterials.Balance::item)).toList());
     }
 
-    private void one(UUID item, String name, String unit, int digits, UUID warehouse, LocalDate today, LocalDate until, int together, Rule rule, List<Move> asked, List<Move> comes, Map<UUID, List<Move>> needs, List<Row> rows, List<Hurry> hurry) {
-        var level = stock.level(item, warehouse).onHand();
+    private void one(UUID item, String name, String unit, int digits, UUID warehouse, LocalDate today, LocalDate until, int together, Rule rule, List<Move> asked, List<Move> comes, Map<UUID, List<Move>> needs, List<Row> rows, List<Hurry> hurry, BigDecimal level) {
         var out = asked.stream().filter(m -> !m.day().isAfter(until)).sorted(Comparator.comparing(Move::day)).toList();
         var in = new ArrayList<>(comes.stream().sorted(Comparator.comparing(Move::day)).toList());
         // Drafts have no sure day. Whoever places them sees the day they are needed, so they count as in time.
@@ -162,19 +174,24 @@ class MaterialPlan {
                 SELECT l.item_id, coalesce(d.expected_on, d.date), inventory.in_own_unit(l.item_id, l.unit_id, l.quantity), coalesce(d.order_number, nullif(d.number, 'Draft'), (SELECT c.name FROM contacts.contact c WHERE c.id = d.contact_id), 'Draft') FROM inventory.delivery d JOIN inventory.delivery_line l ON l.parent_id = d.id
                  WHERE d.warehouse_id = ?::uuid AND d.state IN ('WAITING', 'READY') AND d.archived_at IS NULL
                 UNION ALL SELECT m.item_id, o.starts_on, m.quantity - m.used, o.number FROM manufacturing.production_order o JOIN manufacturing.order_material m ON m.parent_id = o.id
-                 WHERE o.warehouse_id = ?::uuid AND m.quantity > m.used AND o.state IN ('PLANNED', 'RELEASED', 'DOING') AND o.archived_at IS NULL""", warehouse);
+                 WHERE o.warehouse_id = ?::uuid AND m.quantity > m.used AND o.state IN ('PLANNED', 'RELEASED', 'DOING') AND o.archived_at IS NULL
+                UNION ALL SELECT l.item_id, t.date, inventory.in_own_unit(l.item_id, l.unit_id, l.quantity), 'Stock transfer'
+                  FROM inventory.transfer t JOIN inventory.location f ON f.id = t.from_id JOIN inventory.location p ON p.id = t.to_id
+                  JOIN inventory.transfer_line l ON l.parent_id = t.id
+                 WHERE f.warehouse_id = ?::uuid AND p.warehouse_id <> f.warehouse_id AND t.state = 'WAITING' AND t.archived_at IS NULL
+                """, warehouse, warehouse, warehouse);
     }
 
     private Map<UUID, List<Move>> coming(UUID warehouse, LocalDate today) {
         return moves(today, """
                 SELECT l.item_id, coalesce(r.expected_on, r.date), inventory.in_own_unit(l.item_id, l.unit_id, l.quantity), coalesce(r.order_number, nullif(r.number, 'Draft'), (SELECT c.name FROM contacts.contact c WHERE c.id = r.contact_id), 'Draft') FROM inventory.receipt r JOIN inventory.receipt_line l ON l.parent_id = r.id WHERE r.warehouse_id = ?::uuid AND r.state = 'WAITING' AND r.archived_at IS NULL
-                UNION ALL SELECT o.item_id, o.due_on, o.quantity - o.made - o.scrapped, o.number FROM manufacturing.production_order o WHERE o.warehouse_id = ?::uuid AND o.kind = 'MAKE' AND o.quantity > o.made + o.scrapped AND o.state IN ('PLANNED', 'RELEASED', 'DOING') AND o.archived_at IS NULL""", warehouse);
+                UNION ALL SELECT o.item_id, o.due_on, o.quantity - o.made - o.scrapped, o.number FROM manufacturing.production_order o WHERE o.warehouse_id = ?::uuid AND o.kind = 'MAKE' AND o.quantity > o.made + o.scrapped AND o.state IN ('PLANNED', 'RELEASED', 'DOING') AND o.archived_at IS NULL""", warehouse, warehouse);
     }
 
     /** What should have happened before today counts for today. */
-    private Map<UUID, List<Move>> moves(LocalDate today, String sql, UUID warehouse) {
+    private Map<UUID, List<Move>> moves(LocalDate today, String sql, Object... params) {
         var found = new HashMap<UUID, List<Move>>();
-        for (var r : db.fetch(sql, warehouse, warehouse)) {
+        for (var r : db.fetch(sql, params)) {
             var day = r.get(1, LocalDate.class);
             found.computeIfAbsent(r.get(0, UUID.class), k -> new ArrayList<>()).add(new Move(day.isBefore(today) ? today : day, r.get(2, BigDecimal.class), r.get(3, String.class)));
         }

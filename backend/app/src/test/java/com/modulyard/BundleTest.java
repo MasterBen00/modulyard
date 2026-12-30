@@ -61,6 +61,48 @@ class BundleTest extends IntegrationTest {
     }
 
     @Test
+    void piecePayGetsOnThePayslip() {
+        var owner = signUp("Paid garments");
+        var p = new PayrollDesk(owner);
+        var w = new Workshop(owner);
+        String cloth = w.item("Cotton", 2), shirt = w.item("Polo", 9);
+        w.receive(Stockroom.line(cloth, 100, "cost", 2));
+        var sew = new HashMap<String, Object>(Workshop.step("Sew", w.saw, 0, 0));
+        sew.put("pieceRate", 0.5);
+        w.list(shirt, List.of(Stockroom.line(cloth, 1)), List.of(sew));
+        var order = w.order(shirt, 50);
+        var bundles = "/api/manufacturing/orders/" + order + "/bundles";
+        owner.post(bundles, Map.of("size", 20)).ok();
+        var staff = addMember(owner, "Staff");
+        var person = p.hr.person("Sewer", staff);
+        p.contract(person, "MONTHLY", "1000", "2025-01-01", null);
+        var today = java.time.LocalDate.now();
+        var run = p.run(today.withDayOfMonth(1).toString());
+        var plain = net(p, run, person);
+        sewn(staff, owner.get(bundles).ok().body().get(0).get("code").asString());
+        p.workOut(run).ok();
+        assertThat(net(p, run, person)).as("not switched on").isEqualByComparingTo(plain);
+
+        p.settings("piecesFrom", today.toString());
+        p.workOut(run).ok();
+        p.workOut(run).ok();
+        assertThat(net(p, run, person)).as("20 pieces, once").isEqualByComparingTo(plain.add(java.math.BigDecimal.TEN));
+        // Another bundle on the same day, after the run was worked out: the next run pays only that one.
+        p.approve(run);
+        sewn(staff, owner.get(bundles).ok().body().get(1).get("code").asString());
+        var extra = p.run(today.withDayOfMonth(1).plusMonths(1).toString());
+        var amounts = everything().sql("SELECT amount FROM payroll.input WHERE company_id = ? AND pieces ORDER BY id").param(owner.companyId()).query(java.math.BigDecimal.class).list();
+        assertThat(amounts).hasSize(2).allSatisfy(a -> assertThat(a).isEqualByComparingTo("10"));
+        assertThat(p.warnings(extra, "STOP")).isEmpty();
+    }
+
+    private static void sewn(Browser staff, String code) {
+        var b = staff.get("/api/manufacturing/bundles?code=" + code).ok().body();
+        staff.post("/api/manufacturing/bundles/" + b.get("id").asString() + "/done", Map.of("work", b.get("next").asString())).ok();
+    }
+    private static java.math.BigDecimal net(PayrollDesk p, String run, String person) { return PayrollDesk.n(p.slip(run, person).get("sums").get("net")); }
+
+    @Test
     void allSizesOnOnePage() {
         var owner = signUp("Sizes");
         var w = new Workshop(owner);

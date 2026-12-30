@@ -22,11 +22,26 @@
     "contacts"
   ],
   "delivery": [
+    "accounting",
     "contacts"
   ],
   "documents": [],
+  "gym": [
+    "contacts",
+    "catalogue",
+    "accounting",
+    "bookings",
+    "subscriptions"
+  ],
   "helpdesk": [
+    "accounting",
+    "catalogue",
     "contacts"
+  ],
+  "hotel": [
+    "contacts",
+    "catalogue",
+    "accounting"
   ],
   "hr": [
     "contacts"
@@ -78,11 +93,27 @@
     "catalogue",
     "accounting"
   ],
+  "repairs": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "reports": [],
+  "restaurant": [
+    "contacts",
+    "catalogue",
+    "accounting",
+    "pos"
+  ],
   "risk": [
     "contacts"
   ],
   "sales": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "school": [
     "contacts",
     "catalogue",
     "accounting"

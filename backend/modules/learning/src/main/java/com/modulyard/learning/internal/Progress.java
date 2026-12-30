@@ -89,7 +89,13 @@ class Progress {
     Enrolment lock(UUID id) { return one("e.id = ?::uuid", " FOR UPDATE OF e", id); }
 
     private static final String MINE = "e.user_id IS NOT DISTINCT FROM ?::uuid AND e.contact_id IS NOT DISTINCT FROM ?::uuid";
-    List<Enrolment> of(Who who) { return db.fetch(SELECT + MINE + " ORDER BY (e.state = 'ACTIVE') DESC, e.due_on NULLS LAST, e.created_at DESC, e.id", who.user(), who.contact()).map(this::read); }
+    List<Enrolment> of(Who who) {
+        return db.fetch(SELECT + MINE + """
+                 AND (e.how <> 'REQUIRED' OR e.state <> 'ACTIVE' OR EXISTS (
+                     SELECT 1 FROM learning.requirement_person p WHERE p.enrolment_id = e.id AND p.exempt_on IS NULL))
+                 ORDER BY (e.state = 'ACTIVE') DESC, e.due_on NULLS LAST, e.created_at DESC, e.id
+                """, who.user(), who.contact()).map(this::read);
+    }
     /** Stops with "not found" when it is somebody else's. */
     Enrolment mine(Who who, UUID id) { return one("e.id = ?::uuid AND " + MINE, "", id, who.user(), who.contact()); }
     Enrolment lockMine(Who who, UUID id) { return one("e.id = ?::uuid AND " + MINE, " FOR UPDATE OF e", id, who.user(), who.contact()); }

@@ -10,7 +10,8 @@ test('try another line and keep a copy', async ({ page }, info) => {
     return { unit: await first('catalogue.unit'), warehouse: await first('inventory.warehouse') }
   })
   const name = unique('Stool')
-  const [board, stool] = [await create(page, 'catalogue.item', { name: unique('Slat'), kind: 'GOODS', unitId: unit, state: 'ACTIVE' }), await create(page, 'catalogue.item', { name, kind: 'GOODS', unitId: unit, state: 'ACTIVE' })]
+  const material = unique('Slat')
+  const [board, stool] = [await create(page, 'catalogue.item', { name: material, kind: 'GOODS', unitId: unit, state: 'ACTIVE' }), await create(page, 'catalogue.item', { name, kind: 'GOODS', unitId: unit, state: 'ACTIVE' })]
   const centre = await create(page, 'manufacturing.work_centre', { name: unique('Bench'), dayHours: 8 })
   const list = await create(page, 'manufacturing.material_list', { itemId: stool, lines: [{ itemId: board, quantity: 1 }], steps: [{ name: 'Build', centreId: centre, setupMinutes: 0, runMinutes: 60 }] })
   await page.evaluate(async (id) => {
@@ -24,7 +25,8 @@ test('try another line and keep a copy', async ({ page }, info) => {
   const row = line.getByRole('listitem').filter({ hasText: name })
   const find = page.getByLabel('Find an order')
   await find.fill(name)
-  await expect(row).toContainText('Nobody ordered')
+  await expect(row).toContainText('Start blocked')
+  await expect(row).toContainText(`Missing usable material: ${material}`)
   await noSidewaysScroll(page)
   await page.screenshot({ path: `test-results/shots/schedule-one-${info.project.name}.png` })
   await row.getByRole('button', { name: / to the front$/ }).click()

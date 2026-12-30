@@ -31,7 +31,8 @@ test('an online order is paid and handed over at the till', async ({ page, brows
   await press('/basket', { item, quantity: '2' })
   await press('/checkout', { name: buyer, email: `${buyer.replace(' ', '.')}@example.test`.toLowerCase(), phone: '+880 1711 000000', kind: 'COLLECT' })
   const checkout = await (await shopper.request.get(site + '/checkout/delivery')).text()
-  const way = /name="way" value="([^"]+)"/.exec(checkout)
+  // Another test may have a place open where customers choose a time.
+  const way = [...checkout.matchAll(/name="way" value="([^"]+)"/g)].find(([, id]) => !checkout.includes(`at-${id}`))
   if (way) await press('/checkout/delivery', { way: way[1]! })
   const shop = await shopper.newPage()
   await shop.goto(site + '/checkout/pay')

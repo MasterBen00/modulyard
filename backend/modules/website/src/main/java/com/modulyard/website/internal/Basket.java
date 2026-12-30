@@ -20,15 +20,15 @@ import org.springframework.stereotype.Component;
 class Basket {
 
     /** @param kind DELIVER or COLLECT */
-    record Cart(UUID id, String state, String kind, String name, String email, String phone, String line1, String line2, String city, String postcode, String note, UUID way, String pay, String coupon, String gift, String reference) {
+    record Cart(UUID id, String state, String kind, String name, String email, String phone, String line1, String line2, String city, String postcode, String note, UUID way, String pay, String coupon, String gift, String reference, java.time.OffsetDateTime at) {
         /** Whether the first step of the checkout is filled in. */
         boolean known() { return name != null && email != null && (kind.equals("COLLECT") || line1 != null && city != null); }
         String address() { return line1 == null ? null : String.join(", ", java.util.stream.Stream.of(line1, line2, city, postcode).filter(java.util.Objects::nonNull).toList()); }
     }
     /** @param price of one; @param full before the coupon; @param discount in percent; @param amount after it; @param problem why it cannot be bought now, or null */
     record Line(UUID item, UUID product, String address, String name, UUID picture, int decimals, BigDecimal quantity, BigDecimal price, BigDecimal full, BigDecimal discount, BigDecimal amount, BigDecimal tax, UUID taxGroup, boolean later, String problem) {}
-    /** @param on the first day our own drivers have room, or null */
-    record Way(UUID id, String name, String kind, String place, String takes, BigDecimal charge, BigDecimal freeFrom, UUID taxGroup, BigDecimal now, java.time.LocalDate on) {}
+    /** @param on the first day our own drivers have room, or null; @param times when it can be collected, or null when customers do not choose a time */
+    record Way(UUID id, String name, String kind, String place, String takes, BigDecimal charge, BigDecimal freeFrom, UUID taxGroup, BigDecimal now, java.time.LocalDate on, List<PickUp.Time> times) {}
     record Coupon(UUID id, String code, String kind, BigDecimal value) {}
     /** @param amount what a gift card pays; @param left on it afterwards */
     record Gift(String code, BigDecimal amount, BigDecimal left) {}
@@ -40,7 +40,7 @@ class Basket {
 
     private static final BigDecimal ZERO = BigDecimal.ZERO, HUNDRED = BigDecimal.valueOf(100);
     static final int MOST_LINES = 100;
-    private static final String CART = "SELECT id, state, kind, name, email, phone, line1, line2, city, postcode, note, way_id, pay, coupon, gift_code, reference FROM website.cart WHERE token_hash = ? AND updated_at > now() - interval '90 days'";
+    private static final String CART = "SELECT id, state, kind, name, email, phone, line1, line2, city, postcode, note, way_id, pay, coupon, gift_code, reference, collect_at FROM website.cart WHERE token_hash = ? AND updated_at > now() - interval '90 days'";
 
     private final DSLContext db;
     private final Shop shop;
@@ -49,8 +49,10 @@ class Basket {
     private final org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.DeliveryPromise> promises;
 
     private final Extras extras;
+    private final PickUp pickUp;
 
-    Basket(Extras extras, DSLContext db, Shop shop, ItemLookup items, Company.Current companies, org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.DeliveryPromise> promises) {
+    Basket(PickUp pickUp, Extras extras, DSLContext db, Shop shop, ItemLookup items, Company.Current companies, org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.DeliveryPromise> promises) {
+        this.pickUp = pickUp;
         this.extras = extras;
         this.promises = promises;
         this.db = db;
@@ -63,12 +65,17 @@ class Basket {
         if (token == null) return null;
         var r = db.fetchOne(CART + (lock ? " FOR UPDATE" : ""), Tokens.hash(token));
         return r == null ? null : new Cart(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(5, String.class), r.get(6, String.class), r.get(7, String.class),
-                r.get(8, String.class), r.get(9, String.class), r.get(10, String.class), r.get(11, UUID.class), r.get(12, String.class), r.get(13, String.class), r.get(14, String.class), r.get(15, String.class));
+                r.get(8, String.class), r.get(9, String.class), r.get(10, String.class), r.get(11, UUID.class), r.get(12, String.class), r.get(13, String.class), r.get(14, String.class), r.get(15, String.class), r.get(16, java.time.OffsetDateTime.class));
     }
 
     Cart open(String token) {
         var cart = find(token, false);
         return cart == null || !cart.state().equals("OPEN") ? null : cart;
+    }
+
+    void lockOpen(Cart cart) {
+        if (db.fetchOne("SELECT id FROM website.cart WHERE id = ?::uuid AND state = 'OPEN' FOR UPDATE", cart.id()) == null)
+            throw Problem.conflict("Open a new basket first.");
     }
 
     Cart start(String token) {
@@ -81,6 +88,7 @@ class Basket {
 
     /** Puts the goods of a basket that was left behind into another one. Only the goods: the mail may have gone to a mistyped address. */
     void bring(String back, Cart into) {
+        lockOpen(into);
         db.execute("""
                 INSERT INTO website.cart_line (company_id, cart_id, item_id, quantity)
                 SELECT l.company_id, ?::uuid, l.item_id, l.quantity FROM website.cart_line l JOIN website.cart c ON c.id = l.cart_id WHERE c.back_hash = ? AND c.state = 'OPEN' AND c.id <> ?::uuid
@@ -100,6 +108,7 @@ class Basket {
     }
 
     void add(Cart cart, UUID item, BigDecimal quantity) {
+        lockOpen(cart);
         var sold = shop.sold(item);
         if (sold == null) throw Problem.invalid("This is not for sale any more.");
         if (count(cart) >= MOST_LINES) throw Problem.invalid("Your basket is full. Please order this first.");
@@ -111,6 +120,7 @@ class Basket {
     }
 
     void set(Cart cart, UUID item, BigDecimal quantity) {
+        lockOpen(cart);
         if (quantity == null || quantity.signum() == 0) db.execute("DELETE FROM website.cart_line WHERE cart_id = ?::uuid AND item_id = ?::uuid", cart.id(), item);
         else {
             var sold = shop.sold(item);
@@ -126,9 +136,9 @@ class Basket {
     record Who(String kind, String name, String email, String phone, String line1, String line2, String city, String postcode, String note, String reference, boolean remind) {}
 
     /** Keeps who the basket is for and where it goes. Where there is one way of delivery, it is taken. */
-    Sum who(String token, Site site, UUID buyer, Who who) {
-        var cart = open(token);
-        if (cart == null) throw Problem.conflict("Your basket is empty.");
+    Sum who(String token, Site site, UUID buyer, boolean business, Who who) {
+        var cart = find(token, true);
+        if (cart == null || !cart.state().equals("OPEN")) throw Problem.conflict("Your basket is empty.");
         var wrong = new java.util.HashMap<String, String>();
         var kind = "COLLECT".equals(who.kind()) && collects("COLLECT") || sum(cart, site, null, false).noParcel() ? "COLLECT" : "DELIVER";
         var name = Words.line(who.name(), 120);
@@ -147,17 +157,22 @@ class Basket {
             if (city == null) wrong.put("city", "Enter the town.");
         }
         if (!wrong.isEmpty()) throw Problem.invalidFields(wrong);
-        db.execute("UPDATE website.cart SET kind = ?, name = ?, email = ?, phone = ?, line1 = ?, line2 = ?, city = ?, postcode = ?, note = ?, reference = ?, remind_me = ?, way_id = NULL, updated_at = now() WHERE id = ?::uuid", kind, name, email, phone, line1,
-                Words.line(who.line2(), 200), city, Words.line(who.postcode(), 20), Words.text(who.note(), 1000), Words.line(who.reference(), 60), site.remind() && who.remind(), cart.id());
+        db.execute("UPDATE website.cart SET kind = ?, name = ?, email = ?, phone = ?, line1 = ?, line2 = ?, city = ?, postcode = ?, note = ?, reference = ?, remind_me = ?, way_id = NULL, collect_at = NULL, updated_at = now() WHERE id = ?::uuid", kind, name, email, phone, line1,
+                Words.line(who.line2(), 200), city, Words.line(who.postcode(), 20), Words.text(who.note(), 1000), business ? Words.line(who.reference(), 60) : null, site.remind() && who.remind(), cart.id());
         var sum = sum(open(token), site, buyer, false);
         if (sum.ways().size() != 1) return sum;
-        way(cart, sum.ways().getFirst().id());
+        way(cart, sum.ways().getFirst().id(), null);
         return sum(open(token), site, buyer, false);
     }
 
-    void way(Cart cart, UUID way) { db.execute("UPDATE website.cart SET way_id = ?::uuid WHERE id = ?::uuid", way, cart.id()); }
-    void coupon(Cart cart, String code) { db.execute("UPDATE website.cart SET coupon = ? WHERE id = ?::uuid", code == null ? null : code.toUpperCase(java.util.Locale.ROOT), cart.id()); }
-    void gift(Cart cart, String code) { db.execute("UPDATE website.cart SET gift_code = ? WHERE id = ?::uuid", code == null ? null : code.toUpperCase(java.util.Locale.ROOT).replace(" ", ""), cart.id()); }
+    /** @param at when it is collected, where customers choose a time */
+    void way(Cart cart, UUID way, java.time.OffsetDateTime at) {
+        lockOpen(cart);
+        db.execute("UPDATE website.cart SET way_id = ?::uuid, collect_at = ?::timestamptz WHERE id = ?::uuid", way, at, cart.id());
+    }
+    static boolean offers(Way way, java.time.OffsetDateTime at) { return way.times() == null || at != null && way.times().stream().anyMatch(t -> t.at().isEqual(at)); }
+    void coupon(Cart cart, String code) { lockOpen(cart); db.execute("UPDATE website.cart SET coupon = ? WHERE id = ?::uuid", code == null ? null : code.toUpperCase(java.util.Locale.ROOT), cart.id()); }
+    void gift(Cart cart, String code) { lockOpen(cart); db.execute("UPDATE website.cart SET gift_code = ? WHERE id = ?::uuid", code == null ? null : code.toUpperCase(java.util.Locale.ROOT).replace(" ", ""), cart.id()); }
 
     private void touch(Cart cart) {
         var worth = ZERO;
@@ -168,7 +183,7 @@ class Basket {
         db.execute("UPDATE website.cart SET worth = ?, updated_at = now() WHERE id = ?::uuid", worth, cart.id());
     }
 
-    List<Way> ways(Cart cart, BigDecimal goods, List<Line> lines) {
+    List<Way> ways(Cart cart, BigDecimal goods, List<Line> lines, boolean lock) {
         // Nobody can name a day for goods that have to arrive first.
         var promise = cart.address() == null || lines.stream().anyMatch(Line::later) ? null : promises.getIfAvailable();
         return db.resultQuery("SELECT id, name, kind, place, takes, charge, free_from, tax_group_id, places, by_drivers FROM website.delivery_way WHERE archived_at IS NULL AND kind = ? ORDER BY sort, charge, name, id", cart.kind()).fetch().stream()
@@ -176,7 +191,7 @@ class Basket {
                 .map(r -> {
                     var on = promise == null || !r.get(9, Boolean.class) ? null : promise.first(cart.address(), null, shop.today().plusDays(1));
                     return new Way(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), on == null ? r.get(4, String.class) : "First on " + on.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH) + ", " + companies.get().date(on), r.get(5, BigDecimal.class), r.get(6, BigDecimal.class), r.get(7, UUID.class),
-                        r.get(6) != null && goods.compareTo(r.get(6, BigDecimal.class)) >= 0 ? ZERO : r.get(5, BigDecimal.class), on);
+                        r.get(6) != null && goods.compareTo(r.get(6, BigDecimal.class)) >= 0 ? ZERO : r.get(5, BigDecimal.class), on, pickUp.free(r.get(0, UUID.class), lock));
                 }).toList();
     }
 
@@ -278,8 +293,8 @@ class Basket {
         }
         var saved = goods.subtract(after);
         if (coupon != null && saved.signum() > 0) how.add("The coupon " + coupon.code() + " takes " + (off == null ? company.number(coupon.value()) + (discounted.signum() > 0 ? "% off, not on gift cards, " : "% off everything, ") : "") + shop.money(saved) + " off.");
-        var ways = parcel || raw.isEmpty() ? ways(cart, after, lines) : List.<Way>of();
-        var way = ways.stream().filter(w -> w.id().equals(cart.way())).findFirst().orElse(null);
+        var ways = parcel || raw.isEmpty() ? ways(cart, after, lines, lock) : List.<Way>of();
+        var way = ways.stream().filter(w -> w.id().equals(cart.way()) && offers(w, cart.at())).findFirst().orElse(null);
         BigDecimal delivery = null;
         if (way != null) {
             boolean free = coupon != null && coupon.kind().equals("DELIVERY") && way.now().signum() > 0;

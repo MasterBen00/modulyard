@@ -3,6 +3,8 @@ package com.modulyard.website.internal;
 import static com.modulyard.website.Website.*;
 
 import com.modulyard.accounting.Accounting;
+import com.modulyard.accounting.OnlinePayments;
+import com.modulyard.accounting.OnlineSubject;
 import com.modulyard.accounting.DocumentPosted;
 import com.modulyard.accounting.OrderLinks;
 import com.modulyard.accounting.Settlements;
@@ -36,13 +38,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** An order from the store, from the last click until it is paid and sent. The sales order behind it does the real work. */
 @Component
-class StoreOrders {
+class StoreOrders implements OnlineSubject {
 
     record Invoice(UUID id, String number, String kind) {}
+    record Checkout(String code, PurchaseRequests.Request request) {}
 
     private static final int AFTER_SALES = OrderLinks.FIRST + 20;
     /** Somebody at a payment page is still there, so this is short. */
-    private static final int TEST_MINUTES = 30;
+    private static final int TEST_MINUTES = 30, CARD_MINUTES = 60;
     private static final String BILL = "website.bill", EXPIRE = "website.expire";
     record Work(UUID order) {}
 
@@ -60,15 +63,21 @@ class StoreOrders {
     private final Company.Current companies;
 
     private final Extras extras;
+    private final ObjectProvider<OnlinePayments> online;
+    private final org.springframework.transaction.support.TransactionTemplate transaction;
 
     private final Buyers buyers;
+    private final PurchaseRequests purchases;
 
     private final Market market;
 
     StoreOrders(Market market, Buyers buyers, Extras extras, DSLContext db, ObjectProvider<Records> records, ObjectProvider<OrderDesk> desk, ObjectProvider<OrderLinks> links, ObjectProvider<Settlements> settlements, ObjectProvider<Jobs> jobs, Basket basket, Customers customers, Sites sites,
-            Shop shop, Company.Current companies, OrderRules rules) {
+            Shop shop, Company.Current companies, OrderRules rules, PurchaseRequests purchases, ObjectProvider<OnlinePayments> online, org.springframework.transaction.support.TransactionTemplate transaction) {
+        this.online = online;
+        this.transaction = transaction;
         this.extras = extras;
         this.buyers = buyers;
+        this.purchases = purchases;
         this.market = market;
         this.rules = rules;
         this.db = db;
@@ -85,10 +94,11 @@ class StoreOrders {
     }
 
     /** What is given at once cannot be paid at the door. */
-    static List<String> waysToPay(Site site, Sum sum, Buyers.Buyer buyer) {
+    static List<String> waysToPay(Site site, Sum sum, Buyers.Buyer buyer, boolean card) {
         var ways = new ArrayList<String>();
         if (buyer != null && buyer.onAccount() && !sum.payFirst()) ways.add("ACCOUNT");
         if (site.payCash() && !sum.payFirst()) ways.add("CASH");
+        if (card) ways.add("CARD");
         if (site.payBank()) ways.add("BANK");
         if (site.payTest()) ways.add("TEST");
         return ways;
@@ -114,11 +124,11 @@ class StoreOrders {
      * @param token of the basket; @param seen the total the customer agreed to
      * @return the code of the order. Pressing twice gives the same one.
      */
-    String place(String token, Site site, Customers.Customer customer, String pay, String seen) {
+    Checkout place(String token, Site site, Customers.Customer customer, String pay, String seen) {
         // Locked, so a second press waits here and then finds the order.
         var cart = basket.find(token, true);
         if (cart == null) throw Problem.conflict("Your basket is empty.");
-        if (cart.state().equals("ORDERED")) return db.fetchSingle("SELECT code FROM website.cart WHERE id = ?::uuid", cart.id()).get(0, String.class);
+        if (cart.state().equals("ORDERED")) return new Checkout(db.fetchSingle("SELECT code FROM website.cart WHERE id = ?::uuid", cart.id()).get(0, String.class), null);
         if (!cart.known()) throw Problem.conflict("Tell us first who you are and where this goes.");
         var sum = basket.sum(cart, site, customers.contact(customer), true);
         if (!sum.ok()) throw Problem.conflict("Something in your basket changed. Please look at it again.");
@@ -129,9 +139,11 @@ class StoreOrders {
         if (buyer != null && "ACCOUNT".equals(pay) && buyers.why(buyer, sum.total()) != null) throw Problem.conflict(buyers.why(buyer, sum.total()));
         if (sum.giftProblem() != null) throw Problem.conflict(sum.giftProblem());
         if (sum.total().signum() == 0) pay = "BANK";
-        else if (!waysToPay(site, sum, buyer).contains(pay)) throw Problem.invalidField("pay", "Choose how you want to pay.");
-        if (sum.way() == null && needsWay(sum)) throw Problem.conflict("Choose how you want to get it.");
+        else if (!waysToPay(site, sum, buyer, site.payCard() && online.getObject().ready()).contains(pay)) throw Problem.invalidField("pay", "Choose how you want to pay.");
+        if (sum.way() == null && needsWay(sum)) throw Problem.conflict(cart.at() == null ? "Choose how you want to get it." : "The time you chose is not free any more. Please choose another one.");
         if (!sum.total().toPlainString().equals(seen)) throw Problem.conflict("A price changed while you were here. Please look at the total again.");
+        var purchase = purchases.gate(buyer, cart, sum, site, pay);
+        if (purchase != null && !purchase.state().equals("APPROVED")) return new Checkout(null, purchase);
         var contact = buyer != null ? buyer.contact() : customers.buyer(cart);
         var lines = new ArrayList<OrderDesk.Line>();
         for (var l : sum.lines()) lines.add(new OrderDesk.Line(l.item(), null, l.name(), l.quantity(), l.price(), l.discount(), l.taxGroup()));
@@ -145,7 +157,7 @@ class StoreOrders {
         if (placed.total().compareTo(whole) != 0) throw new IllegalStateException("The store says " + whole + " and the order " + placed.total());
         if (sum.coupon() != null) db.execute("UPDATE website.coupon SET used = used + 1 WHERE id = ?::uuid", sum.coupon().id());
         boolean free = sum.total().signum() == 0, waits = !free && !List.of("CASH", "ACCOUNT").contains(pay);
-        var payBy = !waits ? null : pay.equals("TEST") ? OffsetDateTime.now().plusMinutes(TEST_MINUTES) : OffsetDateTime.now().plusHours(site.holdHours());
+        var payBy = !waits ? null : pay.equals("TEST") ? OffsetDateTime.now().plusMinutes(TEST_MINUTES) : pay.equals("CARD") ? OffsetDateTime.now().plusMinutes(CARD_MINUTES) : OffsetDateTime.now().plusHours(site.holdHours());
         var code = Tokens.make();
         var values = new HashMap<String, Object>(Map.of("number", placed.number(), "code", code, "orderId", placed.id(), "contactId", contact, "date", today, "state", waits ? "WAITING" : "OPEN", "pay", pay, "name", cart.name(), "email", cart.email()));
         values.putAll(Map.of("collect", collect && !sum.noParcel(), "noParcel", sum.noParcel(), "saved", sum.saved(), "delivery", sum.delivery() == null ? BigDecimal.ZERO : sum.delivery(), "total", sum.total(), "how", String.join("\n", sum.how()), "byStock", placed.byStock()));
@@ -155,6 +167,8 @@ class StoreOrders {
         values.put("siteId", sites.now());
         values.put("reference", buyer == null ? null : cart.reference());
         values.put("way", sum.way() == null ? null : sum.way().name());
+        values.put("wayId", sum.way() == null ? null : sum.way().id());
+        values.put("collectAt", sum.way() == null || sum.way().times() == null ? null : cart.at());
         values.put("couponId", sum.coupon() == null ? null : sum.coupon().id());
         values.put("payBy", payBy);
         if (sum.gift() != null) values.putAll(Map.of("giftCode", sum.gift().code(), "giftAmount", sum.gift().amount()));
@@ -162,16 +176,17 @@ class StoreOrders {
         var why = rules.why(cart.email(), cart.phone(), sum.total());
         if (why != null) values.putAll(Map.of("review", "WAITING", "reviewWhy", why));
         var id = Actor.withModuleRights(() -> records.getObject().make(STORE_ORDER, values));
+        purchases.ordered(purchase, id);
         market.split(get(id), site.taxIncluded(), collect);
         if (sum.gift() != null) set(id, Map.of("giftEntryId", extras.pay(get(id))), "paid with a gift card");
         db.execute("UPDATE website.cart SET state = 'ORDERED', code = ?, updated_at = now() WHERE id = ?::uuid", code, cart.id());
         customers.remember(customer, cart);
         if (waits) jobs.getObject().addAt(EXPIRE, new Work(id), payBy);
         // At a payment page the customer hears from us once they paid.
-        if (!pay.equals("TEST") || free) confirmMail(get(id), site, sum);
+        if (!List.of("TEST", "CARD").contains(pay) || free) confirmMail(get(id), site, sum);
         if (site.email() != null) mail(site.email(), "New order " + placed.number() + " in the store", cart.name() + " ordered for " + shop.money(sum.total()) + "." + (why == null ? "" : "\n\nPlease look at it before it goes out:\n" + why), null);
         give(id);
-        return code;
+        return new Checkout(code, null);
     }
 
     /** Files and cards are there at once when an order is paid. With nothing else in it the order is done. */
@@ -202,7 +217,7 @@ class StoreOrders {
         if (sum.way() != null) text.append(sum.way().name()).append(": ").append(sum.delivery().signum() == 0 ? "free" : shop.money(sum.delivery())).append('\n');
         text.append("Total: ").append(shop.money(sum.total())).append("\n\n");
         if (sum.files()) text.append("You asked to get your download right after payment, and agreed that it cannot be sent back after that. ");
-        text.append(sum.noParcel() ? "You find everything on the page of your order once it is paid." : order.yes("collect") ? "You collect it" + (sum.way() == null || sum.way().place() == null ? "." : " here: " + sum.way().place()) : "It goes to: " + order.text("address")).append(sum.way() == null || sum.way().on() == null ? "" : "\nWe plan to bring it on " + company.date(sum.way().on()) + ".").append("\n\n");
+        text.append(sum.noParcel() ? "You find everything on the page of your order once it is paid." : order.yes("collect") ? "You collect it" + (sum.way() == null || sum.way().place() == null ? "." : " here: " + sum.way().place()) + (order.get("collectAt") == null ? "" : "\nYour time: " + company.moment((OffsetDateTime) order.get("collectAt")) + ".") : "It goes to: " + order.text("address")).append(sum.way() == null || sum.way().on() == null ? "" : "\nWe plan to bring it on " + company.date(sum.way().on()) + ".").append("\n\n");
         if (order.is("state", "WAITING")) text.append("Please pay by ").append(company.moment((OffsetDateTime) order.get("payBy"))).append(" and write ").append(order.text("number")).append(" with the payment:\n").append(site.bankText());
         else if (order.is("pay", "ACCOUNT")) text.append("We send you an invoice.");
         else if (order.get("paidOn") == null) text.append(order.yes("collect") ? "You pay when you collect it." : "You pay in cash when it arrives.");
@@ -227,8 +242,20 @@ class StoreOrders {
         pay(order, order.is("pay", "CASH") ? site.cash() : site.account(), order.is("pay", "CASH") ? "CASH" : "BANK");
     }
 
+    /** Only when it is exactly what the order asks for. Anything else is a part of the invoice, and the order stays open. */
+    UUID paidAtTheDoor(UUID id, BigDecimal amount, UUID account) {
+        var order = lock(id);
+        if (order.get("paidOn") != null || !List.of("OPEN", "SENT").contains(order.text("state"))) return null;
+        var asked = order.number("total");
+        if (order.is("state", "SENT")) {
+            var open = openInvoices(order);
+            if (!open.isEmpty()) asked = open.stream().map(i -> settlements.getObject().of(i).balance()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+        return asked.compareTo(amount) == 0 ? pay(order, account, "CASH") : null;
+    }
+
     /** @param account where the money is now, @param method how it was paid */
-    void pay(Rec order, UUID account, String method) {
+    UUID pay(Rec order, UUID account, String method) {
         if (account == null) throw Problem.conflict("Choose the account for this money first, under Website settings.");
         var settle = settlements.getObject();
         var lines = new ArrayList<Map<String, Object>>();
@@ -252,7 +279,53 @@ class StoreOrders {
         next.put("payBy", null);
         set(order.id(), next, "paid");
         give(order.id());
+        return receipt;
     }
+
+    // ---- paying by card
+
+    /** The address of the payment page. Not inside a transaction. The goods stay reserved while the page is open. */
+    String payOnline(UUID id, String back) {
+        var ask = transaction.execute(s -> {
+            var order = lock(id);
+            if (!order.is("state", "WAITING") || !order.is("pay", "CARD")) throw Problem.conflict("This order cannot be paid any more. Please order again.");
+            var first = (OffsetDateTime) order.get("payBy");
+            // Asking again and again must not keep the goods from others for ever.
+            var last = db.fetchSingle("SELECT created_at + interval '1 day' FROM website.store_order WHERE id = ?::uuid", id).get(0, OffsetDateTime.class);
+            var until = OffsetDateTime.now().plusMinutes(CARD_MINUTES);
+            if (until.isBefore(last) && until.isAfter(first.plusMinutes(1))) {
+                set(id, Map.of("payBy", until), "at the payment page");
+                jobs.getObject().addAt(EXPIRE, new Work(id), until);
+            }
+            return new OnlinePayments.Ask(PAID_ONLINE, id, order.link("contactId"), order.number("total"), "Order " + order.text("number"), order.text("email"), back, CARD_MINUTES - 5, false);
+        });
+        return online.getObject().start(ask);
+    }
+
+    static final String PAID_ONLINE = "store order";
+
+    @Override public String key() { return PAID_ONLINE; }
+
+    @Override
+    public UUID paid(UUID id, Money money) {
+        var order = lock(id);
+        if (order.get("paidOn") != null || !order.is("state", "WAITING")) return null;
+        var receipt = pay(order, money.account(), "CARD");
+        mail(order.text("email"), "Your order " + order.text("number"), "Hello " + order.text("name") + ",\n\nThank you for your order. We received your payment of " + shop.money(order.number("total")) + (order.yes("noParcel") ? ". You find everything on the page of your order." : " and are getting your order ready."), order);
+        return receipt;
+    }
+
+    @Override
+    public void refunded(UUID id, UUID receipt, BigDecimal amount) {
+        var order = lock(id);
+        if (!order.yes("refunding")) return;
+        set(id, Map.of("refundId", receipt, "refunding", false), "money given back");
+        givenBack(order, amount);
+    }
+
+    @Override public void notRefunded(UUID id, String why) { if (lock(id).yes("refunding")) set(id, Map.of("refunding", false), "the payment service could not give the money back"); }
+
+    private void givenBack(Rec order, BigDecimal amount) { mail(order.text("email"), "Your money for " + order.text("number"), "Hello " + order.text("name") + ",\n\nWe gave back " + shop.money(amount) + " for your cancelled order.", order); }
 
     /** The customer pressed pay at the practice page. A second message about the same payment changes nothing. */
     void testPaid(UUID id) {
@@ -269,12 +342,17 @@ class StoreOrders {
         if (!order.is("state", "SENT") && !order.yes("noParcel")) mail(order.text("email"), "We received your payment for " + order.text("number"), "Hello " + order.text("name") + ",\n\nThank you, your payment is here. We are getting your order ready.", order);
     }
 
-    static boolean canRefund(Rec order) { return List.of("CANCELLED", "EXPIRED").contains(order.text("state")) && order.get("receiptId") != null && order.get("refundId") == null; }
+    static boolean canRefund(Rec order) { return List.of("CANCELLED", "EXPIRED").contains(order.text("state")) && order.get("receiptId") != null && order.get("refundId") == null && !order.yes("refunding"); }
 
     void refund(Rec order) {
         var settle = settlements.getObject();
         var free = settle.of(order.link("receiptId"));
         if (free == null || free.balance().signum() <= 0) throw Problem.conflict("This money was used for another invoice of the customer, or it was given back already.");
+        // What was paid by card goes back to the same card, and the customer hears of it when the service has done it.
+        if (online.getObject().refund(order.link("receiptId"), free.balance(), "Order " + order.text("number") + " was cancelled")) {
+            set(order.id(), Map.of("refunding", true), "asked the payment service to give the money back");
+            return;
+        }
         var paid = Actor.withModuleRights(() -> records.getObject().get(Accounting.RECEIPT, order.link("receiptId")));
         var values = new HashMap<String, Object>(Map.of("contactId", order.get("contactId"), "kind", "REFUND", "date", companies.get().today(), "accountId", paid.get("accountId"), "method", paid.get("method"), "reference", order.text("number"), "amount", free.balance(),
                 "note", "Online order " + order.text("number") + " was cancelled"));
@@ -285,7 +363,7 @@ class StoreOrders {
         });
         settle.settle(settle.of(refund).id(), free.id(), free.balance(), null, true);
         set(order.id(), Map.of("refundId", refund), "money given back");
-        mail(order.text("email"), "Your money for " + order.text("number"), "Hello " + order.text("name") + ",\n\nWe gave back " + shop.money(free.balance()) + " for your cancelled order.", order);
+        givenBack(order, free.balance());
     }
 
     /** Money that was paid ahead now pays the invoice. */
@@ -349,7 +427,7 @@ class StoreOrders {
 
     void ready(Rec order) {
         set(order.id(), Map.of("readyOn", companies.get().today()), "ready to collect");
-        mail(order.text("email"), "Your order " + order.text("number") + " is ready", "Hello " + order.text("name") + ",\n\nYour order is ready. Please collect it: " + order.text("way") + ".", order);
+        mail(order.text("email"), "Your order " + order.text("number") + " is ready", "Hello " + order.text("name") + ",\n\nYour order is ready. Please collect it: " + order.text("way") + (order.get("collectAt") == null ? "" : ", " + companies.get().moment((OffsetDateTime) order.get("collectAt"))) + ".", order);
     }
 
     /** Later and on its own, so a problem in the books never stops a parcel from leaving. */
@@ -390,6 +468,17 @@ class StoreOrders {
     private void expire(UUID id) {
         var order = lock(id);
         if (!order.is("state", "WAITING") || order.get("paidOn") != null || ((OffsetDateTime) order.get("payBy")).isAfter(OffsetDateTime.now())) return;
+        if (order.is("pay", "CARD")) {
+            // Perhaps they paid and the message is late. Money on its way through a bank can take days.
+            var state = online.getObject().state(PAID_ONLINE, id);
+            var by = (OffsetDateTime) order.get("payBy");
+            boolean bank = state == OnlinePayments.State.PENDING && by.plusDays(14).isAfter(OffsetDateTime.now());
+            if (bank || state == OnlinePayments.State.OPEN && by.plusHours(1).isAfter(OffsetDateTime.now())) {
+                online.getObject().ask(PAID_ONLINE, id);
+                jobs.getObject().addAt(EXPIRE, new Work(id), OffsetDateTime.now().plusMinutes(bank ? 720 : 10));
+                return;
+            }
+        }
         end(order, "EXPIRED", "not paid in time");
         desk.getObject().cancel(order.link("orderId"));
         mail(order.text("email"), "Your order " + order.text("number") + " has ended", "Hello " + order.text("name") + ",\n\nWe did not receive a payment in time, so your order has ended. If you did pay, please tell us. You are welcome to order again.", order);

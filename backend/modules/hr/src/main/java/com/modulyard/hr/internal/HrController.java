@@ -43,8 +43,9 @@ class HrController {
     record Decision(boolean yes, String note) {}
     record WageBody(BigDecimal amount) {}
     record WageView(BigDecimal amount, String currency) {}
-    record Repay(List<UUID> claims, LocalDate on, String how, String reference) {}
-    record Leaves(LocalDate on, String reason, boolean checklist) {}
+    record Repay(List<UUID> claims, LocalDate on, String how, String reference, UUID bankId) {}
+    /** @param endSignIn whether their sign-in to this company stops after the last day */
+    record Leaves(LocalDate on, String reason, boolean checklist, boolean endSignIn) {}
     record Day(LocalDate on) {}
     record Done(boolean done) {}
     record Slot(UUID employeeId, LocalDate day, UUID shiftId, boolean clear) {}
@@ -190,6 +191,7 @@ class HrController {
     @Transactional
     public Map<String, UUID> claim(@RequestBody Map<String, Object> values) {
         var mine = mine(values, "name", "lines");
+        claims.checkProjects(mine.get("lines"));
         return Map.of("id", Actor.withModuleRights(() -> records.create(CLAIM, mine)));
     }
 
@@ -198,6 +200,7 @@ class HrController {
     public void changeClaim(@PathVariable UUID id, @RequestBody Map<String, Object> values) {
         var claim = decisions.read(CLAIM, id);
         var mine = mine(values, "name", "lines");
+        claims.checkProjects(mine.get("lines"));
         if (!claim.get("employeeId").equals(mine.get("employeeId"))) throw Problem.notFound();
         var version = values.get("version") instanceof Integer v ? v : claim.version();
         Actor.withModuleRights(() -> {
@@ -276,7 +279,7 @@ class HrController {
     @Transactional
     public void repaid(@RequestBody Repay body) {
         Actor.current().require(Claims.REPAY);
-        claims.repaid(body.claims() == null ? List.of() : body.claims(), body.on(), body.how(), body.reference());
+        claims.repaid(body.claims() == null ? List.of() : body.claims(), body.on(), body.how(), body.reference(), body.bankId(), true);
     }
 
     // ---- everybody and the team
@@ -347,6 +350,7 @@ class HrController {
         records.get(EMPLOYEE, id);
         var person = people.lock(id);
         people.leaves(person, body.on(), body.reason());
+        people.signInEnds(id, body.endSignIn());
         leave.cancelAfter(person, body.on());
         if (body.checklist()) checklists.start(person, "LEAVING", body.on());
     }

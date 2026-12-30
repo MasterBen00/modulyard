@@ -7,11 +7,13 @@ import com.modulyard.platform.Actor;
 import com.modulyard.platform.History;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.records.Records;
+import com.modulyard.platform.records.RecordScope;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,7 @@ class StockController {
 
     record Settings(String costMethod, boolean allowNegative, boolean started) {}
     record Change(String costMethod, boolean allowNegative) {}
+    record Expected(int version, LocalDate expectedOn) {}
     record AtWarehouse(UUID id, String name, Stock.Level level) {}
     /** @param quantity in the item's own unit; @param promised how much of it is reserved, for deliveries */
     record Waiting(String type, UUID id, String title, String contact, LocalDate date, BigDecimal quantity, BigDecimal promised) {}
@@ -57,6 +60,24 @@ class StockController {
         this.records = records;
         this.recalls = recalls;
         this.documents = documents;
+    }
+
+    @PostMapping("/transfers/{id}/expected")
+    @Transactional
+    public void expected(@PathVariable UUID id, @RequestBody Expected change) {
+        var actor = Actor.current();
+        var scope = RecordScope.forOwner("t", actor.require(Inventory.TRANSFER + ".edit"), actor.userId());
+        var args = new ArrayList<Object>(List.of(id));
+        args.addAll(scope.parameters());
+        if (db.fetchOne("SELECT 1 FROM inventory.transfer t WHERE t.id = ?::uuid" + scope.sql(), args.toArray()) == null)
+            throw Problem.notAllowed("You do not have permission to change this transfer.");
+        var transfer = records.lock(Inventory.TRANSFER, id);
+        if (!transfer.is("state", "SENT") || transfer.archived() || transfer.version() != change.version())
+            throw Problem.conflict("Reload the transfer before changing its arrival date.");
+        if (change.expectedOn() == null || change.expectedOn().isBefore(transfer.date("date")))
+            throw Problem.invalidField("expectedOn", "Choose an arrival on or after the transfer date.");
+        if (!change.expectedOn().equals(transfer.date("expectedOn")))
+            records.set(Inventory.TRANSFER, id, Map.of("expectedOn", change.expectedOn()), "expected arrival changed");
     }
 
     /** @param promised and picked in the item's own unit */
@@ -94,6 +115,36 @@ class StockController {
         int decimals = db.fetchSingle("SELECT decimals FROM catalogue.unit WHERE id = ?::uuid", items.get(id).unit()).get(0, Integer.class);
         if (ask.shares().stream().anyMatch(s -> s.quantity().stripTrailingZeros().scale() > decimals)) throw Problem.invalid(decimals == 0 ? "Enter whole numbers." : "Enter at most " + decimals + " digits after the point.");
         documents.share(id, ask.warehouse(), ask.shares());
+    }
+
+    record WarehouseChange(UUID warehouse, Integer version) {}
+
+    @PutMapping("/deliveries/{id}/warehouse")
+    @Transactional
+    public void changeDeliveryWarehouse(@PathVariable UUID id, @RequestBody WarehouseChange change) {
+        var warehouse = destination(change.warehouse(), change.version());
+        documents.changeWarehouse(records.lock(Inventory.DELIVERY, id), warehouse, change.version());
+    }
+
+    record SplitAsk(UUID warehouse, Integer version, Map<UUID, BigDecimal> quantities) {}
+    record SplitMade(UUID id) {}
+
+    @PostMapping("/deliveries/{id}/split")
+    @Transactional
+    public SplitMade splitDelivery(@PathVariable UUID id, @RequestBody SplitAsk ask) {
+        Actor.current().require(Inventory.DELIVERY + ".create");
+        var warehouse = destination(ask.warehouse(), ask.version());
+        return new SplitMade(documents.splitDelivery(records.lock(Inventory.DELIVERY, id), warehouse, ask.version(), ask.quantities()));
+    }
+
+    private UUID destination(UUID id, Integer version) {
+        var actor = Actor.current();
+        actor.require(Inventory.DELIVERY + ".edit");
+        actor.require(Inventory.DELIVERY + ".reserve");
+        if (id == null || version == null) throw Problem.invalid("Choose a warehouse and reload the delivery if it has changed.");
+        var warehouse = records.get(Inventory.WAREHOUSE, id);
+        if (warehouse.archived()) throw Problem.invalid("This warehouse is archived. Choose another one.");
+        return warehouse.id();
     }
 
     record Message(String message) {}

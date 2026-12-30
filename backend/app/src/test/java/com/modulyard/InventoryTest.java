@@ -121,7 +121,20 @@ class InventoryTest extends IntegrationTest {
         assertThat(s.act(DELIVERY, delivery, "deliver").status()).isEqualTo(422);
         assertThat(edit(s, DELIVERY, delivery, Map.of(), Map.of(0, Map.of("quantity", 25))).status()).isEqualTo(422);
         edit(s, DELIVERY, delivery, Map.of(), Map.of(0, Map.of("picked", 12))).ok();
+        var focus = "/api/morning/focus?keys=inventory.short_picks,sales.held";
+        var focused = s.owner.get(focus).ok().body();
+        assertThat(focused.size()).isEqualTo(2);
+        for (var check : focused) if (check.get("key").asString().equals("inventory.short_picks")) {
+            assertThat(check.get("count").asInt()).isEqualTo(1);
+            assertThat(check.get("findings").get(0).get("link").asString()).isEqualTo("/r/" + DELIVERY + "/" + delivery);
+        }
+        s.owner.post("/api/roles", Map.of("name", "Own deliveries", "permissions", Map.of("inventory.delivery.view", "OWN"))).ok();
+        var scoped = addMember(s.owner, "Own deliveries").get(focus).ok().body();
+        assertThat(scoped.size()).isEqualTo(1);
+        assertThat(scoped.get(0).get("count").asInt()).isZero();
         s.act(DELIVERY, delivery, "deliver").ok();
+        var resolved = s.owner.get("/api/morning/focus?keys=inventory.short_picks").ok().body().get(0);
+        assertThat(resolved.get("count").asInt()).isZero();
         level(s.stock(item), 0, 0, 18, 8);
         // The rest waits for new goods and gets them as soon as they come.
         var rest = s.find(DELIVERY, "state", "WAITING").get(0).get("id").asString();

@@ -115,8 +115,15 @@ For another business, change `wholesale` to one of these:
 | `rental` | cars, cameras, tools and clothes |
 | `property` | homes, offices and markets |
 | `training` | coaching and courses |
+| `restaurant` | restaurants, cafés and catering |
+| `hotel` | hotels, guest houses and hostels |
+| `school` | schools, academies and training centres with classes |
+| `gym` | gyms, studios and sports clubs |
+| `repair-shop` | repairs of phones, computers, bicycles, cars and appliances |
 
 Not sure? The [kit finder](https://modulyard.baniamin.com/kits/find/) asks a few questions. To add a module to a kit, put both in the command: `--kit wholesale --modules crm`.
+
+Once your app is running, use [your kit's workflow and module guide](12-kits-and-modules.md).
 
 ![The home page of an app made from the wholesale kit](images/kit-home.webp)
 

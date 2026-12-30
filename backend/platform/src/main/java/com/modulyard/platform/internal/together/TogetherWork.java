@@ -63,16 +63,30 @@ class TogetherWork implements Together {
     @Override
     @Transactional
     public void task(String type, UUID id, String title, UUID assigneeId, LocalDate dueOn) {
+        addTask(type, id, null, title, assigneeId, dueOn);
+    }
+
+    @Override
+    @Transactional
+    public void followUp(String type, UUID id, String key, String title, UUID assigneeId, LocalDate dueOn) {
+        addTask(type, id, key, title, assigneeId, dueOn);
+    }
+
+    private void addTask(String type, UUID id, String key, String title, UUID assigneeId, LocalDate dueOn) {
         records.get(type, id);
         if (title == null || title.isBlank() || title.length() > 500) throw Problem.invalidField("title", "Enter up to 500 characters.");
         var assignee = assigneeId == null ? me() : assigneeId;
         if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active", company(), assignee) == null) {
             throw Problem.invalidField("assigneeId", "Choose someone from the list.");
         }
-        var task = db.fetchSingle("""
-                INSERT INTO platform.record_task (company_id, record_type, record_id, title, assignee_id, due_on, created_by)
-                VALUES (?::uuid, ?, ?::uuid, ?, ?::uuid, ?::date, ?::uuid) RETURNING id
-                """, company(), type, id, title.strip(), assignee, dueOn, me()).get(0, UUID.class);
+        var inserted = db.fetchOne("""
+                INSERT INTO platform.record_task (company_id, record_type, record_id, title, assignee_id, due_on, created_by, followup_key)
+                VALUES (?::uuid, ?, ?::uuid, ?, ?::uuid, ?::date, ?::uuid, ?)
+                ON CONFLICT (company_id, record_type, record_id, followup_key) WHERE done_at IS NULL AND followup_key IS NOT NULL
+                DO NOTHING RETURNING id
+                """, company(), type, id, title.strip(), assignee, dueOn, me(), key);
+        if (inserted == null) return;
+        var task = inserted.get(0, UUID.class);
         notifications.send(Notifications.Kind.TASK, List.of(assignee), personName() + " gave you a task: " + title.strip(), type, id);
         if (dueOn != null) {
             var when = dueOn.atTime(9, 0).atZone(company.get().timeZone()).toOffsetDateTime();

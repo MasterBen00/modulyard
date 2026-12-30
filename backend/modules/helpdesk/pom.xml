@@ -12,6 +12,14 @@
   <dependencies>
     <dependency>
       <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-accounting</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-catalogue</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
       <artifactId>modulyard-contacts</artifactId>
     </dependency>
     <dependency>

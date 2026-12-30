@@ -7,10 +7,10 @@ import com.modulyard.platform.Problem;
 import java.util.UUID;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.jooq.DSLContext;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +26,7 @@ class ClosingController {
 
     /** @param drafts documents dated in the month that are not posted */
     record Month(YearMonth month, boolean closed, long entries, long drafts, long unmatched) {}
+    record Review(long drafts, long unmatched, List<String> missingRequired) {}
     record Ask(YearMonth month) {}
 
     private static final String DRAFTS = java.util.stream.Stream.of("entry", "invoice", "bill", "receipt", "supplier_payment", "transfer", "cash_entry", "payment_run")
@@ -47,20 +48,37 @@ class ClosingController {
     @Transactional(readOnly = true)
     public List<Month> months() {
         Actor.current().require(AccountingTypes.CLOSE);
-        return months(false);
-    }
-
-    private List<Month> months(boolean all) {
         var last = YearMonth.from(companies.get().today());
-        var found = db.resultQuery("""
-                WITH m AS (SELECT generate_series(date_trunc('month', least(coalesce((SELECT min(date) FROM accounting.entry WHERE state = 'POSTED'), ?::date), ?::date)), ?::date, interval '1 month')::date AS first)
+        return db.resultQuery("""
+                WITH earliest AS (
+                    SELECT least(?::date, (SELECT min(date) FROM accounting.entry WHERE state = 'POSTED'),
+                        (SELECT min(date) FROM (%s) draft), (SELECT min(date) FROM accounting.bank_line WHERE state = 'NEW')) AS first
+                ), m AS (
+                    SELECT generate_series(greatest(date_trunc('month', earliest.first), ?::date), ?::date, interval '1 month')::date AS first FROM earliest
+                )
                 SELECT m.first, coalesce((SELECT locked_until FROM accounting.settings) >= (m.first + interval '1 month - 1 day')::date, false),
                        (SELECT count(*) FROM accounting.entry WHERE state = 'POSTED' AND date >= m.first AND date < m.first + interval '1 month'),
                        (SELECT count(*) FROM (%s) d WHERE d.date >= m.first AND d.date < m.first + interval '1 month'),
                        (SELECT count(*) FROM accounting.bank_line WHERE state = 'NEW' AND date >= m.first AND date < m.first + interval '1 month')
-                  FROM m ORDER BY 1 DESC LIMIT ?""".formatted(DRAFTS), last.atDay(1), last.atDay(1), last.atDay(1), all ? 1200 : 36)
+                  FROM m ORDER BY 1 DESC""".formatted(DRAFTS, DRAFTS), last.atDay(1), last.minusMonths(35).atDay(1), last.atDay(1))
                 .fetch(r -> new Month(YearMonth.from(r.get(0, LocalDate.class)), r.get(1, Boolean.class), r.get(2, Long.class), r.get(3, Long.class), r.get(4, Long.class)));
-        return new ArrayList<>(found);
+    }
+
+    @GetMapping("/{month}/review")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Review review(@PathVariable YearMonth month) {
+        Actor.current().require(AccountingTypes.CLOSE);
+        requirePast(month);
+        var unmatched = db.fetchSingle("SELECT count(*) FROM accounting.bank_line WHERE state = 'NEW' AND date <= ?::date", month.atEndOfMonth()).get(0, Long.class);
+        return new Review(draftsThrough(month), unmatched, steps.missing(month));
+    }
+
+    private long draftsThrough(YearMonth month) {
+        return db.fetchSingle("SELECT count(*) FROM (" + DRAFTS + ") draft WHERE date <= ?::date", month.atEndOfMonth()).get(0, Long.class);
+    }
+
+    private void requirePast(YearMonth month) {
+        if (month == null || !month.isBefore(YearMonth.from(companies.get().today()))) throw Problem.invalid("A month can be closed once it is over.");
     }
 
     /** The checklist. Whoever may not close months gets only their own steps. */
@@ -86,8 +104,8 @@ class ClosingController {
     public void close(@RequestBody Ask ask) {
         Actor.current().require(AccountingTypes.CLOSE);
         lock();
-        if (ask.month() == null || !ask.month().isBefore(YearMonth.from(companies.get().today()))) throw Problem.invalid("A month can be closed once it is over.");
-        var drafts = months(true).stream().filter(m -> !m.month().isAfter(ask.month())).mapToLong(Month::drafts).sum();
+        requirePast(ask.month());
+        var drafts = draftsThrough(ask.month());
         if (drafts > 0) throw Problem.conflict(drafts == 1 ? "One document up to then is still a draft. Post it, move its date or archive it first." : drafts + " documents up to then are still drafts. Post them, move their dates or archive them first.");
         steps.need(ask.month());
         db.execute("UPDATE accounting.settings SET locked_until = greatest(locked_until, ?::date)", ask.month().atEndOfMonth());

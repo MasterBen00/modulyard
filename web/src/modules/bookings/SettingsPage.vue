@@ -8,12 +8,12 @@ import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
 
-interface Values { code: string | null; pageOn: boolean; title: string; intro: string | null; emailNote: string | null; holdMinutes: number; remindHours: number; offerHours: number; meetingUrl: string | null }
+interface Values { code: string | null; pageOn: boolean; title: string; intro: string | null; emailNote: string | null; holdMinutes: number; remindHours: number; offerHours: number; meetingUrl: string | null; textCustomers: boolean }
 interface Settings { values: Values; page: string | null; companyZone: string; branches: { id: string; name: string; timeZone: string | null }[] }
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['bookings', 'settings'], queryFn: () => get<Settings>('/api/bookings/settings'), refetchOnWindowFocus: false })
 const form = useForm()
-const v = ref({ pageOn: false, title: '', intro: '', emailNote: '', meetingUrl: '' })
+const v = ref({ pageOn: false, title: '', intro: '', emailNote: '', meetingUrl: '', textCustomers: false })
 const branches = ref<Settings['branches']>([])
 const numbers = ref<Record<string, string>>({})
 const questions = [
@@ -23,7 +23,7 @@ const questions = [
 ] as const
 watch(data, (d) => {
   if (!d) return
-  v.value = { pageOn: d.values.pageOn, title: d.values.title, intro: d.values.intro ?? '', emailNote: d.values.emailNote ?? '', meetingUrl: d.values.meetingUrl ?? '' }
+  v.value = { pageOn: d.values.pageOn, title: d.values.title, intro: d.values.intro ?? '', emailNote: d.values.emailNote ?? '', meetingUrl: d.values.meetingUrl ?? '', textCustomers: d.values.textCustomers }
   branches.value = d.branches.map((b) => ({ ...b }))
   numbers.value = Object.fromEntries(questions.map((q) => [q.key, String(d.values[q.key])]))
 }, { immediate: true })
@@ -55,6 +55,7 @@ const zones = Intl.supportedValuesOf('timeZone')
     <section class="panel space-y-5 p-5 sm:p-6" aria-label="Times">
       <h2 class="font-semibold">Times</h2>
       <FormField v-for="q in questions" :key="q.key" v-slot="x" :label="q.title" :help="q.about" :error="form.fields.value[q.key]"><input :id="x.id" v-model="numbers[q.key]" class="input max-w-24 text-right tabular-nums" inputmode="numeric" :aria-invalid="x.invalid" :aria-describedby="x.describedby" /></FormField>
+      <label class="flex items-start gap-2.5 text-sm"><input v-model="v.textCustomers" type="checkbox" class="mt-0.5" /><span><span class="font-medium">Also send reminders, new times and cancellations as text messages</span><span class="block text-quiet">For customers with a phone number. Connect an SMS service under Settings, Connections first. The service charges you for each message.</span></span></label>
     </section>
     <section class="panel space-y-5 p-5 sm:p-6" aria-label="Video calls">
       <h2 class="font-semibold">Video calls</h2>
