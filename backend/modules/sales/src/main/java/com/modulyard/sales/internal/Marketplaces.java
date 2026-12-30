@@ -422,9 +422,9 @@ class Marketplaces implements Connections.Listener {
 
         @Bean
         RecordType salesMarketItem(DSLContext db) {
-            return new RecordType(CODE, "Code at the marketplace", "Codes at the marketplace", "sales.market_item", "code", Field.text("code", "Their code (SKU)").asRequired().searchable(), Field.link("itemId", "Item", Catalogue.ITEM).asRequired())
-                    .forSetUp().beforeSave(d -> {
-                        if (d.text("code") != null && db.fetchOne("SELECT 1 FROM sales.market_item WHERE lower(code) = lower(?) AND id IS DISTINCT FROM ?::uuid", d.text("code").strip(), d.id()) != null) d.problem("code", "This code is in the list already.");
+            return RecordType.forSetUp(CODE, "Code at the marketplace", "Codes at the marketplace", "sales.market_item", "code", Field.text("code", "Their code (SKU)").asRequired().searchable(), Field.link("itemId", "Item", Catalogue.ITEM).asRequired())
+                    .beforeSave(d -> {
+                        if (d.text("code") != null && db.fetchOne("SELECT 1 FROM sales.market_item WHERE lower(code) = lower(?) AND id IS DISTINCT FROM ?::uuid", d.text("code").strip(), d.isNew() ? null : d.before().id()) != null) d.problem("code", "This code is in the list already.");
                     });
         }
     }
