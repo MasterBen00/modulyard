@@ -213,20 +213,30 @@ class SaleGoods {
 
     record Waiting(UUID sale) {}
 
-    /** Goods may have arrived since. Each sale is tried on its own, so one in trouble keeps nobody waiting. */
+    /**
+     * Goods may have arrived since. Each sale is tried on its own, so one in trouble keeps nobody waiting. One whose goods are still not there is only
+     * tried on Mondays, in case something else changed.
+     */
     @Component
     static class Morning implements Daily {
         private final DSLContext db;
         private final Jobs jobs;
-        Morning(DSLContext db, Jobs jobs) { this.db = db; this.jobs = jobs; }
+        private final ObjectProvider<Goods> goods;
+        Morning(DSLContext db, Jobs jobs, ObjectProvider<Goods> goods) { this.db = db; this.jobs = jobs; this.goods = goods; }
         @Override public void run(LocalDate today) {
-            for (var id : db.fetch("SELECT id FROM pos.sale WHERE goods = 'WAITING' ORDER BY sold_at LIMIT 1000").getValues(0, UUID.class)) jobs.add(Again.KIND, new Waiting(id));
+            var here = new java.util.HashSet<UUID>();
+            if (goods.getIfAvailable() != null) goods.getObject().available(db.fetch("SELECT DISTINCT l.item_id FROM pos.sale_line l JOIN pos.sale s ON s.id = l.parent_id WHERE s.goods = 'WAITING' AND NOT l.moved").getValues(0, UUID.class), null)
+                    .forEach((item, free) -> { if (free.signum() > 0) here.add(item); });
+            for (var id : db.fetch("""
+                    SELECT s.id FROM pos.sale s WHERE s.goods = 'WAITING' AND (? OR EXISTS (SELECT 1 FROM pos.sale_line l JOIN catalogue.item i ON i.id = l.item_id
+                         WHERE l.parent_id = s.id AND NOT l.moved AND (l.item_id = ANY(?::uuid[]) OR l.quantity < 0 OR i.kind <> 'GOODS'))) ORDER BY s.sold_at LIMIT 1000""",
+                    today.getDayOfWeek() == java.time.DayOfWeek.MONDAY, here.toArray(UUID[]::new)).getValues(0, UUID.class)) jobs.add(Again.KIND, new Waiting(id));
         }
     }
 
     @Component
     static class Again implements Jobs.Handler<Waiting> {
-        static final String KIND = "pos.goods";
+        static final String KIND = "long.pos-goods";
         private final SaleGoods goods;
         Again(SaleGoods goods) { this.goods = goods; }
         @Override public String kind() { return KIND; }

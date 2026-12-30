@@ -61,7 +61,7 @@ class AccountingTypes {
     }
 
     @Bean
-    RecordType account(DSLContext db, Exchange exchange) {
+    RecordType account(DSLContext db, Exchange exchange, AccountUse use) {
         return new RecordType(ACCOUNT, "Account", "Chart of accounts", "accounting.account", "name",
                 Field.text("code", "Code").asRequired().searchable(), Field.text("name", "Name").asRequired().searchable(),
                 Field.choice("kind", "Kind", "BANK", "Cash and bank", "RECEIVABLE", "Owed by customers", "CURRENT_ASSET", "Current asset", "FIXED_ASSET", "Fixed asset",
@@ -79,12 +79,14 @@ class AccountingTypes {
                         draft.problem("currency", "This account is already in use, so its currency stays the same. Add another account.");
                     if (id != null && !draft.before().get("kind").equals(draft.get("kind"))) {
                         if (draft.get("role") != null) draft.problem("kind", "The app uses this account, so its kind stays the same.");
-                        else if (exists(db, "SELECT EXISTS (SELECT 1 FROM accounting.entry_line WHERE account_id = ?::uuid)", id)) draft.problem("kind", "This account is already in use, so its kind stays the same.");
+                        else if (use.any(id)) draft.problem("kind", "This account is already in use, so its kind stays the same.");
                     }
                 })
                 .beforeArchive(r -> {
                     // The drawer of a till that is gone may go as well.
                     if (r.text("role") != null && !r.text("role").startsWith("TILL_")) throw com.modulyard.platform.Problem.conflict("The app posts to this account by itself, so it cannot be archived. You can give it another name or code.");
+                    var still = use.still(r);
+                    if (still != null) throw com.modulyard.platform.Problem.conflict("This account is still used by " + still + ". Choose another account there first.");
                 });
     }
 
