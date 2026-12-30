@@ -338,7 +338,7 @@ class PublicSite {
             var id = uuid(v.part(3));
             // Only a paper of this very order.
             var order = db.fetchOne("SELECT 1 FROM website.store_order WHERE code = ?", v.part(1)) == null ? null : orders.find(v.part(1));
-            return order == null || orders.invoices(order).stream().noneMatch(i -> i.id().equals(id)) ? null : paper.record(Accounting.INVOICE, id);
+            return order == null || !customers.theirs(v.customer, order) || orders.invoices(order).stream().noneMatch(i -> i.id().equals(id)) ? null : paper.record(Accounting.INVOICE, id);
         });
         if (page == null) return ResponseEntity.notFound().build();
         throttle.use("website paper", request.getRemoteAddr(), 60);
@@ -567,7 +567,7 @@ class PublicSite {
         var order = orders.find(v.part(1));
         var word = good != null ? good : v.request.getParameter("new") != null ? "Thank you for your order." : v.request.getParameter("back") != null ? "Thank you. We know that you want to send something back." : null;
         var lines = desk.lines(order.link("orderId"));
-        return own(v, status, "Order " + order.text("number"), views.order(v.site, market.shown(order.id()), order, lines, orders.invoices(order), orders.canReturn(order, v.site), orders.waitingReturn(order) != null, wrong, word, extras.given(order, lines)));
+        return own(v, status, "Order " + order.text("number"), views.order(v.site, market.shown(order.id()), order, lines, orders.invoices(order), customers.theirs(v.customer, order), orders.canReturn(order, v.site), orders.waitingReturn(order) != null, wrong, word, extras.given(order, lines)));
     }
 
     private ResponseEntity<byte[]> account(Visit v) {

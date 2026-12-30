@@ -99,7 +99,7 @@ public final class Tables {
         // Excel needs this mark to read a CSV file as UTF-8.
         writer.write('\uFEFF');
         var csv = CSVFormat.DEFAULT.print(writer);
-        csv.printRecord(headers);
+        csv.printRecord(headers.stream().map(Tables::safe).toList());
         for (var group = rows.next(); !group.isEmpty(); group = rows.next()) {
             for (var row : group) csv.printRecord(row.stream().map(Tables::safe).toList());
         }

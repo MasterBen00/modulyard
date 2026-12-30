@@ -175,6 +175,9 @@ class OpenHotel {
                 if (r.adults() == null || r.adults() < 1 || r.children() != null && r.children() < 0) throw Problem.invalidField("adults", "Choose how many you are.");
             }
             var contact = visitors.customer(w.name(), w.email(), w.phone(), "booked a room online");
+            // Anybody can type the email address of somebody else, so the page of the stay shows the name that was typed.
+            var known = db.fetchSingle("SELECT name FROM contacts.contact WHERE id = ?::uuid", contact).get(0, String.class);
+            var typed = Visitors.text(w.name(), 200);
             UUID group = null;
             if (w.rooms().size() > 1) group = records.make(GROUP, new HashMap<>(Map.of("name", Visitors.text(w.name(), 150) + ", " + w.rooms().size() + " rooms", "contactId", contact, "arrival", w.arrival(), "departure", w.departure(), "pays", "NOTHING")));
             if (group != null) records.set(GROUP, group, Map.of("state", "SURE"), "booked online");
@@ -190,6 +193,7 @@ class OpenHotel {
             for (var r : w.rooms()) {
                 var values = new HashMap<String, Object>(Map.of("contactId", contact, "arrival", w.arrival(), "departure", w.departure(), "typeId", r.type(), "planId", r.plan(), "adults", r.adults(), "children", r.children() == null ? 0 : r.children(), "channel", "ONLINE"));
                 if (group != null) values.put("groupId", group);
+                if (!typed.equals(known)) values.put("guest", typed);
                 if (links.isEmpty()) values.put("extras", extras);
                 if (w.comesAt() != null && !w.comesAt().isBlank()) values.put("comesAt", w.comesAt());
                 if (!Visitors.text(w.wishes(), 1000).isEmpty()) values.put("wishes", Visitors.text(w.wishes(), 1000));

@@ -82,7 +82,9 @@ backup() {
   for word in "$@"; do if [ "$word" = --tidy ]; then tidy=yes; else folder=$word; fi; done
   folder=${folder:-deploy/backups/$(date -u +%Y-%m-%dT%H-%M-%S)}
   [ ! -e "$folder/database.dump" ] || stop "$folder already holds a backup. Choose another folder."
-  (umask 077; mkdir -p "$folder")
+  # A backup holds everything of every company, so only its maker may read it, also in a folder that others can open.
+  local mask; mask=$(umask); umask 077
+  mkdir -p "$folder"
   # The database first: a file added in between is then only an extra, never a missing one.
   compose exec -T db pg_dump -U postgres -Fc modulyard > "$folder/database.part"
   # A backup that cannot be read is no backup.
@@ -92,6 +94,7 @@ backup() {
   mv "$folder/files.part" "$folder/files.tar.gz"
   mv "$folder/database.part" "$folder/database.dump"
   printf '{ "app": "%s", "name": "%s", "made": "%s" }\n' "$slug" "$name" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$folder/backup.json"
+  umask "$mask"
   if [ "$tidy" = yes ]; then
     local days; days=$(setting KEEP_BACKUP_DAYS)
     # Only folders with the name this script gives them.

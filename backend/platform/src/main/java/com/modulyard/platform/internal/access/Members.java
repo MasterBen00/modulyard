@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -191,9 +192,17 @@ class Members implements com.modulyard.platform.Guests {
     @Transactional
     public void change(@PathVariable UUID id, @Valid @RequestBody MemberChange body) {
         var before = memberToManage(id);
+        boolean branchChanged = !Objects.equals(before.branchId(), body.branchId());
+        boolean departmentChanged = !Objects.equals(before.departmentId(), body.departmentId());
+        // Branch and department assignments also set the scope of record permissions.
+        if ((branchChanged || departmentChanged) && !Actor.current().everything()) {
+            throw Problem.notAllowed("Only an owner can change a member's branch or department.");
+        }
         var next = body.roleIds().stream().map(this::role).toList();
         var kept = Set.copyOf(before.roleIds());
-        next.stream().filter(r -> !kept.contains(r.id())).forEach(this::checkMayGrant);
+        // Who comes back gets their roles again, so that counts like giving them.
+        boolean back = body.active() && !before.active();
+        next.stream().filter(r -> back || !kept.contains(r.id())).forEach(this::checkMayGrant);
         if (before.userId().equals(Actor.current().userId()) && !body.active()) {
             throw Problem.invalid("You cannot suspend yourself.");
         }
@@ -210,8 +219,8 @@ class Members implements com.modulyard.platform.Guests {
         checkOwnerRemains();
         var changes = new HashMap<String, History.Change>();
         if (before.active() != body.active()) changes.put("active", new History.Change(before.active(), body.active()));
-        if (!java.util.Objects.equals(before.branchId(), body.branchId())) changes.put("branch", new History.Change(before.branchId(), body.branchId()));
-        if (!java.util.Objects.equals(before.departmentId(), body.departmentId())) changes.put("department", new History.Change(before.departmentId(), body.departmentId()));
+        if (branchChanged) changes.put("branch", new History.Change(before.branchId(), body.branchId()));
+        if (departmentChanged) changes.put("department", new History.Change(before.departmentId(), body.departmentId()));
         if (!kept.equals(body.roleIds())) changes.put("roles", new History.Change(
                 before.roleIds().stream().map(r -> role(r).name()).sorted().toList(), next.stream().map(Role::name).sorted().toList()));
         if (!changes.isEmpty()) history.add("member", id, "changed", changes);
