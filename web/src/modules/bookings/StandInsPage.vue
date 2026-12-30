@@ -12,7 +12,7 @@ import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 
 /** Somebody is away: others take over their bookings. */
-interface Job { type: 'booking' | 'session'; id: string; version: number; title: string; about: string; date: string; time: string; minutes: number; options: { id: string; name: string }[]; suggested: string | null }
+interface Job { type: 'booking' | 'session'; id: string; version: number; title: string; about: string; date: string; time: string; minutes: number; branch: string | null; options: { id: string; name: string }[]; suggested: string | null }
 const client = useQueryClient()
 const who = ref<string | null>(null)
 const from = ref(today())
@@ -52,9 +52,9 @@ async function save() {
     <p v-if="!data.jobs.length" class="panel p-5 text-sm">{{ data.name }} has no bookings on these days.</p>
     <ul v-else class="panel divide-y divide-line px-4" aria-label="Bookings to hand over">
       <li v-for="j in data.jobs" :key="j.id" class="grid gap-3 py-3 text-sm sm:grid-cols-[1fr_16rem] sm:items-center">
-        <div class="min-w-0"><RouterLink class="link font-medium" :to="`/r/bookings.${j.type}/${j.id}`">{{ j.title }}</RouterLink><p class="text-quiet">{{ j.about }}, {{ formatDate(j.date) }} at {{ j.time }}, {{ j.minutes }} minutes</p></div>
+        <div class="min-w-0"><RouterLink class="link font-medium" :to="`/r/bookings.${j.type}/${j.id}`">{{ j.title }}</RouterLink><p class="text-quiet">{{ j.about }}, {{ formatDate(j.date) }} at {{ j.time }}, {{ j.minutes }} minutes<span v-if="j.branch"> · {{ j.branch }}</span></p></div>
         <select v-if="j.options.length" v-model="chosen[j.id]" class="input" :aria-label="`Who takes over ${j.title}, ${j.time}`"><option value="">Leave it for now</option><option v-for="o in j.options" :key="o.id" :value="o.id">{{ o.name }}</option></select>
-        <p v-else class="text-bad">Nobody else is free. Move or cancel it.</p>
+        <p v-else class="text-bad">Nobody else is free. Open the appointment to change its time or service, or to cancel it.</p>
       </li>
     </ul>
     <div v-if="can('bookings.day_off.create')" class="space-y-3">

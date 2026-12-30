@@ -158,6 +158,7 @@ class Items {
     }
 
     void checkRoute(Draft d) {
+        if (d.number("transferCost") != null && d.number("transferCost").signum() < 0) d.problem("transferCost", "This cannot be below zero.");
         if (d.number("price") != null && d.number("price").signum() < 0) d.problem("price", "This cannot be below zero.");
         if (d.link("fromId") == null || d.link("toId") == null) return;
         if (d.link("fromId").equals(d.link("toId"))) { d.problem("toId", "Choose another branch."); return; }
@@ -178,6 +179,11 @@ class Items {
     // ---- days it is not available
 
     void checkBlock(Draft d) {
+        if (d.before() != null && recoveryMove(d.before()) && List.of("startsOn", "endsOn", "unitId", "itemId", "toBranchId").stream()
+                .anyMatch(field -> !java.util.Objects.equals(d.before().get(field), d.get(field)))) {
+            d.problem("name", "This move belongs to a shortage reservation. Its dates, unit and branch are fixed.");
+            return;
+        }
         if (d.link("itemId") == null) return;
         var item = get(d.link("itemId"));
         if (d.get("quantity") == null) d.set("quantity", 1);
@@ -213,6 +219,26 @@ class Items {
         records.getObject().set(BLOCK, r.id(), Map.of("state", "ENDED"), "ended");
         // Ended before it began, the unit never left.
         if (r.link("toBranchId") != null && !r.date("startsOn").isAfter(companies.get().today())) arrived(r.link("unitId"), r.link("toBranchId"));
+    }
+
+    boolean recoveryMove(Rec r) {
+        return db.fetchOne("SELECT 1 FROM rental.recovery_move WHERE block_id = ?::uuid", r.id()) != null;
+    }
+
+    void confirmRecoveryArrival(Rec r) {
+        if (r.date("startsOn").isAfter(companies.get().today()))
+            throw Problem.conflict("Confirm arrival on or after the transfer day.");
+        var move = db.fetchSingle("""
+                SELECT m.from_branch_id, u.branch_id, h.id
+                  FROM rental.recovery_move m
+                  JOIN rental.unit u ON u.company_id = m.company_id AND u.id = m.unit_id
+                  LEFT JOIN rental.hire h ON h.company_id = u.company_id AND h.unit_id = u.id
+                      AND h.out_at IS NOT NULL AND h.back_at IS NULL
+                 WHERE m.block_id = ?::uuid FOR UPDATE OF u
+                """, r.id());
+        if (move.get(2) != null || !java.util.Objects.equals(move.get(0), move.get(1)))
+            throw Problem.conflict("The unit must be back at its departure branch before confirming this move.");
+        endBlock(r);
     }
 
     private String promised(UUID item, UUID unit, OffsetDateTime from, OffsetDateTime to) {

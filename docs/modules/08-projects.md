@@ -16,6 +16,7 @@ Plan work, record time and see whether a project makes money.
 - [x] Billable and non-billable time
 - [x] Rates by person, role, task or project
 - [x] Billing by time, fixed price or milestone
+- [x] Costs passed on to the client, each once, with a percentage on top when you want
 - [x] Project costs from time, expenses and purchases
 - [x] Profit, budget used and estimated cost to finish
 - [x] Reports: workload, late tasks, time and profit
@@ -27,13 +28,14 @@ Plan work, record time and see whether a project makes money.
 - [x] Agile boards: backlog, sprints, points and burndown
 - [x] Request forms with own questions, inside and from outside, that make tasks; workflows with own steps, their order and who may move a task
 - [x] Risks, issues, decisions and change requests
+- [x] Fixed-price change orders with client approval evidence. An approved change updates the project's price, cost budget and budget hours together. A proposed decrease must cover the amount already billed or drafted.
 - [x] Client portal with chosen tasks, files and approvals
 - [x] Prepaid hours and monthly retainers
 - [x] Portfolio view across projects
 - [x] Project documents and wiki (documents and wiki pages on the project)
 - [x] Construction set: priced work items, measured quantity with approval, invoices for measured work, site diary, subcontracts with bills for work done, and money held back by clients and from subcontractors
 - [x] Offline time entry on the phone, by hand or with a clock, sent when the connection is back
-- [ ] Calendar and code hosting connectors
+- [ ] Code hosting connectors (calendars are connected under My account)
 
 ## Must always be true
 
@@ -62,9 +64,12 @@ Project, Task, Dependency, Milestone, Time entry, Rate, Budget, Sprint, Resource
 7. **A page for the client:** on the project, choose Make a page. Tick "The client sees it" on a task, and write what the client reads: the normal description stays inside the company. Choose the files the client gets one by one. "Ask the client to approve" sends an email, and the answer comes back to the task. Closing the page ends the address for good.
 8. **Something wrong in approved time?** Open the entry and choose Correct this entry. If it is on an invoice, archive the draft or credit the whole line first.
 6. **Make invoice** on the project makes a draft. An hour or milestone on a draft or posted invoice cannot be billed again.
-7. **Costs:** every project has its own label (a cost centre). Bills and expenses with this label count as its cost. Do not put it on wages, because hours already carry their cost.
+7. **Costs:** every project has its own label (a cost centre). Bills and expenses with this label count as its cost. Do not put it on wages, because hours already carry their cost. People can also put an expense claim on a project.
+9. **Costs the client pays:** Make invoice also lists the bills, expenses and claims of the project that are on no invoice yet. Tick the ones the client pays. This works for every way of billing; a project that is not billed for hours has the button Bill costs. "Added to costs the client pays, in %" on the project puts your percentage on top. A cost can be on one invoice only. Credit the whole line, or archive the draft, and it can be billed again. Goods from stock are not in this list, because they are sold on an order. Only people who may see the money of projects see it.
 
-Clients have no sign-in yet, so nothing of a project is shared with them except the invoices you send.
+**From a sales order.** Open a confirmed order in Sales and choose Start a project, with a template if you like. The project gets the client of the order, and the invoices and credit notes of the order count as its income. The order sends the invoices, so the project itself is not billed. One order starts one project.
+
+A client sees nothing of a project until you make a page for them and tick what they see (step 7 above). Everything else, such as costs, hours of people and internal descriptions, stays inside the company.
 
 ## Prepaid hours and retainers
 

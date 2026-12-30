@@ -62,7 +62,10 @@ class Places {
     private final DSLContext db;
     private final Company.Current companies;
 
-    Places(DSLContext db, Company.Current companies) {
+    private final org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.Busy> busy;
+
+    Places(DSLContext db, Company.Current companies, org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.Busy> busy) {
+        this.busy = busy;
         this.db = db;
         this.companies = companies;
     }
@@ -109,15 +112,21 @@ class Places {
     @Transactional
     public void lock(Collection<UUID> resources) {
         var ids = resources.toArray(UUID[]::new);
-        db.fetch("SELECT id FROM bookings.resource WHERE id = ANY(?::uuid[]) ORDER BY id FOR NO KEY UPDATE", (Object) ids);
-        db.execute("DELETE FROM bookings.taken t USING bookings.hold h WHERE h.id = t.hold_id AND h.ends_at <= clock_timestamp() AND t.resource_id = ANY(?::uuid[])", (Object) ids);
+        var locked = db.fetch("""
+                SELECT x.id FROM bookings.resource x WHERE x.id = ANY(?::uuid[])
+                    OR x.user_id IN (SELECT user_id FROM bookings.resource WHERE id = ANY(?::uuid[]))
+                ORDER BY x.id FOR NO KEY UPDATE""", ids, ids).getValues(0, UUID.class);
+        db.execute("DELETE FROM bookings.taken t USING bookings.hold h WHERE h.id = t.hold_id AND h.ends_at <= clock_timestamp() AND t.resource_id = ANY(?::uuid[])", (Object) locked.toArray(UUID[]::new));
     }
 
     /** The days and what is taken for some resources, read once so that many times can be checked. */
     final class Plan {
         final Map<UUID, Resource> resources = new LinkedHashMap<>();
         private final Map<UUID, List<Taken>> taken = new HashMap<>();
+        private final Map<UUID, List<Taken>> elsewhere = new HashMap<>();
         private final Map<UUID, Map<LocalDate, Day>> days = new HashMap<>();
+        /** By person, not by resource. */
+        private final Map<UUID, List<Open>> away = new HashMap<>();
 
         List<Taken> taken(UUID resource) { return taken.getOrDefault(resource, List.of()); }
 
@@ -128,7 +137,9 @@ class Places {
             var r = resources.get(id);
             if (r == null || r.archived()) return new Reason("ARCHIVED", (r == null ? "This" : r.name()) + " is not in use any more.", TAKEN_TEXT, id);
             var hours = anyHours ? null : hours(r, slot);
-            return hours != null ? hours : clash(r, slot, prepare, clean);
+            if (hours != null) return hours;
+            var clash = clash(r, slot, prepare, clean);
+            return clash != null || anyHours ? clash : away(r, slot);
         }
 
         private Reason hours(Resource r, Slot slot) {
@@ -148,11 +159,18 @@ class Places {
                     + " that day.", CLOSED_TEXT, r.id());
         }
 
+        /** What other modules and the person's own calendar say. Staff can still book then, in the way they book outside the hours. */
+        private Reason away(Resource r, Slot slot) {
+            return away.getOrDefault(r.user(), List.of()).stream().filter(o -> o.from().isBefore(slot.to()) && o.to().isAfter(slot.from())).findFirst()
+                    .map(o -> new Reason("AWAY", r.name() + " has something else then. Look in their calendar, or book outside the hours.", TAKEN_TEXT, r.id())).orElse(null);
+        }
+
         private Reason clash(Resource r, Slot slot, int prepare, int clean) {
             var from = slot.from().minusSeconds(prepare * 60L);
             var to = slot.to().plusSeconds(clean * 60L);
             Taken near = null;
-            for (var t : taken(r.id())) if (t.from().isBefore(to) && t.to().isAfter(from)) {
+            var occupied = java.util.stream.Stream.concat(taken(r.id()).stream(), elsewhere.getOrDefault(r.id(), List.of()).stream());
+            for (var t : (Iterable<Taken>) occupied::iterator) if (t.from().isBefore(to) && t.to().isAfter(from)) {
                 if (t.start().isBefore(slot.to()) && t.end().isAfter(slot.from())) {
                     var when = " from " + clock(t.start(), r.zone()) + " to " + clock(t.end(), r.zone()) + ".";
                     return new Reason(t.hold() == null ? "TAKEN" : "HOLD", r.name() + (t.hold() == null ? " is booked for " + t.label() + when : " is kept for someone who is booking now," + when), TAKEN_TEXT, r.id());
@@ -174,6 +192,7 @@ class Places {
             var used = new LinkedHashSet<UUID>();
             for (var id : wanted) {
                 if (problem(id, slot, service.prepare(), service.clean(), anyHours) != null) return null;
+                if (!used.contains(id) && !anotherPerson(id, used)) return null;
                 used.add(id);
             }
             var left = new ArrayList<List<UUID>>();
@@ -186,13 +205,18 @@ class Places {
             return fill(left, 0, used) ? List.copyOf(used) : null;
         }
 
-        private static boolean fill(List<List<UUID>> needs, int at, Set<UUID> used) {
+        private boolean fill(List<List<UUID>> needs, int at, Set<UUID> used) {
             if (at == needs.size()) return true;
-            for (var id : needs.get(at)) if (used.add(id)) {
+            for (var id : needs.get(at)) if (anotherPerson(id, used) && used.add(id)) {
                 if (fill(needs, at + 1, used)) return true;
                 used.remove(id);
             }
             return false;
+        }
+
+        private boolean anotherPerson(UUID id, Set<UUID> used) {
+            var user = resources.get(id).user();
+            return user == null || used.stream().noneMatch(x -> user.equals(resources.get(x).user()));
         }
 
         /** Every reason why the choice above found nothing. */
@@ -236,16 +260,24 @@ class Places {
             schedules.add(found.schedule());
         }
         for (var t : db.fetch("""
-                SELECT t.resource_id, lower(t.during), upper(t.during), t.starts_at, t.ends_at, t.booking_id, t.session_id, t.hold_id, coalesce(b.number, s.name)
+                SELECT x.id, lower(t.during), upper(t.during), t.starts_at, t.ends_at, t.booking_id, t.session_id, t.hold_id, coalesce(b.number, s.name), t.resource_id
                   FROM bookings.taken t LEFT JOIN bookings.booking b ON b.id = t.booking_id LEFT JOIN bookings.session s ON s.id = t.session_id LEFT JOIN bookings.hold h ON h.id = t.hold_id
-                 WHERE t.resource_id = ANY(?::uuid[]) AND t.during && tstzrange(?::timestamptz, ?::timestamptz) AND (? OR h.id IS NULL OR h.ends_at > clock_timestamp())
+                  JOIN bookings.resource origin ON origin.id = t.resource_id
+                  JOIN bookings.resource x ON x.id = ANY(?::uuid[]) AND (x.id = origin.id OR x.user_id = origin.user_id)
+                 WHERE t.during && tstzrange(?::timestamptz, ?::timestamptz) AND (? OR h.id IS NULL OR h.ends_at > clock_timestamp())
                    AND t.booking_id IS DISTINCT FROM ?::uuid AND t.session_id IS DISTINCT FROM ?::uuid AND t.hold_id IS DISTINCT FROM ?::uuid ORDER BY t.starts_at""",
                 all, from.minusDays(3).atStartOfDay(java.time.ZoneOffset.UTC).toOffsetDateTime(), to.plusDays(4).atStartOfDay(java.time.ZoneOffset.UTC).toOffsetDateTime(), locked,
                 except.booking() == null ? NOBODY : except.booking(), except.session() == null ? NOBODY : except.session(), except.hold() == null ? NOBODY : except.hold())) {
-            plan.taken.computeIfAbsent(t.get(0, UUID.class), k -> new ArrayList<>()).add(new Taken(t.get(1, OffsetDateTime.class).toInstant(), t.get(2, OffsetDateTime.class).toInstant(), t.get(3, OffsetDateTime.class).toInstant(), t.get(4, OffsetDateTime.class).toInstant(),
+            var resource = t.get(0, UUID.class);
+            var occupied = resource.equals(t.get(9, UUID.class)) ? plan.taken : plan.elsewhere;
+            occupied.computeIfAbsent(resource, k -> new ArrayList<>()).add(new Taken(t.get(1, OffsetDateTime.class).toInstant(), t.get(2, OffsetDateTime.class).toInstant(), t.get(3, OffsetDateTime.class).toInstant(), t.get(4, OffsetDateTime.class).toInstant(),
                     t.get(5, UUID.class), t.get(6, UUID.class), t.get(7, UUID.class), t.get(8, String.class)));
         }
         days(plan, schedules, from.minusDays(1), to.plusDays(1));
+        var people = plan.resources.values().stream().map(Resource::user).filter(java.util.Objects::nonNull).distinct().toList();
+        if (!people.isEmpty()) busy.stream().filter(b -> !(b instanceof BookedPeople) && !b.general())
+                .flatMap(b -> b.between(people, from.minusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toOffsetDateTime(), to.plusDays(2).atStartOfDay(java.time.ZoneOffset.UTC).toOffsetDateTime()).stream())
+                .forEach(s -> plan.away.computeIfAbsent(s.person(), k -> new ArrayList<>()).add(new Open(s.from().toInstant(), s.to().toInstant())));
         return plan;
     }
 
@@ -390,11 +422,20 @@ class Places {
     void take(String column, UUID id, Collection<UUID> resources, Instant from, Instant to, int prepare, int clean) {
         var now = db.fetch("SELECT resource_id FROM bookings.taken WHERE " + column + " = ?::uuid AND starts_at = ?::timestamptz AND ends_at = ?::timestamptz", id, utc(from), utc(to)).getValues(0, UUID.class);
         if (now.size() == resources.size() && now.containsAll(resources)) return;
+        lock(resources);
         giveBack(column, id);
+        var bufferedFrom = utc(from.minusSeconds(prepare * 60L));
+        var bufferedTo = utc(to.plusSeconds(clean * 60L));
         for (var resource : resources) {
+            if (db.fetchOne("""
+                    SELECT 1 FROM bookings.resource x JOIN bookings.resource other ON other.user_id = x.user_id AND other.id <> x.id
+                      JOIN bookings.taken t ON t.resource_id = other.id
+                     WHERE x.id = ?::uuid AND t.during && tstzrange(?::timestamptz, ?::timestamptz) LIMIT 1
+                    """, resource, bufferedFrom, bufferedTo) != null)
+                throw Problem.conflict("This person is already booked at another location.");
             try {
                 db.execute("INSERT INTO bookings.taken (company_id, resource_id, during, starts_at, ends_at, " + column + ") VALUES (?::uuid, ?::uuid, tstzrange(?::timestamptz, ?::timestamptz), ?::timestamptz, ?::timestamptz, ?::uuid)",
-                        Actor.current().requireCompany(), resource, utc(from.minusSeconds(prepare * 60L)), utc(to.plusSeconds(clean * 60L)), utc(from), utc(to), id);
+                        Actor.current().requireCompany(), resource, bufferedFrom, bufferedTo, utc(from), utc(to), id);
             } catch (RuntimeException e) {
                 for (Throwable t = e; t != null; t = t.getCause()) if (t instanceof SQLException s && "23P01".equals(s.getSQLState())) throw Problem.conflict("Someone else just took this time. Choose another one.");
                 throw e;

@@ -35,7 +35,9 @@ class Tickets {
     /** @param organisation where this person works, or the organisation itself */
     private record Contact(UUID id, String name, String email, UUID organisation) {}
     /** Someone who writes to us. @param externalId the mail's own id, or null */
-    record Writer(String name, String email, String externalId, boolean automatic) {}
+    record Writer(String name, String email, String externalId, boolean automatic, String phone) {
+        Writer(String name, String email, String externalId, boolean automatic) { this(name, email, externalId, automatic, null); }
+    }
     record Reply(String text, String then, UUID after, boolean anyway) {}
 
     private final DSLContext db;
@@ -234,6 +236,15 @@ class Tickets {
         if (ticket.get("assigneeId") != null) tell(Notifications.Kind.COMMENT, Set.of(ticket.link("assigneeId")), "A new private note on " + ticket.text("number") + ": " + ticket.text("subject"), id);
     }
 
+    /** Work that this ticket started has ended. Whoever did it may know nothing of the help desk. */
+    void followedUp(UUID id, String news) {
+        var ticket = Actor.withModuleRights(() -> records().get(TICKET, id));
+        addNote(id, news);
+        var text = ticket.text("number") + ", " + ticket.text("subject") + ": " + news;
+        if (ticket.get("assigneeId") != null) tell(Notifications.Kind.TASK, Set.of(ticket.link("assigneeId")), text, id);
+        else if (!DONE.contains(ticket.text("state")) && ticket.get("queueId") != null) tellTeam(ticket, text);
+    }
+
     private void addNote(UUID ticket, String text) {
         var user = Actor.current().userId();
         db.execute("INSERT INTO helpdesk.message (company_id, ticket_id, kind, author_id, author_name, text) VALUES (?::uuid, ?::uuid, 'NOTE', ?::uuid, (SELECT name FROM platform.app_user WHERE id = ?::uuid), ?)",
@@ -260,6 +271,7 @@ class Tickets {
         values.put("source", source);
         values.put("requesterName", writer.name());
         values.put("requesterEmail", writer.email());
+        values.put("requesterPhone", writer.phone());
         values.put("queueId", queue);
         values.put("contactId", contact);
         var id = Actor.withModuleRights(() -> records().make(TICKET, values));
@@ -325,8 +337,14 @@ class Tickets {
 
     void addContact(Rec ticket) {
         var email = ticket.text("requesterEmail");
-        var known = find(email);
-        var id = known != null ? known : records().create(com.modulyard.contacts.Contacts.CONTACT, Map.of("name", ticket.text("requesterName") == null ? email : ticket.text("requesterName"), "kind", "PERSON", "customer", true, "email", email));
+        var phone = ticket.text("requesterPhone");
+        var id = email == null ? null : find(email);
+        if (id == null) {
+            var values = new HashMap<String, Object>(Map.of("name", ticket.text("requesterName") == null ? email == null ? phone : email : ticket.text("requesterName"), "kind", "PERSON", "customer", true));
+            if (email != null) values.put("email", email);
+            if (phone != null) values.put("phone", phone);
+            id = records().create(com.modulyard.contacts.Contacts.CONTACT, values);
+        }
         records().set(TICKET, ticket.id(), Map.of("contactId", id), "customer added to contacts");
     }
 

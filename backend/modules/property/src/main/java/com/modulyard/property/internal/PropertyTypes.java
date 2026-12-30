@@ -286,7 +286,10 @@ class PropertyTypes {
     @Bean
     ModuleManifest propertyManifest(List<RecordType> types) {
         var all = new ArrayList<Permission>(List.of(new Permission(Money.PAY, "Record payments and deposits of tenants", false, Staff.NOTHING), new Permission(Money.CHARGE, "Charge shared costs and extras, and keep deposits", false, Staff.NOTHING), new Permission(Money.BILL, "Make invoices for tenants and owners", false, Staff.NOTHING),
-                new Permission(Costs.APPROVE, "Approve shared costs", false, Staff.NOTHING), new Permission(REPORTS, "See property reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change property settings", false, Staff.NOTHING)));
+                new Permission(Costs.APPROVE, "Approve shared costs", false, Staff.NOTHING), new Permission(REPORTS, "See property reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change property settings", false, Staff.NOTHING),
+                new Permission(BuildingClose.VIEW, "View building reconciliation and owner payouts", false, Staff.NOTHING),
+                new Permission(BuildingClose.PREPARE, "Prepare a building close", false, Staff.NOTHING),
+                new Permission(BuildingClose.APPROVE, "Approve owner payouts and close a building month", false, Staff.NOTHING)));
         for (var key : List.of(UNIT, LEASE, SALE, RESIDENT, ENQUIRY, REPAIR, INSPECTION, VISITOR, PARCEL, PASS, FOUND, HALL_BOOKING, HALL, DUTY, BIG_WORK, NOTICE, MEETING, COMMITTEE, AGENT_FEE, COST, READING, SHOP_SALES, METER, PROPERTY, BUILDING, RULE, TARIFF, CHECKLIST)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> all.addAll(t.permissions()));
         return new ModuleManifest("property", "Property", List.of("contacts", "catalogue", "accounting"), all);
     }

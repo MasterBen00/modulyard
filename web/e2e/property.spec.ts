@@ -68,7 +68,7 @@ test('rent is charged, paid, changed and the lease ends', async ({ page }) => {
   await expect(money).toContainText('Paid ahead')
 
   const living = page.getByRole('region', { name: 'Living there' })
-  await living.getByRole('button', { name: 'Change end or rent' }).click()
+  await living.getByRole('button', { name: 'Change end, rent or fees' }).click()
   await dialog.getByLabel('New rent').fill('900')
   await dialog.getByLabel('From').fill(month(0))
   await dialog.getByRole('button', { name: 'Change', exact: true }).click()

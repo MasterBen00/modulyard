@@ -51,5 +51,6 @@ class PropertyFill implements Fill {
         add(owner, DUTY, Map.of("name", "Lift", "propertyId", p.house));
         p.act(NOTICE, add(owner, NOTICE, Map.of("name", "Water", "propertyId", p.house, "audience", "ALL", "body", "No water today.")), "send").ok();
         p.act("property.sale", add(owner, "property.sale", with("unitId", p.c, "contactId", p.person("Bea Buyer"), "price", 500, "soldOn", java.time.LocalDate.now().toString())), "book").ok();
+        owner.post("/api/property/buildings/" + p.block + "/close", with("month", MONTH.minusMonths(1), "feePercent", 5)).ok();
     }
 }

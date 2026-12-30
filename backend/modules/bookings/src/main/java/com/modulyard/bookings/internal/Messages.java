@@ -8,6 +8,7 @@ import com.modulyard.platform.Company;
 import com.modulyard.platform.Email;
 import com.modulyard.platform.Jobs;
 import com.modulyard.platform.OpenLinks;
+import com.modulyard.platform.connections.Texting;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.records.RecordChanged;
 import java.math.BigDecimal;
@@ -31,7 +32,7 @@ class Messages {
 
     static final String REMIND = "bookings.remind";
     record Remind(UUID booking, String startsAt) {}
-    private record Told(UUID id, String number, String state, String service, String contact, String email, LocalDate date, String time, String zone, Instant startsAt, Instant toldFor, int people, BigDecimal price, BigDecimal deposit, String reason, String series, BigDecimal kept, String visit, String meeting) {}
+    private record Told(UUID id, String number, String state, String service, String contact, String email, LocalDate date, String time, String zone, Instant startsAt, Instant toldFor, int people, BigDecimal price, BigDecimal deposit, String reason, String series, BigDecimal kept, String visit, String meeting, String phone) {}
 
     private final DSLContext db;
     private final OpenLinks links;
@@ -41,8 +42,10 @@ class Messages {
     private final String webUrl;
 
     private final VisitForms forms;
-    Messages(VisitForms forms, DSLContext db, OpenLinks links, Jobs jobs, Settings settings, Company.Current companies, @Value("${modulyard.web-url}") String webUrl) {
+    private final Texting texting;
+    Messages(VisitForms forms, Texting texting, DSLContext db, OpenLinks links, Jobs jobs, Settings settings, Company.Current companies, @Value("${modulyard.web-url}") String webUrl) {
         this.forms = forms;
+        this.texting = texting;
         this.db = db;
         this.links = links;
         this.jobs = jobs;
@@ -53,10 +56,10 @@ class Messages {
 
     private Told find(UUID id) {
         return db.resultQuery("""
-                SELECT b.id, b.number, b.state, s.name, c.name, c.email, b.date, b.time, b.time_zone, b.starts_at, b.told_for, b.people, b.price, b.deposit, b.cancel_reason, b.series, b.kept, b.visit, b.meeting_link
+                SELECT b.id, b.number, b.state, s.name, c.name, c.email, b.date, b.time, b.time_zone, b.starts_at, b.told_for, b.people, b.price, b.deposit, b.cancel_reason, b.series, b.kept, b.visit, b.meeting_link, c.phone
                   FROM bookings.booking b JOIN bookings.service s ON s.id = b.service_id JOIN contacts.contact c ON c.id = b.contact_id WHERE b.id = ?::uuid""", id)
                 .fetchSingle(r -> new Told(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(5, String.class), r.get(6, LocalDate.class), r.get(7, String.class), r.get(8, String.class),
-                        r.get(9, OffsetDateTime.class).toInstant(), r.get(10) == null ? null : r.get(10, OffsetDateTime.class).toInstant(), r.get(11, Integer.class), r.get(12, BigDecimal.class), r.get(13, BigDecimal.class), r.get(14, String.class), r.get(15, String.class), r.get(16, BigDecimal.class), r.get(17, String.class), r.get(18, String.class)));
+                        r.get(9, OffsetDateTime.class).toInstant(), r.get(10) == null ? null : r.get(10, OffsetDateTime.class).toInstant(), r.get(11, Integer.class), r.get(12, BigDecimal.class), r.get(13, BigDecimal.class), r.get(14, String.class), r.get(15, String.class), r.get(16, BigDecimal.class), r.get(17, String.class), r.get(18, String.class), r.get(19, String.class)));
     }
 
     /** Compares the booking with what the customer was last told, so it does not matter who changed it or how. */
@@ -70,10 +73,12 @@ class Messages {
             told(b.id(), null);
             mail(b, "Cancelled: ", "Your booking is cancelled." + (b.reason() == null || b.reason().equals(BookingSteps.BY_CUSTOMER) ? "" : " " + b.reason()) + "\n\n" + facts(b, false)
                     + (b.kept().signum() > 0 ? "\n\nAs this was late, we keep " + money(b.kept()) + " of the deposit." : "") + again());
+            if (!BookingSteps.BY_CUSTOMER.equals(b.reason())) text(b, "is cancelled", "cancelled");
         } else if (b.state().equals("BOOKED") && !b.startsAt().equals(b.toldFor())) {
             told(b.id(), b.startsAt());
             // The first email already has the private link. A new one would end it.
             if (b.toldFor() != null) mail(b, "New time: ", "Your booking has a new time.\n\n" + facts(b, true) + "\n\nTo change or cancel it, use the link in our first email.");
+            if (b.toldFor() != null) text(b, "has a new time", "moved to " + b.startsAt());
             // Repeated bookings are told in one email, see repeated().
             else if (b.email() != null && b.series() == null && b.visit() == null) mail(b, "Booked: ", "Thank you. This is booked for you:\n\n" + facts(b, true) + note() + form(b.id()) + "\n\nChange or cancel it here:\n" + link(b.id(), b.startsAt()));
             var at = b.startsAt().minusSeconds(settings.get().remindHours() * 3600L);
@@ -114,6 +119,11 @@ class Messages {
 
     private void mail(Told b, String subject, String text) { send(b.contact(), b.email(), subject + b.service() + ", " + companies.get().date(b.date()) + " " + b.time(), text); }
 
+    private void text(Told b, String what, String reference) {
+        if (b.phone() == null || !Boolean.TRUE.equals(settings.get().textCustomers())) return;
+        texting.send(b.phone(), companies.get().name() + ": your booking " + what + ". " + b.service() + ", " + when(b.date(), b.time(), b.zone()) + ". Number " + b.number() + ".", "booking " + b.id() + " " + reference);
+    }
+
     private void send(String name, String to, String subject, String text) {
         if (to != null) jobs.add(Email.KIND, new Email(to, subject.replaceAll("\\s+", " "), "Hello " + name + ",\n\n" + text + "\n\n" + companies.get().name()));
     }
@@ -129,7 +139,9 @@ class Messages {
         var row = db.fetchOne("SELECT 1 FROM bookings.booking WHERE id = ?::uuid AND state = 'BOOKED' AND archived_at IS NULL AND starts_at = ?::timestamptz AND starts_at > now()", ask.booking(), Places.utc(Instant.parse(ask.startsAt())));
         if (row == null) return;
         var b = find(ask.booking());
-        if (db.execute("INSERT INTO bookings.reminder (company_id, booking_id, starts_at) VALUES (?::uuid, ?::uuid, ?::timestamptz) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), b.id(), Places.utc(b.startsAt())) == 0 || b.email() == null) return;
+        if (db.execute("INSERT INTO bookings.reminder (company_id, booking_id, starts_at) VALUES (?::uuid, ?::uuid, ?::timestamptz) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), b.id(), Places.utc(b.startsAt())) == 0) return;
+        text(b, "is coming up", "reminder " + b.startsAt());
+        if (b.email() == null) return;
         boolean known = db.fetchOne("SELECT 1 FROM platform.open_link WHERE record_type = ? AND record_id = ?::uuid AND ends_at > now()", BOOKING, b.id()) != null;
         mail(b, "Reminder: ", "We look forward to seeing you.\n\n" + facts(b, false) + note() + form(b.id()) + "\n\n" + (known ? "To change or cancel it, use the link in our first email." : "Change or cancel it here:\n" + link(b.id(), b.startsAt())));
     }

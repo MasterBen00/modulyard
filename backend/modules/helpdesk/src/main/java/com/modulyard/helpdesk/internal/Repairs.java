@@ -7,6 +7,11 @@ import static com.modulyard.platform.reports.Report.sheet;
 import static com.modulyard.platform.reports.Report.text;
 
 import com.modulyard.contacts.Contacts;
+import com.modulyard.accounting.Accounting;
+import com.modulyard.accounting.OrderLinks;
+import com.modulyard.catalogue.Catalogue;
+import com.modulyard.catalogue.Goods;
+import com.modulyard.catalogue.ItemLookup;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.Email;
 import com.modulyard.platform.Jobs;
@@ -24,9 +29,11 @@ import com.modulyard.platform.reports.Report;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -35,6 +42,7 @@ import org.springframework.context.annotation.Configuration;
 /** Things customers bring to be repaired. The day it was bought says whether the warranty counts, unless a person decides otherwise and says why. */
 @Configuration
 class Repairs {
+    static final String BILL = REPAIR + ".bill", ISSUE = REPAIR + ".issue";
 
     private static final Field FROM = Field.of("from", "From", Kind.DATE), TO = Field.of("to", "To", Kind.DATE);
     private static final List<String> OPEN = List.of("RECEIVED", "QUOTED", "AGREED");
@@ -44,13 +52,19 @@ class Repairs {
     private final Company.Current companies;
     private final Numbers numbers;
     private final Jobs jobs;
+    private final ObjectProvider<OrderLinks> links;
+    private final ItemLookup catalogue;
+    private final ObjectProvider<Goods> inventory;
 
-    Repairs(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Numbers numbers, Jobs jobs) {
+    Repairs(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Numbers numbers, Jobs jobs, ObjectProvider<OrderLinks> links, ItemLookup catalogue, ObjectProvider<Goods> inventory) {
         this.db = db;
         this.records = records;
         this.companies = companies;
         this.numbers = numbers;
         this.jobs = jobs;
+        this.links = links;
+        this.catalogue = catalogue;
+        this.inventory = inventory;
     }
 
     @Bean
@@ -60,16 +74,23 @@ class Repairs {
 
     @Bean
     RecordType helpRepair() {
-        return new RecordType(REPAIR, "Repair", "Repairs", "helpdesk.repair", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.text("product", "What it is").asRequired().searchable(), Field.link("contactId", "Customer", Contacts.CONTACT).asRequired(),
+        var stock = inventory.getIfAvailable();
+        var fields = new ArrayList<>(List.of(Field.text("number", "Number").asReadOnly().searchable(), Field.text("product", "What it is").asRequired().searchable(), Field.link("contactId", "Customer", Contacts.CONTACT).asRequired(),
                 Field.choice("state", "State", "RECEIVED", "Received", "QUOTED", "Waits for the customer", "AGREED", "Being repaired", "READY", "Ready", "RETURNED", "Given back", "DECLINED", "Customer said no").asReadOnly(), Field.text("serial", "Serial number").searchable(),
                 Field.of("receivedOn", "Received on", Kind.DATE).asRequired().startingWith("TODAY"), Field.of("promisedOn", "Promised for", Kind.DATE), Field.link("assigneeId", "Who repairs it", Field.MEMBER), Field.link("ticketId", "Ticket", TICKET).hiddenInList(),
                 Field.of("boughtOn", "Bought on", Kind.DATE).hiddenInList(), Field.of("warrantyMonths", "Months of warranty", Kind.WHOLE_NUMBER).startingWith("12").hiddenInList(), Field.of("warrantyUntil", "Warranty until", Kind.DATE).asReadOnly().hiddenInList(),
                 Field.choice("decision", "Does the warranty count", "DATE", "As the date says", "YES", "Yes, by decision", "NO", "No, by decision").asRequired().startingWith("DATE").hiddenInList(), Field.text("decisionReason", "Why it was decided so").hiddenInList(), Field.choice("warranty", "Warranty", "YES", "Yes", "NO", "No").asReadOnly(),
                 Field.of("problem", "What is wrong", Kind.LONG_TEXT).asRequired().searchable().hiddenInList(), Field.of("condition", "How it looked, and what came with it", Kind.LONG_TEXT).hiddenInList(), Field.of("found", "What was found and done", Kind.LONG_TEXT).hiddenInList(),
                 Field.lines("lines", "Parts and work", "helpdesk.repair_line", Field.choice("kind", "Kind", "PART", "Part", "WORK", "Work").asRequired().startingWith("PART"), Field.text("text", "What").asRequired(), Field.of("quantity", "Pieces or hours", Kind.DECIMAL).asRequired().startingWith("1"), Field.of("price", "Price each", Kind.MONEY).asRequired(),
-                        Field.of("neverFree", "Not in the warranty", Kind.YES_NO)),
-                Field.of("total", "Worth of the repair", Kind.MONEY).asReadOnly().hiddenInList(), Field.of("customerPays", "The customer pays", Kind.MONEY).asReadOnly(), Field.of("returnedOn", "Given back on", Kind.DATE).asReadOnly().hiddenInList(), Field.of("note", "Note for us", Kind.LONG_TEXT).hiddenInList())
-                .sortedBy("-receivedOn").beforeSave(this::check).printed(r -> "Repair", r -> null, "note", "decisionReason", "decision", "ownerId", "assigneeId", "ticketId")
+                        Field.of("neverFree", "Not in the warranty", Kind.YES_NO), Field.link("itemId", "Catalogue item", Catalogue.ITEM), Field.of("lots", "Batch or serial numbers", Kind.TAGS)),
+                Field.link("invoiceId", "Repair invoice", Accounting.INVOICE).asReadOnly().hiddenInList(),
+                Field.of("total", "Worth of the repair", Kind.MONEY).asReadOnly().hiddenInList(), Field.of("customerPays", "The customer pays", Kind.MONEY).asReadOnly(), Field.of("returnedOn", "Given back on", Kind.DATE).asReadOnly().hiddenInList(), Field.of("note", "Note for us", Kind.LONG_TEXT).hiddenInList()));
+        if (stock != null) {
+            fields.add(Field.link("warehouseId", "Parts warehouse", stock.placeType()).hiddenInList());
+            fields.add(Field.link("deliveryId", "Parts issued", "inventory.delivery").asReadOnly().hiddenInList());
+        }
+        var type = new RecordType(REPAIR, "Repair", "Repairs", "helpdesk.repair", "number", fields.toArray(Field[]::new))
+                .sortedBy("-receivedOn").beforeSave(this::check).printed(r -> "Repair", r -> null, "note", "decisionReason", "decision", "ownerId", "assigneeId", "ticketId", "warehouseId", "deliveryId", "lines.lots")
                 .lockedWhen(r -> OPEN.contains(r.text("state")) ? Optional.empty() : Optional.of(r.is("state", "READY") ? "It is ready. Open it again to change it." : "This repair is over."))
                 .beforeArchive(r -> { if (!List.of("RETURNED", "DECLINED").contains(r.text("state"))) throw Problem.conflict("Give the thing back first."); })
                 .action(new Action("quote", "Send the price", REPAIR + ".edit", true, r -> r.is("state", "RECEIVED"), this::quote))
@@ -77,7 +98,11 @@ class Repairs {
                 .action(new Action("ready", "It is ready", REPAIR + ".edit", true, r -> r.is("state", "AGREED"), this::ready))
                 .action(new Action("return", "Given back", REPAIR + ".edit", true, r -> r.is("state", "READY"), this::giveBack))
                 .action(new Action("decline", "Customer says no", REPAIR + ".edit", true, r -> r.is("state", "RECEIVED") || r.is("state", "QUOTED"), r -> set(r, "DECLINED", "the customer said no")))
-                .action(new Action("again", "Open again", REPAIR + ".edit", true, r -> r.is("state", "READY") || r.is("state", "DECLINED"), r -> set(r, "RECEIVED", "opened again")));
+                .action(new Action("again", "Open again", REPAIR + ".edit", true, r -> (r.is("state", "READY") || r.is("state", "DECLINED")) && r.link("invoiceId") == null && (stock == null || r.link("deliveryId") == null), r -> set(r, "RECEIVED", "opened again")))
+                .action(new Action("bill", "Create repair invoice", BILL, true, r -> finished(r) && r.link("invoiceId") == null && r.number("customerPays").signum() > 0, this::bill));
+        if (stock != null) type.action(new Action("issue", "Issue repair parts", ISSUE, true,
+                r -> finished(r) && r.link("deliveryId") == null && !parts(r).isEmpty(), this::issue));
+        return type;
     }
 
     private void check(Draft d) {
@@ -90,6 +115,8 @@ class Repairs {
         for (int i = 0; i < lines.size(); i++) {
             if (lines.get(i).get("quantity") instanceof BigDecimal q && q.signum() <= 0) d.problem("lines." + i + ".quantity", "Enter more than 0.");
             if (lines.get(i).get("price") instanceof BigDecimal p && p.signum() < 0) d.problem("lines." + i + ".price", "This cannot be below zero.");
+            if (lines.get(i).get("itemId") instanceof UUID item && "PART".equals(lines.get(i).get("kind")) && !catalogue.get(item).stocked())
+                d.problem("lines." + i + ".itemId", "Choose a stocked part, or leave the item empty for a part recorded by description.");
         }
         if (!d.problems().isEmpty() || d.date("receivedOn") == null) return;
         // The last day of the warranty still counts.
@@ -113,6 +140,41 @@ class Repairs {
             d.set("state", "RECEIVED");
             d.set("number", numbers.next("FIX", companies.get().today()));
         }
+    }
+
+    private static boolean finished(Rec repair) { return repair.is("state", "READY") || repair.is("state", "RETURNED"); }
+
+    private void bill(Rec repair) {
+        var lines = new ArrayList<OrderLinks.ToBill>();
+        for (var line : repair.lines("lines")) {
+            var price = (BigDecimal) line.get("price");
+            if (price.signum() == 0 || repair.is("warranty", "YES") && !Boolean.TRUE.equals(line.get("neverFree"))) continue;
+            var values = new HashMap<String, Object>(Map.of("description", line.get("text"), "quantity", line.get("quantity"), "price", price));
+            if (line.get("itemId") != null) values.put("itemId", line.get("itemId"));
+            lines.add(new OrderLinks.ToBill((UUID) line.get("id"), values));
+        }
+        if (lines.isEmpty()) throw Problem.conflict("There are no paid lines to invoice.");
+        var invoice = links.getObject().bill(REPAIR, repair.id(), Accounting.INVOICE,
+                Map.of("contactId", repair.link("contactId"), "reference", repair.text("number"), "taxIncluded", true), lines);
+        records.getObject().set(REPAIR, repair.id(), Map.of("invoiceId", invoice), "draft invoice created");
+    }
+
+    private static List<Goods.Line> parts(Rec repair) {
+        return repair.lines("lines").stream().filter(l -> "PART".equals(l.get("kind")) && l.get("itemId") != null)
+                .map(l -> new Goods.Line((UUID) l.get("itemId"), null, (BigDecimal) l.get("quantity"), null,
+                        l.get("lots") instanceof List<?> lots ? lots.stream().map(String.class::cast).toList() : List.of())).toList();
+    }
+
+    private void issue(Rec repair) {
+        var warehouse = repair.link("warehouseId");
+        if (warehouse == null) throw Problem.invalidField("warehouseId", "Choose where the parts will come from.");
+        var stock = inventory.getObject();
+        var delivery = stock.start(new Goods.Order(Goods.Way.DELIVER, repair.link("contactId"), companies.get().today(),
+                warehouse, repair.text("number"), "Parts for " + repair.text("number"), null, false, parts(repair)));
+        if (!stock.missing(delivery.type(), delivery.id()).isEmpty())
+            throw Problem.conflict("Some repair parts are unavailable in this warehouse.");
+        stock.finish(delivery.type(), delivery.id());
+        records.getObject().set(REPAIR, repair.id(), Map.of("deliveryId", delivery.id()), "parts issued from stock");
     }
 
     private void set(Rec r, String state, String done) { records.getObject().set(REPAIR, r.id(), Map.of("state", state), done); }

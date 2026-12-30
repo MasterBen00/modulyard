@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { get, post } from '../../core/api'
 import FormField from '../../core/ui/FormField.vue'
 import { useForm } from '../../core/ui/form'
@@ -14,18 +14,14 @@ const form = useForm()
 const chosen = ref<string[]>([])
 const day = ref(props.today)
 const plan = ref<VisitPlan | null>(null)
-const fee = ref<string | null>(null)
 const person = ref({ name: '', email: '', phone: '', website: '' })
 const note = ref('')
 const agreed = ref(false)
-const load = async (d: string) => {
-  const found = await get<VisitPlans>(`${props.base}/visit-times?services=${chosen.value.join()}&date=${d}`)
-  fee.value = found.fee
-  return found
-}
+const load = (d: string) => get<VisitPlans>(`${props.base}/visit-times?services=${chosen.value.join()}&date=${d}`)
+watch(plan, () => { agreed.value = false })
 async function book() {
   let made = { number: '', when: '', email: '' }
-  if (await form.submit(async () => { made = await post(`${props.base}/visit`, { ...person.value, note: note.value, agreed: agreed.value, date: day.value, price: plan.value!.price, steps: plan.value!.steps.map((s) => ({ service: s.service, time: s.time })) }) })) emit('done', made)
+  if (await form.submit(async () => { made = await post(`${props.base}/visit`, { ...person.value, note: note.value, agreed: agreed.value, date: day.value, price: plan.value!.price, fee: plan.value!.fee, steps: plan.value!.steps.map((s) => ({ service: s.service, time: s.time })) }) })) emit('done', made)
 }
 </script>
 
@@ -42,7 +38,7 @@ async function book() {
       <template v-if="plan && chosen.length > 1">
         <DetailFields v-model="person" :fields="form.fields.value" />
         <FormField v-slot="x" label="Anything we should know?" :error="form.fields.value.note"><textarea :id="x.id" v-model="note" class="input min-h-20" maxlength="2000" /></FormField>
-        <label v-if="fee" class="flex items-start gap-2.5 rounded-lg border border-line p-4 text-sm"><input v-model="agreed" type="checkbox" class="mt-0.5" /><span><span class="font-medium">I pay {{ fee }} if I do not come and do not cancel before.</span><span v-if="form.fields.value.agreed" role="alert" class="mt-1 block text-bad">{{ form.fields.value.agreed }}</span></span></label>
+        <label v-if="plan.fee" class="flex items-start gap-2.5 rounded-lg border border-line p-4 text-sm"><input v-model="agreed" type="checkbox" class="mt-0.5" /><span><span class="font-medium">I pay {{ plan.fee }} if I do not come and do not cancel before.</span><span v-if="form.fields.value.agreed" role="alert" class="mt-1 block text-bad">{{ form.fields.value.agreed }}</span></span></label>
         <UButton type="submit" size="lg" :loading="form.busy.value">Book now</UButton>
       </template>
       <p v-if="form.problem.value && !form.fields.value.agreed" role="alert" class="text-sm text-bad">{{ form.problem.value }}</p>

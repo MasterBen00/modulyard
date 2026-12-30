@@ -38,7 +38,7 @@ import org.springframework.stereotype.Component;
 class Passes {
 
     /** What a booking takes from its pass. Cancelled in time gives the visit back; cancelled late or not coming does not. */
-    private static final String COUNTS = "(state <> 'CANCELLED' OR late)";
+    static final String COUNTS = "(state <> 'CANCELLED' OR late)";
     /** Passes a booking can use: the customer's own, for this service, on that day, with enough visits left. */
     private static final String FITS = """
             SELECT p.id FROM bookings.booking b JOIN bookings.service s ON s.id = b.service_id JOIN bookings.pass p ON p.contact_id = b.contact_id AND p.state = 'ACTIVE' AND p.archived_at IS NULL AND b.date BETWEEN p.starts_on AND p.ends_on
@@ -76,6 +76,7 @@ class Passes {
             if (type.archived()) d.problem("typeId", "This pass is not sold any more.");
             d.setIfEmpty("price", type.number("price"));
             d.set("visits", type.get("visits"));
+            d.set("income", type.get("income"));
             d.setIfEmpty("endsOn", d.date("startsOn").plusDays((Integer) type.get("days") - 1L));
             d.set("state", "ACTIVE");
             d.set("used", 0);
@@ -114,6 +115,15 @@ class Passes {
             return;
         }
         throw Problem.conflict("This customer has no pass with a visit left for this.");
+    }
+
+    /** What the customer reads about a pass that fits their booking, or null. */
+    String offer(Rec booking) {
+        if (!booking.is("state", "BOOKED") || booking.get("passId") != null) return null;
+        var found = db.fetchOne("SELECT t.name, p.visits - p.used, p.ends_on FROM (" + FITS + ") x JOIN bookings.pass p ON p.id = x.id JOIN bookings.pass_type t ON t.id = p.type_id ORDER BY p.ends_on, p.id LIMIT 1", booking.id());
+        if (found == null) return null;
+        var left = found.get(1, Integer.class);
+        return found.get(0, String.class) + (left == null ? "" : ", " + (left == 1 ? "1 visit" : left + " visits") + " left") + ", until " + companies.get().date(found.get(2, java.time.LocalDate.class));
     }
 
     void drop(Rec booking) {
@@ -163,6 +173,7 @@ class Passes {
         RecordType bookingsPassType(Passes passes) {
             return RecordType.forSetUp(PASS_TYPE, "Kind of pass", "Kinds of pass", "bookings.pass_type", "name", Field.text("name", "Name").asRequired().searchable(), Field.of("price", "Price, with tax", Kind.MONEY).asRequired(),
                     whole("visits", "Visits. Empty: as often as they like"), whole("days", "Days it runs").startingWith("90").asRequired(), Field.link("itemId", "Item, for the invoice", Catalogue.ITEM).hiddenInList(),
+                    Field.choice("income", "The price counts as income", "INVOICE", "On the day of the invoice", "DAYS", "Day by day while it runs", "VISITS", "With each visit, and the rest when it ends").startingWith("INVOICE").hiddenInList(),
                     Field.lines("services", "Pays for", "bookings.pass_service", Field.link("serviceId", "Service", SERVICE).asRequired())).beforeSave(passes::checkType);
         }
 
@@ -170,7 +181,8 @@ class Passes {
         RecordType bookingsPass(Passes passes) {
             return new RecordType(PASS, "Pass", "Passes", "bookings.pass", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.link("typeId", "Kind of pass", PASS_TYPE).asRequired(), Field.link("contactId", "Customer", Contacts.CONTACT).asRequired(),
                     Field.choice("state", "State", "ACTIVE", "Active", "CANCELLED", "Cancelled").asReadOnly(), Field.of("startsOn", "First day", Kind.DATE).startingWith("TODAY"), Field.of("endsOn", "Last day", Kind.DATE), Field.of("price", "Price, with tax", Kind.MONEY),
-                    whole("visits", "Visits").asReadOnly(), whole("used", "Used").asReadOnly(), Field.link("invoiceId", "Invoice", Accounting.INVOICE).asReadOnly().hiddenInList(), Field.of("note", "Note", Kind.LONG_TEXT).hiddenInList())
+                    whole("visits", "Visits").asReadOnly(), whole("used", "Used").asReadOnly(), Field.choice("income", "Counts as income", "INVOICE", "On the day of the invoice", "DAYS", "Day by day while it runs", "VISITS", "With each visit, and the rest when it ends").asReadOnly().hiddenInList(),
+                    Field.of("setAside", "Price without tax, paid ahead", Kind.MONEY).asReadOnly().hiddenInList(), Field.of("earned", "Counted as income so far", Kind.MONEY).asReadOnly().hiddenInList(), Field.link("invoiceId", "Invoice", Accounting.INVOICE).asReadOnly().hiddenInList(), Field.of("note", "Note", Kind.LONG_TEXT).hiddenInList())
                     .sortedBy("-startsOn").beforeSave(passes::check).lockedWhen(r -> r.is("state", "CANCELLED") ? Optional.of("This was cancelled.") : Optional.empty())
                     .beforeArchive(r -> { if (!r.is("state", "CANCELLED")) throw Problem.conflict("Cancel this first."); })
                     .action(new Action("bill", "Start an invoice", BookingMoney.BILL, false, r -> r.is("state", "ACTIVE") && r.number("price").signum() > 0 && !passes.billed(r), passes::bill))

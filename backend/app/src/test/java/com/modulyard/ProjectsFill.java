@@ -17,6 +17,8 @@ class ProjectsFill implements Fill {
         add(owner, "projects.rate", Map.of("roleId", role, "rate", 90));
         add(owner, "projects.template", Map.of("name", "Move house", "lines", List.of(Map.of("name", "Pack"))));
         var project = p.project("Office move", Map.of("members", List.of(Map.of("userId", p.me, "roleId", role))));
+        var fixedProject = p.project("Archive move", Map.of("billing", "FIXED", "price", 1000));
+        add(owner, "projects.change_order", Map.of("projectId", fixedProject, "name", "Extra packing", "scope", "Pack the archive", "priceDelta", 200, "evidence", "Client request"));
         var first = p.task(project, "Pack", Map.of("people", List.of(Map.of("userId", p.me)), "checklist", List.of(Map.of("text", "Boxes"))));
         p.task(project, "Drive", Map.of("waits", List.of(Map.of("taskId", first))));
         p.approved(owner, project, first, 1, 2);

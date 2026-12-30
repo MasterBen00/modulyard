@@ -20,6 +20,9 @@ test('a tenant and an owner see their home in the portal', async ({ page, browse
   expect((await page.request.post(`/api/records/property.lease/${lease}/actions/start`, { headers: { 'X-XSRF-TOKEN': csrf } })).ok()).toBe(true)
   await create(page, 'property.hall', { name: `Party room ${place}`, propertyId: house, opens: '10:00', closes: '22:00', price: 25 })
   await create(page, 'property.visitor', { name: 'Gus Guest', unitId: unit, why: 'Delivery' })
+  // A meeting tomorrow, with a question that only owners answer.
+  const meeting = await create(page, 'property.meeting', { name: `Meeting ${place}`, propertyId: house, meetsAt: new Date(Date.now() + 86_400_000).toISOString(), quorum: 10, topics: [{ name: 'Paint the stairs', needs: 'HALF' }] })
+  expect((await page.request.post(`/api/records/property.meeting/${meeting}/actions/call`, { headers: { 'X-XSRF-TOKEN': csrf } })).ok()).toBe(true)
   const { url } = await (await page.request.get('/api/contacts/portal')).json()
 
   for (const [who, contact, sees] of [['tina', tenant, 'Gus Guest'], ['lora', owner, 'What I own']] as const) {
@@ -37,6 +40,25 @@ test('a tenant and an owner see their home in the portal', async ({ page, browse
     await guest.getByLabel('Code from the email (required)').fill(code)
     await guest.getByRole('button', { name: 'Sign in' }).click()
     await expect(guest.getByText(sees).first()).toBeVisible()
+    await noSidewaysScroll(guest)
+    if (who === 'tina') {
+      await expect(guest.getByText('Paint the stairs')).toHaveCount(0)
+      await guest.getByRole('button', { name: 'Report a problem' }).first().click()
+      await guest.getByLabel(/What is broken/).fill('The tap drips')
+      await guest.locator('input[type=file]').setInputFiles({ name: 'tap.png', mimeType: 'image/png', buffer: await guest.screenshot() })
+      await expect(guest.getByAltText('The photo you chose')).toBeVisible()
+      await guest.screenshot({ path: `test-results/shots/resident-photo-${info.project.name}.png` })
+      await guest.getByRole('button', { name: 'Send', exact: true }).click()
+      await expect(guest.getByRole('dialog')).toHaveCount(0)
+    } else {
+      const meetings = guest.getByRole('button', { name: /meetings/i }).or(guest.getByRole('tab', { name: /meetings/i }))
+      if (await meetings.count()) await meetings.first().click()
+      await guest.getByRole('button', { name: 'Vote', exact: true }).click()
+      await guest.getByLabel('Paint the stairs').selectOption({ label: 'Yes' })
+      await guest.screenshot({ path: `test-results/shots/resident-vote-${info.project.name}.png` })
+      await guest.getByRole('button', { name: 'Send', exact: true }).click()
+      await expect(guest.getByRole('button', { name: 'Change your vote' })).toBeVisible()
+    }
     await noSidewaysScroll(guest)
     await guest.screenshot({ path: `test-results/shots/resident-${who}-${info.project.name}.png`, fullPage: true })
     await context.close()

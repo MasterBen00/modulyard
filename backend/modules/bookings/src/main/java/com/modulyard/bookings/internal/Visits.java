@@ -29,8 +29,8 @@ class Visits {
 
     record Step(UUID service, String name, String time, int minutes) {}
     /** @param waiting minutes between the services, all together; @param price only for the page of customers */
-    record Plan(String starts, String ends, int waiting, List<Step> steps, String price) {
-        Plan costs(String price) { return new Plan(starts, ends, waiting, steps, price); }
+    record Plan(String starts, String ends, int waiting, List<Step> steps, String price, String fee) {
+        Plan costs(String price, String fee) { return new Plan(starts, ends, waiting, steps, price, fee); }
     }
     record Wish(UUID service, String time) {}
     record Other(UUID id, String number, String service, String time, String state) {}
@@ -107,7 +107,7 @@ class Visits {
                 before = s;
             }
             if (steps.size() < services.size() || at > 24 * 60) continue;
-            var plan = new Plan(clock(start), clock(at % (24 * 60)), waiting, List.copyOf(steps), null);
+            var plan = new Plan(clock(start), clock(at % (24 * 60)), waiting, List.copyOf(steps), null, null);
             best.merge(start, plan, (a, b) -> Comparator.comparingInt(Plan::waiting).compare(a, b) <= 0 ? a : b);
         }
     }

@@ -37,8 +37,12 @@ class ResidentPortal {
     private final ObjectProvider<Records> records;
     private final Company.Current companies;
     private final Places places;
+    private final Meetings meetings;
+    private final ObjectProvider<com.modulyard.platform.records.RecordFiles> files;
 
-    ResidentPortal(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Places places) {
+    ResidentPortal(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Places places, Meetings meetings, ObjectProvider<com.modulyard.platform.records.RecordFiles> files) {
+        this.meetings = meetings;
+        this.files = files;
         this.db = db;
         this.records = records;
         this.companies = companies;
@@ -80,7 +84,7 @@ class ResidentPortal {
                     all.add(new Item(r.get(0, UUID.class), "Visitor: " + r.get(1), r.get(4, LocalDate.class), null, switch (state) { case "WAITING" -> "May they come in?"; case "APPROVED" -> "May come in"; case "REFUSED" -> "Refused"; default -> "Inside now"; }, waits, r.get(2) == null ? List.of() : List.of(r.get(2, String.class)), null, acts));
                 });
                 homes(contact, "SELECT u.id, u.name, p.name, p.id FROM property.unit u JOIN home h ON h.id = u.id JOIN property.property p ON p.id = u.property_id ORDER BY p.name, u.name").forEach(r -> {
-                    var acts = new ArrayList<>(List.of(new Act("repair", "Report a problem", List.of(ask("name", "What is broken?", "TEXT", true), ask("about", "More about it", "LONG", false))),
+                    var acts = new ArrayList<>(List.of(new Act("repair", "Report a problem", List.of(ask("name", "What is broken?", "TEXT", true), ask("about", "More about it", "LONG", false), ask("photo", "A photo of it", "PHOTO", false))),
                             new Act("visitor", "Announce a visitor", List.of(ask("name", "Name", "TEXT", true), ask("day", "Day. Empty for today", "DATE", false), ask("why", "Why, such as a delivery", "TEXT", false), ask("vehicle", "Number plate", "TEXT", false)))));
                     db.fetch("SELECT id, name, opens, closes, price, per FROM property.hall WHERE property_id = ?::uuid AND archived_at IS NULL ORDER BY name LIMIT 8", r.get(3)).forEach(h -> acts.add(new Act("hall " + h.get(0), "Ask for " + h.get(1),
                             List.of(ask("day", "Day", "DATE", true), ask("starts", "From, such as 18:00. Open " + h.get(2) + " to " + h.get(3), "TEXT", true), ask("ends", "Until, such as 21:00", "TEXT", true), ask("people", "How many people", "NUMBER", false)))));
@@ -115,8 +119,13 @@ class ResidentPortal {
                 more.put("unitId", item);
                 if (act.equals("repair")) {
                     more.put("contactId", contact);
-                    more.putAll(values);
-                    all.make(REPAIR, more);
+                    more.put("name", values.get("name"));
+                    more.put("about", values.get("about"));
+                    var repair = all.make(REPAIR, more);
+                    if (values.get("photo") != null) {
+                        var photo = PortalPart.photo(values.get("photo"));
+                        files.getObject().add(REPAIR, repair, PortalPart.photoName(photo), photo);
+                    }
                     return "Thank you. We tell you when it is planned.";
                 }
                 var day = values.get("day");
@@ -177,6 +186,45 @@ class ResidentPortal {
                     return new Item(r.get(0, UUID.class), r.get(1) + ", " + r.get(2), null, let ? company.currencyCode() + " " + company.money(r.get(4, java.math.BigDecimal.class)) + (r.get(6).equals("1") ? " a month" : " for " + r.get(6) + " months") : null,
                             !let ? "Not rented" : r.get(5) == null ? "Rented" : "Rented until " + company.date(r.get(5, LocalDate.class)), false, about, null, List.of());
                 });
+            }
+        };
+    }
+
+    /** Owners vote before the meeting, and see afterwards what was decided. */
+    @Bean
+    PortalPart portalMeetings() {
+        return new PortalPart() {
+            @Override public About about() { return new About("meetings", "Meetings of the owners", "property", 8); }
+
+            @Override public List<Item> items(UUID contact) {
+                var company = companies.get();
+                return db.fetch(OWNED + """
+                        SELECT DISTINCT m.id, m.name, m.meets_at, m.place, m.agenda, p.name FROM property.meeting m JOIN property.property p ON p.id = m.property_id
+                          JOIN property.unit u ON u.property_id = m.property_id AND (m.building_id IS NULL OR u.building_id = m.building_id) AND u.kind <> 'SHARED' JOIN own ON own.id = u.id
+                         WHERE m.archived_at IS NULL AND (m.state = 'CALLED' OR m.state = 'CLOSED' AND m.meets_at > now() - interval '1 year') ORDER BY m.meets_at DESC, m.id LIMIT 20""", contact).map(r -> {
+                    var id = r.get(0, UUID.class);
+                    var view = meetings.view(id);
+                    boolean open = view.state().equals("CALLED");
+                    var mine = view.voters().stream().filter(v -> v.contactId().equals(contact)).toList();
+                    var votes = mine.stream().map(Meetings.Voter::votes).filter(v -> !v.isEmpty()).findFirst().orElse(Map.of());
+                    var about = new ArrayList<String>(List.of(r.get(5, String.class) + ", " + company.moment(r.get(2, OffsetDateTime.class)) + (r.get(3) == null ? "" : ", " + r.get(3))));
+                    if (open && r.get(4) != null) about.addAll(r.get(4, String.class).lines().filter(l -> !l.isBlank()).toList());
+                    if (!open) {
+                        for (var t : view.topics()) about.add(t.name() + ": " + (Boolean.TRUE.equals(t.passed()) ? "passed" : "did not pass") + ", " + company.number(t.yes()) + " yes and " + company.number(t.no()) + " no");
+                        if (view.minutes() != null) about.addAll(view.minutes().lines().filter(l -> !l.isBlank()).toList());
+                    }
+                    var answers = List.of(new Choice("YES", "Yes"), new Choice("NO", "No"), new Choice("NEITHER", "Neither yes nor no"));
+                    return new Item(id, r.get(1, String.class), r.get(2, OffsetDateTime.class).atZoneSameInstant(company.timeZone()).toLocalDate(), null, !open ? "Closed" : votes.isEmpty() ? "Please vote" : "You voted", open && votes.isEmpty(), about, null, !open || mine.isEmpty() ? List.of()
+                            : List.of(new Act("vote", votes.isEmpty() ? "Vote" : "Change your vote", view.topics().stream().map(t -> new Ask(t.id().toString(), t.name(), "CHOICE", false, votes.get(t.id()), answers)).toList())));
+                });
+            }
+
+            @Override public String run(String act, UUID contact, UUID item, Map<String, String> values, String who) {
+                var votes = new HashMap<UUID, String>();
+                values.forEach((topic, choice) -> votes.put(UUID.fromString(topic), choice));
+                if (votes.isEmpty()) throw Problem.invalid("Answer at least one question.");
+                meetings.voteAlone(item, contact, votes, who);
+                return "Thank you. You can change your vote until the meeting is closed.";
             }
         };
     }

@@ -27,7 +27,7 @@ export function hoursShown(open: { from: number; to: number }[]): { from: number
   return { from: Math.floor(Math.min(...open.map((o) => o.from)) / 60) * 60, to: Math.ceil(Math.max(...open.map((o) => o.to)) / 60) * 60 }
 }
 
-export interface VisitPlan { starts: string; ends: string; waiting: number; steps: { service: string; name: string; time: string; minutes: number }[]; price: string | null }
+export interface VisitPlan { starts: string; ends: string; waiting: number; steps: { service: string; name: string; time: string; minutes: number }[]; price: string | null; fee: string | null }
 /** Price and fee are only known on the page of customers. */
 export interface VisitPlans { plans: VisitPlan[]; fee: string | null }
 export interface FreeDay { date: string; times: string[] }
@@ -43,10 +43,11 @@ export function useRefresh() {
 }
 
 export interface Money {
-  price: string; deposit: string; paid: string; left: string; kept: string | null; giveBack: string; billable: string | null
+  price: string; deposit: string; depositDue: string; paid: string; left: string; kept: string | null; giveBack: string; billable: string | null
   payments: { id: string; number: string; date: string; refund: boolean; amount: string; state: string; account: string }[]
   invoice: { id: string; number: string | null; state: string; total: string; balance: string } | null
   accounts: { id: string; name: string }[]
+  consent: { agreedFee: string; agreedAt: string; waivedAt: string | null } | null
 }
 
 export interface Block { resource: string; date: string; from: number; to: number; prepare: number; clean: number; kind: 'BOOKING' | 'SESSION' | 'HOLD' | 'BUSY'; id: string | null; version: number | null; title: string; about: string | null; state: string | null; canMove: boolean }

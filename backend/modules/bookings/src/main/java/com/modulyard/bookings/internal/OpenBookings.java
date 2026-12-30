@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +50,9 @@ class OpenBookings {
     record Booked(String number, String service, String when, String email) {}
     record Wait(UUID service, UUID session, LocalDate from, LocalDate to, Integer people, String name, String email, String phone, String website) {}
     record Mine(String company, String number, UUID service, String serviceName, boolean isClass, String when, LocalDate date, String time, int minutes, int people, String state, String price, String deposit, String paid,
-            String noMove, String noCancel, String keeps, String rule, boolean mayArrive, String fee, VisitForms.Form form, String meeting) {}
+            String noMove, String noCancel, String keeps, String rule, boolean mayArrive, String fee, VisitForms.Form form, String meeting, String pay, String payAll, String pass, boolean withPass) {}
+    record Way(boolean all) {}
+    record Address(String url) {}
     record Offer(String company, String service, String when, int people, String price, String deposit, Instant until) {}
     record Why(String reason) {}
 
@@ -72,9 +75,15 @@ class OpenBookings {
     private final int most;
     private final VisitForms forms;
     private final Visits visits;
+    private final StaffCalendar staffCalendar;
+    private final Passes passes;
+    private final String webUrl;
 
     OpenBookings(DSLContext db, TransactionTemplate transaction, Company.Current companies, Records records, Places places, Holds holds, BookingRules rules, BookingSteps steps, BookingMoney money, BookingsController desk, WaitingList waiting,
-            Messages messages, Settings settings, Throttle throttle, @Value("${modulyard.bookings.sends-per-10-minutes:15}") int most, VisitForms forms, Visits visits) {
+            Messages messages, Settings settings, Throttle throttle, @Value("${modulyard.bookings.sends-per-10-minutes:15}") int most, VisitForms forms, Visits visits, StaffCalendar staffCalendar, Passes passes, @Value("${modulyard.web-url}") String webUrl) {
+        this.webUrl = webUrl;
+        this.passes = passes;
+        this.staffCalendar = staffCalendar;
         this.visits = visits;
         this.forms = forms;
         this.db = db;
@@ -105,6 +114,13 @@ class OpenBookings {
     }
 
     private void once(String action, HttpServletRequest request) { throttle.use("bookings " + action + " " + Actor.current().companyId(), request.getRemoteAddr(), most); }
+
+    @GetMapping("/calendar/{token}.ics")
+    ResponseEntity<String> calendar(@PathVariable String token, HttpServletRequest request) {
+        var file = inside(token, request, () -> staffCalendar.file(token));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(new MediaType("text", "calendar", Map.of("charset", "utf-8"))).body(file.getBody());
+    }
 
     private void page(String code) {
         var s = settings.get();
@@ -187,8 +203,9 @@ class OpenBookings {
             var token = holds.make(s, s.isClass() ? choice.session() : null, choice.date(), choice.time(), people, until, null);
             var hold = holds.find(token);
             var price = price(s, hold);
-            holds.price(hold, price);
-            return new Held(token, until, messages.when(hold.date(), hold.time(), s.zone().getId()), money(price), money(rules.deposit(s, price)), money(steps.fee(s.id(), price)));
+            var fee = steps.fee(s.id(), price);
+            holds.quote(hold, price, fee);
+            return new Held(token, until, messages.when(hold.date(), hold.time(), s.zone().getId()), money(price), money(rules.deposit(s, price)), money(fee));
         });
     }
 
@@ -257,7 +274,7 @@ class OpenBookings {
         return records.get(BOOKING, records.make(BOOKING, values));
     }
 
-    record VisitBooking(LocalDate date, List<Visits.Wish> steps, String name, String email, String phone, String note, String website, Boolean agreed, String price) {}
+    record VisitBooking(LocalDate date, List<Visits.Wish> steps, String name, String email, String phone, String note, String website, Boolean agreed, String price, String fee) {}
 
     private List<Places.Service> several(List<UUID> ids) {
         if (ids == null || ids.size() > Visits.MOST) throw Problem.invalid("Choose between 2 and 4 services.");
@@ -270,15 +287,19 @@ class OpenBookings {
             page(code);
             var all = several(services);
             var plans = visits.plans(all, date, true);
-            var known = new HashMap<String, BigDecimal>();
-            BigDecimal fee = BigDecimal.ZERO;
-            for (var s : all) {
-                var late = steps.fee(s.id(), rules.price(s, 1, null, date, null, List.of()));
-                if (late != null) fee = fee.add(late);
-            }
-            var priced = plans.stream().map(p -> p.costs(money(p.steps().stream().map(x -> known.computeIfAbsent(x.service() + x.time(),
-                    k -> rules.price(all.stream().filter(s -> s.id().equals(x.service())).findFirst().orElseThrow(), 1, null, date, x.time(), List.of()))).reduce(BigDecimal.ZERO, BigDecimal::add)))).toList();
-            return new BookingsController.VisitTimes(priced, money(fee));
+            record Quote(BigDecimal price, BigDecimal fee) {}
+            var known = new HashMap<String, Quote>();
+            var priced = plans.stream().map(p -> {
+                var quotes = p.steps().stream().map(x -> known.computeIfAbsent(x.service() + x.time(), k -> {
+                    var s = all.stream().filter(svc -> svc.id().equals(x.service())).findFirst().orElseThrow();
+                    var price = rules.price(s, 1, null, date, x.time(), List.of());
+                    return new Quote(price, steps.fee(s.id(), price));
+                })).toList();
+                var total = quotes.stream().map(Quote::price).reduce(BigDecimal.ZERO, BigDecimal::add);
+                var fee = quotes.stream().map(Quote::fee).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+                return p.costs(money(total), money(fee));
+            }).toList();
+            return new BookingsController.VisitTimes(priced, null);
         });
     }
 
@@ -291,11 +312,18 @@ class OpenBookings {
             if (d.note() != null && d.note().length() > 2000) throw Problem.invalidField("note", "Use at most 2,000 characters.");
             var all = several(d.steps() == null ? null : d.steps().stream().map(Visits.Wish::service).toList());
             once("book", request);
-            boolean fees = d.date() != null && all.stream().anyMatch(s -> steps.fee(s.id(), rules.price(s, 1, null, d.date(), null, List.of())) != null);
-            if (fees && !Boolean.TRUE.equals(d.agreed())) throw Problem.invalidField("agreed", "Tick this to book. You pay it only when you do not come and do not tell us before.");
             if (d.date() == null || d.steps().stream().anyMatch(x -> !Places.isTime(x.time()))) throw Problem.invalid("Choose a time first.");
             var prices = new java.util.ArrayList<BigDecimal>();
-            for (int i = 0; i < all.size(); i++) prices.add(rules.price(all.get(i), 1, null, d.date(), d.steps().get(i).time(), List.of()));
+            var fees = new HashMap<UUID, BigDecimal>();
+            for (int i = 0; i < all.size(); i++) {
+                var priceAtTime = rules.price(all.get(i), 1, null, d.date(), d.steps().get(i).time(), List.of());
+                prices.add(priceAtTime);
+                var feeAtTime = steps.fee(all.get(i).id(), priceAtTime);
+                if (feeAtTime != null) fees.put(all.get(i).id(), feeAtTime);
+            }
+            var feeTotal = money(fees.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
+            if (!java.util.Objects.equals(feeTotal, d.fee())) throw Problem.conflict("The no-show fee changed. Please choose the time again.");
+            if (feeTotal != null && !Boolean.TRUE.equals(d.agreed())) throw Problem.invalidField("agreed", "Tick this to book. You pay it only when you do not come and do not tell us before.");
             var price = money(prices.stream().reduce(BigDecimal.ZERO, BigDecimal::add));
             if (!java.util.Objects.equals(price, d.price())) throw Problem.conflict("The price is " + (price == null ? "different" : price) + " now. Please choose the time again.");
             var phone = line(d.phone());
@@ -304,7 +332,7 @@ class OpenBookings {
             var visit = visits.book(d.steps(), d.date(), values, prices, true);
             for (var id : db.fetch("SELECT id FROM bookings.booking WHERE visit = ? ORDER BY starts_at", visit).getValues(0, UUID.class)) {
                 var made = records.get(BOOKING, id);
-                var fee = steps.fee(made.link("serviceId"), made.number("price"));
+                var fee = fees.get(made.link("serviceId"));
                 if (fee != null) records.set(BOOKING, id, Map.of("noShowFee", fee, "agreedAt", java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC)), "agreed to pay " + money(fee) + " when they do not come");
             }
             return new Booked(visit, all.stream().map(Places.Service::name).collect(java.util.stream.Collectors.joining(", ")), messages.when(d.date(), d.steps().getFirst().time(), all.getFirst().zone().getId()), d.email().strip());
@@ -325,8 +353,7 @@ class OpenBookings {
             var hold = d.hold() == null ? null : holds.find(d.hold());
             if (hold == null) throw Problem.conflict(OVER);
             // Nobody pays for something that was not clear to them before they booked.
-            var service = places.service(hold.service());
-            var fee = steps.fee(service.id(), price(service, hold));
+            var fee = hold.quotedFee();
             if (fee != null && !Boolean.TRUE.equals(d.agreed())) throw Problem.invalidField("agreed", "Tick this to book. You pay it only when you do not come and do not tell us before.");
             var phone = line(d.phone());
             var made = book(hold, contact(d.name(), d.email(), d.phone()), line(d.name()) + (phone == null ? "" : ", " + phone), clean(d.note(), 2000));
@@ -419,8 +446,20 @@ class OpenBookings {
         var s = places.service(r.link("serviceId"));
         var paid = money.paid(r.id());
         var kept = steps.late(r) ? steps.kept(r) : BigDecimal.ZERO;
+        var due = money.payable(r);
+        var left = r.number("price").subtract(paid);
         return new Mine(companies.get().name(), r.text("number"), s.id(), s.name(), s.isClass(), messages.when(r.date("date"), r.text("time"), r.text("timeZone")), r.date("date"), r.text("time"), (Integer) r.get("minutes"), (Integer) r.get("people"), r.text("state"),
-                money(r.number("price")), money(r.number("deposit")), money(paid), noMove(r), noCancel(r), money(kept), rule(s.id()), noArrive(r) == null, money(r.number("noShowFee")), r.is("state", "BOOKED") ? forms.form(s.id(), r.id()) : null, r.is("state", "BOOKED") || r.is("state", "ARRIVED") ? r.text("meetingLink") : null);
+                money(r.number("price")), money(r.number("deposit")), money(paid), noMove(r), noCancel(r), money(kept), rule(s.id()), noArrive(r) == null, money(r.number("noShowFee")), r.is("state", "BOOKED") ? forms.form(s.id(), r.id()) : null, r.is("state", "BOOKED") || r.is("state", "ARRIVED") ? r.text("meetingLink") : null, money(due), due == null || left.compareTo(due) <= 0 ? null : money(left),
+                paid.signum() > 0 ? null : passes.offer(r), r.get("passId") != null);
+    }
+
+    @PostMapping("/my/{token}/pay")
+    ResponseEntity<Address> pay(@PathVariable String token, @RequestBody Way way, HttpServletRequest request) {
+        var page = inside(token, request, () -> money.page(mine(token), webUrl + "/open/bookings/my/" + token, way.all())).getBody();
+        // The service is asked after the transaction, as its answer can take a while.
+        try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Address(money.open(page)));
+        }
     }
 
     @GetMapping("/my/{token}")
@@ -483,6 +522,18 @@ class OpenBookings {
             var no = noArrive(r);
             if (no != null) throw Problem.conflict(no);
             steps.arrive(r);
+            return view(records.get(BOOKING, r.id()));
+        });
+    }
+
+    /** The link was sent to the customer's own address, so whoever opens it may use the customer's pass. */
+    @PostMapping("/my/{token}/pass")
+    ResponseEntity<Mine> pass(@PathVariable String token, HttpServletRequest request) {
+        return inside(token, request, () -> {
+            var r = records.lock(BOOKING, mine(token).id());
+            if (money.paid(r.id()).signum() > 0) throw Problem.conflict("You have paid for this already." + CONTACT_US);
+            if (passes.offer(r) == null) throw Problem.conflict("There is no pass with a visit left for this." + CONTACT_US);
+            passes.use(r);
             return view(records.get(BOOKING, r.id()));
         });
     }

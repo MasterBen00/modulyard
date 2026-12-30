@@ -76,16 +76,17 @@ class BookingsTypes {
                 Field.link("branchId", "Branch", BRANCH).asReadOnly().hiddenInList(), Field.text("series", "Series").asReadOnly().hiddenInList(), Field.text("visit", "Visit").asReadOnly().hiddenInList(), whole("moves", "Moved by the customer").asReadOnly().hiddenInList(),
                 Field.of("arrivedAt", "Checked in at", Kind.MOMENT).asReadOnly().hiddenInList(), Field.of("calledAt", "Called in at", Kind.MOMENT).asReadOnly().hiddenInList(), Field.of("finishedAt", "Finished at", Kind.MOMENT).asReadOnly().hiddenInList(), Field.of("cancelledAt", "Cancelled at", Kind.MOMENT).asReadOnly().hiddenInList(),
                 Field.text("meetingLink", "Video call").asReadOnly().hiddenInList(), Field.text("cancelReason", "Why it was cancelled").asReadOnly().hiddenInList(), Field.of("late", "Cancelled late", Kind.YES_NO).asReadOnly().hiddenInList(), Field.of("kept", "Deposit kept", Kind.MONEY).asReadOnly().hiddenInList(),
-                Field.of("noShowFee", "Agreed to pay when they do not come", Kind.MONEY).asReadOnly().hiddenInList(), Field.of("agreedAt", "Agreed at", Kind.MOMENT).asReadOnly().hiddenInList(), Field.link("invoiceId", "Invoice", Accounting.INVOICE).asReadOnly().hiddenInList(), Field.link("passId", "Paid with pass", Bookings.PASS).asReadOnly().hiddenInList());
+                Field.of("noShowFee", "Agreed to pay when they do not come", Kind.MONEY).asReadOnly().hiddenInList(), Field.of("agreedAt", "Agreed at", Kind.MOMENT).asReadOnly().hiddenInList(),
+                Field.of("feeWaivedAt", "No-show fee waived at", Kind.MOMENT).asReadOnly().hiddenInList(), Field.link("invoiceId", "Invoice", Accounting.INVOICE).asReadOnly().hiddenInList(), Field.link("passId", "Paid with pass", Bookings.PASS).asReadOnly().hiddenInList());
         return type.sortedBy("-date").beforeSave(passes::checkBooking).beforeSave(rules::check).afterSave(rules::saved).afterSave(passes::changed).beforeArchive(rules::archive).lockedWhen(BookingRules::locked)
-                .printed(r -> "Booking", r -> null, "state", "note", "channel", "bookedAs", "series", "visit", "moves", "startsAt", "endsAt", "arrivedAt", "calledAt", "finishedAt", "cancelledAt", "late", "kept", "noShowFee", "agreedAt", "outsideHours", "invoiceId", "minutes", "sessionId", "passId")
+                .printed(r -> "Booking", r -> null, "state", "note", "channel", "bookedAs", "series", "visit", "moves", "startsAt", "endsAt", "arrivedAt", "calledAt", "finishedAt", "cancelledAt", "late", "kept", "noShowFee", "agreedAt", "feeWaivedAt", "outsideHours", "invoiceId", "minutes", "sessionId", "passId")
                 .action(step("arrive", "Check in", false, access, r -> r.is("state", "BOOKED"), steps::arrive))
                 .action(step("call", "Call in", false, access, r -> r.is("state", "ARRIVED"), steps::call))
                 .action(step("finish", "Finish", false, access, r -> BookingRules.ACTIVE.contains(r.text("state")) && BookingSteps.started(r), steps::finish))
                 .action(step("use_pass", "Use a pass", false, access, passes::fits, passes::use))
                 .action(step("drop_pass", "Take the pass off", true, access, r -> r.get("passId") != null && !r.is("state", "CANCELLED"), passes::drop))
                 .action(step("no_show", "Did not come", true, access, r -> r.is("state", "BOOKED") && BookingSteps.started(r), steps::noShow))
-                .action(step("waive_fee", "Let them off the no-show fee", true, access, r -> r.is("state", "NO_SHOW") && r.number("noShowFee") != null && r.number("noShowFee").signum() > 0 && r.get("invoiceId") == null, steps::waive))
+                .action(step("waive_fee", "Let them off the no-show fee", true, access, r -> r.is("state", "NO_SHOW") && BookingMoney.collectableFee(r).signum() > 0 && r.get("invoiceId") == null, steps::waive))
                 .action(step("cancel", "Cancel booking", true, access, r -> BookingRules.ACTIVE.contains(r.text("state")), steps::cancel))
                 .action(step("back", "Put back to booked", true, access, r -> List.of("ARRIVED", "DONE", "NO_SHOW").contains(r.text("state")), steps::back));
     }

@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 class Holds {
 
     /** @param resources who and what it keeps; empty for a class */
-    record Hold(UUID id, UUID service, UUID session, LocalDate date, String time, int people, UUID waiting, Instant until, List<UUID> resources, BigDecimal price) {}
+    record Hold(UUID id, UUID service, UUID session, LocalDate date, String time, int people, UUID waiting, Instant until, List<UUID> resources, BigDecimal price, BigDecimal quotedFee) {}
 
     private final DSLContext db;
     private final Places places;
@@ -66,14 +66,16 @@ class Holds {
 
     /** Locks it, so it can become only one booking. Null when its time is over. */
     Hold find(String token) {
-        var r = db.fetchOne("SELECT id, service_id, session_id, date, time, people, waiting_id, ends_at, price FROM bookings.hold WHERE token_hash = ? AND ends_at > clock_timestamp() FOR UPDATE", Tokens.hash(token));
+        var r = db.fetchOne("SELECT id, service_id, session_id, date, time, people, waiting_id, ends_at, price, quoted_fee FROM bookings.hold WHERE token_hash = ? AND ends_at > clock_timestamp() FOR UPDATE", Tokens.hash(token));
         if (r == null) return null;
         var id = r.get(0, UUID.class);
         return new Hold(id, r.get(1, UUID.class), r.get(2, UUID.class), r.get(3, LocalDate.class), r.get(4, String.class), r.get(5, Integer.class), r.get(6, UUID.class), r.get(7, OffsetDateTime.class).toInstant(),
-                db.fetch("SELECT resource_id FROM bookings.taken WHERE hold_id = ?::uuid ORDER BY id", id).getValues(0, UUID.class), r.get(8, BigDecimal.class));
+                db.fetch("SELECT resource_id FROM bookings.taken WHERE hold_id = ?::uuid ORDER BY id", id).getValues(0, UUID.class), r.get(8, BigDecimal.class), r.get(9, BigDecimal.class));
     }
 
-    void price(Hold hold, BigDecimal price) { db.execute("UPDATE bookings.hold SET price = ? WHERE id = ?::uuid", price, hold.id()); }
+    void quote(Hold hold, BigDecimal price, BigDecimal fee) {
+        db.execute("UPDATE bookings.hold SET price = ?, quoted_fee = ? WHERE id = ?::uuid", price, fee, hold.id());
+    }
 
     void end(Hold hold) {
         if (hold.session() != null) places.session(hold.session(), true);

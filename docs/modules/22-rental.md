@@ -109,3 +109,11 @@ Say on each unit in which branch it stands. From then on a rental that starts in
 - The online page asks where to pick up and where to bring back.
 
 Counted pieces, such as chairs, are not divided over branches. Make an item for each branch when you need that.
+
+### Recover a shortage
+
+The Rental manager can open **Compare recovery options** on a quote for one individually tracked unit. It shows units at pickup, units that can move from another branch, compatible substitutes and available units on agreed supplier hires. Set the same **Compatible substitute group** on items staff can swap for one another. Choosing a substitute updates the price and deposit on the quote for review before reservation. If there is no usable supplier hire yet, **Record supplier quote** opens a draft for the required days.
+
+An internal transfer cost can be entered under **One-way prices**. The branch move reserves the preceding local calendar day and the booking holds the actual rental window, including preparation time. The cost comparison uses the quoted rent and the known transfer cost or a supplier hire's cost divided by the agreed quantity. It leaves an unknown cost blank.
+
+The Workshop confirms arrival on the transfer record on or after the move date. The unit must have returned to its departure branch. Counter staff can see transfer status on the rental and can hand over only after the unit has arrived.

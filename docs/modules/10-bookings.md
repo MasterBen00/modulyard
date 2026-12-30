@@ -29,7 +29,8 @@ Sell time: people, rooms, equipment or seats.
 - [x] Price by staff level or room: a senior can cost more than a junior
 - [x] Price by demand: dearer or cheaper when a day fills up, or for early and late bookings. Everybody sees the same price before they book, and it stays while they fill in their details
 - [x] Several branches, each with its own time zone, days off, people and services; the front desk and the page of customers can show one branch
-- [ ] Google and Microsoft calendar sync
+- [x] Private staff calendar subscriptions for assigned appointments and classes
+- [x] Google and Microsoft calendar: busy times come in, appointments go out (checked against a stand-in, not yet with live accounts)
 - [x] Video meeting links: a room of its own for each booking on the company's meeting server, such as Jitsi Meet
 - [x] Forms and agreements before a visit
 - [x] Queue screen and self check-in
@@ -68,7 +69,8 @@ Service, Resource, Schedule, Availability rule, Hold, Booking, Session, Pass, Wa
 - A class, or a service with a price for each person, uses one visit for each person.
 - Cancelled in time gives the visit back. Cancelled late, or not coming, does not.
 - "Take the pass off" brings the old price and deposit back.
-- The whole price counts as income on the day of the invoice, not visit by visit. Customers cannot use a pass on the public page yet; the front desk does it.
+- Customers use their pass themselves: after booking online they open the private link in their email and choose **Use my pass**. The public page does not ask for it, because anybody could type somebody else's email address there.
+- **Income over time:** on the kind of pass, choose whether the price counts as income on the day of the invoice, day by day while the pass runs, or with each visit. In the last two cases the price without tax waits under "Income received ahead" and its part counts at the end of each month. What is left counts when the pass ends or is cancelled. A credit note for the pass frees as much of what still waits, so nothing counts that was given back.
 
 ## Prices by time
 
@@ -80,4 +82,24 @@ Customers can check in themselves from the link in their email, from 30 minutes 
 
 ## A fee for people who do not come
 
-A cancellation rule can name a fee. Customers who book online see the exact amount and tick a box to agree, or they cannot book. The booking keeps the amount and the moment. It is never more than the price. Nothing is charged by itself: after "Did not come", staff make the invoice or choose "Let them off the no-show fee". A deposit that is kept counts towards the fee. Bookings made by staff or from the waiting list have no fee, because nobody agreed to one.
+A cancellation rule can name a fee. Customers who book online see the exact amount and tick a box to agree. A single-service quote keeps that amount while the time is held. For a visit with several services, ask the customer to select and agree to the quote again if the total fee changes.
+
+After marking a customer as a no-show, staff can make an invoice or waive the fee. The booking keeps the amount and time of the customer's agreement and the time of any waiver. A retained deposit counts towards the amount owed and posted payments apply to the invoice. Bookings made by staff or from the waiting list only follow the applicable deposit policy.
+
+## Deposits and branch moves
+
+The booking's Money panel shows the deposit still due separately from the full amount left to pay. If a payment request is retried from the same dialog, it reuses the existing receipt. Moving an appointment keeps its payments attached to it.
+
+Find a stand-in shows each affected appointment's branch. Give a person's branch resources the same sign-in so their bookings, classes and holds count against the same availability. If the appointment needs to change location, open it, choose **Move**, and select the service at the new branch. The new branch's hours, availability and prices apply.
+
+## Subscribe to my bookings
+
+Staff can create a private calendar address on the Front desk calendar and add it as a subscription in their calendar app. It contains the times of their own appointments and classes. It omits customer names, notes and contact details. Replacing or revoking the address stops access through the prior address. This feed only shows appointments outside; it does not read anything.
+
+**Google and Microsoft calendars.** Connect "Google Calendar" or "Microsoft 365 calendar" once under Settings, Connections. After that each person opens My account and presses "Connect my calendar". While their calendar is busy, or they have approved leave, nobody can book them online, and staff see why. Staff can still book with "Outside the hours". Their appointments, classes, calls and meetings are written into that calendar, move with it and disappear when cancelled. A company uses one of the two services. The app looks every ten minutes at the next 90 days and keeps only times, never what an event is about.
+
+## Paying and reminders
+
+With a [payment service](02-accounting.md#getting-paid-online) connected, the private page of a booking has a button for the deposit, or for the whole price. After the deposit it offers the rest. Money given back goes to the same card.
+
+Under Booking settings, reminders, new times and cancellations can also go out as [text messages](21-connections.md#text-messages), also to customers without an email address.

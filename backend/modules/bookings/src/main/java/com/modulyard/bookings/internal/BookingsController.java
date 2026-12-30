@@ -45,7 +45,7 @@ class BookingsController {
     record Place(UUID id, String name) {}
     record Calendar(LocalDate today, List<Place> branches, List<ResourceView> resources, List<Block> blocks) {}
 
-    record Move(int version, LocalDate date, String time, UUID fromResource, UUID toResource, Boolean outsideHours) {}
+    record Move(int version, LocalDate date, String time, UUID fromResource, UUID toResource, Boolean outsideHours, UUID serviceId) {}
     record Cancel(String reason, boolean keepNothing, boolean later) {}
     record WalkIn(UUID serviceId, UUID contactId, String name, String phone, Integer people, UUID resourceId, UUID sessionId, boolean outsideHours) {}
     record Made(UUID id) {}
@@ -72,7 +72,9 @@ class BookingsController {
     private final Company.Current companies;
 
     private final VisitForms forms;
-    BookingsController(Visits visits, VisitForms forms, DSLContext db, Records records, Places places, BookingRules rules, BookingSteps steps, BookingMoney money, Messages messages, Settings settings, Access access, Company.Current companies) {
+    private final StaffCalendar staffCalendar;
+    BookingsController(Visits visits, VisitForms forms, DSLContext db, Records records, Places places, BookingRules rules, BookingSteps steps, BookingMoney money, Messages messages, Settings settings, Access access, Company.Current companies, StaffCalendar staffCalendar) {
+        this.staffCalendar = staffCalendar;
         this.visits = visits;
         this.forms = forms;
         this.db = db;
@@ -88,6 +90,18 @@ class BookingsController {
     }
 
     // ---- the calendar
+
+    @GetMapping("/calendar-feed")
+    @Transactional(readOnly = true)
+    public StaffCalendar.Feed feed() { return staffCalendar.mine(); }
+
+    @PostMapping("/calendar-feed")
+    @Transactional
+    public StaffCalendar.Address makeFeed() { return staffCalendar.make(); }
+
+    @PostMapping("/calendar-feed/revoke")
+    @Transactional
+    public StaffCalendar.Feed revokeFeed() { return staffCalendar.revoke(); }
 
     private static int minute(Instant moment, LocalDate date, ZoneId zone) {
         var local = moment.atZone(zone);
@@ -232,7 +246,7 @@ class BookingsController {
 
     // ---- changing a booking
 
-    /** @param type booking or session; dragging changes only the day, the time and one of the resources */
+    /** Dragging changes one resource. The appointment dialog can also move a booking to another branch's service. */
     @PostMapping("/{type}/{id}/move")
     @Transactional
     public void move(@PathVariable String type, @PathVariable UUID id, @RequestBody Move ask) {
@@ -243,7 +257,17 @@ class BookingsController {
         if (ask.date() != null) values.put("date", ask.date());
         if (ask.time() != null) values.put("time", ask.time());
         if (ask.outsideHours() != null) values.put("outsideHours", ask.outsideHours());
-        if (ask.toResource() != null) values.put("resources", BookingRules.lines(BookingRules.resources(r.lines("resources")).stream().map(x -> x.equals(ask.fromResource()) ? ask.toResource() : x).distinct().toList()));
+        if (ask.serviceId() != null && !ask.serviceId().equals(r.link("serviceId"))) {
+            var destination = places.service(ask.serviceId());
+            if (!key.equals(BOOKING) || destination.isClass() || destination.archived() || destination.branch() == null
+                    || destination.branch().equals(r.link("branchId")))
+                throw Problem.invalidField("serviceId", "Choose an active appointment service at another branch.");
+            values.put("serviceId", destination.id());
+            values.put("resources", List.of());
+            values.put("outsideHours", Boolean.TRUE.equals(ask.outsideHours()));
+        } else if (ask.toResource() != null) {
+            values.put("resources", BookingRules.lines(BookingRules.resources(r.lines("resources")).stream().map(x -> x.equals(ask.fromResource()) ? ask.toResource() : x).distinct().toList()));
+        }
         records.change(key, id, ask.version(), values);
     }
 
@@ -384,7 +408,7 @@ class BookingsController {
             if (b.timeZone() != null && !b.timeZone().isBlank() && !ZoneId.getAvailableZoneIds().contains(b.timeZone())) problems.put("zone." + b.id(), "Choose a time zone from the list, such as Europe/London.");
         }
         if (!problems.isEmpty()) throw Problem.invalidFields(problems);
-        settings.save(new Settings.Values(v.code(), v.pageOn(), v.title(), v.intro(), v.emailNote(), v.holdMinutes(), v.remindHours(), v.offerHours(), meeting));
+        settings.save(new Settings.Values(v.code(), v.pageOn(), v.title(), v.intro(), v.emailNote(), v.holdMinutes(), v.remindHours(), v.offerHours(), meeting, v.textCustomers()));
         for (var b : branches) settings.zone(b.id(), b.timeZone());
     }
 }

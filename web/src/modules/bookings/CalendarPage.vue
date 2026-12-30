@@ -7,6 +7,7 @@ import { today } from '../../core/format'
 import type { One } from '../../core/records/types'
 import { can, company } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import StaffCalendarDialog from './StaffCalendarDialog.vue'
 import { toast } from '../../core/ui/toast'
 import BlockDialog from './BlockDialog.vue'
 import BookDialog from './BookDialog.vue'
@@ -60,6 +61,7 @@ const minuteAt = (event: MouseEvent, grabbed = 0) => {
 const visiting = ref(false)
 const booking = ref<{ walkIn?: boolean; date: string; time?: string; resource?: string } | null>(null)
 const mayBook = computed(() => can('bookings.booking.create'))
+const subscribe = ref(false)
 function free(c: Column, event: MouseEvent) {
   if (mayBook.value && event.target === event.currentTarget) booking.value = { date: c.date, time: clock(minuteAt(event)), resource: c.resource.id }
 }
@@ -111,8 +113,10 @@ const step = computed(() => (week.value ? 7 : 1))
 
 <template>
   <PageHeader title="Front desk" :note="heading">
+    <UButton color="neutral" variant="outline" icon="i-lucide-calendar-arrow-down" @click="subscribe = true">Subscribe to my bookings</UButton>
     <template v-if="mayBook"><UButton color="neutral" variant="outline" icon="i-lucide-footprints" @click="booking = { walkIn: true, date: today() }">Walk-in</UButton><UButton color="neutral" variant="outline" icon="i-lucide-list-plus" @click="visiting = true">Several services</UButton><UButton icon="i-lucide-plus" @click="booking = { date: day }">New booking</UButton></template>
   </PageHeader>
+  <StaffCalendarDialog v-if="subscribe" @close="subscribe = false" />
   <div class="mb-4 flex flex-wrap items-center gap-2">
     <UButton color="neutral" variant="outline" icon="i-lucide-chevron-left" :aria-label="week ? 'Week before' : 'Day before'" @click="go({ day: addDays(day, -step) })" />
     <UButton color="neutral" variant="outline" :disabled="day === today()" @click="go({ day: undefined })">Today</UButton>

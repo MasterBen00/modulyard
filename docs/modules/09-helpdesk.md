@@ -25,11 +25,13 @@ Answer every customer request on time, in one place.
 ## Full
 
 - [x] Live chat and chat widget for any website. A chat is a ticket, so nothing is lost when either side leaves
-- [ ] WhatsApp, Messenger and phone connectors
+- [x] WhatsApp: customers write to your number, it becomes a ticket, and your answer goes back there
+- [ ] Messenger and phone connectors
 - [x] Support plans with included tickets and their own service target
 - [x] Support plans with included hours
-- [x] Warranty and repair cases with parts and labour: the app counts the warranty from the day of buying, mails the price and that it is ready, and shows which products break. It makes no invoice and takes nothing from stock
+- [x] Warranty and repair cases with parts and labour. Once the repair is ready, Finance can create a draft invoice for chargeable lines. When Inventory is installed, a Support agent can issue catalogue parts from the selected warehouse.
 - [x] Field visits: week plan, way there, checklist, parts, photos, signature and offline use
+- [x] Follow-up work: a ticket starts a project task or a deal, and its agent hears when that ends
 - [x] Problem and incident records linking many tickets
 - [x] Status announcements to affected customers
 - [x] Community questions: customers ask and answer in the help centre, and a colleague checks everything first
@@ -110,12 +112,16 @@ The answer says what happened: `new`, `answer` (joined its ticket), `known` (han
 
 - A mail joins a ticket only by the signature in the address it was sent to, or in the headers `In-Reply-To` and `References`. The ticket number in the subject is not enough, because anyone could guess it.
 - Automatic mail is kept, but never gets an automatic answer and does not reopen a ticket. One address gets at most 3 automatic mails in 24 hours.
-- Attached files are not kept yet. A private note on the ticket names them.
+- Files a customer sends by email or WhatsApp are put on the ticket: PDF, pictures, text and Office files up to 25 MB each, at most 20 in one mail. Anything else is named in a private note.
 - The size limit is 20 MB for one mail. API keys also have a limit for each minute, so let your mail service try again when it gets the answer 429.
 
 ## How targets are counted
 
 The queue's service target gives the hours for each priority. Time counts only inside the working hours, in their time zone, without holidays, and not while the ticket waits for the customer. The hours, holidays and goals are copied to the ticket when its clock starts, so changing them later leaves old results and running clocks alone. Another queue or priority on a ticket gives it the target of that queue or priority, counted from the same start. A ticket that is opened again gets a new clock for its solution, and the first result stays.
+
+## Follow-up work
+
+On a ticket, **Follow-up work** adds a task to a project, or a deal for the customer. You need the right to add tasks or deals. When it is finished, won or lost, the ticket gets a private note and the person who has the ticket is told, so they can answer the customer. The customer sees none of it. Somebody who may not see the project or the deal only learns that there is something. The panel shows when Projects or CRM is there.
 
 ## Support plans
 
@@ -130,3 +136,16 @@ Switch on "Customers can ask and answer in the open" in the help desk settings. 
 - Mark one answer as the best and it is shown first. "No more answers" closes a question.
 - Whoever asked gets one email for each public answer, with an address that stops these emails.
 - While somebody types a question, the page shows public questions that look alike.
+
+## WhatsApp
+
+1. At [developers.facebook.com](https://developers.facebook.com), make a business app with WhatsApp and add your number. It cannot be in use in the normal WhatsApp app.
+2. Under Settings, Connections, choose WhatsApp. Enter the phone number ID, a permanent access token, the app secret, and any words as the verify token.
+3. Copy the address for messages that the connection shows. At Meta, enter it as the webhook with the same verify token, and subscribe to **messages**.
+4. Write to your number from another phone. A ticket appears.
+
+What one person writes goes to their open ticket, and also to one that was solved less than three days ago. After that it is a new ticket. The customer is found by phone number, when only one contact has it.
+
+WhatsApp takes your answer only within 24 hours after the customer wrote last. Later, or when it could not be delivered, a private note on the ticket says so. Voice messages and videos are named, not kept.
+
+**Tested** with a stand-in, not with a live number.

@@ -89,7 +89,7 @@ class SampleProjects implements SampleData.Part {
         time(first, b, back(today, 7), 5.25, "Changes after feedback", "send", "approve");
         finish(a);
         finish(b);
-        billing.bill(first, new ProjectBilling.Ask(back(today, 11), "TASK", null, null));
+        billing.bill(first, new ProjectBilling.Ask(back(today, 11), "TASK", null, null, null, false));
         time(first, c, back(today, 2), 4, wholesale ? "Cut the wood" : "Home page", "send", "approve");
         time(first, c, back(today, 1), 6.5, wholesale ? "Painted" : "Menu page", "send");
         time(first, c, today, 1.5, wholesale ? "Second coat" : "Started bookings");

@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 @Component
 class Incoming {
 
-    /** @param to every address it was sent to; @param headers by name, as they were in the mail; @param files names only, as the files are not kept */
+    /** @param to every address it was sent to; @param headers by name, as they were in the mail; @param files names only, for mail that is handed in without them */
     record Mail(String from, String fromName, List<String> to, String subject, String text, String html, Map<String, String> headers, List<String> files) {}
     /** @param result "new", "answer", "known" or "ignored" */
     record Outcome(String result, UUID ticket, String reason) {}
@@ -39,13 +39,25 @@ class Incoming {
     private final Settings settings;
     private final Addresses addresses;
     private final Problems problems;
+    private final Keeping keeping;
 
-    Incoming(DSLContext db, Tickets tickets, Settings settings, Addresses addresses, Problems problems) {
+    Incoming(DSLContext db, Tickets tickets, Settings settings, Addresses addresses, Problems problems, Keeping keeping) {
         this.db = db;
         this.tickets = tickets;
         this.settings = settings;
         this.addresses = addresses;
         this.problems = problems;
+        this.keeping = keeping;
+    }
+
+    /** A whole mail, with its files. */
+    Outcome receive(byte[] raw) {
+        var mail = parse(raw);
+        var files = mail.files().isEmpty() ? List.<com.modulyard.platform.IncomingMail.File>of() : com.modulyard.platform.IncomingMail.parse(raw).files();
+        // What is no file of its own, such as the logo below a name, is not worth a word.
+        var outcome = receive(new Mail(mail.from(), mail.fromName(), mail.to(), mail.subject(), mail.text(), mail.html(), mail.headers(), List.of()));
+        if (List.of("new", "answer").contains(outcome.result())) keeping.keep(outcome.ticket(), files);
+        return outcome;
     }
 
     Outcome receive(Mail mail) {
@@ -85,7 +97,7 @@ class Incoming {
         }
         if (mail.files() != null && !mail.files().isEmpty()) {
             var names = String.join(", ", mail.files().stream().limit(20).toList());
-            tickets.systemNote(ticket, "This email had files that are not kept here: " + names.substring(0, Math.min(names.length(), 2000)) + ". Ask for them another way if you need them.");
+            tickets.systemNote(ticket, "This email had files that were not handed in with it: " + names.substring(0, Math.min(names.length(), 2000)) + ". Ask for them another way if you need them.");
         }
         return new Outcome(isNew ? "new" : "answer", ticket, null);
     }

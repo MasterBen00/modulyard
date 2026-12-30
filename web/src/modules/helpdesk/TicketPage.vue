@@ -16,6 +16,7 @@ import { attempt, toast } from '../../core/ui/toast'
 import AnswerBox from './AnswerBox.vue'
 import CustomerPanel, { type Cover } from './CustomerPanel.vue'
 import DetailsPanel from './DetailsPanel.vue'
+import FollowUpPanel from './FollowUpPanel.vue'
 import TargetPanel from './TargetPanel.vue'
 import type { Clock } from './clock'
 
@@ -126,6 +127,7 @@ watch(record, (r) => { if (r) document.title = `${r.values.number} ${r.values.su
       <div class="min-w-0 space-y-6">
         <TargetPanel v-if="talk.data.value?.clocks.length" :clocks="talk.data.value.clocks" />
         <CustomerPanel :id :plan="talk.data.value?.plan ?? null" :contact="(values.contactId as string | null)" :email="(values.requesterEmail as string | null)" :name="(values.requesterName as string | null)" />
+        <FollowUpPanel :id :subject="String(values.subject ?? '')" />
         <DetailsPanel :type :one="data!" @saved="refresh" />
         <section v-if="talk.data.value?.links.length || values.splitFromId" class="panel p-5 text-sm" aria-label="Linked tickets">
           <h2 class="mb-3 font-semibold">Linked tickets</h2>
