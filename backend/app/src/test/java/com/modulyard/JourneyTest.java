@@ -48,6 +48,31 @@ class JourneyTest extends IntegrationTest {
     private static List<String> got(String campaign) { return everything().sql("SELECT email FROM marketing.message WHERE campaign_id = ?::uuid AND state = 'SENT' ORDER BY email").param(campaign).query(String.class).list(); }
 
     @Test
+    void aTopicOptOutDuringTheWaitIsVisibleOnTheJourney() {
+        var d = new MarketingDesk(signUp("Journey topic opt out")).start();
+        d.settings(Map.of("perHour", 20000));
+        var optedOut = newEmail();
+        var stillAllowed = newEmail();
+        var contacts = d.people(optedOut, stillAllowed);
+        String welcome = mail(d, "Start"), followUp = mail(d, "Follow up");
+        var journey = Fill.add(d.owner, JOURNEY, Map.of("name", "With a follow-up", "audienceId", d.audience(), "steps", List.of(
+                Map.of("name", "Welcome", "kind", "MAIL", "campaignId", welcome),
+                Map.of("name", "Wait", "kind", "WAIT", "days", 2),
+                Map.of("name", "Follow up", "kind", "MAIL", "campaignId", followUp))));
+        d.act(JOURNEY, journey, "start").ok();
+        later(journey, 0);
+        assertThat(got(welcome)).containsExactlyInAnyOrder(optedOut, stillAllowed);
+        var consent = everything().sql("SELECT id::text FROM marketing.consent WHERE email = ?").param(optedOut).query(String.class).single();
+        d.owner.put(MarketingDesk.API + "consents/" + consent + "/topics", Map.of("off", List.of(d.topic))).ok();
+        later(journey, 2);
+        assertThat(got(followUp)).containsExactly(stillAllowed);
+        var stopped = view(d, journey).get("latest").valueStream().filter(p -> p.get("contact").asString().equals(contacts.getFirst())).findFirst().orElseThrow();
+        assertThat(stopped.get("state").asString()).isEqualTo("DONE");
+        assertThat(stopped.get("mailState").asString()).isEqualTo("SKIPPED");
+        assertThat(stopped.get("mailNote").asString()).contains("Switched this topic off");
+    }
+
+    @Test
     void eachPersonGoesTheirOwnWay() {
         var d = new MarketingDesk(signUp("Journeys")).start();
         d.settings(Map.of("perHour", 20000));
