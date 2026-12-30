@@ -198,6 +198,15 @@ Follow [Farm](6-services.md#farm) and [Stock](5-stock.md).
 
 Follow [Law office](6-services.md#law-office) and [Accounting](8-money.md#accounting).
 
+## Laundry
+
+1. The **Counter** takes orders, prints tags, takes money and hands out.
+2. The **Laundry worker** scans the pieces and fills the machines.
+3. The **Driver** collects and delivers in rounds.
+4. The **Laundry manager** sets prices and steps, decides claims and bills the linen.
+
+Follow [Laundry](6-services.md#laundry) and [Accounting](8-money.md#accounting).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -258,3 +267,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Car workshop | [Car workshop](6-services.md#car-workshop) |
 | Farm | [Farm](6-services.md#farm) |
 | Law office | [Law office](6-services.md#law-office) |
+| Laundry | [Laundry](6-services.md#laundry) |

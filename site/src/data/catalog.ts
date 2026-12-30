@@ -143,6 +143,9 @@ export const modules = [
   module('law', 'Law office', 'Operations', 'Scale',
     'Open matters after a conflict check, never miss a court date, and keep client money apart.',
     ['Check each new client against everybody the office ever met.', 'Keep a confidential matter for its own team, also in search and reports.', 'Count deadlines in working days, and let a second person confirm the critical ones.', 'Record time with a timer, and turn it into one bill.', 'Hold client money apart, with two people for every payment.', 'Let clients sign, read shared papers and send files on their own page.']),
+  module('laundry', 'Laundry', 'Operations', 'WashingMachine',
+    'Tag every piece, know where it hangs, and hand it out only when it is ready and paid.',
+    ['Take an order in seconds, priced per piece or per kilo.', 'Print a numbered tag for every piece and follow it by scanning.', 'Fill machines by program, and stop a piece that cannot take the heat.', 'Promise only days that still have room.', 'Sell prepaid packages, and handle claims with a decision on record.', 'Collect and deliver in rounds, and count linen for hotels every month.']),
 ];
 
 export const kits = kitsData;

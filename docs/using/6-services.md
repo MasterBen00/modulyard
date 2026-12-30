@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm) · [Law office](#law-office)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm) · [Law office](#law-office) · [Laundry](#laundry)
 
 ## Projects
 
@@ -248,5 +248,20 @@ Sell the harvest as you sell other goods: it is in the stock.
 Keep client money in a bank account of its own.
 
 [All about law office](../modules/39-law.md).
+
+## Laundry
+
+1. In **Laundry prices**, add what a shirt, a dress or a kilo costs.
+2. In **Laundry settings**, choose the open days, how many pieces you finish in a day, and the steps of the work.
+3. Open **Take an order**, choose the customer and add the pieces. Print the ticket and the tags.
+4. In **Scan laundry**, scan a tag to bring a piece to its next step.
+5. Under **Machine loads**, choose a program and scan the pieces that go in.
+6. Put a finished piece on a rail. The customer gets a message when all of the order is ready.
+7. At the counter, take the money and scan the pieces that leave.
+8. An order taken by mistake: open it and choose **Cancel order**, as long as no work began.
+9. For collection at home, add **Collection windows** and put the visits on a round.
+10. For a hotel, add a **Linen contract**, count what comes and goes, and post the bill of the month.
+
+[All about laundry](../modules/40-laundry.md).
 
 Next: [People](7-people.md) · [All guides](README.md)
