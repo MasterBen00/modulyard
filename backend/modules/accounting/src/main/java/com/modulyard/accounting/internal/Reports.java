@@ -302,8 +302,12 @@ class Reports {
 
     /** What was open on a day: the amount less what was settled by then. */
     private static final String OPEN = """
-            SELECT o.*, o.amount - coalesce((SELECT sum(CASE WHEN o.id = s.paid_id THEN coalesce(s.paid_amount, s.amount) ELSE s.amount END) FROM accounting.settlement s WHERE s.undone_at IS NULL AND s.date <= d.day AND o.id IN (s.owed_id, s.paid_id)), 0) AS open, d.day
-              FROM accounting.open_item o, (SELECT ?::date AS day) d WHERE o.side = ? AND o.date <= d.day""";
+            SELECT o.*, o.amount - coalesce(u.used, 0) AS open, d.day
+              FROM (SELECT ?::date AS day) d CROSS JOIN accounting.open_item o
+              LEFT JOIN LATERAL (SELECT x.item, sum(x.used) AS used FROM (
+                    SELECT s.owed_id AS item, s.amount AS used FROM accounting.settlement s WHERE s.undone_at IS NULL AND s.date <= d.day
+                    UNION ALL SELECT s.paid_id, coalesce(s.paid_amount, s.amount) FROM accounting.settlement s WHERE s.undone_at IS NULL AND s.date <= d.day) x GROUP BY x.item) u ON u.item = o.id
+             WHERE o.side = ? AND o.date <= d.day""";
 
     private static String who(Answers a) {
         return a.text("side") == null ? "CUSTOMER" : a.text("side");

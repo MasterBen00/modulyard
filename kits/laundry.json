@@ -1,0 +1,70 @@
+{
+  "title": "Laundry",
+  "about": "A fast counter, numbered garment tags, machine loads, collection and delivery rounds, prepaid packages, claims and monthly linen bills.",
+  "modules": ["contacts", "catalogue", "accounting", "laundry", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Counter",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "laundry.*.view": "ALL",
+        "laundry.counter.work": "ALL",
+        "laundry.money.record": "ALL",
+        "accounting.invoice.view": "ALL"
+      }
+    },
+    {
+      "name": "Laundry worker",
+      "permissions": {
+        "laundry.ticket.view": "ALL",
+        "laundry.piece.view": "ALL",
+        "laundry.program.view": "ALL",
+        "laundry.load.view": "ALL",
+        "laundry.floor.work": "ALL"
+      }
+    },
+    {
+      "name": "Driver",
+      "permissions": {
+        "laundry.round.view": "ALL",
+        "laundry.stop.view": "ALL",
+        "laundry.ticket.view": "ALL",
+        "laundry.round.drive": "ALL"
+      }
+    },
+    {
+      "name": "Laundry manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "catalogue.*.view": "ALL",
+        "laundry.*": "ALL",
+        "accounting.invoice.view": "ALL",
+        "accounting.entry.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "laundry.*.view": "ALL",
+        "laundry.money.record": "ALL",
+        "laundry.claim.decide": "ALL",
+        "laundry.reports.see": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/laundry/counter", "title": "Laundry counter", "icon": "i-lucide-receipt-text", "permission": "laundry.counter.work" },
+    { "to": "/laundry/take", "title": "Take an order", "icon": "i-lucide-package-plus", "permission": "laundry.counter.work" },
+    { "to": "/laundry/scan", "title": "Scan laundry", "icon": "i-lucide-scan-line", "permission": "laundry.floor.work" },
+    { "to": "/laundry/rounds", "title": "Plan rounds", "icon": "i-lucide-calendar-range", "permission": "laundry.counter.work" },
+    { "to": "/laundry/drive", "title": "Driver stops", "icon": "i-lucide-truck", "permission": "laundry.round.drive" }
+  ]
+}

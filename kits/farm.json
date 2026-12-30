@@ -1,0 +1,127 @@
+{
+  "title": "Farm",
+  "about": "Fields and what grows on them through the year, a work diary that takes seed and sprays from the stock, waiting times before a harvest, harvests as batches with their cost and a page for buyers, and animals with their family, weight, medicines, milk and eggs, next to stock, sales and accounting.",
+  "modules": [
+    "accounting",
+    "farm",
+    "inventory",
+    "purchasing",
+    "sales",
+    "assets",
+    "hr",
+    "website",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Farm worker",
+      "permissions": {
+        "catalogue.*.view": "ALL",
+        "inventory.*.view": "ALL",
+        "farm.field.view": "ALL",
+        "farm.crop.view": "ALL",
+        "farm.product.view": "ALL",
+        "farm.planting.view": "ALL",
+        "farm.task.view": "ALL",
+        "farm.task.create": "ALL",
+        "farm.task.edit": "OWN",
+        "farm.harvest.view": "ALL",
+        "farm.herd.view": "ALL",
+        "farm.diary.write": "ALL",
+        "farm.harvest.bring_in": "ALL"
+      }
+    },
+    {
+      "name": "Animal keeper",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "inventory.*.view": "ALL",
+        "farm.*.view": "ALL",
+        "farm.task.create": "ALL",
+        "farm.task.edit": "OWN",
+        "farm.animal.create": "ALL",
+        "farm.animal.edit": "ALL",
+        "farm.treatment.create": "ALL",
+        "farm.treatment.edit": "ALL",
+        "farm.diary.write": "ALL",
+        "farm.animals.care": "ALL"
+      }
+    },
+    {
+      "name": "Farm manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*": "ALL",
+        "farm.*": "ALL",
+        "farm.settings.*": "NONE",
+        "inventory.*": "ALL",
+        "inventory.settings.*": "NONE",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "sales.*": "ALL",
+        "sales.settings.*": "NONE",
+        "assets.*.view": "ALL",
+        "accounting.invoice.view": "ALL",
+        "hr.employee.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "farm.*.view": "ALL",
+        "farm.money.see": "ALL",
+        "farm.reports.see": "ALL",
+        "inventory.*.view": "ALL",
+        "purchasing.*.view": "ALL",
+        "sales.*.view": "ALL",
+        "assets.*.view": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/farm/today",
+      "title": "Farm today",
+      "icon": "i-lucide-tractor",
+      "permission": "farm.field.view"
+    },
+    {
+      "to": "/farm/year",
+      "title": "Fields through the year",
+      "icon": "i-lucide-calendar-range",
+      "permission": "farm.field.view"
+    },
+    {
+      "to": "/r/farm.task",
+      "title": "Work diary",
+      "icon": "i-lucide-notebook-pen",
+      "permission": "farm.task.view"
+    },
+    {
+      "to": "/r/farm.harvest",
+      "title": "Harvests",
+      "icon": "i-lucide-wheat",
+      "permission": "farm.harvest.view"
+    },
+    {
+      "to": "/r/farm.animal",
+      "title": "Animals",
+      "icon": "i-lucide-paw-print",
+      "permission": "farm.animal.view"
+    },
+    {
+      "to": "/r/farm.treatment",
+      "title": "Treatments",
+      "icon": "i-lucide-syringe",
+      "permission": "farm.treatment.view"
+    }
+  ]
+}
