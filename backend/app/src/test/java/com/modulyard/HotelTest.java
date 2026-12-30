@@ -1,7 +1,7 @@
 package com.modulyard;
 
 import static com.modulyard.HotelDesk.*;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;

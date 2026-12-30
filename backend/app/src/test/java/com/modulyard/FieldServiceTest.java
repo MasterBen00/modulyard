@@ -1,7 +1,7 @@
 package com.modulyard;
 
 import static com.modulyard.FieldDesk.*;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.modulyard.fieldservice.FieldService;
@@ -67,9 +67,9 @@ class FieldServiceTest extends IntegrationTest {
         f.tick(visit);
         assertThat(f.finish(visit).is(409).body().toString()).contains("not agreed");
         f.post(visit, "yes", "by", " ").is(422);
-        f.post(visit, "yes", "by", "Ada", "signature", RentalDesk.PNG).ok();
+        f.post(visit, "yes", "by", "Ada", "signature", Fill.PNG).ok();
         f.finish(visit, "found", " ").is(422);
-        f.finish(visit, "signedBy", "Ada", "signature", RentalDesk.PNG).ok();
+        f.finish(visit, "signedBy", "Ada", "signature", Fill.PNG).ok();
         // 40 for coming, two pumps, and 50 minutes counted as an hour.
         assertThat(f.charged(VISIT, visit)).isEqualByComparingTo("210");
         assertThat(f.onHand()).isEqualByComparingTo("3");

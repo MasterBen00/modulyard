@@ -2,7 +2,7 @@ package com.modulyard;
 
 import static com.modulyard.FieldDesk.*;
 import static com.modulyard.Fill.add;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import org.springframework.stereotype.Component;
 
@@ -16,7 +16,7 @@ class FieldFill implements Fill {
         var visit = f.visit();
         f.begin(visit);
         f.post(visit, "used", "itemId", f.pump, "quantity", 1).ok();
-        f.post(visit, "yes", "by", "Ada", "signature", RentalDesk.PNG).ok();
+        f.post(visit, "yes", "by", "Ada", "signature", Fill.PNG).ok();
         f.post(visit, "say", "text", "Soon", "open", true).ok();
         f.finish(visit).ok();
     }

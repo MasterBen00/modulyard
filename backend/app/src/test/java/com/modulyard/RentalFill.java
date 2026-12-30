@@ -3,7 +3,7 @@ package com.modulyard;
 import static com.modulyard.Fill.add;
 import static com.modulyard.RentalDesk.day;
 import static com.modulyard.RentalDesk.line;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,7 @@ class RentalFill implements Fill {
         // Another module may have set up the books already, or not yet.
         owner.post("/api/accounting/setup", Map.of("template", "bangladesh"));
         var account = owner.post("/api/records/accounting.account/find", Map.of("filters", List.of(Map.of("field", "code", "operator", "is", "value", "1000")))).ok().body().get("rows").get(0).get("id").asString();
-        r.out(id, "checks", checks, "photos", List.of(Map.of("content", RentalDesk.PNG))).ok();
+        r.out(id, "checks", checks, "photos", List.of(Map.of("content", Fill.PNG))).ok();
         r.post(id, "deposit/receive", "amount", 50, "accountId", account).ok();
         r.post(id, "payments", "amount", 10, "accountId", account, "method", "CASH").ok();
         var pieces = r.pieces(id);

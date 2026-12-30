@@ -1,5 +1,7 @@
 package com.modulyard;
 
+import static com.modulyard.Fill.PNG;
+import static com.modulyard.Fill.with;
 import static com.modulyard.RentalDesk.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -361,9 +363,9 @@ class RentalTest extends IntegrationTest {
     @Test
     void aVanCostsMoreForExtraKilometresAndMissingFuel() {
         var r = new RentalDesk(signUp("Vans"));
-        r.owner.post("/api/records/rental.item", RentalDesk.with("name", "Bad", "kind", "UNIT", "rateId", r.rate, "meter", "KM")).is(422);
-        r.owner.post("/api/records/rental.item", RentalDesk.with("name", "Bad", "kind", "COUNTED", "rateId", r.rate, "fuelPrice", 5)).is(422);
-        var van = Fill.add(r.owner, "rental.item", RentalDesk.with("name", "Van", "kind", "UNIT", "rateId", r.rate, "meter", "KM", "meterFree", 100, "meterPrice", 0.5, "fuelPrice", 10));
+        r.owner.post("/api/records/rental.item", Fill.with("name", "Bad", "kind", "UNIT", "rateId", r.rate, "meter", "KM")).is(422);
+        r.owner.post("/api/records/rental.item", Fill.with("name", "Bad", "kind", "COUNTED", "rateId", r.rate, "fuelPrice", 5)).is(422);
+        var van = Fill.add(r.owner, "rental.item", Fill.with("name", "Van", "kind", "UNIT", "rateId", r.rate, "meter", "KM", "meterFree", 100, "meterPrice", 0.5, "fuelPrice", 10));
         var one = r.unit(van, "VAN-1");
         var two = r.unit(van, "VAN-2");
         var id = r.reserved(1, 2, List.of(RentalDesk.line(van, 1), RentalDesk.line(r.camera, 1)));
@@ -393,7 +395,7 @@ class RentalTest extends IntegrationTest {
     @Test
     void theOwnerSeesWhatEachItemEarns() {
         var r = new RentalDesk(signUp("Profit"));
-        var lamp = Fill.add(r.owner, "rental.item", RentalDesk.with("name", "Lamp", "kind", "UNIT", "rateId", r.rate, "paid", 100));
+        var lamp = Fill.add(r.owner, "rental.item", Fill.with("name", "Lamp", "kind", "UNIT", "rateId", r.rate, "paid", 100));
         var one = r.unit(lamp, "L-1");
         Fill.add(r.owner, "rental.unit", Map.of("name", "L-2", "itemId", lamp, "state", "READY", "paid", 300));
         r.owner.post("/api/records/rental.upkeep", Map.of("name", "Wrong unit", "itemId", lamp, "unitId", r.one, "amount", 1)).is(422);
@@ -507,11 +509,11 @@ class RentalTest extends IntegrationTest {
         var owner = signUp("Keep");
         new Books(owner);
         var r = new RentalDesk(owner);
-        var piano = Fill.add(owner, ITEM, RentalDesk.with("name", "Piano", "kind", "UNIT", "rateId", r.rate, "buyPrice", 500, "rentCounts", 50));
+        var piano = Fill.add(owner, ITEM, Fill.with("name", "Piano", "kind", "UNIT", "rateId", r.rate, "buyPrice", 500, "rentCounts", 50));
         var unit = r.unit(piano, "PIANO-1");
-        var stool = Fill.add(owner, ITEM, RentalDesk.with("name", "Stool", "kind", "COUNTED", "rateId", r.rate, "stock", 5, "buyPrice", 20));
-        owner.post("/api/records/" + ITEM, RentalDesk.with("name", "Harp", "kind", "UNIT", "rateId", r.rate, "rentCounts", 50)).is(422);
-        var id = r.reserved(0, 3, List.of(RentalDesk.with("itemId", piano, "unitId", unit, "quantity", 1), line(stool, 2), line(r.chair, 1)));
+        var stool = Fill.add(owner, ITEM, Fill.with("name", "Stool", "kind", "COUNTED", "rateId", r.rate, "stock", 5, "buyPrice", 20));
+        owner.post("/api/records/" + ITEM, Fill.with("name", "Harp", "kind", "UNIT", "rateId", r.rate, "rentCounts", 50)).is(422);
+        var id = r.reserved(0, 3, List.of(Fill.with("itemId", piano, "unitId", unit, "quantity", 1), line(stool, 2), line(r.chair, 1)));
         r.post(id, "sign", "signer", "Rena").ok();
         r.out(id).ok();
         var hires = new java.util.HashMap<String, String>();
@@ -544,9 +546,9 @@ class RentalTest extends IntegrationTest {
         new Books(owner);
         var r = new RentalDesk(owner);
         var type = "rental.hired_in";
-        var other = Fill.add(owner, "contacts.contact", RentalDesk.with("name", "Big Hire", "kind", "ORGANISATION", "supplier", true));
+        var other = Fill.add(owner, "contacts.contact", Fill.with("name", "Big Hire", "kind", "ORGANISATION", "supplier", true));
         r.act(CONTRACT, r.quote(3, 5, List.of(line(r.chair, 14))), "reserve").is(409);
-        var chairs = Fill.add(owner, type, RentalDesk.with("supplierId", other, "itemId", r.chair, "quantity", 5, "startsOn", RentalDesk.day(2), "endsOn", RentalDesk.day(6), "cost", 60));
+        var chairs = Fill.add(owner, type, Fill.with("supplierId", other, "itemId", r.chair, "quantity", 5, "startsOn", RentalDesk.day(2), "endsOn", RentalDesk.day(6), "cost", 60));
         r.act(type, chairs, "agree").ok();
         var party = r.reserved(3, 5, List.of(line(r.chair, 14)));
         // Before and after those days there are only our own.
@@ -572,7 +574,7 @@ class RentalTest extends IntegrationTest {
         r.act(type, chairs, "return").ok();
         assertThat(r.values(ITEM, r.chair).get("stock").asInt()).isEqualTo(10);
 
-        var camera = Fill.add(owner, type, RentalDesk.with("supplierId", other, "itemId", r.camera, "quantity", 2, "startsOn", RentalDesk.day(0), "endsOn", RentalDesk.day(4), "cost", 50));
+        var camera = Fill.add(owner, type, Fill.with("supplierId", other, "itemId", r.camera, "quantity", 2, "startsOn", RentalDesk.day(0), "endsOn", RentalDesk.day(4), "cost", 50));
         r.act(type, camera, "agree").ok();
         r.reserved(1, 3, List.of(line(r.camera, 1), line(r.camera, 1), line(r.camera, 1)));
         r.act(type, camera, "cancel").is(409);

@@ -65,8 +65,10 @@ class Tills {
     private final Restaurant restaurant;
     private final Layaways layaways;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final org.springframework.beans.factory.ObjectProvider<com.modulyard.catalogue.SaleGuard> guards;
 
-    Tills(DSLContext db, Records records, Ledger ledger, Settlements settlements, ItemAccounts accounts, ItemLookup items, Prices prices, ContactLookup contacts, Company.Current companies, PosRules rules, Shifts shifts, SaleGoods goods, Rewards rewards, Restaurant restaurant, Layaways layaways, org.springframework.context.ApplicationEventPublisher events) {
+    Tills(DSLContext db, Records records, Ledger ledger, Settlements settlements, ItemAccounts accounts, ItemLookup items, Prices prices, ContactLookup contacts, Company.Current companies, PosRules rules, Shifts shifts, SaleGoods goods, Rewards rewards, Restaurant restaurant, Layaways layaways, org.springframework.context.ApplicationEventPublisher events, org.springframework.beans.factory.ObjectProvider<com.modulyard.catalogue.SaleGuard> guards) {
+        this.guards = guards;
         this.events = events;
         this.restaurant = restaurant;
         this.layaways = layaways;
@@ -121,6 +123,12 @@ class Tills {
         } else if (sold.offline() && soldItems.length > 0 && !java.util.Objects.equals(release, sold.assortmentId())) {
             check.add("The till used an older shop assortment.");
         }
+        var wanted = new HashMap<UUID, BigDecimal>();
+        for (var l : sold.lines()) if (l.returnsLine() == null && l.itemId() != null && l.quantity() != null) wanted.merge(l.itemId(), l.quantity().multiply(holds(l)), BigDecimal::add);
+        var refused = com.modulyard.catalogue.SaleGuard.ask(guards, wanted, com.modulyard.catalogue.SaleGuard.Where.TILL);
+        if (!refused.isEmpty() && !sold.offline()) throw Problem.conflict(String.join(" ", refused.values()));
+        // The customer left with it while the till had no connection.
+        check.addAll(refused.values());
         if (sold.soldAt() != null && Duration.between(soldAt, sold.soldAt()).abs().toMinutes() > 10) check.add("The clock of the till was wrong.");
         boolean late = shift.is("state", "CLOSED");
         if (late && !sold.offline()) throw Problem.conflict("This shift is closed. Open the till again.");
@@ -393,6 +401,14 @@ class Tills {
         return new Saved(id, number, false);
     }
 
+    /** How many of the item are in one of what was sold. */
+    private BigDecimal holds(SoldLine l) {
+        try {
+            return items.pack(items.get(l.itemId()), l.unitId()).quantity();
+        } catch (Problem gone) {
+            return BigDecimal.ONE;
+        }
+    }
     private boolean manager(PosRules.Cashier cashier, Sold sold) {
         return cashier.manager() || sold.approvalId() != null;
     }

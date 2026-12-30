@@ -1,5 +1,6 @@
 package com.modulyard;
 
+import static com.modulyard.Fill.with;
 import static com.modulyard.RentalDesk.*;
 import static org.assertj.core.api.Assertions.assertThat;
 

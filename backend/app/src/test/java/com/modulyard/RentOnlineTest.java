@@ -1,7 +1,7 @@
 package com.modulyard;
 
 import static com.modulyard.RentalDesk.day;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;

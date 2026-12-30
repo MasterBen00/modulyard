@@ -1,6 +1,6 @@
 package com.modulyard;
 
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 import static com.modulyard.RestaurantDesk.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -125,7 +125,7 @@ class RestaurantTest extends IntegrationTest {
         var id = everything().sql("SELECT id::text FROM restaurant.reservation WHERE company_id = ?::uuid").param(company(owner)).query(String.class).single();
         var bill = "/api/accounting/running/restaurant.reservation/" + id;
         assertThat(amount(owner.get(bill).ok().body(), "left")).isEqualByComparingTo("60");
-        var account = account(owner);
+        var account = Fill.account(owner);
         owner.post(bill + "/payments", with("amount", 60, "accountId", account, "method", "CASH")).ok();
         // They do not come. The deposit becomes income, and the paid money pays its invoice.
         everything().sql("UPDATE restaurant.reservation SET starts_at = now() - interval '1 hour' WHERE id = ?::uuid").param(id).update();
@@ -141,7 +141,7 @@ class RestaurantTest extends IntegrationTest {
     void aPartyFromTheQuoteToThePaidInvoice() {
         var owner = signUp("Party");
         var r = new RestaurantDesk(owner);
-        var account = account(owner);
+        var account = Fill.account(owner);
         var menu = Fill.add(owner, "restaurant.set_menu", with("name", "Family menu", "price", 40, "least", 10, "dishes", List.of(with("course", "MAIN", "dish", "Rice", "eachMakes", 2), with("course", "DESSERT", "dish", "Cake"))));
         owner.post("/api/records/" + EVENT, with("name", "Small", "contactId", r.guest, "kind", "HERE", "date", day(20), "time", "18:00", "people", 5, "menus", List.of(Map.of("menuId", menu)))).is(422);
         var id = Fill.add(owner, EVENT, with("name", "Birthday", "contactId", r.guest, "kind", "HERE", "date", day(20), "time", "18:00", "people", 12, "closes", true, "depositPercent", 25, "menus", List.of(Map.of("menuId", menu)), "extras", List.of(with("text", "Music", "quantity", 1, "price", 100), with("text", "Regular guest", "quantity", 1, "price", -20))));

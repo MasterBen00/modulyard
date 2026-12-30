@@ -1,7 +1,7 @@
 package com.modulyard;
 
 import static com.modulyard.Fill.add;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import java.util.List;
 import java.util.Map;
@@ -26,7 +26,7 @@ class RestaurantFill implements Fill {
                 "team", List.of(Map.of("memberId", owner.me().get("userId").asString(), "job", "Host"))));
         r.act("restaurant.event", event, "agree").ok();
         var bill = "/api/accounting/running/restaurant.event/" + event;
-        owner.post(bill + "/payments", with("amount", 10, "accountId", RestaurantDesk.account(owner), "method", "CASH")).ok();
+        owner.post(bill + "/payments", with("amount", 10, "accountId", Fill.account(owner), "method", "CASH")).ok();
         owner.post(bill + "/invoice").ok();
         add(owner, "restaurant.prep_item", with("name", "Rolls", "unit", "pieces", "monday", 5, "tuesday", 5, "wednesday", 5, "thursday", 5, "friday", 5, "saturday", 5, "sunday", 5));
         owner.get("/api/restaurant/kitchen").ok();

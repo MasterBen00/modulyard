@@ -1,5 +1,7 @@
 package com.modulyard;
 
+import static com.modulyard.Fill.with;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,8 +14,7 @@ import tools.jackson.databind.JsonNode;
 class RentalDesk {
 
     static final String CONTRACT = "rental.contract", ITEM = "rental.item", UNIT = "rental.unit", BLOCK = "rental.block", RATE = "rental.rate", DAMAGE = "rental.damage", PAPER = "rental.customer_document", KIND = "rental.document_kind";
-    /** The smallest PNG there is. */
-    static final String PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    /** The smallest Fill.PNG there is. */
 
     final IntegrationTest.Browser owner;
     final String rate, camera, one, two, chair, customer;
@@ -29,11 +30,6 @@ class RentalDesk {
     }
 
     static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
-    static Map<String, Object> with(Object... pairs) {
-        var values = new HashMap<String, Object>();
-        for (int i = 0; i < pairs.length; i += 2) values.put((String) pairs[i], pairs[i + 1]);
-        return values;
-    }
     static Map<String, Object> line(String item, int quantity) { return with("itemId", item, "quantity", quantity); }
 
     String unit(String item, String name) { return Fill.add(owner, UNIT, Map.of("name", name, "itemId", item, "state", "READY")); }
@@ -59,7 +55,7 @@ class RentalDesk {
     IntegrationTest.Answer post(String contract, String path, Object... values) { return owner.post("/api/rental/contracts/" + contract + "/" + path, with(values)); }
 
     IntegrationTest.Answer out(String contract, Object... more) {
-        var values = with("key", UUID.randomUUID(), "person", "Rena", "signature", PNG);
+        var values = with("key", UUID.randomUUID(), "person", "Rena", "signature", Fill.PNG);
         values.putAll(with(more));
         return owner.post("/api/rental/contracts/" + contract + "/out", values);
     }

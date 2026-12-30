@@ -2,7 +2,7 @@ package com.modulyard;
 
 import static com.modulyard.Fill.add;
 import static com.modulyard.GymDesk.*;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import java.util.List;
 import org.springframework.stereotype.Component;

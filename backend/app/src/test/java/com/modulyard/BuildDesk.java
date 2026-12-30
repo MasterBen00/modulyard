@@ -1,6 +1,6 @@
 package com.modulyard;
 
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,13 +15,13 @@ class BuildDesk {
 
     static final String RESOURCE = "construction.resource", RATE = "construction.rate", ESTIMATE = "construction.estimate", MACHINE = "construction.machine", SHEET = "construction.sheet", DRAWING = "construction.drawing", QUESTION = "construction.question", VARIATION = "construction.variation",
             DEFECT = "construction.defect", CHECKLIST = "construction.checklist", INSPECTION = "construction.inspection", INCIDENT = "construction.incident", PROJECT = "projects.project", WORK = "projects.work_item";
-    static final byte[] PNG = Base64.getDecoder().decode(RentalDesk.PNG);
+    static final byte[] PNG = Base64.getDecoder().decode(Fill.PNG);
     final IntegrationTest.Browser owner;
     final String mason, bricks, wall, client, other;
 
     BuildDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        RestaurantDesk.account(owner);
+        Fill.account(owner);
         owner.put("/api/construction/settings", with("overhead", 10, "risk", 5, "profit", 5, "validDays", 30, "holdPercent", 5, "terms", "Pay each month")).ok();
         mason = Fill.add(owner, RESOURCE, with("name", "Mason", "kind", "LABOUR", "unit", "hour", "cost", 20));
         bricks = Fill.add(owner, RESOURCE, with("name", "Bricks", "kind", "MATERIAL", "unit", "piece", "cost", "0.5", "waste", 10));

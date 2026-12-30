@@ -1,6 +1,6 @@
 package com.modulyard;
 
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -21,7 +21,7 @@ class FieldDesk {
 
     FieldDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        account = RestaurantDesk.account(owner);
+        account = Fill.account(owner);
         me = owner.me().get("userId").asString();
         stock = new Stockroom(owner);
         settings();
