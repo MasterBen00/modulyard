@@ -1,0 +1,152 @@
+{
+  "title": "School",
+  "about": "Students, classes, timetable, register, marks, report cards, homework, fees and a page for every family, for schools, academies and training centres.",
+  "modules": [
+    "accounting",
+    "school",
+    "hr",
+    "documents",
+    "learning",
+    "website",
+    "reports"
+  ],
+  "samples": [
+    "Bright Studio"
+  ],
+  "roles": [
+    {
+      "name": "Teacher",
+      "permissions": {
+        "school.teach.work": "ALL",
+        "school.student.view": "ALL",
+        "school.enrolment.view": "ALL",
+        "school.class.view": "ALL",
+        "school.course.view": "ALL",
+        "school.exam.*": "ALL",
+        "school.exam.export": "NONE",
+        "school.homework.*": "ALL",
+        "school.homework.export": "NONE",
+        "school.report_card.view": "ALL",
+        "school.report_card.edit": "ALL",
+        "school.behaviour.*": "ALL",
+        "school.behaviour.archive": "NONE",
+        "school.behaviour.export": "NONE",
+        "school.absence.view": "ALL",
+        "school.notice.view": "ALL",
+        "school.year.view": "ALL",
+        "school.holiday.view": "ALL",
+        "school.period.view": "ALL",
+        "school.subject.view": "ALL",
+        "school.level.view": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "School office",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "school.*.view": "ALL",
+        "school.student.*": "ALL",
+        "school.student.archive": "NONE",
+        "school.student.export": "NONE",
+        "school.enrolment.*": "ALL",
+        "school.enrolment.export": "NONE",
+        "school.application.*": "ALL",
+        "school.application.export": "NONE",
+        "school.absence.*": "ALL",
+        "school.letter.*": "ALL",
+        "school.notice.*": "ALL",
+        "school.away.*": "ALL",
+        "school.not_free.*": "ALL",
+        "school.holiday.*": "ALL",
+        "school.timetable.manage": "ALL",
+        "school.teach.work": "ALL",
+        "school.teach.all": "ALL",
+        "school.money.record": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Head of school",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "school.*": "ALL",
+        "school.settings.*": "NONE",
+        "accounting.invoice.view": "ALL",
+        "learning.*": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "school.student.view": "ALL",
+        "school.enrolment.*": "ALL",
+        "school.enrolment.archive": "NONE",
+        "school.class.view": "ALL",
+        "school.level.view": "ALL",
+        "school.year.view": "ALL",
+        "school.fee_plan.*": "ALL",
+        "school.money.record": "ALL",
+        "school.reports.see": "ALL",
+        "documents.*.view": "ALL",
+        "documents.document.*": "OWN",
+        "documents.document.view": "ALL",
+        "documents.document.create": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "to": "/school/day",
+      "title": "School day",
+      "icon": "i-lucide-school",
+      "permission": "school.class.view"
+    },
+    {
+      "to": "/r/school.student",
+      "title": "Students",
+      "icon": "i-lucide-user-round",
+      "permission": "school.student.view"
+    },
+    {
+      "to": "/school/timetable",
+      "title": "Timetable",
+      "icon": "i-lucide-calendar-days",
+      "permission": "school.class.view"
+    },
+    {
+      "to": "/school/marks",
+      "title": "Marks",
+      "icon": "i-lucide-pencil-line",
+      "permission": "school.exam.view"
+    },
+    {
+      "to": "/r/school.application",
+      "title": "Applications",
+      "icon": "i-lucide-inbox",
+      "permission": "school.application.view"
+    },
+    {
+      "to": "/r/school.notice",
+      "title": "Notices to families",
+      "icon": "i-lucide-megaphone",
+      "permission": "school.notice.view"
+    }
+  ]
+}
