@@ -10,6 +10,7 @@ import { can } from '../../core/session'
 import { attempt } from '../../core/ui/toast'
 import EnrolDialog from './EnrolDialog.vue'
 import SessionDialog from './SessionDialog.vue'
+import RequirementsPanel from './RequirementsPanel.vue'
 import { count } from './text'
 import type { Editor } from './types'
 
@@ -47,6 +48,7 @@ async function move() {
       <UButton :to="`/learning/courses/${id}`" :color="newest ? 'neutral' : 'primary'" :variant="newest ? 'outline' : 'solid'" icon="i-lucide-pencil">{{ data.canEdit ? 'Lessons and rules' : 'Look at the lessons' }}</UButton>
     </template>
   </section>
+  <RequirementsPanel v-if="newest && data && can('learning.requirements.view')" :course="id" :version="newest.number" :editable="data.canEdit && data.state === 'LIVE'" />
   <section v-if="data?.versions.length" class="panel space-y-3 p-4 text-sm" aria-label="Learners">
     <h2 class="font-semibold">Learners</h2>
     <p><RouterLink :to="listWith('learning.enrolment', [{ field: 'courseId', operator: 'is', value: id }])" class="link">{{ count(learning, 'person', 'people') }} learning, {{ done }} finished</RouterLink></p>

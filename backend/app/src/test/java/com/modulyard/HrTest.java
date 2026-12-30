@@ -664,6 +664,40 @@ class HrTest extends IntegrationTest {
     }
 
     @Test
+    void aTransferKeepsTheHistoryAndWhoeverLeavesCannotSignInAnyMore() throws Exception {
+        var t = new Team("Moved and gone");
+        var d = t.d;
+        var today = LocalDate.now(java.time.ZoneId.of(d.owner.me().get("company").get("timeZone").asString()));
+        var branch = Fill.add(d.owner, "organisation.branch", Map.of("name", "North"));
+        var type = d.leaveType("Holiday");
+        d.give(t.adaId, type, "5", "2025-01-01");
+        var day = today.plusDays(20);
+        while (day.getDayOfWeek() == java.time.DayOfWeek.FRIDAY || day.getDayOfWeek() == java.time.DayOfWeek.SATURDAY) day = day.plusDays(1);
+        var leave = ask(t.ada, type, day.toString(), day.toString()).ok().body().get("id").asString();
+        assertThat(decide(t.eve, LEAVE, leave, true).status()).isBetween(400, 499);
+        d.make(JOB, "employeeId", t.adaId, "kind", "TRANSFER", "startsOn", today.toString(), "branchId", branch, "managerId", t.eveId);
+        assertThat(d.text(EMPLOYEE, t.adaId, "branchId")).isEqualTo(branch);
+        // The new manager decides from now on.
+        decide(t.eve, LEAVE, leave, true).ok();
+
+        t.ada.get("/api/hr/me").ok();
+        d.owner.post("/api/hr/people/" + t.adaId + "/leaves", Map.of("on", today.toString(), "checklist", false, "endSignIn", true)).ok();
+        d.owner.daily();
+        // The last day is a working day.
+        t.ada.get("/api/hr/me").ok();
+        assertThat(d.text(LEAVE, leave, "state")).isEqualTo("CANCELLED");
+        d.owner.post("/api/hr/people/" + t.adaId + "/leaves", Map.of("on", today.minusDays(1).toString(), "checklist", false, "endSignIn", true)).ok();
+        assertThat(t.ada.get("/api/hr/me").status()).isBetween(401, 404);
+        assertThat(d.owner.member(t.ada.email).get("active").asBoolean()).isFalse();
+
+        // HR alone never shuts out an owner.
+        var me = d.person("Owner", d.owner);
+        d.owner.post("/api/hr/people/" + me + "/leaves", Map.of("on", today.minusDays(1).toString(), "checklist", false, "endSignIn", true)).ok();
+        d.owner.get("/api/hr/me").ok();
+        assertThat(d.owner.member(d.owner.email).get("active").asBoolean()).isTrue();
+    }
+
+    @Test
     void datesThatComeNearAreToldOnce() throws Exception {
         try (var ignored = Today.pretend(LocalDate.of(2025, 6, 1))) {
             var t = new Team("Reminders");

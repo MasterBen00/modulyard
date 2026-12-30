@@ -10,11 +10,17 @@ import { useLearner } from './learner'
 import ProgressBar from './ProgressBar.vue'
 import TextView from './TextView.vue'
 import { certificateState, type Home } from './types'
+import { requirementStatus, type RequirementStatus } from './requirements'
 
 const { outside, api, home } = useLearner()
 const router = useRouter()
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['learning-my', api], queryFn: () => get<Home>(api), retry: false })
+interface Requirement { issue: string; course: string; version: number; due: string; enrolment: string; state: RequirementStatus; renewal: string | null }
+const { data: required } = useQuery({
+  queryKey: ['learning-my', api, 'requirements'], queryFn: () => get<Requirement[]>('/api/m/learning/my/requirements'),
+  enabled: !outside, retry: false,
+})
 if (outside) watch(data, (d) => { if (d) document.title = `My courses, ${d.company}` }, { immediate: true })
 const active = computed(() => data.value?.courses.filter((c) => c.state === 'ACTIVE') ?? [])
 const past = computed(() => data.value?.courses.filter((c) => c.state !== 'ACTIVE') ?? [])
@@ -38,6 +44,19 @@ async function join(id: string) {
       <PageHeader :title="outside ? 'My courses' : 'My learning'" />
       <USkeleton v-if="!data" class="h-64 w-full rounded-xl" aria-label="Loading" />
       <div v-else class="space-y-8">
+        <section v-if="required?.length" aria-label="Mandatory learning">
+          <h2 class="mb-3 font-semibold">Mandatory learning</h2>
+          <ul class="panel divide-y divide-line text-sm">
+            <li v-for="item in required" :key="item.issue" class="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div class="min-w-0 break-words">
+                <RouterLink v-if="item.state !== 'EXEMPT'" class="link" :to="`${home}/${item.enrolment}`">{{ item.course }} · Version {{ item.version }}</RouterLink>
+                <span v-else>{{ item.course }} · Version {{ item.version }}</span>
+                <p class="text-quiet">Due {{ formatDate(item.due) }}<template v-if="item.renewal"> · Renew by {{ formatDate(item.renewal) }}</template></p>
+              </div>
+              <span :class="['OVERDUE', 'RENEWAL_DUE'].includes(item.state) && 'text-bad'">{{ requirementStatus[item.state] }}</span>
+            </li>
+          </ul>
+        </section>
         <section aria-label="Courses to do">
           <ul v-if="active.length" class="grid gap-4 sm:grid-cols-2">
             <li v-for="c in active" :key="c.id" class="panel flex min-w-0 flex-col gap-3 p-4">

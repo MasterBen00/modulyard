@@ -41,13 +41,15 @@ class People {
     private final Company.Current companies;
     private final Numbers numbers;
     private final Notifications notifications;
+    private final ObjectProvider<com.modulyard.platform.Guests> guests;
 
-    People(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Numbers numbers, Notifications notifications) {
+    People(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Numbers numbers, Notifications notifications, ObjectProvider<com.modulyard.platform.Guests> guests) {
         this.db = db;
         this.records = records;
         this.companies = companies;
         this.numbers = numbers;
         this.notifications = notifications;
+        this.guests = guests;
     }
 
     // ---- finding people
@@ -258,6 +260,22 @@ class People {
         job(records.getObject().get(EMPLOYEE, person.id()), "LEFT", on, reason);
     }
 
+    void signInEnds(UUID person, boolean ends) {
+        db.execute("UPDATE hr.employee SET sign_in_ends = ? WHERE id = ?::uuid", ends, person);
+        if (ends) endSignIns();
+    }
+
+    /** Whoever left before today and still has an open sign-in. An owner of the company is never shut out by HR. The people who manage members decide that. */
+    void endSignIns() {
+        for (var r : db.fetch("""
+                SELECT e.id, e.name, e.user_id, EXISTS (SELECT 1 FROM platform.membership_role x JOIN platform.role r ON r.id = x.role_id WHERE x.membership_id = m.id AND r.owner) FROM hr.employee e
+                  JOIN platform.membership m ON m.user_id = e.user_id AND m.company_id = e.company_id AND m.active WHERE e.sign_in_ends AND e.archived_at IS NULL AND e.left_on < ?::date ORDER BY e.id""", companies.get().today())) {
+            db.execute("UPDATE hr.employee SET sign_in_ends = false WHERE id = ?::uuid", r.get(0));
+            if (r.get(3, Boolean.class)) notifications.remind(Notifications.Kind.ALERT, List.of(r.get(2, UUID.class)), r.get(1) + " left but is an owner of this company, so the sign-in still works. Change it under Settings, People.", EMPLOYEE, r.get(0, UUID.class));
+            else guests.getObject().end(r.get(2, UUID.class));
+        }
+    }
+
     void comesBack(Person person, LocalDate on) {
         if (person.leftOn() == null) throw Problem.conflict("This person has not left.");
         if (on == null || !on.isAfter(person.leftOn())) throw Problem.invalidField("on", "Choose a day after the last one, " + companies.get().date(person.leftOn()) + ".");
@@ -265,6 +283,7 @@ class People {
         values.put("leftOn", null);
         values.put("leftNote", null);
         values.put("state", state(on, null));
+        db.execute("UPDATE hr.employee SET sign_in_ends = false WHERE id = ?::uuid", person.id());
         records.getObject().set(EMPLOYEE, person.id(), values, "came back");
         job(records.getObject().get(EMPLOYEE, person.id()), "CAME_BACK", on, null);
     }

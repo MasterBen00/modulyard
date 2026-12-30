@@ -53,8 +53,9 @@ class Hiring implements Daily {
     private final OpenLinks links;
     private final Notifications notifications;
     private final History history;
+    private final Headcount headcount;
 
-    Hiring(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Jobs jobs, OpenLinks links, Notifications notifications, History history) {
+    Hiring(DSLContext db, ObjectProvider<Records> records, Company.Current companies, Jobs jobs, OpenLinks links, Notifications notifications, History history, Headcount headcount) {
         this.history = history;
         this.db = db;
         this.records = records;
@@ -62,6 +63,7 @@ class Hiring implements Daily {
         this.jobs = jobs;
         this.links = links;
         this.notifications = notifications;
+        this.headcount = headcount;
     }
 
     private Records all() { return records.getObject(); }
@@ -79,10 +81,11 @@ class Hiring implements Daily {
     void open(Rec opening) {
         var today = companies.get().today();
         if (opening.date("closesOn") != null && opening.date("closesOn").isBefore(today)) throw Problem.conflict("The last day to apply has passed. Choose a later day first.");
+        headcount.beforeOpen(opening);
         all().set(OPENING, opening.id(), Map.of("state", "OPEN", "openedOn", opening.date("openedOn") == null ? today : opening.date("openedOn")), "opened");
     }
 
-    void close(Rec opening) { all().set(OPENING, opening.id(), Map.of("state", "CLOSED"), "closed"); }
+    void close(Rec opening) { headcount.close(opening, "closed"); }
 
     // ---- applicants
 
@@ -278,6 +281,7 @@ class Hiring implements Daily {
     void hire(Rec applicant) {
         var offer = accepted(applicant.id());
         var opening = all().lock(OPENING, applicant.link("openingId"));
+        headcount.beforeHire(opening, offer);
         var values = new HashMap<String, Object>(Map.of("name", applicant.text("name"), "joinedOn", offer.date("startsOn")));
         values.put("positionId", offer.link("positionId") != null ? offer.link("positionId") : opening.link("positionId"));
         values.put("departmentId", opening.link("departmentId"));
@@ -285,14 +289,18 @@ class Hiring implements Daily {
         UUID employee = all().create(EMPLOYEE, values);
         all().set(APPLICANT, applicant.id(), Map.of("state", "HIRED", "employeeId", employee), "hired");
         int hired = db.fetchSingle("SELECT count(*) FROM hr.applicant WHERE opening_id = ?::uuid AND state = 'HIRED'", opening.id()).get(0, Integer.class);
-        if (hired >= (Integer) opening.get("places") && opening.is("state", "OPEN")) byApp(OPENING, opening.id(), Map.of("state", "CLOSED"), "closed, as everybody was found");
+        if (hired >= (Integer) opening.get("places") && opening.is("state", "OPEN")) headcount.close(opening, "closed, as everybody was found");
     }
 
     // ---- every morning
 
     @Override
     public void run(LocalDate today) {
-        for (var id : db.fetch("SELECT id FROM hr.opening WHERE state = 'OPEN' AND closes_on < ?::date AND archived_at IS NULL", today).getValues(0, UUID.class)) all().set(OPENING, id, Map.of("state", "CLOSED"), "closed after the last day");
+        for (var id : db.fetch("SELECT id FROM hr.opening WHERE state = 'OPEN' AND closes_on < ?::date AND archived_at IS NULL", today).getValues(0, UUID.class)) {
+            var opening = all().lock(OPENING, id);
+            if (opening.is("state", "OPEN") && opening.date("closesOn") != null && opening.date("closesOn").isBefore(today))
+                headcount.close(opening, "closed after the last day");
+        }
         for (var r : db.fetch("SELECT id, interviewer_id, name FROM hr.interview WHERE opinion IS NULL AND archived_at IS NULL AND starts_at < now() - interval '1 day' AND starts_at >= now() - interval '2 days'"))
             notifications.remind(Notifications.Kind.ALERT, List.of(r.get(1, UUID.class)), "How was the talk? " + r.get(2), INTERVIEW, r.get(0, UUID.class));
         erase(today);

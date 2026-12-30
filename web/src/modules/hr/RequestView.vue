@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { get, post } from '../../core/api'
 import { formatDate, formatMoney, today } from '../../core/format'
 import { can, company } from '../../core/session'
+import LinkInput from '../../core/records/LinkInput.vue'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import TextField from '../../core/ui/TextField.vue'
@@ -45,7 +46,7 @@ async function decide(yes: boolean) {
 }
 async function takeBack() { if (await attempt(() => post(`/api/hr/requests/${props.type}/${props.id}/take-back`), 'Taken back')) await refresh() }
 const paying = ref(false)
-const pay = ref({ on: today(), how: 'BANK', reference: '' })
+const pay = ref({ on: today(), how: 'BANK', reference: '', bankId: null as string | null })
 async function repaid() {
   if (!(await form.submit(() => post('/api/hr/claims/repaid', { claims: [props.id], ...pay.value })))) return
   toast('Marked as paid back')
@@ -84,9 +85,10 @@ const waitingFor = computed(() => (v.value?.state !== 'WAITING' ? '' : !data.val
     </ModalDialog>
     <ModalDialog v-if="paying" title="Mark as paid back" @close="paying = false">
       <form class="space-y-4" novalidate @submit.prevent="repaid">
-        <p class="text-sm">{{ formatMoney(v.total, v.currency ?? company?.currencyCode) }} to {{ data.labels.employeeId }}. This only writes it down; it sends no money.</p>
+        <p class="text-sm">{{ formatMoney(v.total, v.currency ?? company?.currencyCode) }} to {{ data.labels.employeeId }}. This only writes it down, also in the books; it sends no money.</p>
         <TextField v-model="pay.on" label="Paid on" type="date" :error="form.fields.value.on" />
         <FormField v-slot="x" label="How" :error="form.fields.value.how"><select :id="x.id" v-model="pay.how" class="input"><option value="BANK">Bank</option><option value="CASH">Cash</option><option value="WALLET">Mobile wallet</option><option value="PAYROLL">With the wages</option></select></FormField>
+        <FormField v-if="can('accounting.account.view')" v-slot="x" label="Paid from" :error="form.fields.value.bankId" help="Empty: the usual account."><LinkInput :id="x.id" v-model="pay.bankId" link-to="accounting.account" where="kind=BANK" :invalid="x.invalid" :describedby="x.describedby" /></FormField>
         <TextField v-model="pay.reference" label="Payment reference" maxlength="200" :error="form.fields.value.reference" />
         <p v-if="form.problem.value && !Object.keys(form.fields.value).length" role="alert" class="text-sm text-bad">{{ form.problem.value }}</p>
         <UButton type="submit" :loading="form.busy.value">Save</UButton>

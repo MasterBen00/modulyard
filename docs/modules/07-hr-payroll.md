@@ -87,7 +87,9 @@ Employee, Contract, Position, Shift, Attendance, Leave request, Leave ledger, Ex
 
 **Claims.** A kind of expense can have a limit for each expense, a limit for each month, and an amount from which a receipt is needed. "Mark as paid back" writes down the day and the way. It sends no money.
 
-**Joining and leaving.** Make a list for each under "Joining and leaving lists". The joining list starts by itself for somebody who joins today or later. "Leaves the company" ends the contract, takes back later leave and starts the leaving list.
+With Accounting set up, an approved claim is in the books at once: a cost, and a debt to the person on the account "Expenses to pay back to employees". Paying it back clears the debt, whether that is from the bank, in cash or with the wages. Give each kind of expense its account; without one it is "Expenses paid back to employees". An expense can be for a project, and then counts as a cost of that project. Other expenses go to the label with the name of the person's department, when there is one. People can only choose projects that they may see. Claims approved before Accounting was set up go into the books when they are paid back.
+
+**Joining and leaving.** Make a list for each under "Joining and leaving lists". The joining list starts by itself for somebody who joins today or later. "Leaves the company" ends the contract, takes back later leave and starts the leaving list. "End their sign-in after the last day" also closes their way into the app: the last day is still a working day, and the next morning they cannot open the company any more. What they made stays. HR never shuts out an owner of the company. That owner is told instead.
 
 ## How to use payroll
 
@@ -105,7 +107,13 @@ Employee, Contract, Position, Shift, Attendance, Leave request, Leave ledger, Ex
 
 **After approval** the run, its payslips and what it used never change; the database refuses it, also for the app itself. The entry goes into the books and people get their payslips. Download the bank file, pay at your bank, and press "Mark as paid", which clears what was owed. The app sends no money. People without bank details are in the file as "Cash", so its sum is always the net pay.
 
-**Corrections.** Change the contract, attendance or leave. The next run works out the last months again (3, unless you change it) and pays or takes the difference, on lines that say for which run. There are no extra runs between two periods yet.
+**Payment review.** Open an approved or paid run to compare its approved net pay with the net paid in the books and wages still owed. A returned transfer reduces the net paid until a retry is recorded. The review follows your journal entries, so compare it with your bank statement when closing the run. Use the journal links on the run and on returned transfers to check individual entries. The review requires access to the run and all payslips and salaries. Downloading the full bank file also requires access to all employees' bank details. A bank file downloaded from a paid run still lists the approved amounts. Use the returned transfer workflow to record a retry after your bank pays it.
+
+**Corrections.** Change the contract, attendance or leave. The next run works out the last months again (3, unless you change it) and pays or takes the difference, on lines that say for which run. When it cannot wait, make an extra run and tick corrections.
+
+**An extra run.** For money between two periods, such as an Eid bonus or something that was forgotten, make a pay run of the kind "Something extra", choose the day and say what it is for. It pays the extra pay and deductions up to that day, and when you ask for it a festival bonus, corrections of earlier runs or expense claims. It pays no wage and takes no loan instalment. Income tax is what this pay adds to the tax of the year, so the usual months go on as before.
+
+**Two festival bonuses a year.** The settings say how many a person gets in a calendar year (2 with the Bangladesh start). A run that gives more, or a second one within a month, shows a warning.
 
 **Part months.** A monthly or weekly wage is paid by calendar days: 10 of 30 days is a third. A raise in the middle gives two parts, each with its own days and rules.
 
@@ -169,7 +177,7 @@ Not official: the Labour Rules 2015 were only found as a scan on archive.org, an
 | Act, 123 | Wages within 7 working days after the period. The setting counts calendar days, which is stricter | Yes |
 | Act, 125 | Which deductions are allowed; for absence never more than the wages of that time | Yes |
 | Rules, 102 | The hourly rate: a month is 208 hours, a week 48, a day 8 | No, check it |
-| Rules, 111 | Festival bonus after one year of service, at most one month of basic pay. You enter the percent in the run; the app does not count that there are two a year | No, check it |
+| Rules, 111 | Festival bonus after one year of service, at most one month of basic pay. You enter the percent in the run; the app counts how many a person had in the calendar year and warns above two | No, check it |
 | Rules, 115 | Absence: one thirtieth of the monthly basic pay for each day | No, check it |
 | Rules, 117 | An instalment of an advance is at most a third of the wages. The rest of this rule (at most two months of wages, paid back in a year) is not checked | No, check it |
 | Income tax, part without tax | A third of the pay, at most 500,000 | Yes |
@@ -194,4 +202,16 @@ Not official: the Labour Rules 2015 were only found as a scan on archive.org, an
 
 ## Benefits
 
-A benefit has a provider, a policy and what it costs in a month. People see their own under My HR. The amounts are for planning: nothing is posted, and payroll does not take the person's part from the wage.
+A benefit has a provider, a policy and what it costs in a month. People see their own under My HR. Without "Take it from pay" the amounts are for planning only. With a first day there, each pay run takes the person's part from the wage and books yours as a cost, both by the days the benefit holds, to the account "Benefits to pay to their providers". Pay the provider from that account. The person's part does not lower taxable pay; ask your accountant if it should.
+
+## Headcount and returned payroll transfers
+
+Create a **Headcount plan** for a position and department. It counts active and joining employees and unfilled places committed to open or approved requisitions across branches. A second person approves a requisition before it can open. Closing or withdrawing a requisition releases its remaining places.
+
+For a paid run, payroll staff with access to salaries can record a returned transfer using the bank's date and reference. The app restores the amount to wages payable. Once a retry payment is confirmed, record its date, account and reference to clear the payable. The pay run and original payslip figures stay frozen.
+
+The Bangladesh integration fixture in `PeopleOperationsTest` uses an October 2026 monthly run and a 30,000 wage for the employee whose payment is returned. It verifies the payable before and after the retry, unchanged approved slip figures, replay of the same bank references, and an adjustment in the November run after a backdated raise. Run it from `backend` with Docker running.
+
+```powershell
+.\mvnw.cmd -B -q -pl app -am '-Dtest=PeopleOperationsTest,PayrollTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```

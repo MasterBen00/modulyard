@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { get, post, put } from '../../core/api'
 import { formatMoney, today } from '../../core/format'
 import LinkInput from '../../core/records/LinkInput.vue'
-import { company } from '../../core/session'
+import { can, company } from '../../core/session'
 import FormField from '../../core/ui/FormField.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
 import TextField from '../../core/ui/TextField.vue'
@@ -14,7 +14,7 @@ import { toast } from '../../core/ui/toast'
 import { useRefresh, type Detail } from './hr'
 import ReceiptList from './ReceiptList.vue'
 
-interface Line { id?: string; date: string; kindId: string; kindIdLabel?: string; description: string; amount: string }
+interface Line { id?: string; date: string; kindId: string; kindIdLabel?: string; description: string; amount: string; projectId?: string | null; projectIdLabel?: string }
 const fresh = (): Line => ({ date: today(), kindId: '', description: '', amount: '' })
 const route = useRoute()
 const router = useRouter()
@@ -35,7 +35,7 @@ watch(data, (d) => {
 }, { immediate: true })
 const problem = (row: number, name: string) => form.fields.value[`lines.${row}.${name}`]
 const total = computed(() => lines.value.reduce((sum, l) => sum + (Number(l.amount) || 0), 0))
-const body = () => ({ name: name.value || null, lines: lines.value.map((l) => ({ id: l.id, date: l.date || null, kindId: l.kindId || null, description: l.description || null, amount: l.amount || null })) })
+const body = () => ({ name: name.value || null, lines: lines.value.map((l) => ({ id: l.id, date: l.date || null, kindId: l.kindId || null, description: l.description || null, amount: l.amount || null, ...(l.projectId && { projectId: l.projectId }) })) })
 async function keep() {
   if (id.value) return void (await put(`/api/hr/me/claims/${id.value}`, body()))
   const made = await post<{ id: string }>('/api/hr/me/claims', body())
@@ -72,6 +72,7 @@ async function send() {
           <FormField v-slot="x" label="Kind" :error="problem(i, 'kindId')"><LinkInput :id="x.id" v-model="l.kindId" link-to="hr.claim_kind" :label="l.kindIdLabel" :invalid="x.invalid" :describedby="x.describedby" @picked="l.kindIdLabel = $event?.label" /></FormField>
           <TextField v-model="l.description" label="What" maxlength="300" :error="problem(i, 'description')" />
           <TextField v-model="l.amount" :label="`Amount, ${company?.currencyCode}`" inputmode="decimal" :error="problem(i, 'amount')" />
+          <FormField v-if="can('projects.project.view')" v-slot="x" label="For project" class="sm:col-span-2" help="Only when it is for one. It then counts as its cost."><LinkInput :id="x.id" :model-value="l.projectId ?? null" @update:model-value="l.projectId = $event" link-to="projects.project" :label="l.projectIdLabel" :invalid="x.invalid" :describedby="x.describedby" @picked="l.projectIdLabel = $event?.label" /></FormField>
           <UButton v-if="lines.length > 1" class="absolute top-2 right-2" color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Remove expense ${i + 1}`" @click="lines.splice(i, 1)" />
         </div>
         <UButton color="neutral" variant="outline" icon="i-lucide-plus" @click="lines.push(fresh())">Add another</UButton>

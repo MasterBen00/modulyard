@@ -33,9 +33,9 @@ async function startJoining() { if (await attempt(async () => { const { added } 
 
 const dialog = ref<'leave' | 'back' | null>(null)
 const form = useForm()
-const values = ref({ on: today(), reason: '', checklist: true })
+const values = ref({ on: today(), reason: '', checklist: true, endSignIn: true })
 function open(kind: 'leave' | 'back') {
-  values.value = { on: kind === 'back' ? plus((props.record.values.leftOn as string) ?? today(), 1) : today(), reason: '', checklist: true }
+  values.value = { on: kind === 'back' ? plus((props.record.values.leftOn as string) ?? today(), 1) : today(), reason: '', checklist: true, endSignIn: true }
   form.problem.value = ''
   form.fields.value = {}
   dialog.value = kind
@@ -72,6 +72,7 @@ async function send() {
       <template v-if="dialog === 'leave'">
         <FormField v-slot="x" label="Why" :error="form.fields.value.reason"><textarea :id="x.id" v-model="values.reason" class="input min-h-20" /></FormField>
         <label class="flex items-center gap-2.5 text-sm font-medium"><input v-model="values.checklist" type="checkbox" />Start the leaving list</label>
+        <label v-if="record.values.userId" class="flex items-center gap-2.5 text-sm font-medium"><input v-model="values.endSignIn" type="checkbox" />End their sign-in after the last day</label>
         <p class="text-sm text-quiet">The contract ends on this day, and leave after it is taken back.</p>
       </template>
       <p v-if="form.problem.value && !Object.keys(form.fields.value).length" role="alert" class="text-sm text-bad">{{ form.problem.value }}</p>

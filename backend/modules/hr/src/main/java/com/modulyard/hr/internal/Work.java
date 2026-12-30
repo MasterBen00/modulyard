@@ -61,7 +61,11 @@ class Work implements WorkRecords {
                 .fetch(r -> new Leave(r.get(0, UUID.class), r.get(1, String.class), r.get(2, Boolean.class), r.get(3, BigDecimal.class)));
         var owed = db.resultQuery("SELECT id, number, approved_on, total, currency FROM hr.claim WHERE employee_id = ?::uuid AND state = 'APPROVED' AND archived_at IS NULL AND approved_on <= ?::date ORDER BY approved_on, id", employee, to)
                 .fetch(r -> new Claim(r.get(0, UUID.class), r.get(1, String.class), r.get(2, LocalDate.class), r.get(3, BigDecimal.class), r.get(4, String.class)));
-        return new Period(person.id(), person.code(), person.name(), person.contactId(), person.joinedOn(), person.leftOn(), contracts, figures, Days.add(figures), leave, owed);
+        var benefits = db.resultQuery("""
+                SELECT h.id, b.name, greatest(h.starts_on, b.in_pay_from, ?::date), least(coalesce(h.ends_on, ?::date), ?::date), coalesce(b.employee_pays, 0), coalesce(b.company_pays, 0) FROM hr.benefit_holder h JOIN hr.benefit b ON b.id = h.benefit_id
+                 WHERE h.employee_id = ?::uuid AND h.archived_at IS NULL AND b.in_pay_from IS NOT NULL AND greatest(h.starts_on, b.in_pay_from) <= ?::date AND (h.ends_on IS NULL OR h.ends_on >= greatest(b.in_pay_from, ?::date)) ORDER BY b.name, h.id""", from, to, to, employee, to, from)
+                .fetch(r -> new Benefit(r.get(0, UUID.class), r.get(1, String.class), r.get(2, LocalDate.class), r.get(3, LocalDate.class), r.get(4, BigDecimal.class), r.get(5, BigDecimal.class)));
+        return new Period(person.id(), person.code(), person.name(), person.contactId(), person.joinedOn(), person.leftOn(), contracts, figures, Days.add(figures), leave, owed, benefits);
     }
 
     @Override

@@ -23,15 +23,24 @@ import org.springframework.context.annotation.Configuration;
 class HiringTypes {
 
     @Bean
-    RecordType hrOpening(Hiring hiring) {
+    RecordType hrOpening(Hiring hiring, Headcount headcount) {
         return new RecordType(OPENING, "Job opening", "Job openings", "hr.opening", "name", Field.text("name", "Job").asRequired().searchable(), Field.choice("state", "State", "DRAFT", "Draft", "OPEN", "Open", "CLOSED", "Closed").asReadOnly(),
                 Field.link("positionId", "Position", POSITION), Field.link("departmentId", "Department", "organisation.department"), Field.link("branchId", "Branch", "organisation.branch"),
                 Field.of("places", "People needed", Kind.WHOLE_NUMBER).asRequired().startingWith("1"), Field.choice("kind", "Kind of work", "FULL_TIME", "Full time", "PART_TIME", "Part time", "TEMPORARY", "For some time", "INTERNSHIP", "Internship").startingWith("FULL_TIME").asRequired(),
                 Field.text("pay", "Pay, as people see it").hiddenInList(), Field.of("about", "About the job", Kind.LONG_TEXT).hiddenInList(), Field.of("onPage", "Show it on the jobs page", Kind.YES_NO).startingWith("true").hiddenInList(),
-                Field.of("openedOn", "Opened on", Kind.DATE).asReadOnly(), Field.of("closesOn", "Last day to apply", Kind.DATE))
+                Field.of("openedOn", "Opened on", Kind.DATE).asReadOnly(), Field.of("closesOn", "Last day to apply", Kind.DATE),
+                Field.link("approvedById", "Headcount approved by", Field.MEMBER).asReadOnly().hiddenInList(),
+                Field.of("approvedAt", "Headcount approved at", Kind.MOMENT).asReadOnly().hiddenInList())
                 .sortedBy("-openedOn").beforeSave(d -> {
                     if (d.get("places") instanceof Integer n && (n < 1 || n > 1000)) d.problem("places", "Use between 1 and 1,000.");
+                    headcount.checkOpening(d);
                 })
+                .beforeArchive(r -> {
+                    if (r.get("approvedAt") != null || r.is("state", "OPEN") && headcount.controlled(r))
+                        throw Problem.conflict("Close or withdraw this requisition before archiving it.");
+                })
+                .action(new Action("approve_headcount", "Approve requisition", Headcount.APPROVE, true, r -> !r.is("state", "OPEN") && r.get("approvedAt") == null && headcount.controlled(r), headcount::approve))
+                .action(new Action("withdraw_headcount", "Withdraw requisition", OPENING + ".edit", true, r -> !r.is("state", "OPEN") && r.get("approvedAt") != null, r -> headcount.close(r, "requisition withdrawn")))
                 .action(new Action("open", "Open it", OPENING + ".edit", false, r -> !r.is("state", "OPEN"), hiring::open))
                 .action(new Action("close", "Close it", OPENING + ".edit", true, r -> r.is("state", "OPEN"), hiring::close));
     }

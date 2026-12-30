@@ -26,6 +26,8 @@ class LearningFill implements Fill {
         var before = d.enrol(first, owner);
         for (var l : view(owner, MY, before).get("parts").get(0).get("lessons")) owner.post(MY + "/" + before + "/lessons/" + l.get("key").asString() + "/done").ok();
         owner.put(MY + "/" + before + "/feedback", Map.of("stars", 4, "text", "Fine")).ok();
+        owner.post(API + "/courses/" + first + "/requirements", Map.of("role", owner.roleId("Owner"),
+                "version", 1, "due", LocalDate.now().plusDays(10))).ok();
         var mine = d.enrol(course, owner);
         take(owner, mine, quiz, 3);
         owner.post(MY + "/" + mine + "/lessons/" + key(task) + "/assignment", Map.of("text", "My work")).ok();

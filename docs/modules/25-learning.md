@@ -87,3 +87,8 @@ A buyer without an email address gets nothing at once: the owner of the offer is
 ## Course rules
 
 A rule gives a course to everybody, a role, a department or a position. It is looked at every morning, so new people and people with a new role get the course by themselves. It starts a new round before a certificate ends. Somebody whose course was stopped by a person is left alone.
+## Mandatory learning
+
+A Trainer can publish a mandatory learning requirement from a published course. Choose a staff role, a deadline and, if needed, a number of days from completion to renewal. Each issue fixes the current audience and the published course version. Publish another issue to assign an updated version or to ask staff to repeat a course. Staff added to the role later can take the requirement on a new issue.
+
+The course panel shows who still needs to finish, who finished and who has an approved exemption. An exemption records its reason, approver and date. Earlier issues keep their evidence when the course is republished. Learners can see their deadlines and renewal dates in **My learning**.

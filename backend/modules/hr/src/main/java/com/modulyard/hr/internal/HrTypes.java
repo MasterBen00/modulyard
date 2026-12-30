@@ -9,6 +9,7 @@ import com.modulyard.platform.ModuleManifest.Permission;
 import com.modulyard.platform.ModuleManifest.Staff;
 import com.modulyard.platform.ModuleTables;
 import com.modulyard.platform.NumberSeries;
+import com.modulyard.platform.StaffCosts;
 import com.modulyard.platform.records.Field;
 import com.modulyard.platform.records.Field.Kind;
 import com.modulyard.platform.records.RecordType;
@@ -16,6 +17,7 @@ import com.modulyard.platform.records.RecordType.Action;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -208,8 +210,13 @@ class HrTypes {
     // ---- expenses
 
     @Bean
-    RecordType hrClaimKind() {
-        return RecordType.forSetUp(CLAIM_KIND, "Kind of expense", "Kinds of expense", "hr.claim_kind", "name", NAME, Field.of("limitEach", "Limit each time", Kind.MONEY), Field.of("limitMonth", "Limit a month", Kind.MONEY), Field.of("receiptAbove", "Receipt needed above", Kind.MONEY), NOTE).beforeSave(draft -> {
+    RecordType hrClaimKind(ObjectProvider<StaffCosts> books) {
+        var fields = new ArrayList<>(List.of(NAME, Field.of("limitEach", "Limit each time", Kind.MONEY), Field.of("limitMonth", "Limit a month", Kind.MONEY), Field.of("receiptAbove", "Receipt needed above", Kind.MONEY)));
+        books.ifAvailable(b -> fields.add(Field.link("accountId", "Account in the books", b.accountType()).choosingFrom("kind=EXPENSE").hiddenInList()));
+        fields.add(NOTE);
+        return RecordType.forSetUp(CLAIM_KIND, "Kind of expense", "Kinds of expense", "hr.claim_kind", "name", fields.toArray(Field[]::new)).beforeSave(draft -> {
+            var wrong = books.getIfAvailable() == null || draft.get("accountId") == null ? null : books.getObject().problem(draft.link("accountId"));
+            if (wrong != null) draft.problem("accountId", wrong);
             for (var field : List.of("limitEach", "limitMonth")) if (draft.number(field) != null && draft.number(field).signum() <= 0) draft.problem(field, "Use an amount above 0, or leave it empty for no limit.");
             if (draft.number("receiptAbove") != null && draft.number("receiptAbove").signum() < 0) draft.problem("receiptAbove", "Use 0 to always ask for a receipt.");
         });
@@ -217,10 +224,12 @@ class HrTypes {
 
     @Bean
     RecordType hrClaim(Claims claims) {
+        var line = new ArrayList<>(List.of(Field.of("date", "Date", Kind.DATE).asRequired(), Field.link("kindId", "Kind", CLAIM_KIND).asRequired(), Field.text("description", "What").asRequired(), Field.of("amount", "Amount", Kind.MONEY).asRequired()));
+        claims.projects().ifPresent(p -> line.add(Field.link("projectId", "For project", p.type())));
         return new RecordType(CLAIM, "Expense claim", "Expense claims", "hr.claim", "number", Field.text("number", "Number").asReadOnly(), Field.text("name", "What for").asRequired(), WHO, Field.of("total", "Total", Kind.MONEY).asReadOnly(), Field.text("currency", "Currency").asReadOnly().hiddenInList(),
                 Field.choice("state", "State", "DRAFT", "Draft", "WAITING", "Waiting", "APPROVED", "To be paid back", "REPAID", "Paid back", "REFUSED", "Not approved", "CANCELLED", "Taken back").asReadOnly(),
                 Field.of("approvedOn", "Approved on", Kind.DATE).asReadOnly().hiddenInList(), Field.of("paidOn", "Paid back on", Kind.DATE).asReadOnly(), Field.choice("paidHow", "Paid by", "BANK", "Bank", "CASH", "Cash", "WALLET", "Mobile wallet", "PAYROLL", "With the wages").asReadOnly().hiddenInList(), Field.text("paidReference", "Payment reference").asReadOnly().hiddenInList(),
-                Field.lines("lines", "Expenses", "hr.claim_line", Field.of("date", "Date", Kind.DATE).asRequired(), Field.link("kindId", "Kind", CLAIM_KIND).asRequired(), Field.text("description", "What").asRequired(), Field.of("amount", "Amount", Kind.MONEY).asRequired()), MANAGER_OK, RULES_OK, DECIDED_BY, DECISION)
+                Field.lines("lines", "Expenses", "hr.claim_line", line.toArray(Field[]::new)), MANAGER_OK, RULES_OK, DECIDED_BY, DECISION)
                 .sortedBy("-createdAt").beforeSave(claims::check).lockedWhen(Claims::locked).printed(c -> "Expense claim " + c.text("number"), c -> null, "managerOk", "rulesOk")
                 .action(new Action("submit", "Send for approval", CLAIM + ".edit", false, c -> Claims.locked(c).isEmpty(), c -> claims.submit(c.id())))
                 .action(new Action("take_back", "Take back", CLAIM + ".edit", true, c -> c.text("state").equals("WAITING"), c -> claims.takeBack(c.id())));
@@ -240,15 +249,15 @@ class HrTypes {
 
     @Bean
     ModuleManifest hrManifest(RecordType hrPayBand, RecordType hrPayPlan, RecordType hrBenefit, RecordType hrBenefitHolder, RecordType hrSurvey, RecordType hrStaffCase, RecordType hrGoal, RecordType hrReviewRound, RecordType hrReview, RecordType hrFeedback, RecordType hrSkill, RecordType hrSkillHeld, RecordType hrEmployee, RecordType hrJob, RecordType hrContract, RecordType hrDocument, RecordType hrStep, RecordType hrRoster, RecordType hrAttendance, RecordType hrCorrection, RecordType hrLeaveRequest, RecordType hrLeaveEntry, RecordType hrClaim,
-            RecordType hrPosition, RecordType hrChecklist, RecordType hrShift, RecordType hrWeek, RecordType hrWeekRule, RecordType hrHoliday, RecordType hrBranchTime, RecordType hrLeaveType, RecordType hrLeaveRule, RecordType hrClaimKind, RecordType hrOpening, RecordType hrApplicant, RecordType hrInterview, RecordType hrOffer) {
+            RecordType hrPosition, RecordType hrChecklist, RecordType hrShift, RecordType hrWeek, RecordType hrWeekRule, RecordType hrHoliday, RecordType hrBranchTime, RecordType hrLeaveType, RecordType hrLeaveRule, RecordType hrClaimKind, RecordType hrOpening, RecordType hrApplicant, RecordType hrInterview, RecordType hrOffer, RecordType hrHeadcountPlan) {
         var all = new ArrayList<Permission>(List.of(new Permission(People.SELF, "Use My HR: ask for leave, record own hours and expenses, and answer the own team", false),
-                new Permission(Settings.MANAGE, "Change HR settings", false, Staff.NOTHING),
+                new Permission(Settings.MANAGE, "Change HR settings", false, Staff.NOTHING), secret(Headcount.APPROVE, "Approve hiring requisitions against headcount"),
                 secret(SEE_SALARY, "See salaries (each look is logged)"), secret("hr.salary.edit", "Change salaries"), secret(SEE_BANK, "See bank details of employees (each look is logged)"), secret("hr.bank.edit", "Change bank details of employees"),
                 secret("hr.identity.view", "See identity numbers (each look is logged)"), secret("hr.identity.edit", "Change identity numbers"), secret("hr.personal.view", "See home address and emergency contact (each look is logged)"), secret("hr.personal.edit", "Change home address and emergency contact"),
                 secret(PrivateDetails.LOG, "See who looked at private details"), secret(Decisions.ANY, "Answer leave, corrections and expenses for any manager"), secret(Claims.REPAY, "Mark expense claims as paid back"), secret(PUNCH, "Send arrivals and leavings from a device"), secret(REPORTS, "See HR reports")));
         for (var type : List.of(hrPayBand, hrPayPlan, hrBenefitHolder, hrEmployee, hrJob, hrContract, hrDocument, hrStep, hrRoster, hrAttendance, hrCorrection, hrLeaveRequest, hrLeaveEntry, hrClaim, hrOpening, hrApplicant, hrInterview, hrOffer, hrSkillHeld, hrGoal, hrReviewRound, hrReview, hrFeedback, hrSurvey, hrStaffCase))
             type.permissions().forEach(p -> all.add(p.forStaff(Staff.SECRET)));
-        for (var type : List.of(hrBenefit, hrPosition, hrChecklist, hrShift, hrWeek, hrWeekRule, hrHoliday, hrBranchTime, hrLeaveType, hrLeaveRule, hrClaimKind, hrSkill))
+        for (var type : List.of(hrBenefit, hrPosition, hrChecklist, hrShift, hrWeek, hrWeekRule, hrHoliday, hrBranchTime, hrLeaveType, hrLeaveRule, hrClaimKind, hrSkill, hrHeadcountPlan))
             // Staff only need to see holidays, kinds of leave and kinds of expense.
             type.permissions().forEach(p -> all.add(List.of(HOLIDAY, LEAVE_TYPE, CLAIM_KIND).contains(type.key()) ? p : p.forStaff(Staff.NOTHING)));
         return new ModuleManifest("hr", "HR", List.of("contacts"), all);

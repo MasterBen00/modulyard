@@ -34,6 +34,7 @@ class HrMorning implements Daily {
     @Override
     public void run(LocalDate today) {
         people.refreshAll(today);
+        people.endSignIns();
         earning.run(today);
         for (var r : db.fetch("SELECT d.id, d.name, e.name, d.expires_on, e.user_id FROM hr.document d JOIN hr.employee e ON e.id = d.employee_id WHERE d.archived_at IS NULL AND e.archived_at IS NULL AND e.state <> 'LEFT' AND d.expires_on - d.remind_days <= ?::date", today))
             remind(r.get(0, UUID.class), "DOCUMENT", r.get(3, LocalDate.class), today, r.get(1) + " of " + r.get(2) + (r.get(3, LocalDate.class).isBefore(today) ? " expired on " : " expires on "), DOCUMENT, r.get(4, UUID.class));

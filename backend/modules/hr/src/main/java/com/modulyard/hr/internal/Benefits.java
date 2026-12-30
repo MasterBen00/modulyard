@@ -32,7 +32,7 @@ class Benefits {
         return RecordType.forSetUp(BENEFIT, "Benefit", "Benefits", "hr.benefit", "name", Field.text("name", "Name").asRequired().searchable(),
                 Field.choice("kind", "Kind", "HEALTH", "Health insurance", "LIFE", "Life insurance", "ACCIDENT", "Accident insurance", "MEAL", "Meals", "TRANSPORT", "Transport", "PHONE", "Phone", "HOUSING", "Housing", "OTHER", "Other").startingWith("OTHER").asRequired(),
                 Field.text("provider", "Given by, such as the insurer").searchable(), Field.text("policyNo", "Policy number").hiddenInList(), Field.of("endsOn", "Agreement runs until", Kind.DATE),
-                Field.of("companyPays", "We pay a month for each person", Kind.MONEY), Field.of("employeePays", "The person pays a month", Kind.MONEY), Field.of("family", "Family can be covered too", Kind.YES_NO).startingWith("false").hiddenInList(),
+                Field.of("companyPays", "We pay a month for each person", Kind.MONEY), Field.of("employeePays", "The person pays a month", Kind.MONEY), Field.of("inPayFrom", "Take it from pay, from this day on", Kind.DATE).hiddenInList(), Field.of("family", "Family can be covered too", Kind.YES_NO).startingWith("false").hiddenInList(),
                 Field.of("about", "What it covers, and how to use it", Kind.LONG_TEXT).hiddenInList(), Field.of("note", "Note", Kind.LONG_TEXT).hiddenInList())
                 .beforeSave(d -> {
                     for (var f : List.of("companyPays", "employeePays")) if (d.get(f) instanceof BigDecimal b && b.signum() < 0) d.problem(f, "This cannot be below zero.");
