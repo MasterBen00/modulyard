@@ -222,7 +222,7 @@ You can run the workflows above with the supported local options. If your busine
 
 | Kit | What you can use today | What your business needs for the live connection |
 |---|---|---|
-| Retail | Cash and manual recording of card payments taken on a separate terminal. Close the shift and check till totals against the terminal batch. | A supported terminal provider in your market, a merchant test account and a compatible test terminal. The live integration must be implemented and verified before it can control a terminal. |
+| Retail | Cash, and card payments that you take on any card machine and record at the till. Close the shift and check the totals against the machine. | For a reader that the till controls: your own account at Stripe and a Stripe Terminal reader. [Set it up](../modules/11-point-of-sale.md#a-card-reader-beside-the-till) with a simulated reader first. Another provider needs a connector of your own. |
 | Online Shop | Cash on delivery or collection, bank transfer, and card or mobile wallet through Stripe or SSLCommerz. Use test payment only for practice and turn it off before public launch. | Your own account at Stripe or SSLCommerz. [Set it up](8-money.md#get-paid-online) with test keys, then try one small real payment and give it back. |
 | Salon | Book and manage appointments in Modulyard and share the private calendar feed. The feed exports appointment times and omits customer details. | Your own app registration at Google or Microsoft, entered under **Connections**. Each person then connects their calendar under **Your account**. Checked with a stand-in for both services, not yet with live accounts, so try it with a test account first. |
 

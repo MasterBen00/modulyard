@@ -28,11 +28,29 @@ From quote to delivered and paid order.
 - [x] Commission by product, margin, team and payment received
 - [x] Customer portal: quotes, orders, invoices and returns, with ordering again and asking to send something back
 - [x] Field sales: rounds by weekday, customers in the order of the visits, orders taken offline, and a report of planned and made visits
+- [x] Orders from eBay, with stock and parcel numbers kept the same there
 - [x] Dealer and distributor levels, with their stock and claims, typed by us or by the dealer in the portal. An accepted claim starts a draft credit note
 - [x] Pre-orders and stock sharing when supply is short
 - [x] Export papers: commercial invoice with Incoterms 2020 and customs codes, and a packing list with weights and volume. They book nothing in the accounts, and use the currency of the company
 - [x] Sales forecast
 - [x] Suggested add-ons and replacements
+
+### Selling on eBay
+
+Orders from eBay become sales orders here, stock numbers go there, and the buyer gets the number of the parcel. You need a seller account and an application at developer.ebay.com.
+
+1. Open **Settings**, **Connections**, choose **eBay** and type in the two keys of your application. Copy the address shown there into the application on eBay's side. eBay gives that address a name, the RuName: type it in as well. Then sign in.
+2. Open **Marketplace** under Sales. Choose one customer that stands for all eBay buyers, and the day from which orders count. The name and address of each buyer stay on their order.
+3. Give each item here the same code as on eBay. When a code is unknown, the order waits, and you choose the item once.
+4. Say whether stock is kept the same on both sides. **Compare now** shows both numbers for each item before you do that.
+
+**Good to know**
+
+- An order counts once, however often eBay sends it. When the buyer cancels before you sent it, the order here is cancelled too.
+- eBay shows stock only for listings that were made through its inventory tool or by a program. Older listings bring in orders, but their stock number stays as it is.
+- Prices are not sent. eBay's fees arrive with the bank payment, so book them there.
+- **Tested** with a stand-in that answers as eBay's guide says, not with a live seller account. Without live keys it talks to eBay's own test site, so try it there first.
+- Daraz and other marketplaces need a [connector of your own](../guide/3-extend.md#a-connector-for-a-real-service).
 
 ## Must always be true
 

@@ -158,7 +158,7 @@ Team chat, Learning, Risk and compliance. "Training centre" kit.
 ### Stage 14: Full features and mobile, finished except what needs others
 Remaining "Full" items, chosen by what real users ask for. What-if mode and the AI helper. Flutter app for approvals, attendance, stock counting and deliveries.
 
-Still open, and why: connectors for real payment, SMS, WhatsApp, phone, map and calendar services and for online marketplaces need accounts there. Payment terminals, fiscal devices and door devices need the devices. Push messages need a published phone app. Location checks and tenant screening need a legal review first.
+Still open, and why: phone and map services, and marketplaces and card readers of other companies than the built-in ones, need accounts there. Fiscal devices and door devices need the devices. Push messages need a published phone app. Location checks and tenant screening need a legal review first.
 
 ### Later, only when local work is finished
 Git hosting, automated builds, public demo, servers and website.

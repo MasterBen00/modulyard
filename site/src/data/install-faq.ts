@@ -58,9 +58,9 @@ export const installFaq = [
   {
     id: 'outside-services',
     question: 'Which payment, message, and calendar services are ready to use?',
-    answer: 'Email works with any SMTP service. Staff can record payments made by cash, bank, or a card terminal. Stripe and SSLCommerz for online payments, Twilio for text messages, WhatsApp, EasyPost for courier labels, Enable Banking for lines of European banks, and Google and Microsoft calendars are built in. Each needs your own account, and they were tested with stand-ins, so try yours with test keys first. A developer can add another service with the connector generator.',
+    answer: 'Email works with any SMTP service. Staff can record payments made by cash, bank, or a card terminal. Stripe and SSLCommerz for online payments, Twilio for text messages, WhatsApp, EasyPost for courier labels, Enable Banking for lines of European banks, eBay for marketplace orders, Stripe Terminal for card readers at the till, and Google and Microsoft calendars are built in. Each needs your own account, and they were tested with stand-ins, so try yours with test keys first. A developer can add another service with the connector generator.',
     href: '/modules/connections/',
     label: 'See what Connections does',
-    keywords: 'payment gateway stripe card sms whatsapp courier calendar google microsoft integration connector',
+    keywords: 'payment gateway stripe card sms whatsapp ebay marketplace terminal reader courier calendar google microsoft integration connector',
   },
 ];

@@ -86,7 +86,7 @@ A till for a shop. It also sells when the internet is gone.
 
 For the till to work without internet, open it once with internet on that device.
 
-If your shop uses a separate card terminal, take the payment there and record the tender in Modulyard. See [the Retail terminal requirements](12-kits-and-modules.md#optional-provider-connections) for a future live connection.
+**Cards.** With a card machine of your bank, type the amount on the machine and choose the card at the till. With a reader of Stripe Terminal the till sends the amount itself: see [a card reader beside the till](../modules/11-point-of-sale.md#a-card-reader-beside-the-till).
 
 ## Website and online store
 

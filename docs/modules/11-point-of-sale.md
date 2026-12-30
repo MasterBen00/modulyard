@@ -29,7 +29,8 @@ A fast till that keeps selling when the internet stops.
 - [x] Customer-facing display
 - [x] Self checkout: customers scan and pay by card, wallet or gift card
 - [x] Loyalty points, gift cards and coupons
-- [ ] Payment terminal and wallet connectors
+- [x] Card reader beside the till, through Stripe Terminal
+- [ ] Mobile wallets that tell the till themselves
 - [ ] Fiscal device support through country packs
 - [x] Order online and collect in store: the till finds the order, takes the money into the shift and hands the goods out
 - [x] Stock lookup and transfer between shops
@@ -44,11 +45,29 @@ A fast till that keeps selling when the internet stops.
 - **Customer screen**: in the menu of the till, choose "Open the customer screen" and drag the new window to a second screen. It shows the lines, the total and the change, never a name or a note, and works without a connection.
 - **Goals of cashiers**: an amount before tax for some days. The cashier sees it in the menu of the till, and the report shows everybody's.
 
+### A card reader beside the till
+
+The till can send the amount to a reader of Stripe Terminal and hears when the customer paid, so nobody types an amount twice. It works with readers that go on the internet themselves, such as the Stripe Reader S700 or the BBPOS WisePOS E, in the countries where Stripe offers them. Readers that need a phone beside them do not work here.
+
+1. Add the reader in your account at Stripe, then connect **Stripe Terminal** under **Settings**, **Connections** with your secret key.
+2. Open **Till settings** and choose the reader of each till under **Card readers**.
+3. Open **Ways to pay**, choose the card, and switch on **Send the amount to the card reader of the till**.
+4. At the till choose **Pay**, the card, then **Send to the card reader**. The receipt comes when the card was accepted.
+
+- **A card was refused:** the till says why. **Try again** uses the same payment, so nobody pays twice. **Cancel** clears the reader.
+- **The reader is off, or broken:** choose **Use another machine**, take the card there and finish by hand. A till without a connection does the same.
+- **The till closed after the customer paid:** open the bill and choose **Pay** again. The payment is there already.
+- **A return** goes back to the card that was used, after the manager approved it. In Canada, debit cards of Interac must be there again, so Stripe refuses: give the money back in another way.
+- **Card payments without a receipt**, and refunds that did not arrive, are on the list of things to look at. Every payment is under **Card reader payments**.
+- Deposits for kept goods and orders that are collected are still typed in by hand.
+
+**Tested** with a stand-in that answers as Stripe's guide says, not with a real reader. Stripe has simulated readers for test keys: try one first.
+
 ### Self checkout
 
 A cashier opens the till as usual, then chooses "Self checkout" in the menu. Customers scan or look for their things and pay without cash. A reload does not lead out of it: that takes "Staff" and a PIN.
 
-- The card machine is not connected to the till, so a member of staff confirms each card payment with a PIN. A gift card that pays everything needs nobody.
+- With a [card reader](#a-card-reader-beside-the-till) the till hears by itself that somebody paid. With any other card machine, a member of staff confirms each payment with a PIN. A gift card that pays everything needs nobody.
 - When you start it, choose the categories that staff look at first, such as things only for adults. Things with a serial number or a batch, things to weigh, and gift cards to sell are added at the till: open it with "Staff", and what was scanned is still there.
 - After 90 seconds without a touch it asks whether somebody is there, and then takes the things off.
 - Without a connection nobody can pay here, and the till opens again only when the connection is back.

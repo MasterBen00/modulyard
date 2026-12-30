@@ -10,8 +10,9 @@ import PinForm from './PinForm.vue'
 import { connected, printDirect } from './printer'
 import ReceiptPaper from './ReceiptPaper.vue'
 import { needsStaff, pieces, self, setSelf, withGift } from './self'
-import { add, amount, ask, bill, change, clearBill, decimals, finish, itemOf, items, online, removeLine, start, sums, useCoupon } from './till'
-import type { Item, Line, Method, Payment, Receipt, Unit } from './types'
+import { add, amount, ask, bill, change, clearBill, decimals, finish, itemOf, items, online, removeLine, start, sums, till, useCoupon } from './till'
+import CardReader from './CardReader.vue'
+import type { CardPayment, Item, Line, Method, Payment, Receipt, Unit } from './types'
 
 /** What customers use alone. There is no way from here to the rest of the app without a PIN. */
 const emit = defineEmits<{ finished: [Receipt | null] }>()
@@ -101,6 +102,8 @@ async function settle(by: Method | null, slip: string | null) {
   emit('finished', done.value)
   step.value = 'done'
 }
+/** The reader told us itself, so nobody of the staff has to look. When saving fails, the next try finds the same payment. */
+const paidOnReader = (p: CardPayment) => form.submit(async () => { step.value = 'pay'; await settle(method.value!, p.reference) })
 /** The machine has said yes, and somebody of the staff saw it. */
 async function confirmed(who: string, pin: string) {
   await ask('POST', '/api/pos/pin', { cashierId: who, pin })
@@ -198,9 +201,10 @@ onBeforeUnmount(() => { clearInterval(clock); removeEventListener('keydown', key
           <UButton type="submit" size="xl" block :loading="form.busy.value" :disabled="!cardCode.trim()">Pay with this card</UButton><UButton size="lg" block color="neutral" variant="ghost" @click="form.problem.value = ''; step = 'pay'">Back</UButton>
         </form>
         <template v-else-if="step === 'machine'">
-          <div><h2 class="text-xl font-semibold">Pay {{ amount(left) }} at the card machine</h2><p class="mt-1 text-quiet">Then a member of staff confirms it here.</p></div>
-          <PinForm button="The payment worked" :work="confirmed"><label v-if="method!.askReference" class="block text-sm font-medium">Number on the slip<input v-model="reference" class="input mt-1 min-h-11" autocomplete="off" /></label></PinForm>
-          <UButton size="lg" block color="neutral" variant="ghost" @click="step = 'pay'">Pay another way</UButton>
+          <div><h2 class="text-xl font-semibold">Pay {{ amount(left) }} at the card machine</h2><p class="mt-1 text-quiet">{{ method!.onReader && till?.reader ? 'The till hears by itself when it worked.' : 'Then a member of staff confirms it here.' }}</p></div>
+          <PinForm v-if="!method!.onReader || !till?.reader" button="The payment worked" :work="confirmed"><label v-if="method!.askReference" class="block text-sm font-medium">Number on the slip<input v-model="reference" class="input mt-1 min-h-11" autocomplete="off" /></label></PinForm>
+          <CardReader v-else :method="method!" :amount="left" :patience="120" @paid="paidOnReader" @stopped="step = 'pay'" />
+          <UButton v-if="!method!.onReader || !till?.reader" size="lg" block color="neutral" variant="ghost" @click="step = 'pay'">Pay another way</UButton>
         </template>
         <template v-else-if="step === 'help'">
           <div role="status" class="text-center"><UIcon name="i-lucide-hand" class="mx-auto block size-14 text-brand" /><h2 class="mt-3 text-2xl font-semibold">Please wait a moment</h2><p class="mt-2">{{ reason }}</p></div>

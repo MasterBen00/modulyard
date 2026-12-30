@@ -9,7 +9,7 @@ import java.util.Map;
 /** Talks to one outside service. Provide it as a Spring bean and it appears under Connections. */
 public interface Connector {
 
-    enum Kind { PAYMENT, SMS, WHATSAPP, EMAIL, COURIER, BANK, MAP, TAX, MARKETPLACE, LIST, FILES, AI, CALENDAR }
+    enum Kind { PAYMENT, SMS, WHATSAPP, EMAIL, COURIER, BANK, MAP, TAX, MARKETPLACE, LIST, FILES, AI, CALENDAR, TERMINAL }
 
     /** @param secret never shown again after it is saved */
     record Setting(String key, String title, boolean secret, boolean optional) {

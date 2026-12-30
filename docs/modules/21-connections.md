@@ -16,7 +16,9 @@ Modulyard is free and has no service of its own behind it. Money, parcels, text 
 | Calendars | Google Calendar, Microsoft 365 | your own connector |
 | Couriers | EasyPost, which reaches many couriers, see [Delivery](20-delivery.md) | your own connector |
 | Banks | Enable Banking, which reads accounts at most European banks, see [Accounting](02-accounting.md). Everywhere else, import the file of your bank | your own connector |
-| Card terminals, booking sites, door locks, tax offices | nothing | your own connector |
+| Online marketplaces | eBay: orders come in, stock numbers and parcel numbers go out, see [Sales](05-sales.md#selling-on-ebay) | your own connector |
+| Card readers at the till | Stripe Terminal, see [Point of sale](11-point-of-sale.md#a-card-reader-beside-the-till). Any other card machine works too: type the amount on it yourself | your own connector |
+| Booking sites, door locks, tax offices | nothing | your own connector |
 
 The built-in ones were made after the guides of each service and are tested with a stand-in that answers like it. We had no live accounts, so try yours with test keys first.
 
@@ -63,8 +65,10 @@ A connector is one Java class. A developer makes it with one command and fills i
 - [x] WhatsApp through Meta's Cloud API, in both directions. See [help desk](09-helpdesk.md)
 - [x] Couriers through EasyPost: prices, labels, cancelling and tracking
 - [x] Bank lines through Enable Banking, read only
+- [x] Card readers at the till through Stripe Terminal
+- [x] Online marketplace: orders, stock and parcel numbers with eBay
+- [ ] Prices to online marketplaces
 - [ ] Map connectors, chosen by demand
-- [ ] Online marketplace stock, price and order sync
 - [x] Google and Microsoft calendar, for each person (checked against a stand-in)
 - [ ] Google and Microsoft contacts and files
 - [x] Backup provider when the first one fails, where repeating is safe: SMS, email and maps, never payments, couriers or tax

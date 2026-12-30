@@ -15,6 +15,7 @@ public final class Pos {
     public static final String GIFT_CARD = "pos.gift_card";
     public static final String CASH_MOVE = "pos.cash_move";
 
+    public static final String CARD_PAYMENT = "pos.card_payment";
     public static final String LAYAWAY = "pos.layaway";
     public static final String RECIPE = "pos.recipe";
     public static final String GOAL = "pos.goal";

@@ -58,7 +58,7 @@ Change these or add your own under **Roles**. Test a new role with a second logi
 
 ## Connections
 
-**Settings**, **Connections** links outside services. You can connect **Stripe** or **SSLCommerz** for payments, **Twilio** or your local SMS service for text messages, **EasyPost** for courier labels, and **WhatsApp** for the help desk. Each needs your own account there. The sample company has practice services, so you can try the steps without an account. Email works with any mail service.
+**Settings**, **Connections** links outside services. You can connect **Stripe** or **SSLCommerz** for payments, **Twilio** or your local SMS service for text messages, **EasyPost** for courier labels, **eBay** for [marketplace orders](../modules/05-sales.md#selling-on-ebay), **Stripe Terminal** for a [card reader at the till](../modules/11-point-of-sale.md#a-card-reader-beside-the-till), and **WhatsApp** for the help desk. Each needs your own account there. The sample company has practice services, so you can try the steps without an account. Email works with any mail service.
 
 ## AI helper
 

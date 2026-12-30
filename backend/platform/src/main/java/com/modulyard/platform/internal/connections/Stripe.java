@@ -258,14 +258,20 @@ class Stripe implements Connector {
 
     // ---- asking
 
-    private JsonNode get(Call call, String path, Map<String, String> query) throws IOException {
-        return answer(web.look(address(call) + path + (query.isEmpty() ? "" : "?" + form(query)), headers(call), MOST), call);
+    private JsonNode get(Call call, String path, Map<String, String> query) throws IOException { return get(call, path, query, null); }
+
+    /** @param version of Stripe's interface, or null for the one of the account */
+    JsonNode get(Call call, String path, Map<String, String> query, String version) throws IOException {
+        return answer(web.look(address(call) + path + (query.isEmpty() ? "" : "?" + form(query)), headers(call, version), MOST), call);
     }
 
-    private JsonNode post(Call call, String path, Map<String, String> form) throws IOException {
-        var headers = headers(call);
+    private JsonNode post(Call call, String path, Map<String, String> form) throws IOException { return post(call, path, form, call.reference(), null); }
+
+    /** @param once Stripe does the same thing only once for the same words */
+    JsonNode post(Call call, String path, Map<String, String> form, String once, String version) throws IOException {
+        var headers = headers(call, version);
         headers.put("Content-Type", "application/x-www-form-urlencoded");
-        headers.put("Idempotency-Key", call.reference());
+        headers.put("Idempotency-Key", once);
         return answer(web.tell(address(call) + path, headers, form(form).getBytes(StandardCharsets.UTF_8), MOST), call);
     }
 
@@ -285,7 +291,11 @@ class Stripe implements Connector {
     }
 
     private static String address(Call call) { return call.settings().getOrDefault(STAND_IN, ADDRESS); }
-    private static Map<String, String> headers(Call call) { return new LinkedHashMap<>(Map.of("Authorization", "Bearer " + call.settings().get(KEY), "Accept", "application/json")); }
+    private static Map<String, String> headers(Call call, String version) {
+        var headers = new LinkedHashMap<>(Map.of("Authorization", "Bearer " + call.settings().get(KEY), "Accept", "application/json"));
+        if (version != null) headers.put("Stripe-Version", version);
+        return headers;
+    }
     private static String ours(Call call) { return call.data().get("reference") == null ? call.reference() : text(call.data(), "reference"); }
 
     private static String form(Map<String, String> values) {
@@ -296,22 +306,22 @@ class Stripe implements Connector {
 
     private static String encode(String text) { return URLEncoder.encode(text, StandardCharsets.UTF_8); }
 
-    private static String part(String id) {
+    static String part(String id) {
         if (!id.matches("[A-Za-z0-9_]{3,255}")) throw new Refused("This is not a number of Stripe.");
         return id;
     }
 
-    private static String text(Map<String, Object> data, String key) {
+    static String text(Map<String, Object> data, String key) {
         if (data.get(key) == null) throw new Refused("The value " + key + " is missing.");
         return String.valueOf(data.get(key));
     }
 
-    private static String string(JsonNode node, String field) {
+    static String string(JsonNode node, String field) {
         var value = node.path(field);
         return value.isString() ? value.asString() : value.isObject() && value.path("id").isString() ? value.path("id").asString() : null;
     }
 
-    private static String need(JsonNode node, String field) {
+    static String need(JsonNode node, String field) {
         var value = string(node, field);
         if (value == null) throw new IllegalStateException("Stripe did not say its " + field);
         return value;
