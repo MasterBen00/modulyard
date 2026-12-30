@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-refresh-cw',
   order: 460,
   group: 'Sell',
+  firstSteps: [
+    { type: 'subscriptions.plan', title: 'Make a plan', text: 'What people get, and how often they pay.' },
+    { type: 'subscriptions.subscription', title: 'Start a subscription', text: 'Invoices then make themselves.' },
+  ],
   icons: { 'subscriptions.partner': 'i-lucide-handshake', 'subscriptions.card': 'i-lucide-id-card', 'subscriptions.door': 'i-lucide-door-open', 'subscriptions.subscription': 'i-lucide-refresh-cw', 'subscriptions.plan': 'i-lucide-layers', 'subscriptions.credit': 'i-lucide-coins', 'subscriptions.term': 'i-lucide-file-signature', 'subscriptions.price': 'i-lucide-tag', 'subscriptions.coupon': 'i-lucide-ticket-percent' },
   panels: {
     'subscriptions.card': defineAsyncComponent(() => import('./CardPanel.vue')),

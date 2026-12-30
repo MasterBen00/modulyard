@@ -7,6 +7,9 @@ export default {
   icon: 'i-lucide-folder-open',
   order: 160,
   group: 'Work together',
+  firstSteps: [
+    { type: 'documents.page', title: 'Write a page', text: 'How you work, where the team finds it.' },
+  ],
   icons: { 'documents.clause': 'i-lucide-text-quote', 'documents.page': 'i-lucide-book-open-text', 'documents.contract': 'i-lucide-file-signature', 'documents.policy': 'i-lucide-book-check', 'documents.folder': 'i-lucide-folder', 'documents.document': 'i-lucide-file-text', 'documents.signing': 'i-lucide-pen-line', 'documents.template': 'i-lucide-file-pen-line', 'documents.type': 'i-lucide-tag' },
   panels: {
     'documents.signing': defineAsyncComponent(() => import('./SigningPanel.vue')),

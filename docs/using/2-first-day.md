@@ -16,6 +16,8 @@ Is your app made with `--empty`? Then you made your company when you created you
 
 The sample company is still there. Click the name at the top left to change between them. Use the sample to practise and yours for real work.
 
+The home page now shows your **First steps**: what a new company does first in each part of the app. A step ticks itself when you have done it. Do only what you need. **Hide** takes the list off the home page, and **Settings**, **First steps** always has it. Only owners see it.
+
 ## 2. Fill in the basics
 
 All of this is in the menu under **Settings**.

@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-utensils',
   order: 332,
   group: 'Services',
+  firstSteps: [
+    { type: 'restaurant.dish', title: 'Add a dish', text: 'With its recipe, price and allergens.' },
+    { type: 'restaurant.reservation', title: 'Write down a reservation', text: 'Guests can also book on your website.' },
+  ],
   icons: {
     'restaurant.reservation': 'i-lucide-calendar-check', 'restaurant.waiting': 'i-lucide-hourglass', 'restaurant.guest': 'i-lucide-user-star', 'restaurant.event': 'i-lucide-party-popper', 'restaurant.feedback': 'i-lucide-star', 'restaurant.set_menu': 'i-lucide-book-open', 'restaurant.dish': 'i-lucide-salad', 'restaurant.waste': 'i-lucide-trash-2',
     'restaurant.safety_check': 'i-lucide-thermometer', 'restaurant.tip_share': 'i-lucide-hand-coins', 'restaurant.service': 'i-lucide-clock', 'restaurant.closed_day': 'i-lucide-calendar-off', 'restaurant.table_rule': 'i-lucide-armchair', 'restaurant.table_group': 'i-lucide-combine', 'restaurant.prep_item': 'i-lucide-chef-hat', 'restaurant.safety_point': 'i-lucide-clipboard-check',

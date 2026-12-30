@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-dumbbell',
   order: 335,
   group: 'Services',
+  firstSteps: [
+    { type: 'gym.programme', title: 'Write a training programme', text: 'Use it again for every member.' },
+    { type: 'gym.member', title: 'Add a member', text: 'They get a page of their own to train with.' },
+  ],
   icons: {
     'gym.member': 'i-lucide-id-card', 'gym.trial': 'i-lucide-sparkles', 'gym.care': 'i-lucide-message-circle-heart', 'gym.plan': 'i-lucide-clipboard-list', 'gym.workout': 'i-lucide-activity', 'gym.measure': 'i-lucide-ruler', 'gym.goal': 'i-lucide-target',
     'gym.health': 'i-lucide-heart-pulse', 'gym.challenge': 'i-lucide-trophy', 'gym.rent': 'i-lucide-key-round', 'gym.locker': 'i-lucide-lock', 'gym.programme': 'i-lucide-book-open', 'gym.exercise': 'i-lucide-dumbbell', 'gym.question': 'i-lucide-circle-help',

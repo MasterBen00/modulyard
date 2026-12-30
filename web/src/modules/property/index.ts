@@ -9,6 +9,11 @@ export default {
   icon: 'i-lucide-building-2',
   order: 367,
   group: 'Services',
+  firstSteps: [
+    { type: 'property.property', title: 'Add a property', text: 'A building, or a piece of land.' },
+    { type: 'property.unit', title: 'Add a flat or an office', text: 'Each one can have a lease.' },
+    { type: 'property.lease', title: 'Write a lease', text: 'Rent bills then make themselves.' },
+  ],
   icons: {
     'property.property': 'i-lucide-building-2', 'property.building': 'i-lucide-building', 'property.unit': 'i-lucide-door-open', 'property.resident': 'i-lucide-users', 'property.sale': 'i-lucide-key-round', 'property.enquiry': 'i-lucide-message-circle-question', 'property.lease': 'i-lucide-file-signature',
     'property.rule': 'i-lucide-chart-pie', 'property.tariff': 'i-lucide-tags', 'property.meter': 'i-lucide-gauge', 'property.reading': 'i-lucide-activity', 'property.shop_sales': 'i-lucide-store', 'property.agent_fee': 'i-lucide-badge-percent', 'property.committee': 'i-lucide-users-round', 'property.cost': 'i-lucide-split', 'property.checklist': 'i-lucide-list-checks',

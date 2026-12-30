@@ -10,6 +10,9 @@ export default {
   icon: 'i-lucide-shield-check',
   order: 520,
   group: 'Money and control',
+  firstSteps: [
+    { type: 'risk.risk', title: 'Write down a risk', text: 'What can go wrong, and who watches it.' },
+  ],
   icons: {
     'risk.paper': 'i-lucide-file-check', 'risk.room': 'i-lucide-door-open', 'risk.plan': 'i-lucide-flame', 'risk.concern': 'i-lucide-mail-warning', 'risk.drill': 'i-lucide-timer', 'risk.substance': 'i-lucide-flask-conical', 'risk.processing': 'i-lucide-book-user', 'risk.data_request': 'i-lucide-user-round-search', 'risk.breach': 'i-lucide-shield-alert', 'risk.gear': 'i-lucide-hard-hat', 'risk.exception': 'i-lucide-git-branch', 'risk.reading': 'i-lucide-leaf',
     'risk.incident': 'i-lucide-siren', 'risk.task': 'i-lucide-calendar-check', 'risk.inspection': 'i-lucide-clipboard-check', 'risk.action': 'i-lucide-list-todo', 'risk.licence': 'i-lucide-badge-check', 'risk.requirement': 'i-lucide-scale',

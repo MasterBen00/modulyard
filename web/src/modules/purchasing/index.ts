@@ -7,6 +7,9 @@ export default {
   icon: 'i-lucide-shopping-basket',
   order: 250,
   group: 'Stock and supply',
+  firstSteps: [
+    { type: 'purchasing.order', title: 'Order from a supplier', text: 'Receive the goods and the bill against it.' },
+  ],
   icons: {
     'purchasing.request': 'i-lucide-hand',
     'purchasing.quote_request': 'i-lucide-messages-square',

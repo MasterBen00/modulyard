@@ -7,6 +7,9 @@ export default {
   icon: 'i-lucide-headset',
   order: 450,
   group: 'Services',
+  firstSteps: [
+    { type: 'helpdesk.ticket', title: 'Answer a first ticket', text: 'Mail can become a ticket by itself.' },
+  ],
   icons: {
     'helpdesk.ticket': 'i-lucide-ticket', 'helpdesk.repair': 'i-lucide-wrench', 'helpdesk.question': 'i-lucide-message-circle-question-mark', 'helpdesk.visit': 'i-lucide-map-pin-house', 'helpdesk.visit_kind': 'i-lucide-list-checks', 'helpdesk.article': 'i-lucide-book-open', 'helpdesk.saved_reply': 'i-lucide-message-square-quote', 'helpdesk.queue': 'i-lucide-inbox',
     'helpdesk.problem': 'i-lucide-bug', 'helpdesk.quality': 'i-lucide-star', 'helpdesk.blocked_sender': 'i-lucide-ban', 'helpdesk.team': 'i-lucide-users-round', 'helpdesk.service_target': 'i-lucide-timer', 'helpdesk.working_hours': 'i-lucide-clock', 'helpdesk.survey': 'i-lucide-smile', 'helpdesk.support_plan': 'i-lucide-shield', 'helpdesk.support_contract': 'i-lucide-shield-check',

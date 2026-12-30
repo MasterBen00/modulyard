@@ -54,6 +54,8 @@ modulyard:
   pdf-url: ${MODULYARD_PDF_URL}
   # Pretend payment, SMS and other services, for local work only.
   fake-connectors: ${MODULYARD_FAKE_CONNECTORS:false}
+  # A public server where anybody tries the sample companies without an account. Never on a server with real companies.
+  demo: ${MODULYARD_DEMO:false}
   # Remembers what the last requests did, for the menu Developer. For local work only.
   developer: ${MODULYARD_DEVELOPER:false}
   # Email addresses of who runs this server for many companies, with a comma between. They set the plan of each company.

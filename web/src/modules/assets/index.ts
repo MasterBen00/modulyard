@@ -8,6 +8,9 @@ export default {
   icon: 'i-lucide-laptop',
   order: 370,
   group: 'Services',
+  firstSteps: [
+    { type: 'assets.asset', title: 'Add something you own', text: 'A machine, a vehicle or a computer.' },
+  ],
   icons: {
     'assets.asset': 'i-lucide-laptop', 'assets.request': 'i-lucide-triangle-alert', 'assets.work_order': 'i-lucide-wrench', 'assets.plan': 'i-lucide-calendar-sync', 'assets.audit': 'i-lucide-clipboard-check', 'assets.assignment': 'i-lucide-arrow-right-left',
     'assets.premises': 'i-lucide-building-2', 'assets.room': 'i-lucide-door-open', 'assets.utility': 'i-lucide-gauge', 'assets.utility_reading': 'i-lucide-pencil-ruler', 'assets.duty': 'i-lucide-calendar-sync', 'assets.building_check': 'i-lucide-clipboard-check',

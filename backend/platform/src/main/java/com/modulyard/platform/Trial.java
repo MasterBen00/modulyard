@@ -1,6 +1,7 @@
 package com.modulyard.platform;
 
 import org.jooq.DSLContext;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,11 +11,17 @@ public class Trial {
 
     private final DSLContext db;
 
-    Trial(DSLContext db) { this.db = db; }
+    private final boolean demo;
 
-    /** Whether the current company is only a copy to try things in. */
+    Trial(DSLContext db, @Value("${modulyard.demo:false}") boolean demo) {
+        this.db = db;
+        this.demo = demo;
+    }
+
+    /** Whether the current company is only a copy to try things in. On a public demo server every company is. */
     @Transactional(readOnly = true)
     public boolean here() {
+        if (demo) return true;
         var company = Actor.find().map(Actor::companyId).orElse(null);
         return company != null && db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid AND trial_of IS NOT NULL", company) != null;
     }

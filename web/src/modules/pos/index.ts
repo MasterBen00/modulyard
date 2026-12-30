@@ -7,6 +7,9 @@ export default {
   icon: 'i-lucide-store',
   order: 230,
   group: 'Sell',
+  firstSteps: [
+    { type: 'pos.till', title: 'Set up a till', text: 'One for each place where you sell.' },
+  ],
   icons: {
     'pos.sale': 'i-lucide-receipt', 'pos.shift': 'i-lucide-clock-4', 'pos.cash_move': 'i-lucide-arrow-left-right', 'pos.till': 'i-lucide-monitor', 'pos.shop_rules': 'i-lucide-building-2', 'pos.assortment': 'i-lucide-list-checks', 'pos.cashier': 'i-lucide-id-card', 'pos.method': 'i-lucide-credit-card',
     'pos.coupon': 'i-lucide-ticket-percent', 'pos.gift_card': 'i-lucide-gift', 'pos.goal': 'i-lucide-target', 'pos.recipe': 'i-lucide-chef-hat', 'pos.reason': 'i-lucide-list', 'pos.favourite': 'i-lucide-star', 'pos.loyalty_level': 'i-lucide-medal', 'pos.loyalty_reward': 'i-lucide-party-popper', 'pos.table': 'i-lucide-armchair', 'pos.station': 'i-lucide-chef-hat', 'pos.menu_part': 'i-lucide-book-open-text',

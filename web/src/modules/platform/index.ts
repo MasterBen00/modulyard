@@ -9,6 +9,7 @@ export default {
   order: 1000,
   group: 'Manage',
   links: [
+    { to: '/first-steps', title: 'First steps', icon: 'i-lucide-list-checks', permission: 'owner' },
     { to: '/settings/company', title: 'Company', icon: 'i-lucide-building', permission: 'platform.company.edit' },
     { to: '/settings/members', title: 'Members', icon: 'i-lucide-users', permission: 'platform.members.view' },
     { to: '/settings/sign-in', title: 'Company sign-in', icon: 'i-lucide-log-in', permission: 'owner' },
@@ -32,6 +33,7 @@ export default {
   ],
   routes: [
     { path: '/', component: () => import('./HomePage.vue') },
+    { path: '/first-steps', component: () => import('./FirstStepsPage.vue') },
     { path: '/health', component: () => import('./HealthPage.vue') },
     { path: '/operator', component: () => import('./settings/OperatorPage.vue') },
     { path: '/undo', component: () => import('./UndoPage.vue') },

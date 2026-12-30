@@ -44,6 +44,8 @@ export interface Me {
 }
 
 export const me = ref<Me | null>(null)
+/** A public server where anybody tries the sample companies. */
+export const demo = ref(false)
 export const company = computed(() => me.value?.company ?? null)
 export const can = (permission: string) => !!me.value && (permission === 'operator' ? me.value.operator : me.value.owner || permission in me.value.permissions)
 
@@ -63,8 +65,9 @@ export function forgetSession() {
 
 export async function loadSession() {
   try {
-    const start = await get<{ signedIn: boolean; me?: Me }>('/api/auth/start')
+    const start = await get<{ signedIn: boolean; demo?: boolean; me?: Me }>('/api/auth/start')
     me.value = start.me ?? null
+    demo.value = !!start.demo
     // The sign-in page then offers the same way again.
     if (start.me?.throughCompany && start.me.company) localStorage.setItem('modulyard-sign-in-company', JSON.stringify({ id: start.me.companyId, name: start.me.company.name }))
   } catch (error) {

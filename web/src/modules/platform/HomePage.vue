@@ -5,9 +5,11 @@ import { useChooseCompany } from '../../core/choose'
 import { get, put } from '../../core/api'
 import { formatDate, today } from '../../core/format'
 import { iconOf } from '../../core/menu'
+import { webModules } from '../../core/modules'
 import { typesQuery } from '../../core/records/types'
 import app from '../../app.json'
 import { can, me } from '../../core/session'
+import FirstStepsCard from './FirstStepsCard.vue'
 import MorningSummary from './MorningSummary.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
 import { attempt } from '../../core/ui/toast'
@@ -15,7 +17,10 @@ import { attempt } from '../../core/ui/toast'
 interface Approval { id: string; title: string; recordType: string; recordId: string }
 const approvals = useQuery({ queryKey: ['my-approvals'], queryFn: () => get<Approval[]>('/api/my-approvals'), enabled: !!me.value?.companyId })
 const types = useQuery({ ...typesQuery, enabled: !!me.value?.companyId })
-const adds = computed(() => (types.data.value ?? []).filter((t) => t.canCreate).slice(0, 8))
+// The everyday ones first, not the first ones of the alphabet.
+const usual = webModules.flatMap((m) => m.firstSteps ?? []).map((s) => s.type)
+const place = (key: string) => (usual.includes(key) ? usual.indexOf(key) : usual.length)
+const adds = computed(() => (types.data.value ?? []).filter((t) => t.canCreate).sort((a, b) => place(a.key) - place(b.key)).slice(0, 8))
 const shortcuts = computed(() => ((app as { shortcuts?: { to: string; title: string; icon: string; permission?: string }[] }).shortcuts ?? []).filter((s) => !s.permission || can(s.permission)))
 const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 interface Task { id: string; title: string; dueOn: string | null; recordType: string; recordId: string }
@@ -44,6 +49,7 @@ const finish = (id: string) => attempt(async () => {
       <h2 class="mb-3 text-lg font-semibold">Waiting for your approval</h2>
       <ul class="panel divide-y divide-line text-sm"><li v-for="a in approvals.data.value" :key="a.id"><RouterLink :to="`/r/${a.recordType}/${a.recordId}`" class="flex items-center gap-3 px-4 py-3 hover:bg-raised"><UIcon name="i-lucide-stamp" class="size-4 shrink-0 text-brand" /><span class="min-w-0 flex-1 break-words">{{ a.title }}</span><UIcon name="i-lucide-chevron-right" class="size-4 text-quiet" /></RouterLink></li></ul>
     </section>
+    <FirstStepsCard />
     <MorningSummary />
     <PageHeader title="Your tasks" :note="day" />
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
