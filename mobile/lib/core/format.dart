@@ -70,6 +70,14 @@ class Format {
 
   String clock(String? moment) => moment == null ? '' : DateFormat('HH:mm').format(tz.TZDateTime.from(DateTime.parse(moment), _zone));
   String moment(String? moment) => moment == null ? '' : '${date(DateFormat('yyyy-MM-dd').format(tz.TZDateTime.from(DateTime.parse(moment), _zone)))}, ${clock(moment)}';
+  /// What the clock of the company shows at this moment, for a picker.
+  DateTime wall(String moment) {
+    final at = tz.TZDateTime.from(DateTime.parse(moment), _zone);
+    return DateTime(at.year, at.month, at.day, at.hour, at.minute);
+  }
+
+  /// The moment at which the clock of the company shows this.
+  String atWall(DateTime wall) => tz.TZDateTime(_zone, wall.year, wall.month, wall.day, wall.hour, wall.minute).toUtc().toIso8601String();
   String today() => DateFormat('yyyy-MM-dd').format(tz.TZDateTime.now(_zone));
 }
 

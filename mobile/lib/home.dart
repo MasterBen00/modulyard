@@ -8,6 +8,7 @@ import 'core/session.dart';
 import 'core/ui.dart';
 import 'delivery/deliveries_page.dart';
 import 'delivery/driver.dart';
+import 'records/work_page.dart';
 import 'stock/count_page.dart';
 
 /// The app of one person in one company. It shows only what this person may use.
@@ -61,15 +62,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final me = Signed.of(context);
     final tabs = [
-      (Icons.task_alt, 'Approvals', const ApprovalsPage() as Widget),
+      (Icons.apps, 'Work', const WorkPage() as Widget),
+      (Icons.task_alt, 'Approvals', const ApprovalsPage()),
       if (me.has('hr') && me.can('hr.self.create')) (Icons.schedule, 'Time', const TimePage()),
       if (counts != null) (Icons.inventory_2_outlined, 'Counting', CountsPage(counts!)),
       if (driver != null) (Icons.local_shipping_outlined, 'Deliveries', DeliveriesPage(driver!)),
-      (Icons.person_outline, 'Account', AccountPage(() => unsent)),
     ];
     final now = at < tabs.length ? at : 0;
     return Scaffold(
-      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(tabs[now].$2), Text('${me.company?['name']}', style: context.quiet.copyWith(fontSize: 12, fontWeight: FontWeight.w400))])),
+      appBar: AppBar(actions: [IconButton(tooltip: 'Account', icon: const Icon(Icons.person_outline), onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => Scaffold(appBar: AppBar(title: const Text('Account')), body: SafeArea(child: AccountPage(() => unsent))))))], title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(tabs[now].$2), Text('${me.company?['name']}', style: context.quiet.copyWith(fontSize: 12, fontWeight: FontWeight.w400))])),
       body: Column(children: [
         if (me.signedOut)
           Material(
@@ -113,6 +114,8 @@ class AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = Signed.of(context);
+    // While signing out this page is still there for a moment.
+    if (session.me == null) return const SizedBox();
     final companies = (session.me!['companies'] as List).cast<Map>();
     return Page(reload: session.refresh, children: [
       Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${session.me!['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)), Text('${session.me!['email']}', style: context.quiet), Text(session.api.server!.authority, style: context.quiet)])),
@@ -124,7 +127,9 @@ class AccountPage extends StatelessWidget {
               ListTile(title: Text(c['name'] as String), trailing: c['id'] == session.me!['companyId'] ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary) : null, selected: c['id'] == session.me!['companyId'],
                   onTap: c['id'] == session.me!['companyId'] ? null : () async {
                     try {
+                      final back = Navigator.of(context);
                       await session.choose(c['id'] as String);
+                      back.popUntil((r) => r.isFirst);
                     } on Exception catch (e) {
                       if (context.mounted) context.say('$e', bad: true);
                     }
@@ -136,7 +141,10 @@ class AccountPage extends StatelessWidget {
         work: () async {
           final waiting = unsent();
           if (waiting > 0 && !await sure(context, 'Sign out now?', 'Some of your work was not sent yet. It stays on this phone, and goes out when you sign in here again.', 'Sign out')) return;
+          if (!context.mounted) return;
+          final back = Navigator.of(context);
           await session.signOut();
+          back.popUntil((r) => r.isFirst);
         },
       ),
     ]);

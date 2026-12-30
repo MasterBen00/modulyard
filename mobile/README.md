@@ -4,12 +4,13 @@ A Flutter app for Android and iPhone, for the work people do away from a desk:
 
 | Part | What it does | Without a connection |
 |---|---|---|
+| Work | Every list of every module this person may see: search, steps, records with their buttons, comments, new ones and changes. Help desk tickets show the conversation and can be answered | No |
 | Approvals | Shows everything that waits for this person, with the whole record, and says yes or no | No |
 | Time | Arriving, leaving, the last 7 days and the leave that is left | No, as the time is that of the server |
 | Counting | Stock counts, shelf by shelf, with the camera, a hand scanner or by typing | Yes, after a count was opened once |
 | Deliveries | The route of a driver: arriving, cash, photo, signature, code, parcels, failed stops | Yes, after the route was loaded once |
 
-People see only the parts that their company uses and that their roles allow. Everything else is in the web app, which also works on a phone.
+People see only the parts that their company uses and that their roles allow. **Work** is made from what the server says about its records, so a module you add or build yourself shows up there without a change to this app. Reports, settings and special pages are in the web app, which also works on a phone.
 
 ## Run it
 
@@ -47,6 +48,7 @@ flutter test
 | Folder | What is in it |
 |---|---|
 | `lib/core` | The connection, sign-in, storage on the phone, numbers and dates, shared screens, camera |
+| `lib/records` | The Work part: lists, records, forms and tickets, for any kind of record |
 | `lib/approvals`, `lib/attendance`, `lib/stock`, `lib/delivery` | One folder for each part |
 | `test` | Tests with a small made-up server (`fake.dart`) |
 

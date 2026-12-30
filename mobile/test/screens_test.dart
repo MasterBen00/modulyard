@@ -38,6 +38,7 @@ void main() {
               ]
             }
           ],
+      'GET /api/company/modules': (_) => [for (final m in modules) {'key': m, 'title': m == 'crm' ? 'CRM' : m}],
       'GET /api/records/purchasing.order/o1': (_) => {
             'record': {
               'labels': {},
@@ -85,6 +86,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('starts with https'), findsOneWidget);
     await signIn(tester);
+    await tester.tap(find.text('Approvals'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Purchase order PO-7'));
     await tester.pumpAndSettle();
     expect(find.text('1,250.50'), findsOneWidget);
@@ -131,7 +134,13 @@ void main() {
     await signIn(tester);
     expect(find.text('Deliveries'), findsNothing);
     expect(find.text('Time'), findsNothing);
-    expect(find.text('Account'), findsOneWidget);
+    expect(find.byTooltip('Account'), findsOneWidget);
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+    server.answers['POST /api/auth/sign-out'] = (_) => null;
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
     await close(tester);
   });
 }
