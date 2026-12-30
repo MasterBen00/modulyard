@@ -28,7 +28,8 @@ class SalesFill implements Fill {
         s.act(QUOTE, quote, "finish").ok();
         s.act(QUOTE, quote, "accept").ok();
         var order = s.order(Map.of("depositPercent", 10, "billing", "MILESTONES", "milestones", List.of(Map.of("name", "All", "percent", 100))), work("Planting", 100));
-        owner.post("/api/sales/orders/" + order + "/project", Map.of()).ok();
+        if (Fill.has(owner, "projects", "project")) owner.post("/api/sales/orders/" + order + "/project", Map.of()).ok();
+        else IntegrationTest.everything().sql("INSERT INTO sales.order_project (company_id, order_id, project_id, cost_centre_id) VALUES (?, ?::uuid, uuidv7(), uuidv7())").params(owner.companyId(), order).update();
         s.act(ORDER, order, "deposit").ok();
         s.act(INVOICE, s.find(INVOICE, "state", "DRAFT").getFirst(), "post").ok();
         s.act(ORDER, order, "bill").ok();

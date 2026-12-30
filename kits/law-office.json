@@ -1,0 +1,87 @@
+{
+  "title": "Law office",
+  "about": "Open matters with a conflict check, keep court dates, record time and expenses, issue bills, and hold client money apart from office money. Clients get a link to sign an engagement letter and see shared files and dates.",
+  "modules": ["accounting", "law", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Lawyer",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "law.matter.view": "ALL",
+        "law.matter.create": "ALL",
+        "law.matter.edit": "ALL",
+        "law.matter.work": "ALL",
+        "law.conflict.review": "ALL",
+        "law.time.write": "ALL",
+        "law.deadline.confirm": "ALL",
+        "law.bill.write": "ALL",
+        "law.template.view": "ALL",
+        "law.deadline_rule.view": "ALL",
+        "law.reports.see": "ALL"
+      }
+    },
+    {
+      "name": "Assistant",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "law.matter.view": "ALL",
+        "law.matter.create": "ALL",
+        "law.matter.edit": "ALL",
+        "law.matter.work": "ALL",
+        "law.time.write": "ALL",
+        "law.template.view": "ALL",
+        "law.deadline_rule.view": "ALL"
+      }
+    },
+    {
+      "name": "Office manager",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "accounting.invoice.view": "ALL",
+        "law.matter.view": "ALL",
+        "law.matter.create": "ALL",
+        "law.matter.edit": "ALL",
+        "law.matter.export": "ALL",
+        "law.matter.work": "ALL",
+        "law.matter.team": "ALL",
+        "law.conflict.review": "ALL",
+        "law.deadline.confirm": "ALL",
+        "law.time.write": "ALL",
+        "law.bill.write": "ALL",
+        "law.trust.move": "ALL",
+        "law.trust.approve": "ALL",
+        "law.trust.reconcile": "ALL",
+        "law.reports.see": "ALL",
+        "law.settings.manage": "ALL",
+        "law.template.*": "ALL",
+        "law.deadline_rule.*": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "accounting.*": "ALL",
+        "law.matter.view": "ALL",
+        "law.bill.write": "ALL",
+        "law.trust.move": "ALL",
+        "law.trust.approve": "ALL",
+        "law.trust.reconcile": "ALL",
+        "law.reports.see": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/r/law.matter", "title": "Matters", "icon": "i-lucide-scale", "permission": "law.matter.view" },
+    { "to": "/law/week", "title": "Court week", "icon": "i-lucide-calendar-range", "permission": "law.matter.view" },
+    { "to": "/law/reconciliation", "title": "Compare client money", "icon": "i-lucide-landmark", "permission": "law.trust.reconcile" },
+    { "to": "/reports/law.progress", "title": "Work in progress", "icon": "i-lucide-clipboard-list", "permission": "law.reports.see" }
+  ]
+}

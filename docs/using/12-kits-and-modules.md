@@ -180,6 +180,42 @@ Follow [Charity](6-services.md#charity) and [Sell](4-sell.md).
 
 Follow [Car workshop](6-services.md#car-workshop) and [Repair shop](6-services.md#repair-shop).
 
+## Farm
+
+1. The **Farm worker** does the work of the day and brings in harvests.
+2. The **Animal keeper** writes down milk, eggs, births, weights and medicines.
+3. The **Farm manager** plans fields and crops, buys and sells.
+4. The **Accountant** sees what plantings and animals cost.
+
+Follow [Farm](6-services.md#farm) and [Stock](5-stock.md).
+
+## Law office
+
+1. The **Assistant** writes down who asked for help, and adds dates and papers.
+2. The **Lawyer** checks for conflicts, records time, confirms dates and makes bills.
+3. The **Office manager** chooses teams, rates and rules, and sees who has reached their goal.
+4. The **Accountant** takes payments, approves client money and compares it with the bank.
+
+Follow [Law office](6-services.md#law-office) and [Accounting](8-money.md#accounting).
+
+## Laundry
+
+1. The **Counter** takes orders, prints tags, takes money and hands out.
+2. The **Laundry worker** scans the pieces and fills the machines.
+3. The **Driver** collects and delivers in rounds.
+4. The **Laundry manager** sets prices and steps, decides claims and bills the linen.
+
+Follow [Laundry](6-services.md#laundry) and [Accounting](8-money.md#accounting).
+
+## Storage
+
+1. The **Front desk** rents out rooms, takes notices and answers customers.
+2. The **Caretaker** checks rooms, does the rounds and handles kept boxes.
+3. The **Store manager** sets houses, prices and terms, and decides about late payers.
+4. The **Accountant** follows bills and gives deposits back.
+
+Follow [Storage for others](6-services.md#storage-for-others) and [Accounting](8-money.md#accounting).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -238,3 +274,7 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Events and tickets | [Events and tickets](6-services.md#events-and-tickets) |
 | Charity | [Charity](6-services.md#charity) |
 | Car workshop | [Car workshop](6-services.md#car-workshop) |
+| Farm | [Farm](6-services.md#farm) |
+| Law office | [Law office](6-services.md#law-office) |
+| Laundry | [Laundry](6-services.md#laundry) |
+| Storage for others | [Storage for others](6-services.md#storage-for-others) |

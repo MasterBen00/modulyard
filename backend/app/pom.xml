@@ -69,6 +69,22 @@
     </dependency>
     <dependency>
       <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-farm</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-law</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-laundry</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-storerooms</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
       <artifactId>modulyard-learning</artifactId>
     </dependency>
     <dependency>
