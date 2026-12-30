@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -31,6 +32,7 @@ import org.jooq.DSLContext;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,8 +51,10 @@ class Couriers {
 
     /** @param price null when no price fits; @param days it really took, or the usual ones; @param arrived in percent, or null; @param good what this one is best at */
     record Offer(UUID id, String name, BigDecimal price, String how, BigDecimal days, boolean measured, Integer arrived, int parcels, List<String> good, String problem) {}
-    record Trip(UUID id, UUID courier, String name, String phone, String number, String link, BigDecimal price, LocalDate sentOn, String state, LocalDate endedOn, String why, BigDecimal cash) {}
-    record View(List<Trip> trips, List<Offer> offers, LocalDate ownDay, boolean canPlan) {}
+    record Trip(UUID id, UUID courier, String name, String phone, String number, String link, BigDecimal price, LocalDate sentOn, String state, LocalDate endedOn, String why, BigDecimal cash,
+            String booked, String service, boolean label, String heard, OffsetDateTime heardAt, boolean problem) {}
+    /** @param canBook a courier service is connected */
+    record View(List<Trip> trips, List<Offer> offers, LocalDate ownDay, boolean canPlan, boolean canBook) {}
     record Give(UUID courier, String number, BigDecimal price) {}
     record Ended(boolean arrived, LocalDate on, String why, BigDecimal cash, BigDecimal price) {}
     record Open(UUID id, UUID job, String jobNumber, String recipient, String number, String state, LocalDate endedOn, BigDecimal price, BigDecimal cash) {}
@@ -138,11 +142,12 @@ class Couriers {
     }
 
     List<Trip> trips(UUID job) {
-        return db.resultQuery("SELECT s.id, s.courier_id, c.name, c.phone, s.number, c.track_url, s.price, s.sent_on, s.state, s.ended_on, s.why, s.cash FROM delivery.consignment s JOIN delivery.courier c ON c.id = s.courier_id WHERE s.job_id = ?::uuid ORDER BY s.id DESC", job)
-                .fetch(r -> new Trip(r.get(0, UUID.class), r.get(1, UUID.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), link(r.get(5, String.class), r.get(4, String.class)), r.get(6, BigDecimal.class), r.get(7, LocalDate.class), r.get(8, String.class), r.get(9, LocalDate.class), r.get(10, String.class), r.get(11, BigDecimal.class)));
+        return db.resultQuery("SELECT s.id, s.courier_id, c.name, c.phone, s.number, c.track_url, s.price, s.sent_on, s.state, s.ended_on, s.why, s.cash, s.booked, s.service, s.label IS NOT NULL, s.heard, s.heard_at, s.problem, s.link FROM delivery.consignment s JOIN delivery.courier c ON c.id = s.courier_id WHERE s.job_id = ?::uuid ORDER BY s.id DESC", job)
+                .fetch(r -> new Trip(r.get(0, UUID.class), r.get(1, UUID.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(18, String.class) != null ? r.get(18, String.class) : link(r.get(5, String.class), r.get(4, String.class)), r.get(6, BigDecimal.class), r.get(7, LocalDate.class), r.get(8, String.class), r.get(9, LocalDate.class), r.get(10, String.class), r.get(11, BigDecimal.class),
+                        r.get(12, String.class), r.get(13, String.class), r.get(14, Boolean.class), r.get(15, String.class), r.get(16, OffsetDateTime.class), r.get(17, Boolean.class)));
     }
 
-    private BigDecimal amount(BigDecimal value, String field, BigDecimal otherwise) {
+    BigDecimal amount(BigDecimal value, String field, BigDecimal otherwise) {
         if (value == null) return otherwise;
         if (value.signum() < 0) throw Problem.invalidField(field, "This cannot be below zero.");
         int most = Company.decimals(companies.get().currencyCode());
@@ -156,22 +161,34 @@ class Couriers {
         return text.strip();
     }
 
-    void give(UUID id, Give g) {
+    /** Locks the job and says why no courier can have it now. */
+    Rec free(UUID id) {
         var job = records.getObject().lock(JOB, id);
         if (job.archived() || !job.is("state", "NEW")) throw Problem.conflict(job.is("state", "FAILED") ? "Say first that it will be tried again." : job.get("routeId") != null ? "It is on a route. Take it off the route first." : "This job cannot be given to a courier now.");
         if (job.is("kind", "COLLECT")) throw Problem.conflict("A courier cannot collect a return here. Give it to a driver.");
         var holder = rules.withDriver(id);
         if (holder != null) throw Problem.conflict("The parcel is still with " + holder + ". Say when it is back at the depot first.");
         rules.canLeave(id);
+        return job;
+    }
+
+    /** The courier has it from now on. */
+    UUID hand(UUID id, UUID courier, String name, String number, BigDecimal price) {
+        var trip = db.fetchSingle("INSERT INTO delivery.consignment (company_id, job_id, courier_id, number, price, sent_on) VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?, ?::date) RETURNING id", Actor.current().requireCompany(), id, courier, number, price, companies.get().today()).get(0, UUID.class);
+        db.execute("UPDATE delivery.parcel SET place = 'COURIER' WHERE job_id = ?::uuid", id);
+        records.getObject().set(JOB, id, Map.of("state", "OUT", "courierId", courier), "given to " + name);
+        return trip;
+    }
+
+    void give(UUID id, Give g) {
+        var job = free(id);
         if (g.courier() == null) throw Problem.invalidField("courier", "Choose a courier.");
         var offer = offers(job).stream().filter(o -> o.id().equals(g.courier())).findFirst().orElseThrow(Problem::notFound);
         if (offer.problem() != null) throw Problem.conflict(offer.name() + ": " + offer.problem());
         var price = amount(g.price(), "price", offer.price());
         if (price == null) throw Problem.invalidField("price", "Enter what they charge.");
         var number = words(g.number(), "number", 100);
-        db.execute("INSERT INTO delivery.consignment (company_id, job_id, courier_id, number, price, sent_on) VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?, ?::date)", Actor.current().requireCompany(), id, g.courier(), number, price, companies.get().today());
-        db.execute("UPDATE delivery.parcel SET place = 'COURIER' WHERE job_id = ?::uuid", id);
-        records.getObject().set(JOB, id, Map.of("state", "OUT", "courierId", g.courier()), "given to " + offer.name());
+        hand(id, g.courier(), offer.name(), number, price);
         rules.event(id, null, "OUT", "Given to " + offer.name() + (number == null ? "" : ", number " + number) + ".", Instant.now());
         messages.courier(id, offer.name(), number, trips(id).getFirst().link());
     }
@@ -244,13 +261,15 @@ class Couriers {
         private final Couriers couriers;
         private final Records records;
         private final Room room;
+        private final CourierBooking booking;
         private final Company.Current companies;
         private final TransactionTemplate transaction;
 
-        Web(Couriers couriers, Records records, Room room, Company.Current companies, TransactionTemplate transaction) {
+        Web(Couriers couriers, Records records, Room room, CourierBooking booking, Company.Current companies, TransactionTemplate transaction) {
             this.couriers = couriers;
             this.records = records;
             this.room = room;
+            this.booking = booking;
             this.companies = companies;
             this.transaction = transaction;
         }
@@ -268,7 +287,7 @@ class Couriers {
                 return Actor.withModuleRights(() -> {
                     boolean open = plan && job.is("state", "NEW") && !job.is("kind", "COLLECT") && !job.archived();
                     var offers = open ? couriers.offers(job) : List.<Offer>of();
-                    return new View(couriers.trips(id), offers, offers.isEmpty() ? null : room.first(job.link("areaId"), job.number("weight"), companies.get().today()), plan);
+                    return new View(couriers.trips(id), offers, offers.isEmpty() ? null : room.first(job.link("areaId"), job.number("weight"), companies.get().today()), plan, open && booking.ready());
                 });
             });
         }
@@ -278,6 +297,34 @@ class Couriers {
 
         @PostMapping("/jobs/{id}/courier-result")
         void ended(@PathVariable UUID id, @RequestBody Ended ended) { allowed(DeliveryTypes.PLAN, () -> { couriers.ended(id, ended); return null; }); }
+
+        @GetMapping("/jobs/{id}/courier-booking")
+        CourierBooking.Start start(@PathVariable UUID id) { return allowed(DeliveryTypes.PLAN, () -> booking.start(records.get(JOB, id))); }
+
+        /** Waits for the service, so it is not one transaction. */
+        @PostMapping("/jobs/{id}/courier-prices")
+        CourierBooking.Prices prices(@PathVariable UUID id, @RequestBody CourierBooking.Ask ask) {
+            allowed(DeliveryTypes.PLAN, () -> records.get(JOB, id));
+            return booking.prices(id, ask);
+        }
+
+        @PostMapping("/jobs/{id}/courier-booking")
+        void book(@PathVariable UUID id, @RequestBody CourierBooking.Book book) { allowed(DeliveryTypes.PLAN, () -> { records.get(JOB, id); booking.book(id, book); return null; }); }
+
+        @PostMapping("/jobs/{id}/courier-booking/cancel")
+        void cancel(@PathVariable UUID id) { allowed(DeliveryTypes.PLAN, () -> { records.get(JOB, id); booking.cancel(id); return null; }); }
+
+        @PostMapping("/jobs/{id}/courier-booking/look")
+        void look(@PathVariable UUID id) {
+            allowed(DeliveryTypes.PLAN, () -> records.get(JOB, id));
+            booking.look(id);
+        }
+
+        @GetMapping("/jobs/{id}/courier-label")
+        ResponseEntity<byte[]> label(@PathVariable UUID id) {
+            var label = allowed(DeliveryTypes.PLAN, () -> { records.get(JOB, id); return booking.label(id); });
+            return ResponseEntity.ok().header("Content-Type", CourierBooking.type(label)).header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").body(label);
+        }
 
         @GetMapping("/couriers/{id}/account")
         Account account(@PathVariable UUID id) { return allowed(DeliveryTypes.CASH, () -> { records.get(Delivery.COURIER, id); return couriers.account(id); }); }

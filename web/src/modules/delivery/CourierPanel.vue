@@ -1,24 +1,27 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { get, post } from '../../core/api'
-import { formatDate, formatMoney, formatNumber, today } from '../../core/format'
+import { formatDate, formatMoment, formatMoney, formatNumber, today } from '../../core/format'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
+import BookCourier from './BookCourier.vue'
 import { count, typed, useRefresh } from './stops'
 
 /** Gives a job to a courier company: which one is best, who has it, and how it ended. */
 interface Offer { id: string; name: string; price: string | null; how: string; days: string; measured: boolean; arrived: number | null; parcels: number; good: string[]; problem: string | null }
-interface Trip { id: string; name: string; phone: string | null; number: string | null; link: string | null; price: string; sentOn: string; state: 'OUT' | 'DONE' | 'BACK'; endedOn: string | null; why: string | null; cash: string }
-interface View { trips: Trip[]; offers: Offer[]; ownDay: string | null; canPlan: boolean }
+interface Trip { id: string; name: string; phone: string | null; number: string | null; link: string | null; price: string; sentOn: string; state: 'OUT' | 'DONE' | 'BACK'; endedOn: string | null; why: string | null; cash: string; booked: 'ASKED' | 'BOOKED' | 'CANCELLING' | null; service: string | null; label: boolean; heard: string | null; heardAt: string | null; problem: boolean }
+interface View { trips: Trip[]; offers: Offer[]; ownDay: string | null; canPlan: boolean; canBook: boolean }
 const props = defineProps<{ job: string; version: number; cashDue: string }>()
 const refresh = useRefresh()
 const form = useForm()
-const { data } = useQuery({ queryKey: computed(() => ['delivery', 'couriers', props.job, props.version]), queryFn: () => get<View>(`/api/delivery/jobs/${props.job}/couriers`) })
-const dialog = ref<'give' | 'end' | ''>('')
+const { data } = useQuery({ queryKey: computed(() => ['delivery', 'couriers', props.job, props.version]), queryFn: () => get<View>(`/api/delivery/jobs/${props.job}/couriers`), refetchInterval: (q) => (q.state.data?.trips.some((t) => t.state === 'OUT' && (t.booked === 'ASKED' || t.booked === 'CANCELLING')) ? 3000 : false) })
+// The job itself changes when the service has answered.
+watch(() => data.value?.trips.map((t) => `${t.id}${t.state}${t.booked}`).join(), (now, before) => { if (before !== undefined && now !== before) refresh() })
+const dialog = ref<'give' | 'end' | 'book' | ''>('')
 const chosen = ref('')
 const given = ref({ number: '', price: '' })
 const end = ref({ arrived: true, on: today(), why: '', cash: '', price: '' })
@@ -33,20 +36,34 @@ async function send(path: string, body: object, done: string) {
   await refresh()
 }
 const give = () => send('courier', { courier: chosen.value || null, number: given.value.number || null, price: typed(given.value.price) || null }, 'Given to the courier')
+const booking = (step: 'look' | 'cancel', done: string) => send(`courier-booking/${step}`, {}, done)
 const ended = () => send('courier-result', { arrived: end.value.arrived, on: end.value.on || null, why: end.value.why || null, cash: typed(end.value.cash) || null, price: typed(end.value.price) || null }, 'Saved')
 </script>
 
 <template>
-  <section v-if="data && (data.trips.length || data.offers.length)" class="panel p-4 text-sm" aria-label="Courier">
+  <section v-if="data && (data.trips.length || data.offers.length || data.canBook)" class="panel p-4 text-sm" aria-label="Courier">
     <h2 class="font-semibold">Courier</h2>
     <div v-for="t in data.trips" :key="t.id" class="mt-2">
       <p class="flex justify-between gap-3"><span class="font-medium">{{ t.name }}</span><span class="tabular-nums">{{ formatMoney(t.price) }}</span></p>
       <p class="text-quiet">{{ t.state === 'OUT' ? `Has it since ${formatDate(t.sentOn)}` : t.state === 'DONE' ? `Delivered on ${formatDate(t.endedOn!)}` : `Came back on ${formatDate(t.endedOn!)}: ${t.why}` }}</p>
       <p v-if="t.number"><a v-if="t.link" class="link" :href="t.link" target="_blank" rel="noreferrer">{{ t.number }}</a><template v-else>{{ t.number }}</template></p>
+      <p v-if="t.service" class="text-quiet">{{ t.service }}</p>
+      <template v-if="t.state === 'OUT' && t.booked">
+        <p v-if="t.booked !== 'BOOKED'" role="status">{{ t.booked === 'ASKED' ? 'Waiting for the label.' : 'Asked to cancel the label.' }}</p>
+        <p v-if="t.heard" :class="t.problem ? 'text-bad' : ''">{{ t.heard }}<span class="text-quiet">, {{ formatMoment(t.heardAt!) }}</span></p>
+        <div v-if="data.canPlan && t.booked === 'BOOKED'" class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <a v-if="t.label" class="link" :href="`/api/delivery/jobs/${job}/courier-label`" target="_blank" rel="noreferrer">Print the label</a>
+          <button type="button" class="link" :disabled="form.busy.value" @click="booking('look', 'Asked the courier')">Ask how it is doing</button>
+          <button type="button" class="link" :disabled="form.busy.value" @click="booking('cancel', 'Asked to cancel')">Cancel the label</button>
+        </div>
+      </template>
     </div>
+    <p v-if="form.problem.value && !dialog" role="alert" class="mt-2 text-bad">{{ form.problem.value }}</p>
     <UButton v-if="now && data.canPlan" class="mt-3" icon="i-lucide-flag" @click="finish">Say how it ended</UButton>
     <UButton v-if="data.offers.length" class="mt-3" color="neutral" variant="outline" icon="i-lucide-scale" @click="start">Compare couriers</UButton>
+    <UButton v-if="data.canBook" class="mt-3" :class="data.offers.length && 'ml-2'" icon="i-lucide-tag" @click="dialog = 'book'">Book with a label</UButton>
   </section>
+  <BookCourier v-if="dialog === 'book'" :job @close="dialog = ''" />
   <ModalDialog v-if="dialog === 'give' && data" title="Give to a courier" wide @close="dialog = ''">
     <form class="space-y-4 text-sm" novalidate @submit.prevent="give">
       <p v-if="data.ownDay" class="text-quiet">Your own drivers have room from {{ formatDate(data.ownDay) }}.</p>

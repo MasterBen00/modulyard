@@ -58,7 +58,7 @@ export const installFaq = [
   {
     id: 'outside-services',
     question: 'Which payment, message, and calendar services are ready to use?',
-    answer: 'Email works with any SMTP service. Staff can record payments made by cash, bank, or a card terminal. Live connections to online payment providers, SMS, WhatsApp, couriers, and Google or Microsoft calendars are not included yet. The sample app uses pretend services for these, so you can try the workflow. A developer can add one with the connector generator.',
+    answer: 'Email works with any SMTP service. Staff can record payments made by cash, bank, or a card terminal. Stripe and SSLCommerz for online payments, Twilio for text messages, WhatsApp, EasyPost for courier labels, and Google and Microsoft calendars are built in. Each needs your own account, and they were tested with stand-ins, so try yours with test keys first. A developer can add another service with the connector generator.',
     href: '/modules/connections/',
     label: 'See what Connections does',
     keywords: 'payment gateway stripe card sms whatsapp courier calendar google microsoft integration connector',

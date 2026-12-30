@@ -32,6 +32,15 @@ Run your own drivers, or choose the best courier for each parcel.
 
 **Couriers.** Add courier companies with their prices by area and weight. On a job, "Compare couriers" shows the price, the days and how many parcels really arrived, the best first. Say how it ended, and the courier's page lists the cash they still owe you, less their price.
 
+**Labels from a courier service.** Connect EasyPost under **Settings**, **Connections** with your own account there. A job that no driver has then shows **Book with a label**:
+
+1. Check the address and the weight, and choose **Get prices**. Each courier that takes the parcel is listed, the cheapest first.
+2. Choose one and select **Buy the label**. EasyPost charges your account at that moment.
+3. After some seconds the job shows the parcel number and **Print the label**. The customer gets an email with a link to follow the parcel, when emails about parcels on the way are on.
+4. The courier's news comes to the job by itself. "Delivered" closes the job, and a problem is told to the person who booked. For this, add the address that the connection shows as a webhook at EasyPost, with the same secret. Without it, choose **Ask how it is doing**.
+
+**Cancel the label** asks the courier for the money back and frees the job. When a courier gives no label, the job is free again too, and you are told why. Prices come in the currency of the service. When yours is another one, you type in what it is in your currency. A job with cash to collect cannot be booked this way.
+
 **The phone.** A driver opens "My route" in the browser, once with a connection. After that it works without one: every step is kept on the phone and sent later, in order, with a key of its own, so it counts once. The server uses the time of the phone, but never one in the future or before the route. If the office took a stop away in the meantime, the driver sees that this step was not accepted, and can send it again or remove it. "Navigate" opens a map app the driver chooses; the address goes to that app only then.
 
 **Proof.** Each job says what is needed: a photo, a signature, the code the customer got, a scan of every parcel, any of these, or nothing. Only people who may see the job can open the pictures. The office can finish a stop for a driver without a proof, and the timeline says so.
@@ -48,7 +57,7 @@ Run your own drivers, or choose the best courier for each parcel.
 
 - "Plan the day" and "Find a short order" suggest an order using straight-line distances. After the order is chosen, configure `DELIVERY_ROUTING_URL` with the base URL of your OSRM service to estimate distances and arrivals along roads. The route still uses straight-line estimates when routing is unavailable or a stop has no exact position.
 - A driver without working hours counts for eight hours a day when the board says how much there is time for.
-- How a courier did is typed in by the office. Nothing is asked from the courier's own system.
+- How a courier did is typed in by the office, unless the parcel was booked through a connected courier service.
 - A browser cannot follow a phone with its screen off, so the distance of the phone can be too short. The kilometre reading of the vehicle comes first in the reports, and the plan counts when there is neither.
 - The cost of a route is the kilometres and the other costs you enter, without wages.
 - Without a connection the code of a customer is checked on the phone. It has 4 numbers, so someone with technical skill could find it out there. Use a photo or signature for valuable goods.
@@ -60,6 +69,7 @@ Run your own drivers, or choose the best courier for each parcel.
 - [x] Route suggestions using time windows, load, skills and slow hours, with optional road ETAs for ordered stops
 - [x] Re-planning when an order or driver changes: "Plan again" on the board proposes a better way from here on, and a person decides
 - [x] Courier comparison by price, speed and past results, with the cash they still owe
+- [x] Live prices, labels and tracking through a courier service (EasyPost, checked against a stand-in)
 - [x] Hubs, sorting, bags and transfers for courier companies: a scan says where a parcel goes next
 - [x] Merchant portal, bulk parcel upload, bank-reconciled cash deposits and ledger-backed payouts
 - [x] Driver pay by stop, failed stop, km, route or hour, with rates from a date. It works out the amounts and pays nothing

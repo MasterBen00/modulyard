@@ -44,6 +44,7 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
             if (call.settings().get("key").startsWith("wrong")) throw new KeyRefused("The key " + call.settings().get("key") + " is not valid.");
             if (kind == Kind.CALENDAR && !call.operation().equals(TEST)) return calendar(call);
             if (kind == Kind.AI && !call.operation().equals(TEST)) return talk(call.data());
+            if (kind == Kind.COURIER && List.of("rates", "book", "look", "cancel").contains(call.operation())) return courier(call.operation(), call.data(), call.reference());
             if (kind == Kind.PAYMENT && !call.operation().equals(TEST) && !call.operation().equals("charge")) return pay(call.operation(), call.data(), call.reference());
             if (kind == Kind.WHATSAPP && call.operation().equals("file")) return Map.of("content", java.util.Base64.getEncoder().encodeToString("%PDF-1.4 practice".getBytes()));
             var to = String.valueOf(call.data().get("to"));
@@ -52,6 +53,30 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
             // The same reference gives the same id, like services that ignore repeats.
             return Map.of("id", UUID.nameUUIDFromBytes(call.reference().getBytes()).toString(), "status", "accepted");
         }
+
+        /** Two couriers for every parcel. For a postcode that ends in 000 there is no label in the end, and with 777 a label cannot be cancelled. */
+        private static Map<String, Object> courier(String operation, Map<String, Object> data, String reference) {
+            var shipment = String.valueOf(data.get("shipment"));
+            return switch (operation) {
+                case "rates" -> {
+                    var code = data.get("to") instanceof Map<?, ?> to ? String.valueOf(to.get("postcode")) : "";
+                    yield Map.of("shipment", "practice_" + UUID.nameUUIDFromBytes(reference.getBytes()) + "_" + code.substring(Math.max(0, code.length() - 3)), "notes", List.of("Practice Freight: This parcel is too light."), "rates", List.of(
+                            Map.of("id", "fast", "courier", "Practice Express", "service", "Next day", "price", "14.90", "currency", "USD", "days", 1), Map.of("id", "slow", "courier", "Practice Post", "service", "Parcel", "price", "6.20", "currency", "USD", "days", 4)));
+                }
+                case "book" -> {
+                    if (shipment.endsWith("_000")) throw new Refused("This address is not known.");
+                    yield Map.of("shipment", shipment, "number", "PR" + Math.abs(shipment.hashCode()), "price", "fast".equals(data.get("rate")) ? "14.90" : "6.20", "currency", "USD", "link", "https://practice.example/track", "label", LABEL);
+                }
+                case "look" -> Map.of("state", "ON_WAY", "text", "On its way");
+                default -> {
+                    if (shipment.endsWith("_777")) throw new Refused("The courier has it already.");
+                    yield Map.of("status", "asked");
+                }
+            };
+        }
+
+        /** The smallest picture there is. */
+        private static final String LABEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
         /** One calendar for everybody: a lunch of an hour at noon UTC tomorrow, and whatever was written into it. */
         private static final Map<String, Map<String, Object>> CALENDAR = new java.util.concurrent.ConcurrentHashMap<>();
