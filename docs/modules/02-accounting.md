@@ -68,6 +68,19 @@ In **Close months**, choose **Close** to review all drafts and unmatched bank li
 
 Rates come from current official sources. Each one is stored with its first day and a note of where it was published, so a business can check and change it.
 
+## Other countries
+
+India, the United Kingdom, the United States and the 27 countries of the European Union have a start of their own: names of accounts, tax rates and tax to withhold. Your country is offered first in Accounting settings, and the others are under **Another country**.
+
+| Where | What it makes | Read from |
+|---|---|---|
+| India | GST 5%, 18% and 40%, inside a state and to another one; TDS for contracts, services, commission and rent | PwC Worldwide Tax Summaries |
+| United Kingdom | VAT 20%, 5% and zero; the Construction Industry Scheme at 20% and 30% | GOV.UK |
+| United States | Backup withholding of 24%. No sales tax rates: each state and town has its own, so add yours | IRS |
+| European Union | The standard and lower VAT rates of your country | Your Europe, of the European Union |
+
+**No accountant has checked these.** They were read on 30 December 2026. Not included: tax returns, e-invoices sent to a government, GST or VAT numbers checked with the office, and special schemes.
+
 ## Must always be true
 
 - Every posted entry balances, in both document and company currency.

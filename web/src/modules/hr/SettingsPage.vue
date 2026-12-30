@@ -23,6 +23,13 @@ async function save() {
 }
 const first = useForm()
 const start = ref({ startsOn: today(), shiftStarts: '', factory: false, dayOff: '', halfDay: '' })
+const { data: country } = useQuery({ queryKey: ['hr', 'start', 'country'], queryFn: () => get<{ law: string | null; done: boolean; readOn: string }>('/api/hr/start') })
+const own = useForm()
+const week = ref({ startsOn: today(), shiftStarts: '09:00', shiftEnds: '17:30', breakMinutes: '30', workDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] })
+async function beginCountry() {
+  if (await own.submit(() => post('/api/hr/start', { ...week.value, breakMinutes: Number(week.value.breakMinutes) || 0 }))) toast('Your working week and leave are ready')
+  await refresh()
+}
 const weekdays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 const name = (d: string) => d.charAt(0) + d.slice(1).toLowerCase()
 async function begin() {
@@ -48,6 +55,18 @@ const pages = [['/r/hr.shift', 'Shifts'], ['/r/hr.week', 'Working weeks'], ['/r/
       </div>
       <p v-if="first.problem.value && !Object.keys(first.fields.value).length" role="alert" class="text-sm text-bad">{{ first.problem.value }}</p>
       <UButton type="submit" :loading="first.busy.value">Make these settings</UButton>
+    </form>
+    <form v-if="country?.law && !country.done" class="panel space-y-5 p-5 sm:p-6" novalidate @submit.prevent="beginCountry">
+      <div><h2 class="font-semibold">Start with your working week and leave</h2><p class="mt-1 text-sm text-quiet">{{ country.law }}</p><p class="mt-1 text-sm text-quiet">We read this on {{ formatDate(country.readOn) }}. No lawyer has checked it, so check it before you use it.</p></div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <TextField v-model="week.startsOn" label="From" type="date" :error="own.fields.value.startsOn" />
+        <TextField v-model="week.breakMinutes" label="Break, minutes" :error="own.fields.value.breakMinutes" />
+        <TextField v-model="week.shiftStarts" label="Work starts at" type="time" :error="own.fields.value.shiftStarts" />
+        <TextField v-model="week.shiftEnds" label="Work ends at" type="time" :error="own.fields.value.shiftEnds" />
+      </div>
+      <fieldset><legend class="mb-2 text-sm font-medium">People work on</legend><div class="flex flex-wrap gap-x-5 gap-y-2"><label v-for="d in weekdays" :key="d" class="flex items-center gap-2 text-sm"><input v-model="week.workDays" type="checkbox" :value="d" class="size-4 accent-brand" />{{ name(d) }}</label></div><p v-if="own.fields.value.workDays" class="mt-1 text-sm text-bad">{{ own.fields.value.workDays }}</p></fieldset>
+      <p v-if="own.problem.value && !Object.keys(own.fields.value).length" role="alert" class="text-sm text-bad">{{ own.problem.value }}</p>
+      <UButton type="submit" :loading="own.busy.value">Make these settings</UButton>
     </form>
     <form class="panel space-y-5 p-5 sm:p-6" novalidate @submit.prevent="save">
       <FormField v-slot="x" label="The leave year starts in" :error="form.fields.value.leaveYearMonth"><select :id="x.id" v-model="values.leaveYearMonth" class="input max-w-48"><option v-for="m in 12" :key="m" :value="m">{{ monthTitle(`2000-${String(m).padStart(2, '0')}`).split(' ')[0] }}</option></select></FormField>

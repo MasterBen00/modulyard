@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart' hide Page;
 
 import '../core/api.dart';
-import '../core/format.dart';
 import '../core/session.dart';
 import '../core/ui.dart';
+import '../records/fields.dart';
 
 /// Something that waits for a yes or a no.
 class Asked {
@@ -136,7 +136,7 @@ class _DecidePageState extends State<DecidePage> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             for (final (i, row) in rows.take(100).indexed) ...[
                               if (i > 0) const Divider(),
-                              Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), child: _Row(f, row, format)),
+                              Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), child: RowText(f, row, format)),
                             ],
                             if (rows.length > 100) Padding(padding: const EdgeInsets.all(16), child: Text('${rows.length - 100} more. Open it in the browser to see all.', style: context.quiet)),
                           ]),
@@ -158,38 +158,4 @@ class _DecidePageState extends State<DecidePage> {
       ),
     );
   }
-}
-
-/// One line of an order or claim: what it is, then everything else in small print.
-class _Row extends StatelessWidget {
-  const _Row(this.field, this.row, this.format);
-  final Map field, row;
-  final Format format;
-  @override
-  Widget build(BuildContext context) {
-    final parts = [
-      for (final f in (field['lines'] as List).cast<Map>())
-        if (shown(f, row[f['name']], row['${f['name']}Label'] as String?, format) case final text when text.isNotEmpty) (f['title'] as String, text)
-    ];
-    if (parts.isEmpty) return const Text('Empty');
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(parts.first.$2, style: const TextStyle(fontWeight: FontWeight.w500)), if (parts.length > 1) Text(parts.skip(1).map((p) => '${p.$1}: ${p.$2}').join(' · '), style: context.quiet)]);
-  }
-}
-
-/// The value of a field in words, or nothing.
-String shown(Map field, Object? value, String? label, Format format) {
-  if (value == null || value == '' || value is List && value.isEmpty) return '';
-  return switch (field['kind']) {
-    'TAGS' => (value as List).join(', '),
-    'MONEY' => format.money(value),
-    'WHOLE_NUMBER' || 'DECIMAL' => format.number(value),
-    'DATE' => format.date(value as String),
-    'MOMENT' => format.moment(value as String),
-    'YES_NO' => value == true ? 'Yes' : 'No',
-    'CHOICE' => (field['choices'] as List).cast<Map>().where((c) => c['value'] == value).firstOrNull?['title'] as String? ?? '$value',
-    'LINK' => label ?? 'Unknown',
-    'FILE' => 'File',
-    'LINES' => '',
-    _ => '$value',
-  };
 }

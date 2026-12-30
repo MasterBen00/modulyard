@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { get, post, put } from '../../core/api'
 import { formatDate, formatMoney, today } from '../../core/format'
 import FileButton from '../../core/ui/FileButton.vue'
@@ -19,6 +19,9 @@ const { data, error } = useQuery({ queryKey: ['accounting-settings'], queryFn: (
 const refresh = () => client.invalidateQueries()
 const form = useForm()
 const template = ref('')
+// The own country and the general one are enough for most, so the long list waits in a box.
+const other = ref('')
+const offered = computed(() => (data.value?.templates ?? []).filter((t) => ['general', data.value!.suggested, other.value].includes(t.key)))
 const roundTo = ref('')
 const paymentDays = ref('')
 const reminderDays = ref('')
@@ -81,10 +84,11 @@ function choose(event: Event) {
   <form v-else-if="data && !data.ready" class="panel max-w-2xl space-y-4 p-5 sm:p-6" novalidate @submit.prevent="setUp">
     <h2 class="font-semibold">Choose a chart of accounts</h2>
     <p class="text-sm text-quiet">This is the list of places money can be: bank, sales, rent and so on. You can add, rename and archive accounts later.</p>
-    <label v-for="t in data.templates" :key="t.key" class="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-4 has-checked:border-brand">
+    <label v-for="t in offered" :key="t.key" class="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-4 has-checked:border-brand">
       <input v-model="template" type="radio" name="template" :value="t.key" class="mt-0.5 size-4 accent-brand" />
       <span class="min-w-0 text-sm"><span class="font-medium">{{ t.title }}</span><span class="block text-quiet">{{ t.accounts }} accounts{{ t.taxSource ? ', with tax rates. Check them before you use them.' : '. Add your own tax rates.' }}</span><span v-if="t.taxSource" class="mt-1 block break-words text-quiet">{{ t.taxSource }}</span></span>
     </label>
+    <FormField v-slot="x" label="Another country"><select :id="x.id" class="input max-w-72" @change="other = ($event.target as HTMLSelectElement).value; template = other || data.suggested"><option value="">Choose…</option><option v-for="t in data.templates.filter((o) => o.key !== 'general' && o.key !== data!.suggested)" :key="t.key" :value="t.key">{{ t.title }}</option></select></FormField>
     <p v-if="form.problem.value" role="alert" class="text-sm text-bad">{{ form.problem.value }}</p>
     <UButton type="submit" :loading="form.busy.value">Set up accounting</UButton>
   </form>

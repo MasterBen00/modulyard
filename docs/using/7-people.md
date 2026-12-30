@@ -6,7 +6,7 @@
 
 **The first time**
 
-1. **HR settings.** In Bangladesh you can start with the Labour Act. Elsewhere add a shift under **Shifts**, a week under **Working weeks**, and say who uses it under **Weeks in use**.
+1. **HR settings.** In Bangladesh you can start with the Labour Act, and in India, the United Kingdom, the United States and the European Union with a week and the least leave of the law. Elsewhere add a shift under **Shifts**, a week under **Working weeks**, and say who uses it under **Weeks in use**.
 2. **Kinds of leave** and **Leave rules:** such as 20 days of holiday a year.
 3. **Employees**, add everybody. At **Signs in as**, choose their login, or **My HR** stays closed for them. At **Manager**, choose who answers their requests.
 4. **Add a contract** on the employee, with the wage.
