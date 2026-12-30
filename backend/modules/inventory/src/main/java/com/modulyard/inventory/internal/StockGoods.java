@@ -60,11 +60,16 @@ class StockGoods implements Goods {
             return line;
         }).toList());
         return Actor.withModuleRights(() -> {
+            documents.hold(order.lines().stream().map(Line::item).toList());
             var id = records.getObject().make(type, values);
             if (order.way() == Way.DELIVER) documents.reserve(records.getObject().lock(type, id));
             return new Started(type, id, records.getObject().get(type, id).lines("lines").stream().map(l -> (UUID) l.get("id")).toList());
         });
     }
+
+    @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void hold(java.util.Collection<UUID> items) { documents.hold(items); }
 
     /** Someone who sells before setting up a warehouse gets one, instead of a question they cannot answer. */
     private UUID usual() {

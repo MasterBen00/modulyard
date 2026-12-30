@@ -81,6 +81,10 @@ class AccountingTypes {
                         if (draft.get("role") != null) draft.problem("kind", "The app uses this account, so its kind stays the same.");
                         else if (exists(db, "SELECT EXISTS (SELECT 1 FROM accounting.entry_line WHERE account_id = ?::uuid)", id)) draft.problem("kind", "This account is already in use, so its kind stays the same.");
                     }
+                })
+                .beforeArchive(r -> {
+                    // The drawer of a till that is gone may go as well.
+                    if (r.text("role") != null && !r.text("role").startsWith("TILL_")) throw com.modulyard.platform.Problem.conflict("The app posts to this account by itself, so it cannot be archived. You can give it another name or code.");
                 });
     }
 

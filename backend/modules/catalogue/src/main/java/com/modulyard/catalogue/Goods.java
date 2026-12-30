@@ -30,6 +30,9 @@ public interface Goods {
     /** The record type of a warehouse, for a field on an order. */
     String placeType();
 
+    /** Waits until nobody else moves these items, until the end of this transaction. For work with several receipts and deliveries, so that two of them never wait for each other. */
+    default void hold(java.util.Collection<UUID> items) {}
+
     /** Makes a receipt or delivery that still has to be done, and reserves what is there. */
     Started start(Order order);
 

@@ -120,10 +120,12 @@ class SchoolTypes {
                 .beforeArchive(r -> { if (used(db, "school.course c JOIN school.class k ON k.id = c.class_id JOIN school.year y ON y.id = k.year_id WHERE c.subject_id = ?::uuid AND c.archived_at IS NULL AND y.last_day >= current_date", r.id())) throw Problem.conflict("Classes of this year have this subject."); });
     }
     @Bean
-    RecordType schoolScale() {
+    RecordType schoolScale(DSLContext db) {
         return RecordType.forSetUp(SCALE, "Grade scale", "Grade scales", "school.scale", "name", NAME, Field.lines("steps", "Grades", "school.scale_step", decimal("least", "From, %").asRequired(), Field.text("grade", "Grade, such as A").asRequired(), decimal("points", "Points"), Field.text("words", "In words")), yes("standard", "For every level that has no other"))
                 .beforeSave(d -> {
                     if (d.lines("steps").isEmpty()) d.problem("steps", "Add the grades.");
+                    // A new standard takes the place of the one before.
+                    if (d.yes("standard")) db.execute("UPDATE school.scale SET standard = false WHERE standard AND id IS DISTINCT FROM ?::uuid", d.isNew() ? null : d.before().id());
                     var seen = new HashSet<BigDecimal>();
                     for (var s : d.lines("steps")) if (s.get("least") instanceof BigDecimal n) { if (n.signum() < 0 || n.compareTo(BigDecimal.valueOf(100)) > 0) d.problem("steps", "Use 0 to 100%."); if (!seen.add(n.stripTrailingZeros())) d.problem("steps", "Two grades start at " + n.toPlainString() + "%."); }
                 });

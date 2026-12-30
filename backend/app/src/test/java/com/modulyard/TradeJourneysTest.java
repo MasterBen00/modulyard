@@ -75,6 +75,10 @@ class TradeJourneysTest extends IntegrationTest {
         var s = new SalesGoodsDesk(owner);
         var item = stock.item("Desk", 40);
         stock.receive(Stockroom.line(item, 20, "cost", 40));
+        // Only goods change the stock account, and the app keeps the accounts it needs.
+        var typed = books.add("accounting.entry", Map.of("description", "Stock by hand", "lines", List.of(Map.of("accountId", books.account("1300"), "debit", 50), Map.of("accountId", bank(books), "credit", 50))));
+        assertThat(books.act("accounting.entry", typed, "post").is(422).body().get("detail").asString()).contains("follows the goods in Stock");
+        assertThat(owner.post("/api/records/accounting.account/" + books.account("1300") + "/archive").is(409).body().get("detail").asString()).contains("The app posts to this account by itself");
         var quote = s.draft(QUOTE, Map.of(), List.of(Stockroom.line(item, 10, "price", 100)));
         s.act(QUOTE, quote, "finish").ok();
         s.act(QUOTE, quote, "change").ok();

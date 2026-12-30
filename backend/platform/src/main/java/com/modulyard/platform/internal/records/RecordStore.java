@@ -153,7 +153,7 @@ class RecordStore implements Records {
         var scope = Actor.current().require(type.key() + ".view");
         var fields = withLinked(visible(types.fields(type)), Stream.concat(names(query), Stream.of(fieldName)));
         var field = fields.stream().filter(f -> f.name().equals(fieldName) && (f.kind() == Kind.CHOICE || f.kind() == Kind.LINK || f.kind() == Kind.YES_NO))
-                .findFirst().orElseThrow(() -> Problem.invalid("This list cannot be grouped by " + fieldName + "."));
+                .findFirst().orElseThrow(() -> Problem.invalid("This list cannot be grouped by this column."));
         var where = where(type, fields, scope, query);
         var label = field.kind() == Kind.LINK ? label(field, "g.value") : "NULL::text";
         var groups = new ArrayList<>(db.resultQuery("SELECT g.value, " + label + ", g.n FROM (SELECT " + expression(field) + " AS value, count(*) AS n FROM "
@@ -594,14 +594,15 @@ class RecordStore implements Records {
     }
 
     /** Most modules check this themselves. This is for the rest, and for two people who save the same thing at the same moment. */
-    private static <T> T unique(List<Field> fields, java.util.function.Supplier<T> write) {
+    private <T> T unique(List<Field> fields, java.util.function.Supplier<T> write) {
+        var once = once();
         try {
             return write.get();
         } catch (org.springframework.dao.DuplicateKeyException e) {
             // PostgreSQL hides the values because of company separation, but its own index names end like "_company_id_name_key".
             var rule = e.getMostSpecificCause() instanceof org.postgresql.util.PSQLException p && p.getServerErrorMessage() != null ? String.valueOf(p.getServerErrorMessage().getConstraint()) : "";
             for (var field : fields) {
-                if (rule.matches(".*_company_id_" + field.column() + "_(key|idx\\d*)")) throw Problem.invalidField(field.name(), "Another record already has this.");
+                if (rule.matches(".*_company_id_" + field.column() + "_(key|idx\\d*)") || field.column() != null && field.column().equals(once.get(rule))) throw Problem.invalidField(field.name(), "Another record already has this.");
             }
             throw Problem.conflict("Another record like this exists already.");
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
@@ -613,6 +614,22 @@ class RecordStore implements Records {
             for (var field : fields) if (field.column() != null && rule.matches(".*_" + field.column() + "_check\\d*")) throw Problem.invalidField(field.name(), "This value is not possible here.");
             throw e;
         }
+    }
+
+    private volatile Map<String, String> once;
+
+    /** Rules by which one column may hold each value once in a company, by their name. Read before writing, because nothing can be read after a refusal. */
+    private Map<String, String> once() {
+        if (once == null) {
+            var found = new java.util.HashMap<String, String>();
+            var one = java.util.regex.Pattern.compile("\\(company_id, (?:lower\\(|upper\\()?(\\w+)\\)+");
+            for (var r : db.fetch("SELECT c.relname, pg_get_indexdef(i.indexrelid) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE i.indisunique AND n.nspname NOT LIKE 'pg\\_%'")) {
+                var column = one.matcher(r.get(1, String.class));
+                if (column.find()) found.put(r.get(0, String.class), column.group(1));
+            }
+            once = Map.copyOf(found);
+        }
+        return once;
     }
 
     private static String text(Object value) {

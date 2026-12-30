@@ -108,11 +108,11 @@ class Automations implements Daily {
                 List.of(json.readValue(r.get(4, String.class), Condition[].class)), r.get(5, String.class), json.readValue(r.get(6, String.class), Settings.class), r.get(7, Boolean.class), r.get(8, UUID.class), r.get("revision", Integer.class));
     }
 
-    /** Only notes that somebody should look: the person who saves does not wait for the rule, and cannot be stopped by it. */
+    /** Only notes that somebody should look: the person who saves does not wait for the rule, and cannot be stopped by it. Rules work in the order they were made, so two about one field always end the same. */
     @EventListener
     void changed(RecordChanged change) {
         if (WORKING.get() || change.action().equals("archived")) return;
-        db.fetch("SELECT id, revision FROM platform.automation WHERE company_id = ?::uuid AND record_type = ? AND active AND starts_when IN ('SAVED', ?)",
+        db.fetch("SELECT id, revision FROM platform.automation WHERE company_id = ?::uuid AND record_type = ? AND active AND starts_when IN ('SAVED', ?) ORDER BY id",
                 Actor.current().requireCompany(), change.type(), change.created() ? "CREATED" : "CHANGED")
                 .forEach(r -> jobs.add(LOOK, new Look(r.get(0, UUID.class), change.id(), UUID.randomUUID(), r.get(1, Integer.class))));
     }
@@ -120,7 +120,7 @@ class Automations implements Daily {
     @Override
     public void run(LocalDate today) {
         db.execute("DELETE FROM platform.automation_run r USING platform.automation a WHERE a.id = r.automation_id AND NOT a.once AND r.created_at < now() - interval '90 days'");
-        db.fetch("SELECT id, revision FROM platform.automation WHERE active AND starts_when = 'DAILY'")
+        db.fetch("SELECT id, revision FROM platform.automation WHERE active AND starts_when = 'DAILY' ORDER BY id")
                 .forEach(r -> jobs.add(MORNING, new Morning(r.get(0, UUID.class), today, r.get(1, Integer.class))));
     }
 

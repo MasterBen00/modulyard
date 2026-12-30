@@ -3,6 +3,7 @@ package com.modulyard;
 import static com.modulyard.PosDesk.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.modulyard.platform.internal.jobs.JobWorker;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
 class PosTest extends IntegrationTest {
@@ -30,6 +32,8 @@ class PosTest extends IntegrationTest {
     private record Shop(Browser owner, Books books, Stockroom stock, PosDesk till, String item) {}
 
     /** Twenty chairs that cost 60 and sell for 100. */
+    @Autowired JobWorker worker;
+
     private Shop shop(String name) {
         var owner = signUp(name);
         var books = new Books(owner);
@@ -166,6 +170,41 @@ class PosTest extends IntegrationTest {
         var again = new java.util.HashMap<>(sale);
         again.put("key", UUID.randomUUID().toString());
         p.send(again).is(409);
+        s.books.check();
+    }
+
+    @Test
+    void theMorningTriesEverySaleOnItsOwn() {
+        var s = shop("Next morning");
+        var p = s.till.open(100);
+        var table = s.stock.add("catalogue.item", Map.of("name", "Table", "kind", "GOODS", "state", "ACTIVE", "unitId", s.stock.unit, "cost", 60, "salesPrice", 100));
+        var never = p.send(p.sale(100, List.of(line(table, 1, 100)), List.of(pay(p.cash, 100)), "offline", true)).ok().body().get("id").asString();
+        var later = p.send(p.sale(2500, List.of(line(s.item, 25, 100)), List.of(pay(p.cash, 2500)), "offline", true)).ok().body().get("id").asString();
+        assertThat(p.record(SALE, later).get("goods").asString()).isEqualTo("WAITING");
+        s.stock.receive(Stockroom.line(s.item, 10, "cost", 60));
+        s.owner.daily();
+        worker.runWaiting();
+        // The one that still has no goods must not undo the other.
+        assertThat(p.record(SALE, later).get("goods").asString()).isEqualTo("DONE");
+        assertThat(p.record(SALE, never).get("goods").asString()).isEqualTo("WAITING");
+        same(level(s), 5);
+        s.books.check();
+    }
+
+    @Test
+    void tillsThatSellTheSameGoodsAtOnceNeverWaitInACircle() throws Exception {
+        var s = shop("Saturday");
+        var second = s.stock.add("catalogue.item", Map.of("name", "Table", "kind", "GOODS", "state", "ACTIVE", "unitId", s.stock.unit, "cost", 60, "salesPrice", 100));
+        s.stock.receive(Stockroom.line(s.item, 100, "cost", 60));
+        s.stock.receive(Stockroom.line(second, 100, "cost", 60));
+        var p = s.till.open(100);
+        var sales = new java.util.ArrayList<Map<String, Object>>();
+        for (int i = 0; i < 40; i++) sales.add(p.sale(200, i % 2 == 0 ? List.of(line(s.item, 1, 100), line(second, 1, 100)) : List.of(line(second, 1, 100), line(s.item, 1, 100)), List.of(pay(p.cash, 200))));
+        try (var people = Executors.newFixedThreadPool(6)) {
+            for (var sold : people.invokeAll(sales.stream().map(x -> (Callable<IntegrationTest.Answer>) () -> p.send(x)).toList()))
+                assertThat(p.record(SALE, sold.get().ok().body().get("id").asString()).get("goods").asString()).isEqualTo("DONE");
+        }
+        same(level(s), 80);
         s.books.check();
     }
 
