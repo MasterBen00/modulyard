@@ -189,7 +189,7 @@ class MaterialLists {
     }
 
     UUID nextEdition(Rec list) {
-        var open = db.fetchOne("SELECT edition FROM manufacturing.material_list WHERE item_id = ?::uuid AND state = 'DRAFT' AND archived_at IS NULL", list.get("itemId"));
+        var open = db.fetchOne("SELECT edition FROM manufacturing.material_list WHERE item_id = ?::uuid AND state = 'DRAFT' AND archived_at IS NULL LIMIT 1", list.get("itemId"));
         if (open != null) throw Problem.conflict("Version " + open.get(0) + " is still a draft. Change that one, or archive it first.");
         var values = new HashMap<String, Object>(Map.of("itemId", list.get("itemId"), "makes", list.get("makes")));
         for (var name : List.of("note", "batchLeast", "batchMost", "keepsDays")) values.put(name, list.get(name));

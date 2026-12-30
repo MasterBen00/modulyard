@@ -150,7 +150,7 @@ class DealPlans {
                         SELECT 1 FROM crm.deal_plan_link l JOIN platform.company c ON c.id = l.company_id
                         WHERE l.deal_id = ?::uuid AND l.contact_id = ?::uuid AND l.token_hash = ? AND l.expires_at > now()
                           AND NOT 'crm' = ANY(c.modules_off)
-                        """, id, deal.link("contactId"), Tokens.hash(token)) == null) throw Problem.notFound();
+                         LIMIT 1""", id, deal.link("contactId"), Tokens.hash(token)) == null) throw Problem.notFound();
                 return work.apply(deal);
             });
         }

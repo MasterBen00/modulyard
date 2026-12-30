@@ -148,7 +148,7 @@ class Inspections {
     /** A picture goes with an open inspection only, to one of its questions. @param r locked */
     void pictureFor(Rec r, UUID answer) {
         open(r);
-        if (db.fetchOne("SELECT 1 FROM risk.inspection_answer WHERE id = ?::uuid AND inspection_id = ?::uuid", answer, r.id()) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM risk.inspection_answer WHERE id = ?::uuid AND inspection_id = ?::uuid LIMIT 1", answer, r.id()) == null) throw Problem.notFound();
     }
 
     /** Sending it again after it arrived is fine. */
@@ -157,7 +157,7 @@ class Inspections {
         var list = db.fetchSingle("SELECT action_by_id, action_days, course_id FROM risk.checklist WHERE id = ?::uuid", r.link("checklistId"));
         var by = list.get(0, UUID.class);
         // Somebody who left the company since then cannot do it.
-        if (by == null || db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", by) == null) return;
+        if (by == null || db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", by) == null) return;
         var wrong = questions.stream().filter(q -> "BAD".equals(q.answer())).toList();
         var course = courses.open(list.get(2, UUID.class));
         var values = Duties.with("title", "Put right: " + r.text("name"), "kind", "CORRECT", "priority", wrong.stream().anyMatch(Question::critical) ? "HIGH" : "NORMAL", "assigneeId", by, "dueOn", companies.get().today().plusDays(list.get(1, Integer.class)),

@@ -192,9 +192,9 @@ class Growth {
     @Transactional
     public void ask(@PathVariable UUID id, @RequestBody Question body) {
         var review = review(id, false, "WRITING");
-        if (body.person() == null || db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", body.person()) == null) throw Problem.invalidField("person", "Choose a colleague.");
+        if (body.person() == null || db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", body.person()) == null) throw Problem.invalidField("person", "Choose a colleague.");
         if (body.person().equals(Actor.current().userId()) || body.person().equals(people.get(review.link("employeeId")).userId())) throw Problem.invalidField("person", "Choose somebody else. You both write your own part.");
-        if (db.fetchOne("SELECT 1 FROM hr.feedback WHERE review_id = ?::uuid AND person_id = ?::uuid", id, body.person()) != null) throw Problem.invalidField("person", "This person was asked already.");
+        if (db.fetchOne("SELECT 1 FROM hr.feedback WHERE review_id = ?::uuid AND person_id = ?::uuid LIMIT 1", id, body.person()) != null) throw Problem.invalidField("person", "This person was asked already.");
         var feedback = Actor.withModuleRights(() -> records.getObject().make(FEEDBACK, Map.of("name", "Feedback on " + people.get(review.link("employeeId")).name(), "reviewId", id, "personId", body.person(), "question", text("question", body.question(), true))));
         people.tell(List.of(body.person()), "You are asked for feedback on " + people.get(review.link("employeeId")).name(), FEEDBACK, feedback);
     }

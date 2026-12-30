@@ -149,7 +149,7 @@ class CourierBooking implements Connections.Receiver, Connections.Listener {
         if (blank(b.shipment()) || blank(b.rate()) || blank(b.courier()) || b.shipment().length() > 200 || b.rate().length() > 200 || b.courier().length() > 100 || b.service() != null && b.service().length() > 100) throw Problem.invalid("Choose one of the prices.");
         var price = couriers.amount(b.price(), "price", null);
         if (price == null) throw Problem.invalidField("price", "Enter what it costs in " + companies.get().currencyCode() + ".");
-        if (db.fetchOne("SELECT 1 FROM delivery.consignment WHERE shipment = ?", b.shipment()) != null) throw Problem.conflict("This price was used already. Ask for the prices again.");
+        if (db.fetchOne("SELECT 1 FROM delivery.consignment WHERE shipment = ? LIMIT 1", b.shipment()) != null) throw Problem.conflict("This price was used already. Ask for the prices again.");
         var trip = couriers.hand(id, courier(b.courier().strip()), b.courier().strip(), null, price);
         db.execute("UPDATE delivery.consignment SET booked = 'ASKED', shipment = ?, service = ?, booked_by = ?::uuid WHERE id = ?::uuid", b.shipment(), b.service(), Actor.current().userId(), trip);
         connections.getObject().queue(Connector.Kind.COURIER, "book", Map.of("shipment", b.shipment(), "rate", b.rate()), BOOK + trip);

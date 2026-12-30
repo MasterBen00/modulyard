@@ -211,9 +211,9 @@ class Automations implements Daily {
             try {
                 as(rule, () -> {
                     // One at a time for each rule, so "once for each record" stays true.
-                    if (db.fetchOne("SELECT 1 FROM platform.automation WHERE id = ?::uuid AND revision = ? AND active FOR NO KEY UPDATE",
+                    if (db.fetchOne("SELECT 1 FROM platform.automation WHERE id = ?::uuid AND revision = ? AND active FOR NO KEY UPDATE LIMIT 1",
                             rule.id(), rule.revision()) == null) return;
-                    if (db.fetchOne("SELECT 1 FROM platform.automation_run WHERE automation_id = ?::uuid AND run_key = ?::uuid", rule.id(), job.key()) != null) return;
+                    if (db.fetchOne("SELECT 1 FROM platform.automation_run WHERE automation_id = ?::uuid AND run_key = ?::uuid LIMIT 1", rule.id(), job.key()) != null) return;
                     if (rule.once() && ranBefore(rule, job.record())) return;
                     var asked = new ArrayList<>(filters(rule.conditions(), company.get().today()));
                     asked.add(new Records.Filter("id", "is", job.record()));

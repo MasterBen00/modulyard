@@ -63,7 +63,7 @@ class Training {
     boolean trains(UUID member) {
         var me = Actor.current();
         if (me.can(EVERY)) return true;
-        return me.can(WORK) && me.userId() != null && db.fetchOne("SELECT 1 FROM gym.member WHERE id = ?::uuid AND (trainer_id = ?::uuid OR owner_id = ?::uuid)", member, me.userId(), me.userId()) != null;
+        return me.can(WORK) && me.userId() != null && db.fetchOne("SELECT 1 FROM gym.member WHERE id = ?::uuid AND (trainer_id = ?::uuid OR owner_id = ?::uuid) LIMIT 1", member, me.userId(), me.userId()) != null;
     }
 
     // ---- programmes and plans
@@ -226,7 +226,7 @@ class Training {
         if (log.sets() == null || log.sets().isEmpty()) throw Problem.conflict("Write down at least one set.");
         if (log.sets().size() > 300) throw Problem.conflict("This is too much for one workout.");
         if (log.feeling() != null && (log.feeling() < 1 || log.feeling() > 5)) throw Problem.invalidField("feeling", "Use 1 to 5.");
-        for (var s : log.sets()) if (s.exercise() == null || db.fetchOne("SELECT 1 FROM gym.exercise WHERE id = ?::uuid", s.exercise()) == null) throw Problem.notFound();
+        for (var s : log.sets()) if (s.exercise() == null || db.fetchOne("SELECT 1 FROM gym.exercise WHERE id = ?::uuid LIMIT 1", s.exercise()) == null) throw Problem.notFound();
         var plan = db.fetchOne("SELECT id FROM gym.plan WHERE member_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", member);
         var open = db.fetch("SELECT id FROM gym.goal WHERE member_id = ?::uuid AND state = 'OPEN' AND archived_at IS NULL", member).getValues(0, UUID.class);
         var id = records.getObject().make(WORKOUT, with("memberId", member, "planId", plan == null || log.day() == null ? null : plan.get(0), "day", Members.cut(log.day(), 100), "date", log.date(), "minutes", log.minutes(), "feeling", log.feeling() == null ? null : log.feeling().toString(), "text", Members.cut(log.text(), 2000), "online", online,
@@ -261,7 +261,7 @@ class Training {
     void enter(UUID challenge, UUID member) {
         var c = records.getObject().get(CHALLENGE, challenge);
         if (c.archived() || c.date("lastDay").isBefore(companies.get().today())) throw Problem.conflict("This challenge is over.");
-        if (db.fetchOne("SELECT 1 FROM gym.member WHERE id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", member) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM gym.member WHERE id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL LIMIT 1", member) == null) throw Problem.notFound();
         db.execute("INSERT INTO gym.entry (company_id, challenge_id, member_id) VALUES (?::uuid, ?::uuid, ?::uuid) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), challenge, member);
     }
     void withdraw(UUID challenge, UUID member) { db.execute("DELETE FROM gym.entry WHERE challenge_id = ?::uuid AND member_id = ?::uuid", challenge, member); }

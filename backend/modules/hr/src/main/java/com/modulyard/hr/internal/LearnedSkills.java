@@ -40,7 +40,7 @@ class LearnedSkills implements SkillBook {
     @Override
     public void learned(UUID user, UUID skill, int level, LocalDate on, String proof) {
         var person = db.fetchOne("SELECT id FROM hr.employee WHERE user_id = ?::uuid AND archived_at IS NULL", user);
-        if (person == null || db.fetchOne("SELECT 1 FROM hr.skill WHERE id = ?::uuid AND archived_at IS NULL", skill) == null) return;
+        if (person == null || db.fetchOne("SELECT 1 FROM hr.skill WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", skill) == null) return;
         var held = db.fetchOne("SELECT id, level FROM hr.skill_held WHERE employee_id = ?::uuid AND skill_id = ?::uuid AND archived_at IS NULL", person.get(0), skill);
         Actor.withModuleRights(() -> {
             var values = new HashMap<String, Object>(Map.of("checkedOn", on, "proof", proof));

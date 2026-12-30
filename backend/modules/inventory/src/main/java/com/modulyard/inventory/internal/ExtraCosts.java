@@ -64,7 +64,7 @@ class ExtraCosts {
         for (int i = 0; i < receipts.size(); i++) {
             var id = receipts.get(i).get("receiptId");
             if (!seen.add(id)) d.problem("receipts." + i + ".receiptId", "This one is on the list twice.");
-            else if (db.fetchOne("SELECT 1 FROM inventory.receipt WHERE id = ?::uuid AND state = 'DONE'", id) == null) d.problem("receipts." + i + ".receiptId", "These goods have not come in yet.");
+            else if (db.fetchOne("SELECT 1 FROM inventory.receipt WHERE id = ?::uuid AND state = 'DONE' LIMIT 1", id) == null) d.problem("receipts." + i + ".receiptId", "These goods have not come in yet.");
         }
         int decimals = Company.decimals(companies.get().currencyCode());
         var total = BigDecimal.ZERO.setScale(decimals);

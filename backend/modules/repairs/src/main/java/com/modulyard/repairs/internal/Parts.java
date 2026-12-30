@@ -57,7 +57,7 @@ class Parts {
     /** The stock module, or null when the app has none or the company turned it off. */
     Goods stock() {
         var g = goods.getIfAvailable();
-        return g == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'inventory' = ANY(modules_off)") != null ? null : g;
+        return g == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'inventory' = ANY(modules_off) LIMIT 1") != null ? null : g;
     }
     static boolean counts(Map<String, Object> line) { return !"NO".equals(line.get("answer")) && !(Boolean.TRUE.equals(line.get("optional")) && !"YES".equals(line.get("answer"))); }
 

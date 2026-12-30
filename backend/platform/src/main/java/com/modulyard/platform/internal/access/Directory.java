@@ -190,10 +190,10 @@ class Directory {
         return in(request, () -> {
             var email = email(user);
             if (email == null || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw Problem.invalid("A person needs an email address as userName or in emails.");
-            if (db.fetchOne("SELECT 1 FROM platform.membership m JOIN platform.app_user u ON u.id = m.user_id WHERE m.company_id = platform.current_company() AND u.email = ?", email) != null) throw Problem.conflict("This person is already here.");
+            if (db.fetchOne("SELECT 1 FROM platform.membership m JOIN platform.app_user u ON u.id = m.user_id WHERE m.company_id = platform.current_company() AND u.email = ? LIMIT 1", email) != null) throw Problem.conflict("This person is already here.");
             var set = db.fetchSingle("SELECT domains, role_id FROM platform.sso");
             if (!CompanySignIn.ours(Arrays.asList(set.get(0, String[].class)), email)) throw Problem.invalid("The settings do not name the end of this email address as one of the company's.");
-            boolean known = db.fetchOne("SELECT 1 FROM platform.app_user WHERE email = ?", email) != null;
+            boolean known = db.fetchOne("SELECT 1 FROM platform.app_user WHERE email = ? LIMIT 1", email) != null;
             UUID id;
             try {
                 id = signIn.join(email, name(user), set.get(1, UUID.class));

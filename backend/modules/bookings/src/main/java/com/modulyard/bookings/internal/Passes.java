@@ -82,6 +82,7 @@ class Passes {
             d.set("used", 0);
         } else {
             for (var name : List.of("typeId", "contactId")) if (!d.get(name).equals(d.before().get(name))) d.problem(name, "This cannot change. Cancel the pass and sell another one.");
+            if (d.number("price") == null) d.set("price", java.math.BigDecimal.ZERO);
             if (d.number("price").compareTo(d.before().number("price")) != 0 && d.get("invoiceId") != null) d.problem("price", "There is an invoice for it. Correct that instead.");
             if (db.fetchOne("SELECT 1 FROM bookings.booking WHERE pass_id = ?::uuid AND " + COUNTS + " AND NOT date BETWEEN ?::date AND ?::date LIMIT 1", d.before().id(), d.get("startsOn"), d.get("endsOn")) != null) d.problem("endsOn", "There is a booking with this pass outside these days.");
         }
@@ -96,7 +97,7 @@ class Passes {
         if (d.isNew() || d.before().get("passId") == null || d.get("passId") == null) return;
         for (var name : List.of("serviceId", "contactId", "people")) if (!java.util.Objects.equals(d.get(name), d.before().get(name))) d.problem(name, "A pass pays for this. Take the pass off first.");
         if (d.number("price") != null && d.number("price").signum() != 0) d.problem("price", "A pass pays for this. Take the pass off first.");
-        if (db.fetchOne("SELECT 1 FROM bookings.pass WHERE id = ?::uuid AND ?::date BETWEEN starts_on AND ends_on", d.get("passId"), d.date("date")) == null) d.problem("date", "The pass does not run on this day. Take the pass off first.");
+        if (db.fetchOne("SELECT 1 FROM bookings.pass WHERE id = ?::uuid AND ?::date BETWEEN starts_on AND ends_on LIMIT 1", d.get("passId"), d.date("date")) == null) d.problem("date", "The pass does not run on this day. Take the pass off first.");
     }
 
     boolean fits(Rec booking) { return booking.get("passId") == null && db.fetchOne("SELECT 1 FROM (" + FITS + ") x LIMIT 1", booking.id()) != null; }
@@ -146,7 +147,7 @@ class Passes {
         db.execute("UPDATE bookings.pass SET used = (SELECT coalesce(sum(pass_visits), 0) FROM bookings.booking WHERE pass_id = pass.id AND " + COUNTS + ") WHERE id = ?::uuid", pass);
     }
 
-    private boolean billed(Rec pass) { return pass.get("invoiceId") != null && db.fetchOne("SELECT 1 FROM accounting.invoice WHERE id = ?::uuid AND archived_at IS NULL", pass.link("invoiceId")) != null; }
+    private boolean billed(Rec pass) { return pass.get("invoiceId") != null && db.fetchOne("SELECT 1 FROM accounting.invoice WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", pass.link("invoiceId")) != null; }
 
     void bill(Rec pass) {
         var type = Actor.withModuleRights(() -> records.getObject().get(PASS_TYPE, pass.link("typeId")));

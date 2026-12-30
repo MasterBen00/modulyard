@@ -44,7 +44,7 @@ class Access {
     }
 
     UUID member(UUID person, String field) {
-        if (person == null || db.fetchOne("SELECT 1 FROM platform.membership WHERE user_id = ?::uuid AND active AND company_id = platform.current_company()", person) == null)
+        if (person == null || db.fetchOne("SELECT 1 FROM platform.membership WHERE user_id = ?::uuid AND active AND company_id = platform.current_company() LIMIT 1", person) == null)
             throw Problem.invalidField(field, "Choose a current member of this office.");
         return person;
     }

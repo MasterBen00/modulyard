@@ -227,7 +227,7 @@ class Values {
         if (method.equals("DECLINING") && (rate == null || rate.signum() <= 0 || rate.compareTo(BigDecimal.valueOf(100)) > 0)) throw Problem.invalidField("ratePercent", "Enter a yearly percentage above 0 and at most 100.");
         if (method.equals("UNITS")) {
             if (t.lifeUnits() == null || t.lifeUnits().signum() <= 0) throw Problem.invalidField("lifeUnits", "Enter how much it can be used in all, such as 200000 km.");
-            if (t.meterId() == null || db.fetchOne("SELECT 1 FROM assets.meter WHERE id = ?::uuid AND asset_id = ?::uuid AND archived_at IS NULL", t.meterId(), asset.id()) == null) throw Problem.invalidField("meterId", "Choose a meter of this asset. Add one first when there is none.");
+            if (t.meterId() == null || db.fetchOne("SELECT 1 FROM assets.meter WHERE id = ?::uuid AND asset_id = ?::uuid AND archived_at IS NULL LIMIT 1", t.meterId(), asset.id()) == null) throw Problem.invalidField("meterId", "Choose a meter of this asset. Add one first when there is none.");
             if (total(t.meterId(), from) == null) throw Problem.invalidField("meterId", "Record what the meter showed on or before " + companies.get().date(from) + " first.");
         }
         var values = new HashMap<String, Object>();
@@ -515,7 +515,7 @@ class Values {
             if (settings.kind(money) == null) throw Problem.invalidField("accountId", "Choose one from the list.");
             if (l.accountId() != null && List.of("RECEIVABLE", "PAYABLE").contains(settings.kind(money))) throw Problem.invalidField("accountId", "Leave this empty when the buyer still owes the money.");
         }
-        if (l.buyerId() != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid", l.buyerId()) == null) throw Problem.invalidField("buyerId", "Choose one from the list.");
+        if (l.buyerId() != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid LIMIT 1", l.buyerId()) == null) throw Problem.invalidField("buyerId", "Choose one from the list.");
         var parts = db.fetch("SELECT number FROM assets.asset WHERE parent_id = ?::uuid AND state <> 'DISPOSED' AND archived_at IS NULL ORDER BY number", asset.id()).getValues(0, String.class);
         if (!parts.isEmpty()) throw Problem.conflict("Other assets are part of this one: " + String.join(", ", parts) + ". Take them off or dispose of them first.");
         var orders = db.fetch("SELECT number FROM assets.work_order WHERE asset_id = ?::uuid AND state IN ('OPEN', 'STARTED') AND archived_at IS NULL ORDER BY number", asset.id()).getValues(0, String.class);
@@ -583,7 +583,7 @@ class Values {
         var asset = records.getObject().lock(ASSET, disposal.link("assetId"));
         if (!asset.is("state", "DISPOSED")) throw Problem.conflict("This is no longer possible. Reload to see what changed.");
         BigDecimal cost = BigDecimal.ZERO, depreciated = BigDecimal.ZERO;
-        var line = db.fetchOne("SELECT id, cost, depreciation FROM assets.value_change WHERE asset_id = ?::uuid AND kind = 'DISPOSAL' AND undone_on IS NULL", asset.id());
+        var line = db.fetchOne("SELECT id, cost, depreciation FROM assets.value_change WHERE asset_id = ?::uuid AND kind = 'DISPOSAL' AND undone_on IS NULL LIMIT 1", asset.id());
         var opposite = disposal.get("entryId") == null ? null : ledger.reverse(disposal.link("entryId"), companies.get().today(), settlements.getObject());
         if (line != null) {
             cost = line.get(1, BigDecimal.class).negate();
@@ -607,7 +607,7 @@ class Values {
         if (r == null) throw Problem.conflict("There is nothing to undo.");
         var entry = r.get(2, UUID.class);
         // Without a move of our own the entry is that of the bill, which stays.
-        boolean ours = entry != null && db.fetchOne("SELECT 1 FROM accounting.entry WHERE id = ?::uuid AND source_type = ?", entry, ASSET) != null;
+        boolean ours = entry != null && db.fetchOne("SELECT 1 FROM accounting.entry WHERE id = ?::uuid AND source_type = ? LIMIT 1", entry, ASSET) != null;
         undone(r.get(0, UUID.class), ours ? ledger.reverse(entry, companies.get().today(), settlements.getObject()) : null);
         var values = new HashMap<String, Object>();
         if (r.get(1, String.class).equals("DEPRECIATION")) {

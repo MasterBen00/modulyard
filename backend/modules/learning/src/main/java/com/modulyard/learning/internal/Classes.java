@@ -78,7 +78,7 @@ class Classes {
             var id = d.lines("learners").get(i).get("enrolmentId");
             if (id == null) continue;
             if (!seen.add(id)) d.problem("learners." + i + ".enrolmentId", "This person is listed twice.");
-            else if (d.link("courseId") != null && db.fetchOne("SELECT 1 FROM learning.enrolment WHERE id = ?::uuid AND course_id = ?::uuid", id, d.link("courseId")) == null) d.problem("learners." + i + ".enrolmentId", "This person learns in another course.");
+            else if (d.link("courseId") != null && db.fetchOne("SELECT 1 FROM learning.enrolment WHERE id = ?::uuid AND course_id = ?::uuid LIMIT 1", id, d.link("courseId")) == null) d.problem("learners." + i + ".enrolmentId", "This person learns in another course.");
         }
     }
 
@@ -98,7 +98,7 @@ class Classes {
         var before = Set.copyOf(db.fetch("SELECT DISTINCT p.enrolment_id FROM learning.session_place p JOIN learning.session s ON s.id = p.session_id WHERE s.class_id = ?::uuid AND p.by_class", r.id()).getValues(0, UUID.class));
         for (var id : before.stream().filter(e -> !wanted.contains(e)).sorted(Comparator.comparing(UUID::toString)).toList()) for (var s : sessions) dates.getObject().unseat(id, s);
         for (var id : wanted.stream().sorted(Comparator.comparing(UUID::toString)).toList()) {
-            if (db.fetchOne("SELECT 1 FROM learning.enrolment WHERE id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", id) == null) continue;
+            if (db.fetchOne("SELECT 1 FROM learning.enrolment WHERE id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL LIMIT 1", id) == null) continue;
             for (var s : sessions) dates.getObject().seat(id, s);
             db.execute("UPDATE learning.session_place SET by_class = true WHERE enrolment_id = ?::uuid AND session_id = ANY(?::uuid[])", id, (Object) sessions.toArray(UUID[]::new));
         }

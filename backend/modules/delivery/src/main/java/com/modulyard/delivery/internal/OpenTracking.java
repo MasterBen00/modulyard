@@ -76,7 +76,7 @@ class OpenTracking {
         throttle.use("delivery", request.getRemoteAddr(), LOOKS);
         try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("X-Robots-Tag", "noindex, nofollow").body(transaction.execute(t -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'delivery' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'delivery' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return find(token);
             }));
         }
@@ -88,7 +88,7 @@ class OpenTracking {
         throttle.use("delivery-wish", request.getRemoteAddr(), 30);
         try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
             return transaction.execute(t -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'delivery' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'delivery' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 var id = job(token);
                 var job = records.get(JOB, id);
                 var note = wish.note() == null || wish.note().isBlank() ? null : wish.note().strip();

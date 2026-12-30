@@ -103,6 +103,11 @@ class FarmController {
     private static boolean can(String permission) { return Actor.current().can(permission); }
     private static void need(String permission) { Actor.current().require(permission); }
     private static void any() { if (!can(FarmTypes.WORK) && !can(FarmTypes.REAP)) need(FarmTypes.CARE); }
+    /** Who works on the farm sees the whole day. Somebody else, such as an accountant, sees what their role lets them read. */
+    private static boolean sees(String type) {
+        return can(FarmTypes.WORK) || can(FarmTypes.REAP) || can(FarmTypes.CARE) || Actor.current().scopeOf(type + ".view").filter(s -> s == com.modulyard.platform.Scope.ALL).isPresent();
+    }
+    private static void look() { if (!sees("farm.field")) any(); }
     /** Stops when the person may not see this record, or it is put away. */
     private Rec get(String type, UUID id) {
         var r = records.get(type, id);
@@ -144,27 +149,27 @@ class FarmController {
 
     @GetMapping("/today")
     Today today() {
-        any();
+        look();
         var s = settings.get();
         var today = companies.get().today();
         var started = db.fetchOne("SELECT 1 FROM farm.field LIMIT 1") != null || db.fetchOne("SELECT 1 FROM farm.herd LIMIT 1") != null;
-        return new Today(today, tasks("AND t.state = 'PLANNED' AND t.due_on <= ?::date ORDER BY t.due_on, t.number LIMIT 60", today.plusDays(1)),
-                bars("AND (p.state = 'HARVEST' OR p.state = 'GROWING' AND p.ready_on <= ?::date) ORDER BY p.ready_on NULLS LAST, p.number", today.plusDays(s.readyDays())),
+        return new Today(today, !sees("farm.task") ? List.of() : tasks("AND t.state = 'PLANNED' AND t.due_on <= ?::date ORDER BY t.due_on, t.number LIMIT 60", today.plusDays(1)),
+                !sees("farm.planting") ? List.of() : bars("AND (p.state = 'HARVEST' OR p.state = 'GROWING' AND p.ready_on <= ?::date) ORDER BY p.ready_on NULLS LAST, p.number", today.plusDays(s.readyDays())),
                 db.fetch("SELECT id, name, enter_from FROM farm.field WHERE enter_from > now() AND archived_at IS NULL ORDER BY enter_from").map(r -> new Closed(r.get(0, UUID.class), r.get(1, String.class), r.get(2, OffsetDateTime.class))),
-                groups("ORDER BY h.name"), beasts("SELECT a.id, a.tag, a.name, h.name, a.due_on, a.bred_with FROM farm.animal a JOIN farm.herd h ON h.id = a.herd_id WHERE a.state = 'HERE' AND a.archived_at IS NULL AND a.due_on <= ?::date ORDER BY a.due_on, a.tag", today.plusDays(s.dueDays())),
+                !sees("farm.herd") ? List.of() : groups("ORDER BY h.name"), !sees("farm.animal") ? List.of() : beasts("SELECT a.id, a.tag, a.name, h.name, a.due_on, a.bred_with FROM farm.animal a JOIN farm.herd h ON h.id = a.herd_id WHERE a.state = 'HERE' AND a.archived_at IS NULL AND a.due_on <= ?::date ORDER BY a.due_on, a.tag", today.plusDays(s.dueDays())),
                 Settings.area(s), started, can(FarmTypes.WORK), can(FarmTypes.REAP), can(FarmTypes.CARE));
     }
 
     @GetMapping("/map")
     Map map(@RequestParam(required = false) Integer year) {
-        any();
+        look();
         var today = companies.get().today();
         int y = year == null ? today.getYear() : Math.clamp(year, 1900, 2900);
         LocalDate from = LocalDate.of(y, 1, 1), to = LocalDate.of(y, 12, 31);
-        var all = bars("AND p.state <> 'FAILED' AND coalesce(p.sown_on, p.sow_on) <= ?::date AND coalesce(p.finished_on, p.ready_on, ?::date) >= ?::date ORDER BY 8, p.number", to, to, from);
+        var all = !sees("farm.planting") ? List.<Bar>of() : bars("AND p.state <> 'FAILED' AND coalesce(p.sown_on, p.sow_on) <= ?::date AND coalesce(p.finished_on, p.ready_on, ?::date) >= ?::date ORDER BY 8, p.number", to, to, from);
         return new Map(y, Settings.area(settings.get()), db.fetch("SELECT f.id, f.name, f.kind, f.area, f.watered, CASE WHEN f.enter_from > now() THEN f.enter_from END, coalesce((SELECT array_agg(h.name || ': ' || h.heads ORDER BY h.name) FROM farm.herd h WHERE h.field_id = f.id AND h.archived_at IS NULL AND h.heads > 0), '{}') FROM farm.field f WHERE f.archived_at IS NULL ORDER BY f.place, f.name")
                 .map(r -> new Place(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, BigDecimal.class), r.get(3, BigDecimal.class).subtract(fields.busiest(r.get(0, UUID.class), today, today, null)).max(BigDecimal.ZERO), r.get(4, Boolean.class), r.get(5, OffsetDateTime.class),
-                        all.stream().filter(b -> b.fieldId().equals(r.get(0, UUID.class))).toList(), List.of(r.get(6, String[].class)))));
+                        all.stream().filter(b -> b.fieldId().equals(r.get(0, UUID.class))).toList(), sees("farm.herd") ? List.of(r.get(6, String[].class)) : List.of())));
     }
 
     // ---- plantings

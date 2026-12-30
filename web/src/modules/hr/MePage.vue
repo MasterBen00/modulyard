@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { get, post, put } from '../../core/api'
 import { formatDate, formatMoment, formatMoney } from '../../core/format'
+import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
 import { attempt } from '../../core/ui/toast'
 import DetailsPanel from './DetailsPanel.vue'
@@ -38,7 +39,7 @@ const wageOf = (id: string) => wage.value?.find((w) => w.terms.id === id)
 
 <template>
   <PageHeader title="My HR" :note="about || undefined" />
-  <UEmpty v-if="error" class="panel py-14" variant="naked" icon="i-lucide-circle-user-round" title="Not ready yet" :description="error.message" />
+  <UEmpty v-if="error" class="panel py-14" variant="naked" icon="i-lucide-circle-user-round" title="Not ready yet" :description="error.message" :actions="can('hr.employee.create') ? [{ label: 'Open employees', to: '/r/hr.employee' }] : undefined" />
   <div v-else-if="!me" class="space-y-6" aria-label="Loading"><USkeleton class="h-24 rounded-xl" /><USkeleton class="h-72 rounded-xl" /></div>
   <div v-else class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
     <div class="min-w-0 space-y-6">

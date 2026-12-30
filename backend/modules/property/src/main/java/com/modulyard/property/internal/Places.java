@@ -48,7 +48,7 @@ class Places {
         this.companies = companies;
     }
 
-    private boolean there(String sql, Object... values) { return db.fetchOne("SELECT 1 WHERE EXISTS (" + sql + ")", values) != null; }
+    private boolean there(String sql, Object... values) { return db.fetchOne("SELECT 1 WHERE EXISTS (" + sql + ") LIMIT 1", values) != null; }
     private LocalDate today() { return companies.get().today(); }
 
     // ---- units

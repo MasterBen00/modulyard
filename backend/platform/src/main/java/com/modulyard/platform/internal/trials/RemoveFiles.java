@@ -31,7 +31,7 @@ class RemoveFiles implements Jobs.Handler<RemoveFiles.Payload> {
     public void run(Payload payload) {
         boolean there = Boolean.TRUE.equals(transaction.execute(t -> {
             db.execute("SELECT set_config('modulyard.worker', 'on', true)");
-            return db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid", payload.target()) != null;
+            return db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid LIMIT 1", payload.target()) != null;
         }));
         if (there) throw new IllegalStateException("This company still exists, so its files stay");
         files.each(payload.target(), page -> {

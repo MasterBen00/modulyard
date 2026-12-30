@@ -320,7 +320,7 @@ class AutomationController {
     private void someone(Settings s, List<Field> fields) {
         if (s.person() == null) {
             if (fields.stream().noneMatch(f -> f.name().equals("ownerId"))) throw Problem.invalidField("person", "These records have no owner. Choose a person.");
-        } else if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active", Actor.current().companyId(), s.person()) == null) {
+        } else if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active LIMIT 1", Actor.current().companyId(), s.person()) == null) {
             throw Problem.invalidField("person", "Choose someone from the list.");
         }
     }

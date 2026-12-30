@@ -72,7 +72,7 @@ class Quality {
             if (least != null && most != null && most.compareTo(least) < 0) draft.problem("questions." + i + ".most", "This is below the lowest value.");
         }
         var item = draft.link("itemId");
-        if (item != null && db.fetchOne("SELECT 1 FROM manufacturing.quality_plan WHERE item_id = ?::uuid AND moment = ? AND step IS NOT DISTINCT FROM ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", item, draft.text("moment"),
+        if (item != null && db.fetchOne("SELECT 1 FROM manufacturing.quality_plan WHERE item_id = ?::uuid AND moment = ? AND step IS NOT DISTINCT FROM ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", item, draft.text("moment"),
                 draft.get("step") == null ? null : ((Number) draft.get("step")).intValue(), draft.isNew() ? null : draft.before().id()) != null) draft.problem("moment", "This item already has a plan for this moment. Add your questions there.");
     }
 

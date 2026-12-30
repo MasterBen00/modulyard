@@ -77,7 +77,7 @@ class TogetherController {
     @Transactional(readOnly = true)
     public Follow following(@PathVariable String type, @PathVariable UUID id) {
         records.get(type, id);
-        return new Follow(db.fetchOne("SELECT 1 FROM platform.record_follower WHERE record_type = ? AND record_id = ?::uuid AND user_id = ?::uuid", type, id, me()) != null);
+        return new Follow(db.fetchOne("SELECT 1 FROM platform.record_follower WHERE record_type = ? AND record_id = ?::uuid AND user_id = ?::uuid LIMIT 1", type, id, me()) != null);
     }
 
     @PutMapping("/api/records/{type}/{id}/follow")

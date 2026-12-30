@@ -140,7 +140,7 @@ class Community {
 
     private void needQuestion(UUID id) {
         needOpen();
-        if (db.fetchOne("SELECT 1 FROM helpdesk.question WHERE id = ?::uuid AND state = 'PUBLIC' AND archived_at IS NULL", id) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM helpdesk.question WHERE id = ?::uuid AND state = 'PUBLIC' AND archived_at IS NULL LIMIT 1", id) == null) throw Problem.notFound();
     }
 
     private Listed list(String search) {

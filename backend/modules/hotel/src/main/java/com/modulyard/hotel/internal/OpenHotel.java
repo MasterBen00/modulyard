@@ -100,7 +100,7 @@ class OpenHotel {
         throttle.use("hotel page", request.getRemoteAddr(), 300);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'hotel' = ANY(modules_off)") == null || !open.test(settings.get())) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'hotel' = ANY(modules_off) LIMIT 1") == null || !open.test(settings.get())) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -171,7 +171,7 @@ class OpenHotel {
             var book = prices.book(w.arrival(), w.departure());
             for (var r : w.rooms()) {
                 var p = r.plan() == null ? null : book.plans().get(r.plan());
-                if (p == null || !fits(p, w.code()) || r.type() == null || db.fetchOne("SELECT 1 FROM hotel.room_type WHERE id = ?::uuid AND online AND archived_at IS NULL", r.type()) == null || !book.sells(p.id(), r.type())) throw Problem.conflict("This price is not offered any more. Search again.");
+                if (p == null || !fits(p, w.code()) || r.type() == null || db.fetchOne("SELECT 1 FROM hotel.room_type WHERE id = ?::uuid AND online AND archived_at IS NULL LIMIT 1", r.type()) == null || !book.sells(p.id(), r.type())) throw Problem.conflict("This price is not offered any more. Search again.");
                 if (r.adults() == null || r.adults() < 1 || r.children() != null && r.children() < 0) throw Problem.invalidField("adults", "Choose how many you are.");
             }
             var contact = visitors.customer(w.name(), w.email(), w.phone(), "booked a room online");
@@ -184,7 +184,7 @@ class OpenHotel {
             var extras = new ArrayList<Map<String, Object>>();
             for (var e : w.extras() == null ? List.<ExtraWish>of() : w.extras()) {
                 if (e.quantity() == null || e.quantity() < 1) continue;
-                if (e.quantity() > 100 || e.id() == null || db.fetchOne("SELECT 1 FROM hotel.extra WHERE id = ?::uuid AND online AND archived_at IS NULL", e.id()) == null) throw Problem.conflict("This extra is not offered any more. Search again.");
+                if (e.quantity() > 100 || e.id() == null || db.fetchOne("SELECT 1 FROM hotel.extra WHERE id = ?::uuid AND online AND archived_at IS NULL LIMIT 1", e.id()) == null) throw Problem.conflict("This extra is not offered any more. Search again.");
                 extras.add(new HashMap<>(Map.of("extraId", e.id(), "quantity", BigDecimal.valueOf(e.quantity()))));
             }
             BigDecimal total = BigDecimal.ZERO, deposit = BigDecimal.ZERO;

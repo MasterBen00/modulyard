@@ -254,7 +254,7 @@ class StorageMoney {
     void giveBack(Contract c, UUID account) {
         if (!c.state().equals("ENDED")) throw Problem.conflict("Check the room and end the contract first.");
         if (c.held().signum() <= 0) throw Problem.conflict("Nothing is left of the deposit.");
-        if (account == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL", account) == null) throw Problem.invalidField("accountId", "Choose where the money comes from.");
+        if (account == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL LIMIT 1", account) == null) throw Problem.invalidField("accountId", "Choose where the money comes from.");
         move(c, "BACK", c.held(), List.of(Ledger.Line.of(deposits(), c.held()), Ledger.Line.of(account, c.held().negate())));
         db.execute("UPDATE storerooms.contract SET held = 0 WHERE id = ?::uuid", c.id());
         history.add(CONTRACT, c.id(), "gave back the deposit, " + companies.get().money(c.held()));

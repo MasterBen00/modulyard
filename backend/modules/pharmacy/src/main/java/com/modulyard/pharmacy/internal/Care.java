@@ -160,7 +160,7 @@ class Care {
     private void pair(LinkedHashSet<Found> found, Substance a, Substance b, boolean together) {
         var other = together ? b.from() : b.from().equals("medicine from elsewhere") ? b.name() + ", which the patient takes from elsewhere" : b.from() + ", which the patient still has";
         if (a.id().equals(b.id())) { found.add(new Found("DOUBLE", true, a.name() + " is in " + a.from() + " and also in " + (together ? b.from() : other) + ".")); return; }
-        var i = db.fetchOne("SELECT severity, text FROM pharmacy.interaction WHERE archived_at IS NULL AND (first_id, second_id) IN ((?::uuid, ?::uuid), (?::uuid, ?::uuid))", a.id(), b.id(), b.id(), a.id());
+        var i = db.fetchOne("SELECT severity, text FROM pharmacy.interaction WHERE archived_at IS NULL AND (first_id, second_id) IN ((?::uuid, ?::uuid), (?::uuid, ?::uuid)) LIMIT 1", a.id(), b.id(), b.id(), a.id());
         if (i != null) found.add(new Found("TOGETHER", i.get(0).equals("AVOID"), a.from() + " with " + other + ": " + i.get(1)));
     }
 

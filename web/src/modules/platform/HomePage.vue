@@ -44,7 +44,7 @@ const finish = (id: string) => attempt(async () => {
     <p class="mt-2 text-quiet">Ask an owner to invite you, or <RouterLink to="/new-company" class="link">start your own company</RouterLink>.</p>
   </template>
   <template v-else>
-    <p v-if="me.owner && !me.company?.setupDone" class="panel mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">Your company is not set up yet.<UButton to="/setup">Set up</UButton></p>
+    <p v-if="me.owner && !me.company?.setupDone" class="panel mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">Your company is not set up yet.<UButton to="/setup">Set up</UButton></p>
     <section v-if="approvals.data.value?.length" class="mb-8" aria-label="Waiting for your approval">
       <h2 class="mb-3 text-lg font-semibold">Waiting for your approval</h2>
       <ul class="panel divide-y divide-line text-sm"><li v-for="a in approvals.data.value" :key="a.id"><RouterLink :to="`/r/${a.recordType}/${a.recordId}`" class="flex items-center gap-3 px-4 py-3 hover:bg-raised"><UIcon name="i-lucide-stamp" class="size-4 shrink-0 text-brand" /><span class="min-w-0 flex-1 break-words">{{ a.title }}</span><UIcon name="i-lucide-chevron-right" class="size-4 text-quiet" /></RouterLink></li></ul>

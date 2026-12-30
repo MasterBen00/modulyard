@@ -67,7 +67,7 @@ class MaterialPlan {
     Plan plan(UUID warehouse, int days, int together) {
         if (days < 1 || days > 365) throw Problem.invalidField("days", "Use between 1 and 365.");
         if (together < 1 || together > 90) throw Problem.invalidField("together", "Use between 1 and 90.");
-        if (db.fetchOne("SELECT 1 FROM inventory.warehouse WHERE id = ?::uuid AND archived_at IS NULL", warehouse) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM inventory.warehouse WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", warehouse) == null) throw Problem.notFound();
         var today = companies.get().today();
         var until = today.plusDays(days);
         var needs = needs(warehouse, today);

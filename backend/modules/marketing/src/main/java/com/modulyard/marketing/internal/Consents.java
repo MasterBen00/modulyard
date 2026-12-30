@@ -64,7 +64,7 @@ class Consents {
         if (!Texts.isEmail(email)) d.problem("email", "Enter a complete email address.");
         d.set("email", email);
         lock(email);
-        if (db.fetchOne("SELECT 1 FROM marketing.consent WHERE email = ?", email) != null) d.problem("email", "This address already has a permission record. Somebody who left can only come back by themselves, with a form.");
+        if (db.fetchOne("SELECT 1 FROM marketing.consent WHERE email = ? LIMIT 1", email) != null) d.problem("email", "This address already has a permission record. Somebody who left can only come back by themselves, with a form.");
         var pending = "PENDING".equals(d.text("state"));
         d.setIfEmpty("state", "ALLOWED");
         if (!pending) {

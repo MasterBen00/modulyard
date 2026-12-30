@@ -66,16 +66,16 @@ class Things {
         }
         var id = d.isNew() ? null : d.before().id();
         if (d.text("serial") != null) {
-            var other = db.fetchOne("SELECT name FROM repairs.device WHERE lower(serial) = lower(?) AND kind_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.text("serial"), d.link("kindId"), id);
+            var other = db.fetchOne("SELECT name FROM repairs.device WHERE lower(serial) = lower(?) AND kind_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("serial"), d.link("kindId"), id);
             if (other != null) d.problem("serial", "We know this number already: " + other.get(0) + ".");
         }
         if (d.get("year") instanceof Integer n && (n < 1850 || n > companies.get().today().getYear() + 2)) d.problem("year", "Enter a year such as 2021.");
         if (d.get("boughtOn") != null && d.date("boughtOn").isAfter(companies.get().today())) d.problem("boughtOn", "This day has not come yet.");
         for (var f : List.of("meter", "serviceMeter")) if (d.get(f) instanceof Integer n && n < (f.equals("meter") ? 0 : 1)) d.problem(f, "Use more than 0.");
         if (d.get("meter") != null && (d.isNew() || !d.get("meter").equals(d.before().get("meter")))) d.set("meterOn", companies.get().today());
-        if (!d.isNew() && !d.link("contactId").equals(d.before().link("contactId")) && db.fetchOne("SELECT 1 FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL", id) != null) d.problem("contactId", "It is here for a repair. Finish that first.");
+        if (!d.isNew() && !d.link("contactId").equals(d.before().link("contactId")) && db.fetchOne("SELECT 1 FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL LIMIT 1", id) != null) d.problem("contactId", "It is here for a repair. Finish that first.");
     }
-    void archiveDevice(Rec r) { if (db.fetchOne("SELECT 1 FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL", r.id()) != null) throw Problem.conflict("It is here for a repair. Finish that first."); }
+    void archiveDevice(Rec r) { if (db.fetchOne("SELECT 1 FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("It is here for a repair. Finish that first."); }
 
     // ---- things we lend
 
@@ -85,7 +85,7 @@ class Things {
             var l = db.fetchSingle("SELECT name, broken FROM repairs.loaner WHERE id = ?::uuid", d.link("loanerId"));
             d.set("name", l.get(0));
             if (d.isNew() && l.get(1, Boolean.class)) d.problem("loanerId", "This is broken.");
-            if (d.isNew() && db.fetchOne("SELECT 1 FROM repairs.loan WHERE loaner_id = ?::uuid AND state = 'OUT' AND archived_at IS NULL", d.link("loanerId")) != null) d.problem("loanerId", "Somebody has this already.");
+            if (d.isNew() && db.fetchOne("SELECT 1 FROM repairs.loan WHERE loaner_id = ?::uuid AND state = 'OUT' AND archived_at IS NULL LIMIT 1", d.link("loanerId")) != null) d.problem("loanerId", "Somebody has this already.");
         }
         if (d.isNew() && d.link("jobId") != null && Bench.OVER.contains(db.fetchSingle("SELECT state FROM repairs.job WHERE id = ?::uuid", d.link("jobId")).get(0, String.class))) d.problem("jobId", "This repair is over.");
         if (d.get("dueOn") != null && d.date("outOn") != null && d.date("dueOn").isBefore(d.date("outOn"))) d.problem("dueOn", "This is before the first day.");

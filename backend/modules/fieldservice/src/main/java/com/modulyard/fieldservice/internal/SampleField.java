@@ -52,7 +52,7 @@ class SampleField implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM fieldservice.visit LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM fieldservice.visit LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         var today = companies.get().today();
         settings.save(new Settings.Values(true, "Heating, cooling, water and electricity. Ask for a visit, and follow it on your own page.", "Please keep the way to the equipment free. Our work has a warranty of 90 days.", 90, 14, 15, null, true, true, true, false, false, false));
         starter.add();

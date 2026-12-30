@@ -200,7 +200,7 @@ class Requests {
         lines(draft);
         if (!draft.isNew()) {
             if (!draft.before().get("contactId").equals(draft.get("contactId")) || !draft.before().get("quoteRequestId").equals(draft.get("quoteRequestId"))) draft.problem("contactId", "Each quote stays with its supplier and request.");
-        } else if (db.fetchOne("SELECT 1 FROM purchasing.supplier_quote WHERE quote_request_id = ?::uuid AND contact_id = ?::uuid", draft.get("quoteRequestId"), draft.get("contactId")) != null) draft.problem("contactId", "There is already a quote from this supplier.");
+        } else if (db.fetchOne("SELECT 1 FROM purchasing.supplier_quote WHERE quote_request_id = ?::uuid AND contact_id = ?::uuid LIMIT 1", draft.get("quoteRequestId"), draft.get("contactId")) != null) draft.problem("contactId", "There is already a quote from this supplier.");
         if (!draft.problems().isEmpty()) return;
         // Only what has a price counts: a supplier may leave out what they cannot deliver.
         var priced = new ArrayList<Integer>();

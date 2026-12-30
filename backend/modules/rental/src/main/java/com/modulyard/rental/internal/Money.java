@@ -215,7 +215,7 @@ class Money {
         if (d.link("contractId") == null || d.link("itemId") == null) return;
         if (d.before() != null && !d.before().link("contractId").equals(d.link("contractId"))) d.problem("contractId", "A damage case stays with its contract.");
         if (db.fetchOne("SELECT 1 FROM rental.hire WHERE contract_id = ?::uuid AND item_id = ?::uuid AND out_at IS NOT NULL LIMIT 1", d.link("contractId"), d.link("itemId")) == null) d.problem("itemId", "This was not handed over on this contract.");
-        if (db.fetchOne("SELECT 1 FROM rental.contract WHERE id = ?::uuid AND state = 'CLOSED'", d.link("contractId")) != null) d.problem("contractId", "This contract is closed.");
+        if (db.fetchOne("SELECT 1 FROM rental.contract WHERE id = ?::uuid AND state = 'CLOSED' LIMIT 1", d.link("contractId")) != null) d.problem("contractId", "This contract is closed.");
         var names = db.fetchSingle("SELECT (SELECT number FROM rental.contract WHERE id = ?::uuid), (SELECT name FROM rental.item WHERE id = ?::uuid), (SELECT name FROM rental.unit WHERE id = ?::uuid)", d.link("contractId"), d.link("itemId"), d.link("unitId"));
         d.set("name", ("MISSING".equals(d.text("kind")) ? "Missing: " : "REPAIR".equals(d.text("kind")) ? "Repair: " : "Damage: ") + names.get(1) + (names.get(2) == null ? "" : ", " + names.get(2)) + ", " + names.get(0));
         if (d.isNew()) d.set("state", "OPEN");
@@ -290,7 +290,7 @@ class Money {
 
     /** Starts the invoices of rentals that are billed by the month. Each month counts once, because a charge is on one bill only. */
     void daily(LocalDate today) {
-        if (db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         for (var id : db.fetch("""
                 SELECT id FROM rental.contract c WHERE billed = 'MONTHLY' AND state IN ('RESERVED', 'OUT', 'BACK') AND signed_at IS NOT NULL AND archived_at IS NULL
                    AND EXISTS (SELECT 1 FROM rental.charge x WHERE x.contract_id = c.id AND x.bill_id IS NULL AND x.due_on <= ?::date) ORDER BY id""", today).getValues(0, UUID.class)) bill(records.getObject().lock(CONTRACT, id));
@@ -315,7 +315,7 @@ class Money {
     @EventListener
     void posted(DocumentPosted posted) {
         if (!posted.type().equals(Accounting.INVOICE)) return;
-        var row = db.fetchOne("SELECT contract_id FROM rental.bill WHERE invoice_id = ?::uuid", posted.id());
+        var row = db.fetchOne("SELECT contract_id FROM rental.bill WHERE invoice_id = ?::uuid LIMIT 1", posted.id());
         if (row != null) use(row.get(0, UUID.class), posted.id());
     }
 }

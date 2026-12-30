@@ -36,7 +36,7 @@ class Access {
         var limit = limit(type + ".edit");
         var values = new java.util.ArrayList<Object>(List.of(record.id()));
         values.addAll(limit.values());
-        if (db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid" + limit.sql(), values.toArray()) == null) throw Problem.notAllowed("You can change only your own records here.");
+        if (db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid" + limit.sql() + " LIMIT 1", values.toArray()) == null) throw Problem.notAllowed("You can change only your own records here.");
         if (record.archived()) throw Problem.conflict("Restore this record before you change it.");
     }
 }

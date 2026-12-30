@@ -63,7 +63,7 @@ class Starter {
     }
 
     UUID exercise(String name) { return db.fetchOne("SELECT id FROM gym.exercise WHERE name = ? AND archived_at IS NULL LIMIT 1", name).get(0, UUID.class); }
-    private boolean has(String table, String name) { return db.fetchOne("SELECT 1 FROM gym." + table + " WHERE lower(name) = lower(?) AND archived_at IS NULL", name) != null; }
+    private boolean has(String table, String name) { return db.fetchOne("SELECT 1 FROM gym." + table + " WHERE lower(name) = lower(?) AND archived_at IS NULL LIMIT 1", name) != null; }
 
     /** @return how many things are new */
     int add() {

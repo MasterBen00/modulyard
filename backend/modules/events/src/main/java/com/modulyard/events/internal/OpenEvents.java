@@ -94,7 +94,7 @@ class OpenEvents {
         throttle.use("events page", request.getRemoteAddr(), 900);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'events' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'events' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -122,7 +122,7 @@ class OpenEvents {
     }
     /** An event that is not on sale is nobody's business yet. */
     private Rec event(UUID id) {
-        if (db.fetchOne("SELECT 1 FROM events.event WHERE id = ?::uuid AND archived_at IS NULL AND state IN ('OPEN', 'CANCELLED')", id) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM events.event WHERE id = ?::uuid AND archived_at IS NULL AND state IN ('OPEN', 'CANCELLED') LIMIT 1", id) == null) throw Problem.notFound();
         return records.get(EVENT, id);
     }
     @GetMapping("/show/{id}")

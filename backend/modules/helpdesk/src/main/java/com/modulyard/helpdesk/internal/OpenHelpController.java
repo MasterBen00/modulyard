@@ -121,7 +121,7 @@ class OpenHelpController {
     }
 
     private void needArticle(UUID id) {
-        if (!settings.get().articlesOpen() || db.fetchOne("SELECT 1 FROM helpdesk.article WHERE id = ?::uuid AND state = 'PUBLIC' AND archived_at IS NULL", id) == null) throw Problem.notFound();
+        if (!settings.get().articlesOpen() || db.fetchOne("SELECT 1 FROM helpdesk.article WHERE id = ?::uuid AND state = 'PUBLIC' AND archived_at IS NULL LIMIT 1", id) == null) throw Problem.notFound();
     }
 
     @PostMapping("/{company}/articles/{id}/feedback")
@@ -145,7 +145,7 @@ class OpenHelpController {
             if (!email.matches("[^\\s@<>\",;:]+@[^\\s@<>\",;:]+\\.[^\\s@<>\",;:]+")) throw Problem.invalidField("email", "Enter a complete email address.");
             var subject = needed(ask.subject(), "subject", 300, "Say in a few words what it is about.");
             var text = needed(ask.text(), "text", Tickets.LONGEST, "Tell us what you need.");
-            if (ask.queueId() != null && db.fetchOne("SELECT 1 FROM helpdesk.queue WHERE id = ?::uuid AND in_form AND archived_at IS NULL", ask.queueId()) == null) throw Problem.invalidField("queueId", "Choose one from the list.");
+            if (ask.queueId() != null && db.fetchOne("SELECT 1 FROM helpdesk.queue WHERE id = ?::uuid AND in_form AND archived_at IS NULL LIMIT 1", ask.queueId()) == null) throw Problem.invalidField("queueId", "Choose one from the list.");
             return tickets.confirm(tickets.open("FORM", subject, text, ask.queueId(), null, new Tickets.Writer(name, email.toLowerCase(java.util.Locale.ROOT), null, false)));
         });
     }

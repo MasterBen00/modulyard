@@ -95,7 +95,7 @@ class Terms implements Daily {
 
     private void agree(Rec r) {
         lives.getObject().lock(r.link("subscriptionId"), null);
-        if (db.fetchOne("SELECT 1 FROM subscriptions.term WHERE subscription_id = ?::uuid AND state = 'ACTIVE'", r.link("subscriptionId")) != null) throw Problem.conflict("This subscription has a contract already. End that one first.");
+        if (db.fetchOne("SELECT 1 FROM subscriptions.term WHERE subscription_id = ?::uuid AND state = 'ACTIVE' LIMIT 1", r.link("subscriptionId")) != null) throw Problem.conflict("This subscription has a contract already. End that one first.");
         if (r.date("endsOn").isBefore(today(r))) throw Problem.conflict("Its last day has passed.");
         set(r.id(), Map.of("state", "ACTIVE"), "signed");
     }

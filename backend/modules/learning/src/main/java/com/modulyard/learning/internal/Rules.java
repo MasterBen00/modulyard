@@ -62,7 +62,7 @@ class Rules {
 
     private List<UUID> courses(UUID path) { return db.fetch("SELECT course_id FROM learning.path_course WHERE parent_id = ?::uuid ORDER BY position", path).getValues(0, UUID.class); }
 
-    private boolean open(UUID course) { return db.fetchOne("SELECT 1 FROM learning.course WHERE id = ?::uuid AND state = 'LIVE' AND archived_at IS NULL", course) != null; }
+    private boolean open(UUID course) { return db.fetchOne("SELECT 1 FROM learning.course WHERE id = ?::uuid AND state = 'LIVE' AND archived_at IS NULL LIMIT 1", course) != null; }
 
     private UUID position(String name) {
         return records.getObject().find("hr.position", Records.Query.all().where("name", "is", name.strip())).rows().stream().findFirst().map(Rec::id).orElse(null);
@@ -70,7 +70,7 @@ class Rules {
 
     /** Every morning, as the system. */
     void morning() {
-        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'learning' = ANY(modules_off)") != null) return;
+        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'learning' = ANY(modules_off) LIMIT 1") != null) return;
         for (var id : db.fetch("""
                 SELECT r.id FROM learning.rule r LEFT JOIN learning.course c ON c.id = r.course_id LEFT JOIN learning.path p ON p.id = r.path_id
                  WHERE r.active AND r.archived_at IS NULL AND (c.state = 'LIVE' AND c.archived_at IS NULL OR p.id IS NOT NULL AND p.archived_at IS NULL) ORDER BY r.course_id, r.id""").getValues(0, UUID.class))

@@ -63,7 +63,7 @@ class Checks {
     private BigDecimal price(UUID fault) { return db.fetchSingle("SELECT f.price + coalesce((SELECT sum(p.quantity * coalesce(p.price, 0)) FROM repairs.fault_part p WHERE p.parent_id = f.id), 0) FROM repairs.fault f WHERE f.id = ?::uuid", fault).get(0, BigDecimal.class); }
 
     void checkSheet(Draft d) {
-        if (d.isNew() && db.fetchOne("SELECT 1 FROM garage.sheet WHERE usual AND archived_at IS NULL") == null) d.set("usual", true);
+        if (d.isNew() && db.fetchOne("SELECT 1 FROM garage.sheet WHERE usual AND archived_at IS NULL LIMIT 1") == null) d.set("usual", true);
         if (d.yes("usual")) db.execute("UPDATE garage.sheet SET usual = false WHERE usual AND id IS DISTINCT FROM ?::uuid", d.isNew() ? null : d.before().id());
         if (d.lines("lines").isEmpty()) d.problem("lines", "Add what is looked at.");
     }
@@ -124,7 +124,7 @@ class Checks {
                 if (!l.get("id").equals(k.id())) continue;
                 if (k.colour() != null && !k.colour().matches("GREEN|AMBER|RED|NONE")) throw Problem.invalidField("colour", "Choose a colour.");
                 if (k.price() != null && k.price().signum() < 0) throw Problem.invalidField("price", "Use 0 or more.");
-                if (k.faultId() != null && db.fetchOne("SELECT 1 FROM repairs.fault WHERE id = ?::uuid", k.faultId()) == null) throw Problem.invalidField("faultId", "Choose from the price list.");
+                if (k.faultId() != null && db.fetchOne("SELECT 1 FROM repairs.fault WHERE id = ?::uuid LIMIT 1", k.faultId()) == null) throw Problem.invalidField("faultId", "Choose from the price list.");
                 // A new value decides again. A colour somebody chose stays until the value changes.
                 boolean newValue = k.value() != null && (l.get("value") == null || k.value().compareTo((BigDecimal) l.get("value")) != 0);
                 var by = newValue ? colour(k.value(), (BigDecimal) l.get("amber"), (BigDecimal) l.get("red")) : null;

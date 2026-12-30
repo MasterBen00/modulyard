@@ -75,7 +75,7 @@ class Pages {
             return;
         }
         if (!post && TAKEN.contains(address)) d.problem("address", "The website uses this address itself. Choose another one.");
-        if (db.fetchOne("SELECT 1 FROM website.page WHERE kind = ? AND address = ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND site_id IS NOT DISTINCT FROM ?::uuid", d.text("kind"), address, d.isNew() ? null : d.before().id(), d.link("siteId")) != null) {
+        if (db.fetchOne("SELECT 1 FROM website.page WHERE kind = ? AND address = ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND site_id IS NOT DISTINCT FROM ?::uuid LIMIT 1", d.text("kind"), address, d.isNew() ? null : d.before().id(), d.link("siteId")) != null) {
             d.problem("address", address.isEmpty() ? "There is a first page already." : "Another page has this address.");
         }
         d.set("address", address);
@@ -103,7 +103,7 @@ class Pages {
         if (from != null) {
             from = "/" + from.replaceAll("^/+|/+$", "");
             if (!from.matches("/[^ ?#]+")) d.problem("fromPath", "Enter the old address on this website, such as /old-page.");
-            else if (db.fetchOne("SELECT 1 FROM website.redirect WHERE from_path = ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND site_id IS NOT DISTINCT FROM ?::uuid", from, d.isNew() ? null : d.before().id(), d.link("siteId")) != null) d.problem("fromPath", "There is a rule for this address already.");
+            else if (db.fetchOne("SELECT 1 FROM website.redirect WHERE from_path = ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND site_id IS NOT DISTINCT FROM ?::uuid LIMIT 1", from, d.isNew() ? null : d.before().id(), d.link("siteId")) != null) d.problem("fromPath", "There is a rule for this address already.");
             d.set("fromPath", from);
         }
         var to = Words.link(d.text("toPath"));

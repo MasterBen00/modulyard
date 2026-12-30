@@ -52,7 +52,7 @@ class TimePhone {
         var me = Actor.current().userId();
         var today = companies.get().today();
         var mine = records.find(PROJECT, new Records.Query(null, List.of(), "name", false, 0, 500)).rows().stream().filter(p -> !Set.of("DONE", "CANCELLED").contains(p.text("state")))
-                .filter(p -> db.fetchOne("SELECT 1 FROM projects.project p WHERE p.id = ?::uuid AND (p.manager_id = ?::uuid OR NOT EXISTS (SELECT 1 FROM projects.project_member m WHERE m.parent_id = p.id) OR EXISTS (SELECT 1 FROM projects.project_member m WHERE m.parent_id = p.id AND m.user_id = ?::uuid))", p.id(), me, me) != null).toList();
+                .filter(p -> db.fetchOne("SELECT 1 FROM projects.project p WHERE p.id = ?::uuid AND (p.manager_id = ?::uuid OR NOT EXISTS (SELECT 1 FROM projects.project_member m WHERE m.parent_id = p.id) OR EXISTS (SELECT 1 FROM projects.project_member m WHERE m.parent_id = p.id AND m.user_id = ?::uuid)) LIMIT 1", p.id(), me, me) != null).toList();
         var tasks = !Actor.current().can(TASK + ".view") ? Map.<UUID, List<Task>>of() : records.find(TASK, new Records.Query(null, List.of(), "name", false, 0, 1000)).rows().stream().filter(t -> !Set.of("DONE", "CANCELLED").contains(t.text("state")) && t.link("projectId") != null)
                 .collect(Collectors.groupingBy(t -> t.link("projectId"), Collectors.mapping(t -> new Task(t.id(), t.text("name")), Collectors.toList())));
         return new Phone(companies.get().name(), today, mine.stream().map(p -> new Project(p.id(), p.text("name"), tasks.getOrDefault(p.id(), List.of()))).toList(),
@@ -67,7 +67,7 @@ class TimePhone {
         var me = Actor.current().userId();
         if (e.key() == null || e.projectId() == null || e.hours() == null || e.date() == null) throw Problem.invalid("Choose a project, a day and the hours.");
         time.oneAtATime(me);
-        if (db.fetchOne("SELECT 1 FROM projects.time_entry WHERE user_id = ?::uuid AND phone_key = ?::uuid", me, e.key()) != null) return;
+        if (db.fetchOne("SELECT 1 FROM projects.time_entry WHERE user_id = ?::uuid AND phone_key = ?::uuid LIMIT 1", me, e.key()) != null) return;
         var values = new HashMap<String, Object>(Map.of("projectId", e.projectId(), "date", e.date(), "hours", e.hours(), "userId", me));
         values.put("taskId", e.taskId());
         values.put("note", e.note() == null || e.note().isBlank() ? null : e.note().strip());

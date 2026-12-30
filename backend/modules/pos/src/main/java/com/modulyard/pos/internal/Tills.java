@@ -387,7 +387,7 @@ class Tills {
         values.put("note", sold.note() == null || sold.note().isBlank() ? null : sold.note().strip());
         values.put("lines", lines);
         values.put("payments", payments);
-        if (db.fetchOne("SELECT 1 FROM pos.sale WHERE number = ?", number) != null) throw Problem.conflict("Receipt " + number + " exists already. Close this shift and open the till again.");
+        if (db.fetchOne("SELECT 1 FROM pos.sale WHERE number = ? LIMIT 1", number) != null) throw Problem.conflict("Receipt " + number + " exists already. Close this shift and open the till again.");
         UUID id = Actor.withModuleRights(() -> records.make(SALE, values));
 
         onReader.forEach((payment, amount) -> {

@@ -115,7 +115,7 @@ class Students {
         var first = c.get(3, LocalDate.class);
         var joined = s.get(2, LocalDate.class);
         d.setIfEmpty("startsOn", joined != null && joined.isAfter(first) && !joined.isAfter(c.get(4, LocalDate.class)) ? joined : first);
-        if (db.fetchOne("SELECT 1 FROM school.enrolment WHERE student_id = ?::uuid AND year_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("studentId"), c.get(1), id) != null) d.problem("studentId", "This student has a class in this year already. Change that one.");
+        if (db.fetchOne("SELECT 1 FROM school.enrolment WHERE student_id = ?::uuid AND year_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("studentId"), c.get(1), id) != null) d.problem("studentId", "This student has a class in this year already. Change that one.");
         boolean moved = d.isNew() || !d.before().link("classId").equals(d.link("classId"));
         if (moved) {
             db.execute("SELECT 1 FROM school.class WHERE id = ?::uuid FOR UPDATE", d.link("classId"));
@@ -125,7 +125,7 @@ class Students {
         }
         if (d.get("roll") == null) d.set("roll", db.fetchSingle("SELECT coalesce(max(roll), 0) + 1 FROM school.enrolment WHERE class_id = ?::uuid AND archived_at IS NULL", d.link("classId")).get(0));
         else if ((Integer) d.get("roll") < 1) d.problem("roll", "Use 1 or more.");
-        else if (db.fetchOne("SELECT 1 FROM school.enrolment WHERE class_id = ?::uuid AND roll = ?::int AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("classId"), d.get("roll"), id) != null) d.problem("roll", "Somebody in this class has this number.");
+        else if (db.fetchOne("SELECT 1 FROM school.enrolment WHERE class_id = ?::uuid AND roll = ?::int AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("classId"), d.get("roll"), id) != null) d.problem("roll", "Somebody in this class has this number.");
         if (d.link("payerId") == null) { var g = db.fetchOne("SELECT contact_id FROM school.guardian WHERE parent_id = ?::uuid ORDER BY position LIMIT 1", d.link("studentId")); if (g != null) d.set("payerId", g.get(0)); }
         if (d.isNew()) d.setIfEmpty("feePlanId", c.get(6));
         if (d.number("percent") != null && (d.number("percent").signum() < 0 || d.number("percent").compareTo(BigDecimal.valueOf(100)) > 0)) d.problem("percent", "Use 0 to 100.");

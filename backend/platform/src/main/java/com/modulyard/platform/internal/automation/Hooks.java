@@ -59,7 +59,7 @@ class Hooks {
     @Transactional
     public Map<String, Object> stop(@PathVariable UUID id) {
         byKey();
-        if (db.fetchOne("SELECT 1 FROM platform.automation WHERE id = ?::uuid AND settings ->> 'label' = ? AND works_as = ?::uuid", id, Automations.HOOK, Actor.current().userId()) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM platform.automation WHERE id = ?::uuid AND settings ->> 'label' = ? AND works_as = ?::uuid LIMIT 1", id, Automations.HOOK, Actor.current().userId()) == null) throw Problem.notFound();
         history.add("platform.automation", id, "removed");
         db.execute("DELETE FROM platform.automation WHERE id = ?::uuid", id);
         return Map.of();

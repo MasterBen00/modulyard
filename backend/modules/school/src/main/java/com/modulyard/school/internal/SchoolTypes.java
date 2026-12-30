@@ -98,7 +98,7 @@ class SchoolTypes {
                         end = b;
                     }
                     var id = d.isNew() ? null : d.before().id();
-                    if (d.get("firstDay") != null && d.get("lastDay") != null) { var other = db.fetchOne("SELECT name FROM school.year WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND first_day <= ?::date AND last_day >= ?::date", id, d.date("lastDay"), d.date("firstDay")); if (other != null) d.problem("firstDay", "These days belong to " + other.get(0) + " already."); }
+                    if (d.get("firstDay") != null && d.get("lastDay") != null) { var other = db.fetchOne("SELECT name FROM school.year WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND first_day <= ?::date AND last_day >= ?::date LIMIT 1", id, d.date("lastDay"), d.date("firstDay")); if (other != null) d.problem("firstDay", "These days belong to " + other.get(0) + " already."); }
                 }).beforeArchive(r -> { if (used(db, "school.enrolment WHERE year_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", r.id())) throw Problem.conflict("There are students in this year."); });
     }
     @Bean RecordType schoolHoliday() { return RecordType.forSetUp(HOLIDAY, "School holiday", "School holidays", "school.holiday", "name", NAME, date("firstDay", "First day").asRequired(), date("lastDay", "Last day. Left empty, only the first")).sortedBy("-firstDay").beforeSave(d -> { d.setIfEmpty("lastDay", d.get("firstDay")); order(d, "firstDay", "lastDay"); }); }
@@ -110,7 +110,7 @@ class SchoolTypes {
                     time(d, "starts");
                     time(d, "ends");
                     if (d.text("starts") != null && d.text("ends") != null && d.text("ends").compareTo(d.text("starts")) <= 0) d.problem("ends", "This is not after the start.");
-                    var other = db.fetchOne("SELECT name FROM school.period WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND starts < ? AND ends > ?", d.isNew() ? null : d.before().id(), d.text("ends"), d.text("starts"));
+                    var other = db.fetchOne("SELECT name FROM school.period WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND starts < ? AND ends > ? LIMIT 1", d.isNew() ? null : d.before().id(), d.text("ends"), d.text("starts"));
                     if (other != null) d.problem("starts", "This is at the same time as " + other.get(0) + ".");
                 }).beforeArchive(r -> { if (used(db, "school.slot WHERE period_id = ?::uuid", r.id())) throw Problem.conflict("There are lessons at this time. Take them off the timetable first."); });
     }
@@ -151,7 +151,7 @@ class SchoolTypes {
                     if (d.link("yearId") == null) { var y = db.fetchOne("SELECT id FROM school.year WHERE archived_at IS NULL AND last_day >= ?::date ORDER BY first_day LIMIT 1", companies.get().today()); if (y != null) d.set("yearId", y.get(0)); else d.problem("yearId", "Add a school year first."); }
                     between(d, "seats", 1, 1000);
                     if (!d.isNew() && !java.util.Objects.equals(d.before().link("yearId"), d.link("yearId")) && used(db, "school.enrolment WHERE class_id = ?::uuid", d.before().id())) d.problem("yearId", "There are students in this class already.");
-                    if (d.text("name") != null && d.link("yearId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE lower(name) = lower(?) AND year_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.text("name"), d.link("yearId"), d.isNew() ? null : d.before().id()) != null) d.problem("name", "There is a class with this name in this year.");
+                    if (d.text("name") != null && d.link("yearId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE lower(name) = lower(?) AND year_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("name"), d.link("yearId"), d.isNew() ? null : d.before().id()) != null) d.problem("name", "There is a class with this name in this year.");
                 }).beforeArchive(r -> { if (used(db, "school.enrolment WHERE class_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", r.id())) throw Problem.conflict("There are students in this class."); });
     }
     @Bean

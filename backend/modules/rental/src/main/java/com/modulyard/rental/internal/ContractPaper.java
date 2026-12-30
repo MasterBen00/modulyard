@@ -59,7 +59,7 @@ class ContractPaper {
                     + (t.lateMostDay() == null ? "" : ", at most " + c.money(t.lateMostDay()) + " a day") + (t.lateMost() == null ? "" : ", at most " + c.money(t.lateMost()) + " in total") + ".");
         }
         if (!hires.isEmpty()) all.add(hires.getFirst().terms().early().equals("KEEP") ? "The price stays the same when something comes back early." : "When something comes back early, the price is calculated again for the shorter time.");
-        if (db.fetchOne("SELECT 1 FROM rental.contract WHERE id = ?::uuid AND billed = 'MONTHLY'", contract) != null) all.add("The rent is billed each month ahead, in parts by the length of the month.");
+        if (db.fetchOne("SELECT 1 FROM rental.contract WHERE id = ?::uuid AND billed = 'MONTHLY' LIMIT 1", contract) != null) all.add("The rent is billed each month ahead, in parts by the length of the month.");
         var cover = charges.cover(contract);
         if (cover != null) all.add(cover.name() + ": when something is damaged" + (cover.missing() ? ", lost or stolen" : "") + ", you pay at most " + c.money(cover.most()) + " for each case." + (cover.missing() ? "" : " Lost and stolen things are not covered.") + (cover.about() == null ? "" : " " + cover.about()));
         var terms = settings.get().terms();

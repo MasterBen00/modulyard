@@ -82,7 +82,7 @@ class People {
         if (!v.is("state", "ACTIVE")) return "We get in touch with you first. After that you can choose when you help.";
         if (!s.is("state", "OPEN")) return "This does not take place.";
         if (s.yes("onlyChecked") && (v.date("checkedUntil") == null || v.date("checkedUntil").isBefore(day(at(s, "endsAt"))))) return "This needs a background check that is valid on that day.";
-        if (db.fetchOne("SELECT 1 FROM charity.signup WHERE shift_id = ?::uuid AND volunteer_id = ?::uuid AND state <> 'CANCELLED'", s.id(), v.id()) != null) return "You are on the list already.";
+        if (db.fetchOne("SELECT 1 FROM charity.signup WHERE shift_id = ?::uuid AND volunteer_id = ?::uuid AND state <> 'CANCELLED' LIMIT 1", s.id(), v.id()) != null) return "You are on the list already.";
         if (db.fetchOne("SELECT 1 FROM charity.signup g JOIN charity.shift h ON h.id = g.shift_id WHERE g.volunteer_id = ?::uuid AND g.state = 'COMING' AND h.starts_at < ?::timestamptz AND h.ends_at > ?::timestamptz LIMIT 1", v.id(), at(s, "endsAt"), at(s, "startsAt")) != null) return "This is at the same time as another one.";
         return null;
     }

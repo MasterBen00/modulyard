@@ -62,7 +62,7 @@ class LaundryStore {
     }
 
     UUID customer(UUID id) {
-        if (id == null || db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL AND customer AND NOT blocked", id) == null)
+        if (id == null || db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL AND customer AND NOT blocked LIMIT 1", id) == null)
             throw Problem.invalidField("contactId", "Choose a customer who can place orders.");
         return id;
     }

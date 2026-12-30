@@ -489,6 +489,12 @@ class RecordStore implements Records {
         if (before.version() != version) throw Problem.conflict("Someone else changed this record. Reload to see their version.");
         var draft = new Draft(before, copy(fields, before));
         read(fields, input, draft, false);
+        for (var field : fields) if (!field.custom() && draft.get(field.name()) == null) {
+            if (field.kind() == Kind.YES_NO) draft.set(field.name(), false);
+            // A choice that cannot be empty goes back to its usual one, so the rules of the module find a choice.
+            var start = field.kind() == Kind.CHOICE && !field.required() ? usual(type.table()).get(field.column()) : null;
+            if (start != null && start.matches("'[A-Z0-9_]+'::text")) draft.set(field.name(), start.substring(1, start.indexOf('\'', 1)));
+        }
         check(type, fields, draft);
         save(type, fields, before, draft.values(), "changed");
     }
@@ -562,6 +568,7 @@ class RecordStore implements Records {
             changes.put(field.title(), hidden ? new History.Change("hidden", "hidden")
                     : new History.Change(before.labels().getOrDefault(field.name(), text(from)), field.kind() == Kind.LINK ? linkName(field, to) : text(to)));
             if (field.custom()) customChanged = true;
+            else if (to == null && usual(type.table()).containsKey(field.column())) sets.add(field.column() + " = " + usual(type.table()).get(field.column()));
             else {
                 sets.add(field.column() + " = ?::" + Values.sqlType(field));
                 bound.add(to);
@@ -597,6 +604,14 @@ class RecordStore implements Records {
                 if (rule.matches(".*_company_id_" + field.column() + "_(key|idx\\d*)")) throw Problem.invalidField(field.name(), "Another record already has this.");
             }
             throw Problem.conflict("Another record like this exists already.");
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // A rule of the table that its module did not check first. Its name ends like "_days_ahead_check".
+            if (!(e.getMostSpecificCause() instanceof org.postgresql.util.PSQLException p) || p.getServerErrorMessage() == null) throw e;
+            if ("23502".equals(p.getSQLState())) for (var field : fields) if (field.column() != null && field.column().equals(p.getServerErrorMessage().getColumn())) throw Problem.invalidField(field.name(), "Fill this in.");
+            if (!"23514".equals(p.getSQLState())) throw e;
+            var rule = String.valueOf(p.getServerErrorMessage().getConstraint());
+            for (var field : fields) if (field.column() != null && rule.matches(".*_" + field.column() + "_check\\d*")) throw Problem.invalidField(field.name(), "This value is not possible here.");
+            throw e;
         }
     }
 
@@ -617,14 +632,20 @@ class RecordStore implements Records {
             try {
                 draft.set(name, field.kind() == Kind.LINES ? lines(field, raw, draft, system) : Values.read(field, raw));
             } catch (Values.Wrong e) {
-                draft.problem(name, e.getMessage());
+                // What was saved before this was checked does not stop other changes.
+                var old = draft.before() == null ? null : draft.before().get(name);
+                if (old == null || !old.toString().equals(String.valueOf(raw))) draft.problem(name, e.getMessage());
             }
         });
     }
 
     private List<Map<String, Object>> lines(Field field, Object raw, Draft draft, boolean system) {
         var result = new ArrayList<Map<String, Object>>();
-        if (!(raw instanceof Collection<?> rows)) return result;
+        if (raw == null) return result;
+        if (!(raw instanceof Collection<?> rows) || rows.stream().anyMatch(r -> !(r instanceof Map))) {
+            draft.problem(field.name(), "Send a list of lines.");
+            return result;
+        }
         if (rows.size() > MAX_LINES) draft.problem(field.name(), "Use at most " + MAX_LINES + " lines.");
         int number = 0;
         for (var row : rows) {
@@ -654,33 +675,57 @@ class RecordStore implements Records {
 
     private void check(RecordType type, List<Field> fields, Draft draft) {
         stopOnProblems(draft);
-        type.beforeSave().accept(draft);
+        // Before the rules of the module, as these read the records behind the links.
+        var checked = new java.util.HashSet<String>();
+        checkLinks(fields, draft, checked);
+        stopOnProblems(draft);
+        try {
+            type.beforeSave().accept(draft);
+        } catch (Problem e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Its rules may count on something that was left empty.
+            missing(fields, draft);
+            stopOnProblems(draft);
+            throw e;
+        }
         CustomFields.workOut(fields, draft);
+        missing(fields, draft);
+        checkLinks(fields, draft, checked);
+        stopOnProblems(draft);
+    }
+
+    private static void missing(List<Field> fields, Draft draft) {
         for (var field : fields) {
             if (field.required() && draft.get(field.name()) == null && (field.only() == null || field.only().fits(draft.get(field.only().field())))) draft.problem(field.name(), "Fill this in.");
+        }
+    }
+
+    /** @param checked what was found already, so nothing is asked twice */
+    private void checkLinks(List<Field> fields, Draft draft, java.util.Set<String> checked) {
+        for (var field : fields) {
             if (field.kind() == Kind.LINK) checkLinks(field, Map.of(field.name(), java.util.Optional.ofNullable(draft.link(field.name()))),
-                    draft.before() == null ? null : draft.before().link(field.name()), draft);
+                    draft.before() == null ? null : draft.before().link(field.name()), draft, checked);
             if (field.kind() == Kind.LINES) for (var f : field.lines()) if (f.kind() == Kind.LINK) {
                 var links = new LinkedHashMap<String, java.util.Optional<UUID>>();
                 var lines = draft.lines(field.name());
                 for (int i = 0; i < lines.size(); i++) links.put(field.name() + "." + i + "." + f.name(), java.util.Optional.ofNullable((UUID) lines.get(i).get(f.name())));
-                checkLinks(f, links, null, draft);
+                checkLinks(f, links, null, draft, checked);
             }
         }
-        stopOnProblems(draft);
     }
 
     /** Row-level security hides other companies here, so a link can never point into one. */
-    private void checkLinks(Field field, Map<String, java.util.Optional<UUID>> links, UUID unchanged, Draft draft) {
-        var wanted = links.values().stream().flatMap(java.util.Optional::stream).filter(id -> !id.equals(unchanged)).collect(Collectors.toCollection(LinkedHashSet::new));
+    private void checkLinks(Field field, Map<String, java.util.Optional<UUID>> links, UUID unchanged, Draft draft, java.util.Set<String> checked) {
+        var wanted = links.values().stream().flatMap(java.util.Optional::stream).filter(id -> !id.equals(unchanged) && !checked.contains(field.linkTo() + id)).collect(Collectors.toCollection(LinkedHashSet::new));
         if (wanted.isEmpty()) return;
         var ids = wanted.toArray(UUID[]::new);
         var found = field.linkTo().equals(Field.MEMBER)
                 ? db.fetch("SELECT user_id FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ANY(?::uuid[])", (Object) ids)
                 : db.fetch("SELECT id FROM " + (field.linkTo().equals(Field.ROLE) ? "platform.role" : types.get(field.linkTo()).source() + " l") + " WHERE id = ANY(?::uuid[])", (Object) ids);
-        var ok = found.getValues(0, UUID.class);
+        found.getValues(0, UUID.class).forEach(id -> checked.add(field.linkTo() + id));
         links.forEach((place, id) -> {
-            if (id.isPresent() && !id.get().equals(unchanged) && !ok.contains(id.get())) draft.problem(place, "Choose one from the list.");
+            if (id.isPresent() && !id.get().equals(unchanged) && !checked.contains(field.linkTo() + id.get())) draft.problem(place, "Choose one from the list.");
         });
     }
 
@@ -717,11 +762,20 @@ class RecordStore implements Records {
         return true;
     }
 
+    private final Map<String, Map<String, String>> usual = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Columns that cannot be empty, with the value the table gives them. A new record gets it for what was left empty, so a changed one does as well. */
+    private Map<String, String> usual(String table) {
+        return usual.computeIfAbsent(table, t -> db.fetch("SELECT a.attname, pg_get_expr(d.adbin, d.adrelid) FROM pg_attribute a JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum WHERE a.attrelid = ?::regclass AND a.attnotnull AND a.attgenerated = ''", t)
+                .stream().collect(Collectors.toUnmodifiableMap(r -> r.get(0, String.class), r -> r.get(1, String.class))));
+    }
+
     private void writeLines(Field field, UUID parent, List<Map<String, Object>> lines) {
         db.execute("DELETE FROM " + field.linesTable() + " WHERE parent_id = ?::uuid", parent);
         if (lines.isEmpty()) return;
         var columns = field.lines().stream().map(Field::column).collect(Collectors.joining(", "));
-        var marks = field.lines().stream().map(f -> "?::" + Values.sqlType(f)).collect(Collectors.joining(", "));
+        var usual = usual(field.linesTable());
+        var marks = field.lines().stream().map(f -> usual.containsKey(f.column()) ? "coalesce(?::" + Values.sqlType(f) + ", " + usual.get(f.column()) + ")" : "?::" + Values.sqlType(f)).collect(Collectors.joining(", "));
         var batch = db.batch("INSERT INTO " + field.linesTable() + " (id, company_id, parent_id, position, " + columns + ") VALUES (coalesce(?::uuid, uuidv7()), ?::uuid, ?::uuid, ?, " + marks + ")");
         int position = 0;
         for (var line : lines) {

@@ -103,7 +103,7 @@ class Timetable {
         var c = db.fetchOne("SELECT c.class_id, k.year_id, c.teacher_id, c.room, c.split FROM school.course c JOIN school.class k ON k.id = c.class_id WHERE c.id = ?::uuid AND c.archived_at IS NULL", course);
         if (c == null) throw Problem.notFound();
         if (!settings.get().lessonDays().contains(day)) throw Problem.conflict("There are no lessons on this day.");
-        if (db.fetchOne("SELECT 1 FROM school.period WHERE id = ?::uuid AND kind = 'LESSON' AND archived_at IS NULL", period) == null) throw Problem.conflict("This is a break.");
+        if (db.fetchOne("SELECT 1 FROM school.period WHERE id = ?::uuid AND kind = 'LESSON' AND archived_at IS NULL LIMIT 1", period) == null) throw Problem.conflict("This is a break.");
         lock(c.get(1, UUID.class));
         if (moved != null) db.execute("DELETE FROM school.slot WHERE id = ?::uuid AND course_id = ?::uuid", moved, course);
         var why = clash(null, c.get(0, UUID.class), c.get(1, UUID.class), day, period, c.get(2, UUID.class), c.get(3, String.class), c.get(4, Boolean.class));
@@ -167,7 +167,7 @@ class Timetable {
         var holiday = db.fetchOne("SELECT name FROM school.holiday WHERE archived_at IS NULL AND ?::date BETWEEN first_day AND last_day LIMIT 1", date);
         if (holiday != null) return holiday.get(0, String.class);
         if (!settings.get().lessonDays().contains(date.getDayOfWeek().name())) return "No lessons on this day of the week";
-        return db.fetchOne("SELECT 1 FROM school.year WHERE archived_at IS NULL AND ?::date BETWEEN first_day AND last_day", date) == null ? "Outside the school year" : null;
+        return db.fetchOne("SELECT 1 FROM school.year WHERE archived_at IS NULL AND ?::date BETWEEN first_day AND last_day LIMIT 1", date) == null ? "Outside the school year" : null;
     }
     /** The lessons of a day with every change. @param where about s, x (the cover) and p; empty for all */
     List<Today> day(LocalDate date, String where, Object... values) {

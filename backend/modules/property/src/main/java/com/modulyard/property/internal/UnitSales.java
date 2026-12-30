@@ -102,7 +102,7 @@ class UnitSales implements Daily {
         for (var f : List.of("down", "kept")) if (d.number(f) != null && d.number(f).signum() < 0) d.problem(f, "This cannot be below zero.");
         if (d.number("kept") != null && price != null && d.number("kept").compareTo(price) > 0) d.problem("kept", "This is more than the price.");
         if (d.date("handoverOn") != null && d.date("soldOn") != null && d.date("handoverOn").isBefore(d.date("soldOn"))) d.problem("handoverOn", "This is before the booking.");
-        if (d.link("unitId") != null && db.fetchOne("SELECT 1 FROM property.unit WHERE id = ?::uuid AND kind IN ('SHARED', 'BED')", d.link("unitId")) != null) d.problem("unitId", "A shared area or a bed is not sold.");
+        if (d.link("unitId") != null && db.fetchOne("SELECT 1 FROM property.unit WHERE id = ?::uuid AND kind IN ('SHARED', 'BED') LIMIT 1", d.link("unitId")) != null) d.problem("unitId", "A shared area or a bed is not sold.");
         if (d.lines("instalments").isEmpty() && d.problems().isEmpty() && price != null && d.date("soldOn") != null) d.set("instalments", plan(d, price));
         var sum = BigDecimal.ZERO;
         for (int i = 0; i < d.lines("instalments").size(); i++) {

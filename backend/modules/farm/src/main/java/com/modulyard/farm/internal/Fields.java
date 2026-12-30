@@ -92,7 +92,7 @@ class Fields {
         for (var f : List.of("harvestDays", "enterHours", "milkDays", "meatDays")) if (d.get(f) instanceof Integer n && (n < 0 || n > 720)) d.problem(f, "Use 0 to 720.");
         if (d.number("mostPerArea") != null && d.number("mostPerArea").signum() <= 0) d.problem("mostPerArea", "Enter more than zero.");
         if (d.get("mostTimes") instanceof Integer n && n < 1) d.problem("mostTimes", "Use 1 or more.");
-        if (d.link("itemId") != null && db.fetchOne("SELECT 1 FROM farm.product WHERE item_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("itemId"), d.isNew() ? null : d.before().id()) != null) d.problem("itemId", "Another one uses these goods already.");
+        if (d.link("itemId") != null && db.fetchOne("SELECT 1 FROM farm.product WHERE item_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("itemId"), d.isNew() ? null : d.before().id()) != null) d.problem("itemId", "Another one uses these goods already.");
     }
 
     // ---- plantings

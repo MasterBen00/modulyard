@@ -73,11 +73,11 @@ class PosTypes {
                 d.set("code", d.text("code").strip().toUpperCase(Locale.ROOT));
                 if (!d.text("code").matches("[A-Z0-9]{1,6}")) d.problem("code", "Use 1 to 6 letters and digits. It starts every receipt number.");
                 else if (!d.isNew() && !d.text("code").equals(d.before().text("code")) && db.fetchOne("SELECT 1 FROM pos.shift WHERE till_id = ?::uuid LIMIT 1", d.before().id()) != null) d.problem("code", "Receipts already use this code, so it stays.");
-                else if (db.fetchOne("SELECT 1 FROM pos.till WHERE code = ? AND id IS DISTINCT FROM ?::uuid", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "Another till has this code.");
+                else if (db.fetchOne("SELECT 1 FROM pos.till WHERE code = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "Another till has this code.");
             }
             mustBeBank(db, d);
         }).beforeArchive(r -> {
-            if (db.fetchOne("SELECT 1 FROM pos.shift WHERE till_id = ?::uuid AND state = 'OPEN'", r.id()) != null) throw Problem.conflict("Close its shift first.");
+            if (db.fetchOne("SELECT 1 FROM pos.shift WHERE till_id = ?::uuid AND state = 'OPEN' LIMIT 1", r.id()) != null) throw Problem.conflict("Close its shift first.");
         });
     }
 
@@ -99,7 +99,7 @@ class PosTypes {
             // A sold card is a debt until it is used. Points are a cost of selling.
             if (!outside) d.set("accountId", "GIFT".equals(d.text("kind")) ? ledger.getObject().accountOrAdd("GIFT_CARDS", "2190", "Gift cards not used yet", "CURRENT_LIABILITY")
                     : "POINTS".equals(d.text("kind")) ? ledger.getObject().accountOrAdd("LOYALTY", "6985", "Points paid by us", "EXPENSE") : null);
-            if (List.of("GIFT", "POINTS").contains(d.text("kind")) && db.fetchOne("SELECT 1 FROM pos.method WHERE kind = ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.text("kind"), d.isNew() ? null : d.before().id()) != null) d.problem("kind", "There is one of this kind already.");
+            if (List.of("GIFT", "POINTS").contains(d.text("kind")) && db.fetchOne("SELECT 1 FROM pos.method WHERE kind = ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("kind"), d.isNew() ? null : d.before().id()) != null) d.problem("kind", "There is one of this kind already.");
             if (!d.isNew() && !d.text("kind").equals(d.before().text("kind")) && db.fetchOne("SELECT 1 FROM pos.payment WHERE method_id = ?::uuid LIMIT 1", d.before().id()) != null) d.problem("kind", "This was used already. Add another way to pay instead.");
             if (outside) mustBeBank(db, d);
         });
@@ -115,7 +115,7 @@ class PosTypes {
             if (d.text("code") != null) {
                 d.set("code", Rewards.tidy(d.text("code")));
                 if (!d.text("code").matches("[A-Z0-9-]{2,20}")) d.problem("code", "Use 2 to 20 letters, digits and dashes.");
-                else if (db.fetchOne("SELECT 1 FROM pos.coupon WHERE code = ? AND id IS DISTINCT FROM ?::uuid", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "Another discount has this code.");
+                else if (db.fetchOne("SELECT 1 FROM pos.coupon WHERE code = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "Another discount has this code.");
             }
             if (d.number("percent") != null && (d.number("percent").signum() <= 0 || d.number("percent").compareTo(BigDecimal.valueOf(100)) >= 0)) d.problem("percent", "Use above 0 and below 100.");
             if (d.number("minimum") != null && d.number("minimum").signum() <= 0) d.problem("minimum", "Use an amount above zero, or leave it empty.");
@@ -153,8 +153,8 @@ class PosTypes {
                 Field.lines("buttons", "Buttons on the till, instead of the favourites", "pos.shop_button", Field.link("itemId", "Item", Catalogue.ITEM).asRequired(), Field.text("name", "Text on the button")),
                 Field.lines("methods", "Ways to pay here, empty for all", "pos.shop_method", Field.link("methodId", "Way to pay", METHOD).asRequired())).beforeSave(d -> {
             if (d.number("maxDiscount") != null && (d.number("maxDiscount").signum() < 0 || d.number("maxDiscount").compareTo(BigDecimal.valueOf(100)) > 0)) d.problem("maxDiscount", "Use between 0 and 100.");
-            if (d.link("priceListId") != null && db.fetchOne("SELECT 1 FROM catalogue.price_list WHERE id = ?::uuid AND chosen_only", d.link("priceListId")) == null) d.problem("priceListId", "Tick \"Only where it is chosen\" in this price list first.");
-            if (d.get("name") != null && db.fetchOne("SELECT 1 FROM pos.shop_rules WHERE name = ? AND id IS DISTINCT FROM ?::uuid", d.text("name"), d.isNew() ? null : d.before().id()) != null) d.problem("name", "There are already rules with this name.");
+            if (d.link("priceListId") != null && db.fetchOne("SELECT 1 FROM catalogue.price_list WHERE id = ?::uuid AND chosen_only LIMIT 1", d.link("priceListId")) == null) d.problem("priceListId", "Tick \"Only where it is chosen\" in this price list first.");
+            if (d.get("name") != null && db.fetchOne("SELECT 1 FROM pos.shop_rules WHERE name = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("name"), d.isNew() ? null : d.before().id()) != null) d.problem("name", "There are already rules with this name.");
         }).beforeArchive(r -> {
             if (db.fetchOne("SELECT 1 FROM pos.till WHERE rules_id = ?::uuid AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("Tills still use these rules. Give them others first.");
         });
@@ -230,7 +230,7 @@ class PosTypes {
             if (d.get("seats") instanceof Integer n && (n < 1 || n > 1000)) d.problem("seats", "Use between 1 and 1,000.");
             if (d.text("name") != null && db.fetchOne("SELECT 1 FROM pos.dining_table WHERE archived_at IS NULL AND lower(name) = lower(?) AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("name").strip(), d.isNew() ? null : d.before().id()) != null) d.problem("name", "Another table has this name.");
         }).beforeArchive(r -> {
-            if (db.fetchOne("SELECT 1 FROM pos.guest_order WHERE table_id = ?::uuid AND state = 'OPEN'", r.id()) != null) throw Problem.conflict("Guests sit here. Finish their order first.");
+            if (db.fetchOne("SELECT 1 FROM pos.guest_order WHERE table_id = ?::uuid AND state = 'OPEN' LIMIT 1", r.id()) != null) throw Problem.conflict("Guests sit here. Finish their order first.");
         }).action(new RecordType.Action("new_code", "Make the printed menu code invalid", TABLE + ".edit", true, r -> !r.archived(), r -> db.execute("UPDATE pos.dining_table SET menu_key = NULL WHERE id = ?::uuid", r.id())));
     }
 

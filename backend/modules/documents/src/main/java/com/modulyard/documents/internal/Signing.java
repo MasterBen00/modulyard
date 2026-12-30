@@ -216,7 +216,7 @@ class Signing implements Daily {
                 return new View(v == null ? null : v.get(0, Integer.class), v == null ? null : v.get(1, String.class), v == null ? null : HexFormat.of().formatHex(v.get(2, byte[].class)),
                         db.fetch("SELECT name, email, state, asked_at, opened_at, done_at, signed_as, reason, address, code IS NOT NULL, (SELECT count(*)::int FROM documents.signing_field f WHERE f.signing_id = signer.signing_id AND f.email = lower(signer.email)) FROM documents.signer WHERE signing_id = ?::uuid ORDER BY position", id).map(r -> new Person(r.get(0, String.class), r.get(1, String.class), r.get(2, String.class),
                                 r.get(3, OffsetDateTime.class), r.get(4, OffsetDateTime.class), r.get(5, OffsetDateTime.class), r.get(6, String.class), r.get(7, String.class), r.get(8, String.class), r.get(9, Boolean.class), r.get(10, Integer.class))),
-                        db.fetchOne("SELECT 1 FROM documents.signing WHERE id = ?::uuid AND sealed_id IS NOT NULL", id) != null);
+                        db.fetchOne("SELECT 1 FROM documents.signing WHERE id = ?::uuid AND sealed_id IS NOT NULL LIMIT 1", id) != null);
             });
         }
 
@@ -233,7 +233,7 @@ class Signing implements Daily {
             throttle.use("signing", request.getRemoteAddr(), LOOKS);
             try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
                 return transaction.execute(t -> {
-                    if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'documents' = ANY(modules_off)") == null) throw Problem.notFound();
+                    if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'documents' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                     // Two people may sign at the same moment. The second waits, and then sees that all are done.
                     var id = db.fetchOne("SELECT signing_id FROM documents.signer WHERE ? = ANY(tokens)", Tokens.hash(token));
                     if (id == null) throw Problem.notFound();
@@ -267,7 +267,7 @@ class Signing implements Daily {
                 var look = Kinds.look(l.kind());
                 if (look.equals("TEXT") || (Kinds.NEW_OFFICE.contains(l.kind()) && l.preview() == null)) look = "NONE";
                 return new Paper(companies.get().name(), l.name(), l.message(), l.signerName(), l.state(), l.request(), may(l), l.fileName(), look, l.size(), HexFormat.of().formatHex(l.sha256()), l.until(), l.signedAs(), l.at(),
-                        db.fetch("SELECT name, state, done_at FROM documents.signer WHERE signing_id = ?::uuid AND id <> ?::uuid ORDER BY position", l.signing(), l.signer()).map(r -> new Other(r.get(0, String.class), r.get(1, String.class), r.get(2, OffsetDateTime.class))), false, may(l) ? asks(l) : List.of(), db.fetchOne("SELECT 1 FROM documents.signing WHERE id = ?::uuid AND sealed_id IS NOT NULL", l.signing()) != null);
+                        db.fetch("SELECT name, state, done_at FROM documents.signer WHERE signing_id = ?::uuid AND id <> ?::uuid ORDER BY position", l.signing(), l.signer()).map(r -> new Other(r.get(0, String.class), r.get(1, String.class), r.get(2, OffsetDateTime.class))), false, may(l) ? asks(l) : List.of(), db.fetchOne("SELECT 1 FROM documents.signing WHERE id = ?::uuid AND sealed_id IS NOT NULL LIMIT 1", l.signing()) != null);
             }));
         }
 

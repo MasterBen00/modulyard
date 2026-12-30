@@ -91,7 +91,7 @@ class OpenRepairs {
         throttle.use("repair page", request.getRemoteAddr(), 600);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'repairs' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'repairs' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -121,7 +121,7 @@ class OpenRepairs {
         return inside(company, request, () -> {
             if (!settings.get().pageOpen()) throw Problem.notFound();
             Visitors.check(t.name(), t.email());
-            if (t.kindId() == null || db.fetchOne("SELECT 1 FROM repairs.kind WHERE id = ?::uuid AND open AND archived_at IS NULL", t.kindId()) == null) throw Problem.invalidField("kindId", "Choose what it is.");
+            if (t.kindId() == null || db.fetchOne("SELECT 1 FROM repairs.kind WHERE id = ?::uuid AND open AND archived_at IS NULL LIMIT 1", t.kindId()) == null) throw Problem.invalidField("kindId", "Choose what it is.");
             var faults = t.faults() == null ? List.<UUID>of() : t.faults().stream().distinct().limit(10).toList();
             var known = faults.isEmpty() ? List.<org.jooq.Record>of() : db.fetch("SELECT name FROM repairs.fault WHERE id = ANY(?::uuid[]) AND open AND archived_at IS NULL AND kind_id = ?::uuid ORDER BY name", faults.toArray(UUID[]::new), t.kindId());
             if (known.size() != faults.size()) throw Problem.invalidField("faults", "Choose from the list.");
@@ -132,7 +132,7 @@ class OpenRepairs {
             var contact = visitors.customer(t.name(), t.email(), t.phone(), "asked for a repair online");
             var serial = blank(Visitors.text(t.serial(), 100));
             // The same number of the same person is the same thing. Somebody else's stays theirs, and the shop looks at it.
-            var mine = serial == null ? null : db.fetchOne("SELECT id, contact_id FROM repairs.device WHERE lower(serial) = lower(?) AND kind_id = ?::uuid AND archived_at IS NULL", serial, t.kindId());
+            var mine = serial == null ? null : db.fetchOne("SELECT id, contact_id FROM repairs.device WHERE lower(serial) = lower(?) AND kind_id = ?::uuid AND archived_at IS NULL LIMIT 1", serial, t.kindId());
             var brand = blank(Visitors.text(t.brand(), 100));
             var model = blank(Visitors.text(t.model(), 100));
             var device = mine != null && mine.get(1).equals(contact) ? mine.get(0, UUID.class) : records.make(DEVICE, with("reminders", true, "contactId", contact, "kindId", t.kindId(), "brand", brand, "model", model, "serial", mine == null ? serial : null, "note", mine == null ? null : "The number " + serial + " belongs to another customer. Please check it."));
@@ -177,7 +177,7 @@ class OpenRepairs {
             var left = shop.left(j);
             // Paid ahead once the price is agreed, never while it is still open.
             var now = j.is("state", "QUOTED") || j.is("state", "BOOKED") || !priced ? null : bills.payable(JOB, j, null);
-            var loan = db.fetchOne("SELECT l.name, n.due_on FROM repairs.loan n JOIN repairs.loaner l ON l.id = n.loaner_id WHERE n.job_id = ?::uuid AND n.state = 'OUT' AND n.archived_at IS NULL", j.id());
+            var loan = db.fetchOne("SELECT l.name, n.due_on FROM repairs.loan n JOIN repairs.loaner l ON l.id = n.loaner_id WHERE n.job_id = ?::uuid AND n.state = 'OUT' AND n.archived_at IS NULL LIMIT 1", j.id());
             var things = Bench.tags(j.get("things"));
             return new Job(companies.get().name(), j.text("number"), d.get(0, String.class), d.get(1, String.class), d.get(2, String.class), j.text("state"), j.text("outcome"), j.text("problem"), j.text("found"), j.text("advice"), things,
                     j.lines("checks").stream().filter(c -> c.get("before") != null || c.get("after") != null).map(c -> new Look((String) c.get("text"), (String) c.get("before"), (String) c.get("after"))).toList(), lines, priced ? bench.money(j.number("total")) : null, j.is("state", "QUOTED"), j.date("quoteUntil"), (OffsetDateTime) j.get("promisedAt"), (OffsetDateTime) j.get("comesAt"), j.date("warrantyUntil"), j.text("warranty"),

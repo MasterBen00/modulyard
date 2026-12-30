@@ -287,7 +287,7 @@ class Billing {
         if (!sameLength) return period(s, to, lines, counted, day, 0, s.round() + 1, added);
         for (var p : added) lines.addAll(setup(p, day));
         // The coupon counts for the rest of this period if it counted for its beginning.
-        boolean discounted = discounts(s.with(to)) && db.fetchOne("SELECT 1 FROM subscriptions.bill WHERE subscription_id = ?::uuid AND kind = 'PERIOD' AND round = ? AND starts_on = ?::date AND discounted", s.id(), s.round(), s.start()) != null;
+        boolean discounted = discounts(s.with(to)) && db.fetchOne("SELECT 1 FROM subscriptions.bill WHERE subscription_id = ?::uuid AND kind = 'PERIOD' AND round = ? AND starts_on = ?::date AND discounted LIMIT 1", s.id(), s.round(), s.start()) != null;
         for (var p : to) if (fresh.test(p)) lines.addAll(ahead(s.with(to), p, day, s.start(), s.end(), discounted));
         return bill(s, "CHANGE", s.round(), day, s.end(), lines, false, counted);
     }

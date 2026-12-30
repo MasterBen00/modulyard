@@ -183,7 +183,7 @@ class Kitchen {
     }
     void finalTips(Rec r) {
         if (r.lines("parts").isEmpty()) throw Problem.conflict("Add the people who share the tips first.");
-        if (db.fetchOne("SELECT 1 FROM restaurant.tip_share WHERE state = 'FINAL' AND archived_at IS NULL AND id <> ?::uuid AND starts_on <= ?::date AND ends_on >= ?::date", r.id(), r.date("endsOn"), r.date("startsOn")) != null) throw Problem.conflict("Tips of some of these days are shared already.");
+        if (db.fetchOne("SELECT 1 FROM restaurant.tip_share WHERE state = 'FINAL' AND archived_at IS NULL AND id <> ?::uuid AND starts_on <= ?::date AND ends_on >= ?::date LIMIT 1", r.id(), r.date("endsOn"), r.date("startsOn")) != null) throw Problem.conflict("Tips of some of these days are shared already.");
         records.getObject().set(TIP_SHARE, r.id(), new HashMap<>(Map.of("state", "FINAL")), "final");
     }
     void openTips(Rec r) { records.getObject().set(TIP_SHARE, r.id(), new HashMap<>(Map.of("state", "DRAFT")), "opened again"); }

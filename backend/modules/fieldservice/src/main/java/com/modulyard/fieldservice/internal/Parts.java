@@ -41,7 +41,7 @@ class Parts {
     /** The stock module, or null when the app has none or the company turned it off. */
     Goods stock() {
         var g = goods.getIfAvailable();
-        return g == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'inventory' = ANY(modules_off)") != null ? null : g;
+        return g == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND 'inventory' = ANY(modules_off) LIMIT 1") != null ? null : g;
     }
     /** The van of whoever goes, or the usual warehouse. */
     UUID place(Rec visit) {

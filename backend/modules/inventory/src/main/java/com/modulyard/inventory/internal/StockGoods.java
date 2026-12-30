@@ -127,7 +127,7 @@ class StockGoods implements Goods {
     @Override
     @Transactional
     public void expect(UUID receipt, LocalDate on) {
-        if (db.fetchOne("SELECT 1 FROM inventory.receipt WHERE id = ?::uuid AND state = 'WAITING'", receipt) != null) Actor.withModuleRights(() -> { records.getObject().set(Inventory.RECEIPT, receipt, Map.of("date", on), "comes on another day"); return null; });
+        if (db.fetchOne("SELECT 1 FROM inventory.receipt WHERE id = ?::uuid AND state = 'WAITING' LIMIT 1", receipt) != null) Actor.withModuleRights(() -> { records.getObject().set(Inventory.RECEIPT, receipt, Map.of("date", on), "comes on another day"); return null; });
     }
 
     @Override

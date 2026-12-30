@@ -138,7 +138,7 @@ class Box {
         while (true) {
             var code = new StringBuilder();
             for (int i = 0; i < 12; i++) code.append(i > 0 && i % 4 == 0 ? "-" : "").append(LETTERS.charAt(RANDOM.nextInt(LETTERS.length())));
-            if (db.fetchOne("SELECT 1 FROM events.ticket WHERE code = ?", code.toString()) == null) return code.toString();
+            if (db.fetchOne("SELECT 1 FROM events.ticket WHERE code = ? LIMIT 1", code.toString()) == null) return code.toString();
         }
     }
 

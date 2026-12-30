@@ -43,7 +43,7 @@ class Families {
         d.setIfEmpty("date", companies.get().today());
         if (d.text("question") == null && d.get("answerBy") != null) d.problem("question", "Write the question that they answer.");
         if (d.get("answerBy") != null && d.date("answerBy").isBefore(companies.get().today())) d.problem("answerBy", "This day is over.");
-        if (d.link("classId") != null && d.link("levelId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE id = ?::uuid AND level_id = ?::uuid", d.link("classId"), d.link("levelId")) == null) d.problem("classId", "This class is of another level.");
+        if (d.link("classId") != null && d.link("levelId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE id = ?::uuid AND level_id = ?::uuid LIMIT 1", d.link("classId"), d.link("levelId")) == null) d.problem("classId", "This class is of another level.");
     }
     private Object[] whom(Rec n) { var today = companies.get().today(); return new Object[] {today, today, n.link("levelId"), n.link("levelId"), n.link("classId"), n.link("classId")}; }
 

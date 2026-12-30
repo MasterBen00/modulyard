@@ -85,7 +85,7 @@ class PosRules {
         var menu = s.menu() == null ? "OFF" : s.menu();
         if (!java.util.List.of("OFF", "READ", "ORDER").contains(menu)) throw Problem.invalidField("menu", "Choose one.");
         // A card is money the customer already gave, so its item has no tax and no stock.
-        if (s.giftItemId() != null && db.fetchOne("SELECT 1 FROM catalogue.item WHERE id = ?::uuid AND kind <> 'GOODS' AND tax_group_id IS NULL AND archived_at IS NULL", s.giftItemId()) == null) throw Problem.invalidField("giftItemId", "Choose a service without tax. The tax is paid when the card is used.");
+        if (s.giftItemId() != null && db.fetchOne("SELECT 1 FROM catalogue.item WHERE id = ?::uuid AND kind <> 'GOODS' AND tax_group_id IS NULL AND archived_at IS NULL LIMIT 1", s.giftItemId()) == null) throw Problem.invalidField("giftItemId", "Choose a service without tax. The tax is paid when the card is used.");
         db.execute("""
                 INSERT INTO pos.settings (company_id, tax_included, max_discount, returns_by_managers, weigh_prefix, receipt_note, gift_item_id, gift_months, points_per, point_value, tips, menu, point_months) VALUES (?::uuid, ?, ?, ?, ?, ?, ?::uuid, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (company_id) DO UPDATE SET tax_included = excluded.tax_included, max_discount = excluded.max_discount, returns_by_managers = excluded.returns_by_managers, weigh_prefix = excluded.weigh_prefix, receipt_note = excluded.receipt_note,
@@ -103,7 +103,7 @@ class PosRules {
     UUID tipAccount() { return Actor.withModuleRights(() -> ledger.accountOrAdd("TIPS", "2195", "Tips for the staff", "CURRENT_LIABILITY")); }
 
     private void payWith(String kind, String name, int place) {
-        if (db.fetchOne("SELECT 1 FROM pos.method WHERE kind = ? AND archived_at IS NULL", kind) == null) Actor.withModuleRights(() -> records.getObject().create(METHOD, Map.of("name", name, "kind", kind, "place", place)));
+        if (db.fetchOne("SELECT 1 FROM pos.method WHERE kind = ? AND archived_at IS NULL LIMIT 1", kind) == null) Actor.withModuleRights(() -> records.getObject().create(METHOD, Map.of("name", name, "kind", kind, "place", place)));
     }
 
     /** Stands for customers we do not know, because a delivery needs somebody. */

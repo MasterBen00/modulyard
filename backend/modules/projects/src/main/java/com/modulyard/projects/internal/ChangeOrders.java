@@ -93,7 +93,7 @@ class ChangeOrders {
         var args = new ArrayList<Object>();
         args.add(id);
         args.addAll(scope.parameters());
-        if (db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid AND t.archived_at IS NULL" + scope.sql(), args.toArray()) == null)
+        if (db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid AND t.archived_at IS NULL" + scope.sql() + " LIMIT 1", args.toArray()) == null)
             throw Problem.notAllowed("You do not have permission to change this record.");
     }
 

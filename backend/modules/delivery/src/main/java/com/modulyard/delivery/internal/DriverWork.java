@@ -103,7 +103,7 @@ class DriverWork {
                 if (note != null) db.execute("UPDATE delivery.phone_action SET answer = ? WHERE key = ?::uuid", note, a.key());
                 return new Answer(false, note);
             }));
-            kept = !answer.again() && transaction.execute(t -> pictures.isEmpty() || db.fetchOne("SELECT 1 FROM delivery.proof WHERE id = ?::uuid", pictures.getFirst().file()) != null);
+            kept = !answer.again() && transaction.execute(t -> pictures.isEmpty() || db.fetchOne("SELECT 1 FROM delivery.proof WHERE id = ?::uuid LIMIT 1", pictures.getFirst().file()) != null);
             return answer;
         } finally {
             if (!kept) for (var p : pictures) files.delete(company, p.file());

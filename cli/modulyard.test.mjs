@@ -65,6 +65,13 @@ test('every kit names modules that exist, and leaves its roles and shortcuts in 
   assert.throws(() => createApp({ name: 'No kit', target: join(temp, 'nokit'), kit: 'nothing' }), /no kit called/)
 })
 
+test('every role of a kit has a shortcut it may open', () => {
+  for (const [key, kit] of Object.entries(kits())) for (const role of kit.roles) {
+    const scope = (permission) => Object.entries(role.permissions).filter(([p]) => new RegExp(`^${p.replaceAll('.', '[.]').replaceAll('*', '.*')}$`).test(permission)).at(-1)?.[1] ?? 'NONE'
+    assert.ok(kit.shortcuts.some((s) => scope(s.permission) !== 'NONE'), `${role.name} of ${key} has no shortcut`)
+  }
+})
+
 test('fields become a table and a description, and a link adds what it needs', () => {
   const { app } = createApp({ name: 'Fields App', target: join(temp, 'fields'), modules: ['contacts'], package: 'com.example.f' })
   createModule({ name: 'garage', record: 'Repair job', fields: 'customer:link(contacts.contact), state:choice(Open|In work)!, price:money, notes:long' }, app)

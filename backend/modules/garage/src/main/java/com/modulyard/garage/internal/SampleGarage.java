@@ -66,7 +66,7 @@ class SampleGarage implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM garage.bay LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null || db.fetchOne("SELECT 1 FROM repairs.kind WHERE name = 'Car' AND archived_at IS NULL") == null) return;
+        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM garage.bay LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null || db.fetchOne("SELECT 1 FROM repairs.kind WHERE name = 'Car' AND archived_at IS NULL LIMIT 1") == null) return;
         var today = companies.get().today();
         settings.save(new Settings.Values(true, "Book a time on our lift. You can wait here with a coffee, or drive one of our cars.", LocalTime.of(8, 0), LocalTime.of(17, 0), List.of(1, 2, 3, 4, 5, 6), List.of(), 12, 60, null, 60, true, false, 30, 3, n("1.6"), n("3"), "The driver pays fines and damage that nobody else caused. Please bring the car back with as much fuel as it had."));
         starter.add();

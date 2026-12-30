@@ -105,7 +105,7 @@ class Herds {
         d.setIfEmpty("state", "HERE");
         var id = d.isNew() ? null : d.before().id();
         d.set("tag", blank(d.text("tag")));
-        if (d.text("tag") != null && db.fetchOne("SELECT 1 FROM farm.animal WHERE lower(tag) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.text("tag"), id) != null) d.problem("tag", "Another animal has this tag.");
+        if (d.text("tag") != null && db.fetchOne("SELECT 1 FROM farm.animal WHERE lower(tag) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("tag"), id) != null) d.problem("tag", "Another animal has this tag.");
         if (d.link("herdId") != null) {
             var h = db.fetchSingle("SELECT each_animal, species, most, heads, name FROM farm.herd WHERE id = ?::uuid", d.link("herdId"));
             if (!h.get(0, Boolean.class)) d.problem("herdId", "In this group animals are only counted.");

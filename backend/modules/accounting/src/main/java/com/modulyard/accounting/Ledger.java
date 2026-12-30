@@ -225,6 +225,6 @@ public class Ledger {
     }
 
     private void checkSetUp() {
-        if (db.fetchOne("SELECT 1 FROM accounting.settings") == null) throw notSetUp();
+        if (db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) throw notSetUp();
     }
 }

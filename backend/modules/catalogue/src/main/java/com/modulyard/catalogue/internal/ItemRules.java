@@ -64,7 +64,7 @@ class ItemRules {
             if (code != null && codes.put(code, place + "barcode") != null) draft.problem(place + "barcode", "This barcode is used twice here.");
         }
         codes.forEach((code, place) -> {
-            var other = db.fetchOne("SELECT i.name FROM catalogue.barcode b JOIN catalogue.item i ON i.id = b.item_id WHERE b.code = ? AND b.item_id IS DISTINCT FROM ?::uuid", code, id);
+            var other = db.fetchOne("SELECT i.name FROM catalogue.barcode b JOIN catalogue.item i ON i.id = b.item_id WHERE b.code = ? AND b.item_id IS DISTINCT FROM ?::uuid LIMIT 1", code, id);
             if (other != null) draft.problem(place, "This barcode already belongs to " + other.get(0, String.class) + ".");
         });
     }

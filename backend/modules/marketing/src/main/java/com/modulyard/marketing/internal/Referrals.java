@@ -148,7 +148,7 @@ class Referrals implements Daily {
     }
 
     private boolean customer(UUID contact) {
-        if (db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND customer", contact) != null) return true;
+        if (db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND customer LIMIT 1", contact) != null) return true;
         return link.has("accounting.invoice") && db.fetchOne("SELECT 1 FROM accounting.invoice WHERE contact_id = ?::uuid AND state <> 'DRAFT' LIMIT 1", contact) != null;
     }
 

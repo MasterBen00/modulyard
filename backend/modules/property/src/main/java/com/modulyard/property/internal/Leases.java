@@ -73,7 +73,7 @@ class Leases {
         for (int i = 0; i < d.lines("fees").size(); i++) if (d.lines("fees").get(i).get("amount") instanceof BigDecimal a && a.signum() <= 0) d.problem("fees." + i + ".amount", "Enter an amount above zero.");
         var names = new java.util.HashSet<String>();
         for (int i = 0; i < d.lines("fees").size(); i++) if (d.lines("fees").get(i).get("text") instanceof String t && !names.add(t.strip())) d.problem("fees." + i + ".text", "This is there twice. Use another name, or add the amounts up.");
-        if (d.link("unitId") != null && db.fetchOne("SELECT 1 FROM property.unit WHERE id = ?::uuid AND kind = 'SHARED'", d.link("unitId")) != null) d.problem("unitId", "This is a shared area.");
+        if (d.link("unitId") != null && db.fetchOne("SELECT 1 FROM property.unit WHERE id = ?::uuid AND kind = 'SHARED' LIMIT 1", d.link("unitId")) != null) d.problem("unitId", "This is a shared area.");
         if (d.link("unitId") != null && divided(d.link("unitId"))) d.problem("unitId", "This room is let by the bed. Choose one of its beds.");
         if (d.isNew()) {
             d.set("state", "DRAFT");
@@ -94,7 +94,7 @@ class Leases {
         for (var f : r.lines("fees")) addFee(r.id(), r.date("billFrom"), (String) f.get("text"), (BigDecimal) f.get("amount"), (UUID) f.get("taxGroupId"), null);
         guarded(() -> records.getObject().set(LEASE, r.id(), Map.of("state", "ACTIVE"), "started"));
         // Whoever signs lives there, unless they are on the list already.
-        if (db.fetchOne("SELECT 1 FROM property.resident WHERE unit_id = ?::uuid AND contact_id = ?::uuid AND ends_on IS NULL AND archived_at IS NULL", r.link("unitId"), r.link("contactId")) == null)
+        if (db.fetchOne("SELECT 1 FROM property.resident WHERE unit_id = ?::uuid AND contact_id = ?::uuid AND ends_on IS NULL AND archived_at IS NULL LIMIT 1", r.link("unitId"), r.link("contactId")) == null)
             Actor.withModuleRights(() -> records.getObject().make(RESIDENT, Map.of("unitId", r.link("unitId"), "contactId", r.link("contactId"), "role", "TENANT", "people", 1, "startsOn", r.date("startsOn"))));
         charge(r.id(), "The lease was changed");
     }
@@ -199,7 +199,7 @@ class Leases {
             if (next != null) throw Problem.invalidField("from", text + " changes on " + companies.get().date(next.get(0, LocalDate.class)) + " already. Choose a later day.");
             // The tax of a fee stays, as a period can have only one.
             var tax = old != null ? (UUID) old.get("taxGroupId") : f.taxGroupId();
-            if (tax != null && db.fetchOne("SELECT 1 FROM catalogue.tax_group WHERE id = ?::uuid", tax) == null) throw Problem.invalidField("fees." + i + ".taxGroupId", "Choose a tax.");
+            if (tax != null && db.fetchOne("SELECT 1 FROM catalogue.tax_group WHERE id = ?::uuid LIMIT 1", tax) == null) throw Problem.invalidField("fees." + i + ".taxGroupId", "Choose a tax.");
             addFee(r.id(), c.from(), text, f.amount(), tax, c.reason().strip());
             if (f.amount().signum() == 0) lines.remove(text);
             else {

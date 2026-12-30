@@ -436,7 +436,7 @@ class Syncs implements Jobs.Handler<Syncs.Payload>, Daily {
     }
 
     private boolean busy(UUID sync) {
-        return db.fetchOne("SELECT 1 FROM platform.connection_sync_run WHERE sync_id = ?::uuid AND status = 'running'", sync) != null;
+        return db.fetchOne("SELECT 1 FROM platform.connection_sync_run WHERE sync_id = ?::uuid AND status = 'running' LIMIT 1", sync) != null;
     }
 
     /** The service said that this list changed. */
@@ -591,7 +591,7 @@ class Syncs implements Jobs.Handler<Syncs.Payload>, Daily {
     private boolean unseen(UUID run, String outsideId) {
         var row = db.fetchOne("SELECT status FROM platform.connection_sync_run WHERE id = ?::uuid FOR UPDATE", run);
         return row != null && "running".equals(row.get(0, String.class))
-                && db.fetchOne("SELECT 1 FROM platform.sync_outcome WHERE run_id = ?::uuid AND outside_id = ?", run, outsideId) == null;
+                && db.fetchOne("SELECT 1 FROM platform.sync_outcome WHERE run_id = ?::uuid AND outside_id = ? LIMIT 1", run, outsideId) == null;
     }
 
     private void count(UUID sync, UUID run, String outsideId, String what) {
@@ -711,7 +711,7 @@ class Syncs implements Jobs.Handler<Syncs.Payload>, Daily {
             throw Problem.invalid("Choose a valid outcome and page.");
         return transaction.execute(s -> {
             var sync = sync(id, false);
-            if (db.fetchOne("SELECT 1 FROM platform.connection_sync_run WHERE id = ?::uuid AND sync_id = ?::uuid AND reconciled", run, id) == null)
+            if (db.fetchOne("SELECT 1 FROM platform.connection_sync_run WHERE id = ?::uuid AND sync_id = ?::uuid AND reconciled LIMIT 1", run, id) == null)
                 throw Problem.notFound();
             var filter = " WHERE run_id = ?::uuid AND (?::text IS NULL OR outcome = ? OR (? = 'kept' AND cardinality(kept) > 0))";
             var count = db.fetchSingle("SELECT count(*)::int FROM platform.sync_outcome" + filter, run, outcome, outcome, outcome).get(0, Integer.class);

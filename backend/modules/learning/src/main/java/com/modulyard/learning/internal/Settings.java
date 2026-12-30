@@ -44,5 +44,5 @@ class Settings {
     }
 
     /** Whether this company uses the module. Public pages are gone when it does not. */
-    boolean off() { return db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'learning' = ANY(modules_off)") == null; }
+    boolean off() { return db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'learning' = ANY(modules_off) LIMIT 1") == null; }
 }

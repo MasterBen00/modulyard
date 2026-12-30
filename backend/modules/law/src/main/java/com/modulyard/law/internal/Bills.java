@@ -45,9 +45,9 @@ class Bills {
     UUID draft(UUID id, DraftBill form) {
         var m = access.matter(id, BILL, true);
         var key = Work.key(form.key());
-        if (db.fetchOne("SELECT 1 FROM law.bill WHERE id = ?::uuid AND matter_id = ?::uuid", key, id) != null) return key;
+        if (db.fetchOne("SELECT 1 FROM law.bill WHERE id = ?::uuid AND matter_id = ?::uuid LIMIT 1", key, id) != null) return key;
         if (List.of("ASKED", "DECLINED").contains(m.get("state", String.class))) throw Problem.conflict("Open the matter before billing.");
-        if (db.fetchOne("SELECT 1 FROM law.bill WHERE matter_id = ?::uuid AND state = 'DRAFT'", id) != null) throw Problem.conflict("Finish or cancel the current draft first.");
+        if (db.fetchOne("SELECT 1 FROM law.bill WHERE matter_id = ?::uuid AND state = 'DRAFT' LIMIT 1", id) != null) throw Problem.conflict("Finish or cancel the current draft first.");
         var sums = db.fetchSingle("""
                 SELECT coalesce(sum(amount) FILTER (WHERE kind = 'TIME'), 0),
                        coalesce(sum(amount) FILTER (WHERE kind = 'EXPENSE'), 0)

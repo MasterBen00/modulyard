@@ -108,7 +108,7 @@ class Sessions implements ActorLookup {
     }
 
     boolean throughCompany(UUID sessionId) {
-        return sessionId != null && transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.user_session WHERE id = ?::uuid AND only_company IS NOT NULL", sessionId) != null);
+        return sessionId != null && transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.user_session WHERE id = ?::uuid AND only_company IS NOT NULL LIMIT 1", sessionId) != null);
     }
 
     void startThrough(UUID userId, UUID companyId, HttpServletRequest request, HttpServletResponse response) { start(userId, companyId, companyId, false, request, response); }

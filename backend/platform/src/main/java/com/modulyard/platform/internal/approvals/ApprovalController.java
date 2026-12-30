@@ -108,7 +108,7 @@ class ApprovalController {
             return;
         }
         if (asked.personId().equals(me)) throw Problem.invalidField("personId", "Choose somebody else.");
-        if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active", company, asked.personId()) == null) throw Problem.invalidField("personId", "Choose someone from the list.");
+        if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active LIMIT 1", company, asked.personId()) == null) throw Problem.invalidField("personId", "Choose someone from the list.");
         if (asked.from() == null) throw Problem.invalidField("from", "Enter a date.");
         if (asked.until() == null || asked.until().isBefore(asked.from())) throw Problem.invalidField("until", "This must be on or after the first day.");
         db.execute("INSERT INTO platform.stand_in (company_id, user_id, stand_in_id, starts_on, ends_on) VALUES (?::uuid, ?::uuid, ?::uuid, ?::date, ?::date) ON CONFLICT (company_id, user_id) DO UPDATE SET stand_in_id = excluded.stand_in_id, starts_on = excluded.starts_on, ends_on = excluded.ends_on",

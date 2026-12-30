@@ -82,7 +82,7 @@ class Work {
     }
 
     private boolean known(UUID matter, UUID key, String kind) {
-        return db.fetchOne("SELECT 1 FROM law.work WHERE matter_id = ?::uuid AND id = ?::uuid AND person_id = ?::uuid AND kind = ?", matter, key, person(), kind) != null;
+        return db.fetchOne("SELECT 1 FROM law.work WHERE matter_id = ?::uuid AND id = ?::uuid AND person_id = ?::uuid AND kind = ? LIMIT 1", matter, key, person(), kind) != null;
     }
 
     private void save(Record matter, UUID key, String kind, LocalDate day, String description, Integer minutes, BigDecimal expense, UUID receipt) {
@@ -92,7 +92,7 @@ class Work {
         boolean time = kind.equals("TIME");
         var id = matter.get("id", UUID.class);
         if (time && (minutes == null || minutes <= 0 || minutes > 1440)) throw Problem.invalidField("minutes", "Enter from 1 to 1,440 minutes. Split longer work into entries.");
-        if (!time && (receipt == null || db.fetchOne("SELECT 1 FROM law.document WHERE matter_id = ?::uuid AND id = ?::uuid AND kind = 'RECEIPT'", id, receipt) == null))
+        if (!time && (receipt == null || db.fetchOne("SELECT 1 FROM law.document WHERE matter_id = ?::uuid AND id = ?::uuid AND kind = 'RECEIPT' LIMIT 1", id, receipt) == null))
             throw Problem.invalidField("receiptId", "Attach a receipt from this matter.");
         int step = settings.get().step();
         int actual = time ? minutes : 0;

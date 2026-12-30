@@ -57,7 +57,7 @@ class Letters {
         var words = red + amber == 0 ? "we looked at your " + thing(device) + ", and everything is in order." : "we looked at your " + thing(device) + ". " + (red > 0 ? red + (red == 1 ? " thing needs" : " things need") + " work now. " : "") + (amber > 0 ? amber + (amber == 1 ? " thing wears" : " things wear") + " and will need work soon. " : "")
                 + (offered.signum() > 0 ? "\n\nPlease tell us what we may do. You see photos and prices here:" : "\n\nYou see everything here:");
         var phone = red + amber > 0 && offered.signum() > 0 ? db.fetchSingle("SELECT c.phone FROM repairs.device d JOIN contacts.contact c ON c.id = d.contact_id WHERE d.id = ?::uuid", device).get(0, String.class) : null;
-        boolean texts = phone != null && db.fetchOne("SELECT 1 FROM repairs.settings WHERE texts") != null;
+        boolean texts = phone != null && db.fetchOne("SELECT 1 FROM repairs.settings WHERE texts LIMIT 1") != null;
         if (texts) texting.send(phone, "We checked your " + thing(device) + ". Please tell us what we may do: " + car(device) + " " + companies.get().name(), "car check " + job + " " + OffsetDateTime.now().toEpochSecond());
         return mail(device, "The check of your " + thing(device), words + (red + amber == 0 ? "\n\nYou see the list here:" : "") + "\n" + car(device)) || texts;
     }

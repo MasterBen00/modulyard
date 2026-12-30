@@ -192,7 +192,7 @@ class Cards {
             throttle.use("subscriptions cards", request.getRemoteAddr(), 300);
             try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
                 return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(transaction.execute(t -> {
-                    if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off)") == null) throw Problem.notFound();
+                    if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                     return db.resultQuery("SELECT c.name, c.code, c.state = 'ACTIVE' AND s.state IN ('TRIAL', 'ACTIVE') FROM subscriptions.card c JOIN subscriptions.subscription s ON s.id = c.subscription_id WHERE s.id = ?::uuid AND c.archived_at IS NULL ORDER BY c.name", messages.opened(token))
                             .fetch(r -> new Mine(r.get(0, String.class), r.get(1, String.class), r.get(2, Boolean.class)));
                 }));

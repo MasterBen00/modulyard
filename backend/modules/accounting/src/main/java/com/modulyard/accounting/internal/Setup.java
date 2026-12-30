@@ -104,7 +104,7 @@ public class Setup {
         if (fee != null && (fee.signum() <= 0 || fee.compareTo(BigDecimal.valueOf(100)) > 0)) throw Problem.invalidField("lateFeePercent", "Use more than 0 and at most 100, or leave it empty.");
         int feeDays = change.lateFeeDays() == null ? 0 : change.lateFeeDays();
         if (feeDays < 0 || feeDays > 365) throw Problem.invalidField("lateFeeDays", "Use between 0 and 365.");
-        if (change.payoutAccount() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL", change.payoutAccount()) == null) throw Problem.invalidField("payoutAccount", "Choose a bank account in your own currency.");
+        if (change.payoutAccount() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL LIMIT 1", change.payoutAccount()) == null) throw Problem.invalidField("payoutAccount", "Choose a bank account in your own currency.");
         if (db.execute("UPDATE accounting.settings SET round_to = ?, payment_days = ?, reminder_days = ?::integer[], late_fee_percent = ?, late_fee_days = ?, late_fee_post = ?, pay_online = coalesce(?::boolean, pay_online), payout_account_id = ?::uuid, tax_by_payment = coalesce(?::boolean, tax_by_payment)", change.roundTo(), change.paymentDays(), days,
                 fee, feeDays, Boolean.TRUE.equals(change.lateFeePost()), change.payOnline(), change.payoutAccount(), change.taxByPayment()) == 0) throw Problem.conflict("Set up accounting first.");
         history.add("company", actor.companyId(), "changed accounting settings");
