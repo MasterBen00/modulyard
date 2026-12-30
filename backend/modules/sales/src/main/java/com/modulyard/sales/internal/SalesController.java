@@ -37,7 +37,9 @@ class SalesController {
      */
     record Line(String description, List<String> why, BigDecimal list, BigDecimal price, BigDecimal discount, BigDecimal off, BigDecimal tax, BigDecimal amount, BigDecimal cost, BigDecimal margin, boolean low, BigDecimal needed, BigDecimal available, LocalDate nextOn) {}
     record Credit(BigDecimal limit, BigDecimal owed, BigDecimal overdue, String problem) {}
-    record Insight(List<Line> lines, BigDecimal margin, BigDecimal marginPercent, BigDecimal minMargin, Credit credit) {}
+    record FulfillmentLine(UUID id, String description, BigDecimal ordered, BigDecimal delivered, BigDecimal remaining, BigDecimal returned, BigDecimal netBilled) {}
+    record Fulfillment(LocalDate promisedOn, List<FulfillmentLine> lines) {}
+    record Insight(List<Line> lines, BigDecimal margin, BigDecimal marginPercent, BigDecimal minMargin, Credit credit, Fulfillment fulfillment) {}
 
     private final DSLContext db;
     private final Records records;
@@ -97,10 +99,14 @@ class SalesController {
         var least = rules.settings().minMargin();
         var contact = doc.link("contactId");
         var sums = type.equals(Sales.ORDER) ? orders.sums(doc) : null;
+        var state = doc.text("state");
         BigDecimal earned = BigDecimal.ZERO, sold = BigDecimal.ZERO;
         boolean known = true;
         var lines = new ArrayList<Line>();
+        var fulfillmentLines = new ArrayList<FulfillmentLine>();
         for (var line : doc.lines("lines")) {
+            var lineId = (UUID) line.get("id");
+            var description = (String) line.get("description");
             var quantity = (BigDecimal) line.get("quantity");
             var net = doc.yes("taxIncluded") ? ((BigDecimal) line.get("amount")).subtract((BigDecimal) line.get("tax")) : (BigDecimal) line.get("amount");
             var found = rules.list(line, contact, doc.date("date"));
@@ -118,23 +124,31 @@ class SalesController {
             }
             BigDecimal needed = null, available = null;
             LocalDate next = null;
-            if (orders.delivered(line) && !List.of("DONE", "CANCELLED").contains(doc.text("state"))) {
+            boolean byStock = goods.getIfAvailable() != null && item != null && item.stocked();
+            var sum = sums == null ? null : sums.get(lineId);
+            if (byStock && !List.of("DONE", "CANCELLED").contains(state)) {
                 var level = goods.getObject().level(item.id(), doc.values().containsKey("warehouseId") ? doc.link("warehouseId") : null);
-                needed = (sums == null ? quantity : quantity.subtract(sums.get(line.get("id")).moved())).max(BigDecimal.ZERO);
+                needed = (sum == null ? quantity : quantity.subtract(sum.moved())).max(BigDecimal.ZERO);
                 available = level.available().divide(size, 3, RoundingMode.FLOOR).stripTrailingZeros();
                 next = level.nextOn();
+            }
+            if (sum != null && !SalesRules.leftOut(line)) {
+                var remaining = byStock && state.equals("DONE") ? BigDecimal.ZERO : needed;
+                fulfillmentLines.add(new FulfillmentLine(lineId, description, quantity, byStock ? sum.moved() : null,
+                        remaining, byStock ? sum.back() : null, sum.netBilled()));
             }
             boolean low = percent != null && percent.compareTo(least) < 0;
             var why = new ArrayList<>(found.map(p -> p.why()).orElse(List.of()));
             if (line.get("offerId") != null) why.add("Offer: " + offers.name((UUID) line.get("offerId")));
-            lines.add(new Line((String) line.get("description"), why, found.map(p -> p.amount()).orElse(null), (BigDecimal) line.get("price"), (BigDecimal) line.get("discount"), rules.discount(line, contact, doc.date("date")),
+            lines.add(new Line(description, why, found.map(p -> p.amount()).orElse(null), (BigDecimal) line.get("price"), (BigDecimal) line.get("discount"), rules.discount(line, contact, doc.date("date")),
                     (BigDecimal) line.get("tax"), (BigDecimal) line.get("amount"), seesCost ? cost : null, seesCost ? percent : null, low, needed, available, next));
         }
         var late = rules.settings().overdueDays();
         var standing = settlements.customer(contact, companies.get().today().minusDays(late == null ? 0 : late));
         var limit = contacts.get(contact).creditLimit();
-        var problem = List.of("DRAFT", "READY", "HELD", "WAITING").contains(doc.text("state")) ? orders.creditProblem(contact, id, doc.number("total")) : null;
+        var problem = List.of("DRAFT", "READY", "HELD", "WAITING").contains(state) ? orders.creditProblem(contact, id, doc.number("total")) : null;
         boolean margin = seesCost && known && sold.signum() != 0;
-        return new Insight(lines, margin ? earned : null, margin ? earned.multiply(BigDecimal.valueOf(100)).divide(sold, 1, RoundingMode.HALF_UP) : null, least, new Credit(limit, standing.owed(), standing.overdue(), problem));
+        var fulfillment = sums == null ? null : new Fulfillment(doc.date("promisedOn"), fulfillmentLines);
+        return new Insight(lines, margin ? earned : null, margin ? earned.multiply(BigDecimal.valueOf(100)).divide(sold, 1, RoundingMode.HALF_UP) : null, least, new Credit(limit, standing.owed(), standing.overdue(), problem), fulfillment);
     }
 }

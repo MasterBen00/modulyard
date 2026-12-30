@@ -349,6 +349,19 @@ class Billing {
         return new Saved(id, invoice, b.total());
     }
 
+    /** After somebody credited the whole invoice, for example because the address on it was wrong. The lines stay the ones that were billed. */
+    UUID again(Sub s, UUID bill) {
+        var old = db.fetchOne("""
+                SELECT i.id, i.number FROM subscriptions.bill b JOIN accounting.invoice i ON i.id = b.invoice_id WHERE b.id = ?::uuid AND b.subscription_id = ?::uuid AND i.kind = 'NORMAL' AND
+                    i.total = (SELECT coalesce(sum(c.total), 0) FROM accounting.invoice c WHERE c.against_id = i.id AND c.kind = 'CREDIT' AND c.state <> 'DRAFT')""", bill, s.id());
+        if (old == null) throw Problem.conflict("Credit the whole invoice first. Then it can be made again.");
+        var lines = db.resultQuery("SELECT kind, plan_id, price_id, starts_on, ends_on, description, quantity, price, discount, amount FROM subscriptions.bill_line WHERE bill_id = ?::uuid ORDER BY position", bill)
+                .fetch(r -> new Line(r.get(0, String.class), r.get(1, UUID.class), r.get(2, UUID.class), r.get(3, LocalDate.class), r.get(4, LocalDate.class), r.get(5, String.class), r.get(6, BigDecimal.class), r.get(7, BigDecimal.class), r.get(8, BigDecimal.class), r.get(9, BigDecimal.class), null));
+        var made = post(s, lines, false);
+        db.execute("UPDATE subscriptions.bill SET invoice_id = ?::uuid WHERE id = ?::uuid", made, bill);
+        return made;
+    }
+
     /** A real invoice in the books, or a credit note against the newest invoice. */
     private UUID post(Sub s, List<Line> lines, boolean dueNow) {
         boolean credit = credit(lines);

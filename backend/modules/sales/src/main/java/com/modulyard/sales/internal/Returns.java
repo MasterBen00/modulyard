@@ -171,7 +171,7 @@ class Returns {
     }
 
     private void replace(Rec order, Map<UUID, BigDecimal> quantities, String number) {
-        var values = new HashMap<String, Object>(Map.of("note", "Replaces what came back with " + number, "urgent", true));
+        var values = new HashMap<String, Object>(Map.of("note", "Replaces what came back with " + number, "urgent", true, "offers", false));
         for (var name : List.of("contactId", "warehouseId", "address", "teamId", "areaId", "branchId", "taxIncluded", "reference", "approvedPercent", "approvedTotal")) if (order.get(name) != null) values.put(name, order.get(name));
         values.put("lines", order.lines("lines").stream().filter(l -> quantities.containsKey(l.get("id"))).map(l -> {
             var next = new HashMap<String, Object>();

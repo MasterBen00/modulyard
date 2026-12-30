@@ -102,6 +102,25 @@ class MarketingReports {
 
     private static BigDecimal each(Income.Group g) { return g.people() == 0 ? null : g.amount().divide(BigDecimal.valueOf(g.people()), 2, RoundingMode.HALF_UP); }
 
+    @Bean
+    Report marketingContribution() {
+        return new Report("marketing.contribution", "Campaign contribution", "Posted invoices and credits for the send and holdout groups in the 30 days after a campaign starts.", MarketingTypes.REPORTS, List.of(), a -> {
+            var sheet = sheet(text("Campaign"), text("Audience"), number("People"), money("Billed excl. tax"), money("Credits excl. tax"),
+                    money("Net sales"), money("Estimated product cost"), money("Estimated margin"), money("Campaign spend"), money("Estimated contribution"));
+            for (var campaign : income.contributions()) {
+                contribution(sheet, campaign, "Sent", campaign.sent(), campaign.spend());
+                contribution(sheet, campaign, "Holdout", campaign.holdout(), BigDecimal.ZERO);
+            }
+            return sheet.note("The figures use posted invoices and credits for contacts in each group. Product costs use today's item and pack costs. Estimates require permission to see product costs and a cost for every billed line. Contribution is estimated margin less recorded campaign spend.").done();
+        });
+    }
+
+    private static void contribution(Report.Sheet sheet, Income.CampaignContribution campaign, String label, Income.Contribution group, BigDecimal spend) {
+        sheet.row(0, "/r/" + Marketing.CAMPAIGN + "/" + campaign.campaign(), campaign.name(), label, group.people(),
+                group.billed(), group.credited(), group.net(), group.linesWithoutCost() == 0 ? group.cost() : null,
+                group.margin(), spend, group.margin() == null ? null : group.margin().subtract(spend == null ? BigDecimal.ZERO : spend));
+    }
+
     private static BigDecimal left(BigDecimal income, BigDecimal cost) { return income == null ? null : cost == null ? income : income.subtract(cost); }
 
     @Bean

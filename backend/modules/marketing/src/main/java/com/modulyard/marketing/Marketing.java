@@ -22,5 +22,8 @@ public final class Marketing {
     public static final String REFERRAL = "marketing.referral";
     public static final String GUEST = "marketing.guest";
 
+    public static final String TEXT_CAMPAIGN = "marketing.text_campaign";
+    public static final String TEXT_CONSENT = "marketing.text_consent";
+
     private Marketing() {}
 }

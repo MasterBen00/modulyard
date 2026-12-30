@@ -56,11 +56,12 @@ class OpenMarketingController {
     private final Consents consents;
     private final Clicks clicks;
     private final Pictures pictures;
+    private final TextCampaigns texts;
     private final Throttle throttle;
     private final org.jooq.DSLContext db;
     private final int sends;
 
-    OpenMarketingController(TransactionTemplate transaction, Company.Current companies, Settings settings, Addresses addresses, Forms forms, Designs designs, Consents consents, Clicks clicks, Pictures pictures, Throttle throttle, org.jooq.DSLContext db,
+    OpenMarketingController(TransactionTemplate transaction, Company.Current companies, Settings settings, Addresses addresses, Forms forms, Designs designs, Consents consents, Clicks clicks, Pictures pictures, TextCampaigns texts, Throttle throttle, org.jooq.DSLContext db,
             @Value("${modulyard.marketing.form-sends-per-10-minutes:10}") int sends) {
         this.transaction = transaction;
         this.companies = companies;
@@ -71,6 +72,7 @@ class OpenMarketingController {
         this.consents = consents;
         this.clicks = clicks;
         this.pictures = pictures;
+        this.texts = texts;
         this.throttle = throttle;
         this.db = db;
         this.sends = sends;
@@ -160,6 +162,23 @@ class OpenMarketingController {
 
     @PostMapping("/leave/{token}/back")
     Preferences back(@PathVariable String token, HttpServletRequest request) { return preferences(token, request, consents::comeBack); }
+
+    // Texts
+
+    @GetMapping("/text/{token}")
+    TextCampaigns.Permission texts(@PathVariable String token, HttpServletRequest request) { return texts(token, request, null); }
+
+    @PostMapping("/text/{token}")
+    TextCampaigns.Permission textsStop(@PathVariable String token, HttpServletRequest request) { return texts(token, request, "leave"); }
+
+    @PostMapping("/text/{token}/back")
+    TextCampaigns.Permission textsBack(@PathVariable String token, HttpServletRequest request) { return texts(token, request, "back"); }
+
+    private TextCampaigns.Permission texts(String token, HttpServletRequest request, String what) {
+        throttle.use("marketing leave", request.getRemoteAddr(), MANY);
+        var place = addresses.read(TextCampaigns.STOP, token);
+        return inside(place.company(), true, () -> texts.answer(place.first(), what));
+    }
 
     /** Mail programs send this when somebody presses their own "Unsubscribe" button (RFC 8058). */
     @PostMapping("/one-click/{token}")

@@ -11,7 +11,7 @@ export interface Usage { unit: string; used: string; included: string; prepaid: 
 export interface Attempt { invoice: string; invoiceId: string; step: number; kind: 'CHARGE' | 'REMINDER'; state: 'ASKED' | 'PAID' | 'REFUSED' | 'SENT'; amount: string; on: string; error: string | null }
 /** @property wouldEnd the last day when notice is given today */
 export interface Contract { id: string; number: string; until: string; noticeBy: string | null; leavesOn: string | null; wouldEnd: string; renewMonths: number; leastUsage: string | null; increase: string | null; moreOn: string | null }
-export interface Overview { contract: Contract | null; today: string; next: Bill | null; problem: string | null; bills: Bill[]; usage: Usage[]; attempts: Attempt[]; owed: string; automatic: boolean; canRun: boolean }
+export interface Overview { contract: Contract | null; today: string; next: Bill | null; problem: string | null; bills: Bill[]; usage: Usage[]; attempts: Attempt[]; owed: string; automatic: boolean; canRun: boolean; canRetryBilling: boolean }
 export interface Preview { bill: Bill | null; monthlyBefore: string; monthlyAfter: string }
 export interface Price { id: string; number: number; kind: 'FIXED' | 'PERSON' | 'USAGE'; basePrice: string; unitPrice: string; unit: string | null; included: string; stepping: 'NONE' | 'VOLUME' | 'GRADUATED'; steps: { upTo: string | null; price: string }[]; setupFee: string; startsOn: string; archived: boolean; current: boolean; customers: number; monthly: string }
 

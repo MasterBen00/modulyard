@@ -42,6 +42,13 @@ class SalesTest extends IntegrationTest {
         s.act(ORDER, order, "bill").is(409);
         s.deliver(25);
         same(s.line(order, "delivered"), 25);
+        var progress = owner.get("/api/sales/insight/" + ORDER + "/" + order).ok().body().get("fulfillment");
+        assertThat(progress.get("promisedOn").asString()).isEqualTo(s.text(ORDER, order, "promisedOn"));
+        var line = progress.get("lines").get(0);
+        same(line.get("ordered"), 40);
+        same(line.get("delivered"), 25);
+        same(line.get("remaining"), 15);
+        same(line.get("netBilled"), 0);
         var first = s.bill(order);
         same(s.number(INVOICE, first, "total"), 6250);
         s.deliver(15);
@@ -56,7 +63,139 @@ class SalesTest extends IntegrationTest {
         same(balance(books, "1100 Customers"), 3750);
         same(s.line(order, "returned"), 5);
         same(s.line(order, "billed"), 35);
+        line = owner.get("/api/sales/insight/" + ORDER + "/" + order).ok().body().get("fulfillment").get("lines").get(0);
+        same(line.get("delivered"), 40);
+        same(line.get("remaining"), 0);
+        same(line.get("returned"), 5);
+        same(line.get("netBilled"), 35);
         books.check();
+    }
+
+    @Test
+    void billingShowsOnlyVisibleDocumentsAndWhatWasAppliedToThisOrder() {
+        var owner = signUp("Order billing");
+        var books = new Books(owner);
+        var stock = new Stockroom(owner);
+        var s = new SalesGoodsDesk(owner);
+        var item = stock.item("Table", 5);
+        stock.receive(Stockroom.line(item, 10, "cost", 5));
+        var order = s.order(Map.of("warehouseId", stock.main), Stockroom.line(item, 10, "price", 100));
+        s.deliver(6);
+        var first = s.bill(order);
+        s.deliver(4);
+        var second = s.bill(order);
+        var unrelated = s.bill(s.order(Map.of("billing", "ORDER"), work("Another sale", 500)));
+        var receipt = Fill.add(owner, RECEIPT, Map.of("contactId", s.customer, "accountId", bank(books), "amount", 350, "lines", List.of(
+                Map.of("documentId", first, "amount", 100), Map.of("documentId", second, "amount", 200), Map.of("documentId", unrelated, "amount", 50))));
+        s.act(RECEIPT, receipt, "post").ok();
+
+        var path = "/api/sales/orders/" + order + "/billing";
+        var documents = owner.get(path).ok().body().get(0).get("documents");
+        assertThat(documents.size()).isEqualTo(2);
+        for (var document : documents) {
+            var isFirst = document.get("id").asString().equals(first);
+            assertThat(document.get("id").asString()).isEqualTo(isFirst ? first : second);
+            same(document.get("balance"), isFirst ? 500 : 200);
+            var allocations = document.get("allocations");
+            assertThat(allocations.size()).isEqualTo(1);
+            assertThat(allocations.get(0).get("id").asString()).isEqualTo(receipt);
+            same(allocations.get(0).get("amount"), isFirst ? 100 : 200);
+        }
+        owner.post("/api/roles", Map.of("name", "Seller", "permissions", Map.of("sales.order.view", "ALL"))).ok();
+        assertThat(addMember(owner, "Seller").get(path).ok().body().size()).isZero();
+        owner.post("/api/roles", Map.of("name", "Invoice reader", "permissions", Map.of("sales.order.view", "ALL", "accounting.invoice.view", "ALL"))).ok();
+        var reader = addMember(owner, "Invoice reader").get(path).ok().body().get(0).get("documents");
+        assertThat(reader.size()).isEqualTo(2);
+        for (var document : reader) assertThat(document.get("allocations").size()).isZero();
+    }
+
+    @Test
+    void aBackorderCanShipFromAnotherWarehouse() {
+        var owner = signUp("Two warehouses");
+        new Books(owner);
+        var stock = new Stockroom(owner);
+        var s = new SalesGoodsDesk(owner);
+        var item = stock.item("Bench", 5);
+        var second = stock.add("inventory.warehouse", Map.of("name", "Second store"));
+        var shortStore = stock.add("inventory.warehouse", Map.of("name", "Short store"));
+        stock.receive(Stockroom.line(item, 80, "cost", 5));
+        stock.run(Stockroom.RECEIPT, Map.of("contactId", stock.contact, "warehouseId", second,
+                "lines", List.of(Stockroom.line(item, 40, "cost", 5))), "receive");
+        stock.run(Stockroom.RECEIPT, Map.of("contactId", stock.contact, "warehouseId", shortStore,
+                "lines", List.of(Stockroom.line(item, 10, "cost", 5))), "receive");
+        var order = s.order(Map.of("warehouseId", stock.main), Stockroom.line(item, 100, "price", 10));
+        s.deliver(60);
+        var firstInvoice = s.bill(order);
+        var backorder = s.only(DELIVERY, "WAITING");
+        var before = stock.get(DELIVERY, backorder);
+        var path = "/api/inventory/deliveries/" + backorder + "/warehouse";
+        var version = before.get("version").asInt();
+        owner.put(path, Map.of("warehouse", shortStore, "version", version)).is(409);
+        assertThat(stock.get(DELIVERY, backorder)).isEqualTo(before);
+        owner.put(path, Map.of("warehouse", second, "version", version)).ok();
+        var moved = stock.get(DELIVERY, backorder);
+        assertThat(moved.get("values").get("warehouseId").asString()).isEqualTo(second);
+        assertThat(moved.get("values").get("lines").get(0).get("id")).isEqualTo(before.get("values").get("lines").get(0).get("id"));
+        assertThat(s.text(DELIVERY, backorder, "state")).isEqualTo("READY");
+        owner.put(path, Map.of("warehouse", second, "version", version)).ok();
+        assertThat(stock.get(DELIVERY, backorder)).isEqualTo(moved);
+        owner.put(path, Map.of("warehouse", shortStore, "version", version)).is(409);
+        for (var store : stock.stock(item).get("warehouses")) {
+            var storeId = store.get("id").asString();
+            same(store.get("level").get("reserved"), storeId.equals(second) ? 40 : 0);
+        }
+        s.deliver(40);
+        var finalInvoice = s.bill(order);
+        same(s.number(INVOICE, firstInvoice, "total"), 600);
+        same(s.number(INVOICE, finalInvoice, "total"), 400);
+        same(s.line(order, "delivered"), 100);
+        assertThat(s.text(ORDER, order, "state")).isEqualTo("DONE");
+    }
+
+    @Test
+    void aSplitCreatesOnlyOneNewDeliveryAndBothShipAgainstTheOrder() throws Exception {
+        var owner = signUp("Split before shipping");
+        new Books(owner);
+        var stock = new Stockroom(owner);
+        var s = new SalesGoodsDesk(owner);
+        var item = stock.item("Chair", 5);
+        var second = stock.add("inventory.warehouse", Map.of("name", "Second store"));
+        stock.receive(Stockroom.line(item, 12, "cost", 5));
+        stock.run(Stockroom.RECEIPT, Map.of("contactId", stock.contact, "warehouseId", second,
+                "lines", List.of(Stockroom.line(item, 8, "cost", 5))), "receive");
+
+        var order = s.order(Map.of("warehouseId", stock.main), Stockroom.line(item, 10, "price", 10));
+        var first = s.only(DELIVERY, "READY");
+        var doc = stock.get(DELIVERY, first);
+        var line = doc.get("values").get("lines").get(0).get("id").asString();
+        var path = "/api/inventory/deliveries/" + first + "/split";
+        var input = Map.of("warehouse", second, "version", doc.get("version").asInt(), "quantities", Map.of(line, "4"));
+        String split;
+        try (var people = Executors.newFixedThreadPool(2)) {
+            var replies = people.invokeAll(List.<Callable<Answer>>of(() -> owner.post(path, input), () -> owner.post(path, input)));
+            var one = replies.get(0).get();
+            var two = replies.get(1).get();
+            assertThat(List.of(one.status(), two.status())).containsExactlyInAnyOrder(200, 409);
+            split = (one.status() == 200 ? one : two).body().get("id").asString();
+        }
+        assertThat(s.find(DELIVERY, "state", "READY")).containsExactlyInAnyOrder(first, split);
+        same(s.get(DELIVERY, first).get("lines").get(0).get("quantity"), 6);
+        same(s.get(DELIVERY, split).get("lines").get(0).get("quantity"), 4);
+        s.act(DELIVERY, first, "deliver").ok();
+        s.act(DELIVERY, split, "deliver").ok();
+        same(s.line(order, "delivered"), 10);
+        same(s.number(INVOICE, s.bill(order), "total"), 100);
+
+        var later = s.order(Map.of("warehouseId", stock.main), Stockroom.line(item, 10, "price", 10));
+        var waiting = s.only(DELIVERY, "WAITING");
+        var pending = stock.get(DELIVERY, waiting);
+        var pendingLine = pending.get("values").get("lines").get(0).get("id").asString();
+        var splitLater = owner.post("/api/inventory/deliveries/" + waiting + "/split", Map.of("warehouse", second,
+                "version", pending.get("version").asInt(), "quantities", Map.of(pendingLine, 4))).ok().body().get("id").asString();
+        s.act(ORDER, later, "cancel").ok();
+        assertThat(s.text(DELIVERY, waiting, "state")).isEqualTo("CANCELLED");
+        assertThat(s.text(DELIVERY, splitLater, "state")).isEqualTo("CANCELLED");
+        same(stock.stock(item).get("level").get("reserved"), 0);
     }
 
     @Test
@@ -170,12 +309,17 @@ class SalesTest extends IntegrationTest {
         same(balance(books, "1100 Customers"), 0);
         same(balance(books, "4000 Sales"), 0);
         assertThat(s.text(ORDER, order, "state")).isEqualTo("CANCELLED");
+        var cancelled = owner.get("/api/sales/insight/" + ORDER + "/" + order).ok().body().get("fulfillment").get("lines").get(0);
+        assertThat(cancelled.get("remaining").isNull()).isTrue();
         s.act(ORDER, order, "bill").is(409);
         // After a delivery it is too late to cancel, but the rest can be let go.
         var other = s.order(Map.of("warehouseId", stock.main), Stockroom.line(item, 8, "price", 20));
         s.deliver(3);
         s.act(ORDER, other, "cancel").is(409);
         s.act(ORDER, other, "close").ok();
+        var closed = owner.get("/api/sales/insight/" + ORDER + "/" + other).ok().body().get("fulfillment").get("lines").get(0);
+        same(closed.get("delivered"), 3);
+        same(closed.get("remaining"), 0);
         same(stock.stock(item).get("level").get("available"), 7);
         same(s.number(INVOICE, s.bill(other), "total"), 60);
         books.check();
@@ -250,6 +394,11 @@ class SalesTest extends IntegrationTest {
         same(balance(books, "4000 Sales"), -1000);
         // Deposit and both invoices together are exactly the order.
         same(balance(books, "1100 Customers"), 1150);
+        var posted = owner.get("/api/sales/orders/" + order + "/billing").ok().body().get(0).get("documents");
+        assertThat(posted.size()).isEqualTo(3);
+        var depositCount = 0;
+        for (var document : posted) if (document.get("id").asString().equals(deposit)) depositCount++;
+        assertThat(depositCount).isEqualTo(1);
         assertThat(s.text(ORDER, order, "state")).isEqualTo("DONE");
         books.check();
     }
@@ -422,7 +571,7 @@ class SalesTest extends IntegrationTest {
 
         java.util.function.BiFunction<String, Object, Map<String, Object>> line = (id, quantity) -> new HashMap<>(Map.of("itemId", id, "quantity", quantity));
         // Without the tick nothing happens.
-        assertThat(s.number(ORDER, s.draft(ORDER, Map.of(), List.of(line.apply(tea, 3))), "total")).isEqualByComparingTo("300");
+        assertThat(s.number(ORDER, s.draft(ORDER, Map.of("offers", false), List.of(line.apply(tea, 3))), "total")).isEqualByComparingTo("300");
         // 3 teas: 10% saves 30, and there is nothing free yet.
         var order = s.draft(ORDER, Map.of("offers", true), List.of(line.apply(tea, 3), line.apply(cup, 2), line.apply(pot, 1)));
         // 270 + 80 + 400

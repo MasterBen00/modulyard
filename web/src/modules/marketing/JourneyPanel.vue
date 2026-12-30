@@ -5,10 +5,11 @@ import { get } from '../../core/api'
 import { formatMoment, formatNumber } from '../../core/format'
 import type { Rec, RecordType } from '../../core/records/types'
 
+const mailStates = { HELD: 'Held', WAITING: 'Waiting to send', SENDING: 'Sending', SENT: 'Sent', SKIPPED: 'Skipped', FAILED: 'Failed', UNSURE: 'Delivery uncertain' } as const
 interface View {
   people: Record<string, number>
   steps: { id: string; name: string; kind: string; here: number; passed: number; yes: number; no: number }[]
-  latest: { contact: string; name: string; state: string; step: string | null; dueAt: string | null; reason: string | null }[]
+  latest: { contact: string; name: string; state: string; step: string | null; dueAt: string | null; reason: string | null; mailState: keyof typeof mailStates | null; mailNote: string | null }[]
 }
 const props = defineProps<{ type: RecordType; record: Rec }>()
 const { data } = useQuery({ queryKey: computed(() => ['marketing-journey', props.record.id, props.record.version]), queryFn: () => get<View>(`/api/m/marketing/journeys/${props.record.id}`), refetchInterval: 15_000 })
@@ -33,7 +34,15 @@ const line = (id: string) => lines.value.find((l) => l.id === id)
     </ol>
     <template v-if="data.latest.length">
       <h2 class="mt-6 mb-2 font-semibold">People</h2>
-      <ul class="divide-y divide-line"><li v-for="p in data.latest" :key="p.contact" class="flex flex-wrap justify-between gap-x-4 py-2"><RouterLink :to="`/r/contacts.contact/${p.contact}`" class="link min-w-0 break-words">{{ p.name }}</RouterLink><span class="text-quiet">{{ p.step ? `${p.step}, ${formatMoment(p.dueAt!)}` : (p.reason ?? states[p.state as keyof typeof states]) }}</span></li></ul>
+      <ul class="divide-y divide-line">
+        <li v-for="p in data.latest" :key="p.contact" class="flex flex-wrap justify-between gap-x-4 py-2">
+          <RouterLink :to="`/r/contacts.contact/${p.contact}`" class="link min-w-0 break-words">{{ p.name }}</RouterLink>
+          <div class="text-quiet">
+            <p>{{ p.step ? `${p.step}, ${formatMoment(p.dueAt!)}` : (p.reason ?? states[p.state as keyof typeof states]) }}</p>
+            <p v-if="p.mailState">Latest mail · {{ mailStates[p.mailState] }}<span v-if="p.mailNote">. {{ p.mailNote }}</span></p>
+          </div>
+        </li>
+      </ul>
     </template>
   </section>
 </template>

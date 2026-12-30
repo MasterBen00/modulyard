@@ -14,7 +14,7 @@ class PartnerTest extends IntegrationTest {
 
     @Autowired JobWorker worker;
 
-    private static final String AGREEMENT = "subscriptions.partner";
+    private static final String AGREEMENT = "subscriptions.partner", PAYOUT = "subscriptions.partner_payout";
 
     @Test
     void aResellerPaysLess() {
@@ -60,5 +60,31 @@ class PartnerTest extends IntegrationTest {
         var cells = rows.get(0).get("values");
         assertThat(cells.get(3).asDouble()).isEqualTo(200);
         assertThat(cells.get(6).asDouble()).isEqualTo(10);
+
+        // The commission goes into one bill of the partner, and each customer's bill counts once.
+        var books = new Books(owner);
+        var account = books.account("6900");
+        var ask = with("partnerId", partner, "until", "2026-03-02", "accountId", account);
+        owner.post("/api/records/" + PAYOUT, with("partnerId", d.customer(), "until", "2026-03-02", "accountId", account)).is(422);
+        on("2026-03-02", () -> {
+            var payout = Fill.add(owner, PAYOUT, ask);
+            assertThat(d.record(PAYOUT, payout).get("values").get("amount").asDouble()).isEqualTo(10);
+            var made = d.record(PAYOUT, payout).get("values").get("billId").asString();
+            var bill = d.record("accounting.bill", made).get("values");
+            assertThat(bill.get("contactId").asString()).isEqualTo(partner);
+            assertThat(bill.get("total").asDouble()).isEqualTo(10);
+            owner.post("/api/records/" + PAYOUT, ask).is(422);
+            d.edit(PAYOUT, payout, "note", "Later").is(422);
+            for (var one : d.overview(id).get("bills")) if (one.get("from").asString().equals("2026-02-01")) d.pay(one);
+            var next = Fill.add(owner, PAYOUT, ask);
+            assertThat(d.record(PAYOUT, next).get("values").get("amount").asDouble()).isEqualTo(10);
+            var all = owner.get("/api/reports/subscriptions.partners?from=2026-01-01&to=2026-03-31").ok().body().get("result").get("rows").get(0).get("values");
+            assertThat(all.get(7).asDouble()).isEqualTo(20);
+            // A wrong payout is taken back together with its bill, and the commission is open again.
+            owner.post("/api/records/" + PAYOUT + "/" + payout + "/archive").is(409);
+            owner.post("/api/records/accounting.bill/" + made + "/archive").ok();
+            owner.post("/api/records/" + PAYOUT + "/" + payout + "/archive").ok();
+            Fill.add(owner, PAYOUT, ask);
+        });
     }
 }

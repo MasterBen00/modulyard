@@ -157,8 +157,15 @@ class Contracts implements Daily {
         Report salesContractsReport(DSLContext db, Company.Current companies) {
             return new Report("sales.contracts", "Customer contracts", "What was agreed, what is ordered from it, and what is left. Amounts are in the unit of the item. Drafts count as ordered.", SalesTypes.REPORTS, List.of(Field.link("customer", "Customer", Contacts.CONTACT)), a -> {
                 var sheet = sheet(text("Contract"), text("Customer"), text("Item"), date("Until"), number("Agreed"), number("Ordered"), number("Left"), money("Price"));
+                var actor = Actor.current();
+                var scope = com.modulyard.platform.records.RecordScope.forOwner("a", actor.require(CONTRACT + ".view"), actor.userId());
+                var args = new ArrayList<Object>();
+                args.add(a.link("customer"));
+                args.add(a.link("customer"));
+                args.addAll(scope.parameters());
                 for (var r : db.fetch("SELECT a.id, a.name, c.name, i.name, a.ends_on, l.quantity, " + ORDERED + ", l.price FROM sales.contract a JOIN sales.contract_line l ON l.parent_id = a.id JOIN catalogue.item i ON i.id = l.item_id JOIN contacts.contact c ON c.id = a.contact_id"
-                        + " WHERE a.state = 'ACTIVE' AND a.archived_at IS NULL AND (?::uuid IS NULL OR c.id = ?::uuid) ORDER BY a.ends_on, a.name, l.position", a.link("customer"), a.link("customer"))) {
+                        + " WHERE a.state = 'ACTIVE' AND a.archived_at IS NULL AND (?::uuid IS NULL OR c.id = ?::uuid)" + scope.sql()
+                        + " ORDER BY a.ends_on, a.name, l.position", args.toArray())) {
                     BigDecimal agreed = r.get(5, BigDecimal.class), ordered = r.get(6, BigDecimal.class);
                     sheet.row(0, "/r/" + CONTRACT + "/" + r.get(0), r.get(1), r.get(2), r.get(3), r.get(4, LocalDate.class), agreed, ordered, agreed.subtract(ordered), r.get(7, BigDecimal.class));
                 }

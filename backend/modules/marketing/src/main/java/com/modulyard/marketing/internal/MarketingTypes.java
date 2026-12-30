@@ -35,6 +35,8 @@ class MarketingTypes {
     static com.modulyard.platform.PersonalData marketingPersonalData() {
         return new com.modulyard.platform.PersonalData(
                 com.modulyard.platform.PersonalData.Place.of("Chosen for a campaign", "marketing.selection").erase("detail = 'Erased'"),
+                com.modulyard.platform.PersonalData.Place.of("Campaign texts", "marketing.text_message").erase("phone", "note = 'Erased'").busyWhen("t.state = 'WAITING'", "A campaign text is waiting to be sent."),
+                com.modulyard.platform.PersonalData.Place.of("Permission to text", "marketing.text_consent").erase("phone = 'erased-' || t.id", "state = 'LEFT'", "left_at = coalesce(left_at, now())"),
                 com.modulyard.platform.PersonalData.Place.of("Clicks", "marketing.click").where("t.message_id IN (SELECT m.id FROM marketing.message m WHERE (m.contact_id = who.contact OR lower(m.email) = who.email))").erase("visitor"),
                 com.modulyard.platform.PersonalData.Place.of("Email results", "marketing.delivery_result").where("(lower(t.email) = who.email OR t.message_id IN (SELECT m.id FROM marketing.message m WHERE m.contact_id = who.contact))").erase("email = 'erased@erased.invalid'", "detail", "external_id = md5(external_id)"),
                 com.modulyard.platform.PersonalData.Place.of("Campaign emails", "marketing.message").orEmail("email").erase("email = 'erased@erased.invalid'", "note").busyWhen("t.state IN ('HELD', 'WAITING', 'SENDING')", "A campaign email is waiting to be sent."),
@@ -89,6 +91,30 @@ class MarketingTypes {
                 .action(new Action("unblock", "Try this address again", CONSENT + ".edit", true, r -> r.is("blocked", "BOUNCE"), r -> { access.edit(CONSENT, r.id()); consents.unblock(r); }));
     }
 
+    @Bean
+    RecordType marketingTextConsent(TextCampaigns texts, Access access) {
+        return new RecordType(TEXT_CONSENT, "Text permission", "Text permissions", "marketing.text_consent", "phone", Field.of("phone", "Phone", Kind.PHONE).asRequired().searchable(), Field.link("contactId", "Contact", Contacts.CONTACT),
+                Field.choice("state", "State", "ALLOWED", "Said yes", "LEFT", "Left").asReadOnly(), Field.choice("how", "How they said yes", TextCampaigns.HOW).asRequired(), Field.of("wording", "What they agreed to", Kind.LONG_TEXT).asRequired().hiddenInList(),
+                Field.text("source", "Where").asRequired(), Field.of("givenOn", "Given on", Kind.DATE).startingWith("TODAY"), Field.of("leftAt", "Left at", Kind.MOMENT).asReadOnly().hiddenInList())
+                .sortedBy("-createdAt").beforeSave(texts::checkConsent).lockedWhen(r -> Optional.of("This is proof, so it stays as it was written down. What happened later is in the history."))
+                .action(new Action("leave", "They want no more texts", TEXT_CONSENT + ".edit", true, r -> !r.is("state", "LEFT"), r -> { access.edit(TEXT_CONSENT, r.id()); texts.left(r); }));
+    }
+
+    @Bean
+    RecordType marketingTextCampaign(TextCampaigns texts) {
+        return new RecordType(TEXT_CAMPAIGN, "Text campaign", "Text campaigns", "marketing.text_campaign", "name", NAME,
+                Field.choice("state", "State", "DRAFT", "Draft", "SENDING", "Started", "PAUSED", "Paused", "SENT", "Sent", "STOPPED", "Stopped").asReadOnly(), Field.link("audienceId", "Audience", AUDIENCE).asRequired(),
+                Field.of("text", "Text ({first_name} becomes the name)", Kind.LONG_TEXT).asRequired().hiddenInList(), Field.of("sendAt", "Not before", Kind.MOMENT), Field.of("cost", "Cost", Kind.MONEY).hiddenInList(),
+                Field.link("approvedById", "Approved by", Field.MEMBER).asReadOnly().hiddenInList(), Field.of("startedAt", "Began", Kind.MOMENT).asReadOnly().hiddenInList(), Field.of("finishedAt", "Finished", Kind.MOMENT).asReadOnly().hiddenInList(),
+                Field.text("stopReason", "Why it stopped").asReadOnly().hiddenInList(), NOTE)
+                .sortedBy("-createdAt").beforeSave(texts::check).lockedWhen(r -> r.is("state", "DRAFT") ? Optional.empty() : Optional.of("This campaign was started, so it stays as it is."))
+                .action(new Action("approve", "Approve", APPROVE, true, texts::waitsForApproval, texts::approve))
+                .action(new Action("start", "Start", SEND, true, r -> r.is("state", "DRAFT"), texts::start))
+                .action(new Action("pause", "Pause", SEND, false, r -> r.is("state", "SENDING"), texts::pause))
+                .action(new Action("resume", "Continue", SEND, false, r -> r.is("state", "PAUSED"), texts::resume))
+                .action(new Action("stop", "Stop for good", SEND, true, r -> r.is("state", "SENDING") || r.is("state", "PAUSED"), texts::stop));
+    }
+
     @Bean RecordType marketingTopic() { return RecordType.forSetUp(TOPIC, "Topic", "Topics", "marketing.topic", "name", NAME, Field.text("about", "What people read about it")); }
 
     @Bean
@@ -132,12 +158,12 @@ class MarketingTypes {
 
     @Bean
     ModuleManifest marketingManifest(RecordType marketingCampaign, RecordType marketingAudience, RecordType marketingTemplate, RecordType marketingConsent, RecordType marketingTopic, RecordType marketingForm, RecordType marketingEntry, RecordType marketingLink,
-            RecordType marketingSurvey, RecordType marketingEvent, RecordType marketingGuest, RecordType marketingBrandAsset, RecordType marketingPost, RecordType marketingReferralProgramme, RecordType marketingReferralCode, RecordType marketingReferral, RecordType marketingJourney) {
+            RecordType marketingSurvey, RecordType marketingEvent, RecordType marketingGuest, RecordType marketingBrandAsset, RecordType marketingPost, RecordType marketingReferralProgramme, RecordType marketingReferralCode, RecordType marketingReferral, RecordType marketingJourney, RecordType marketingTextCampaign, RecordType marketingTextConsent) {
         var all = new ArrayList<Permission>(List.of(new Permission(SEND, "Start and stop campaigns", false, Staff.NOTHING), new Permission(APPROVE, "Approve campaigns and posts, when the settings ask for it", false, Staff.NOTHING), new Permission(SETTINGS, "Change marketing settings", false, Staff.NOTHING),
                 new Permission(RECEIVE, "Hand in bounces, complaints and replies (for an API key)", false, Staff.NOTHING), new Permission(REPORTS, "See marketing reports", false)));
-        for (var type : List.of(marketingJourney, marketingCampaign, marketingAudience, marketingTemplate, marketingTopic, marketingForm, marketingEntry, marketingLink, marketingSurvey, marketingEvent, marketingGuest, marketingBrandAsset, marketingPost, marketingReferralProgramme, marketingReferralCode, marketingReferral)) all.addAll(type.permissions());
+        for (var type : List.of(marketingJourney, marketingCampaign, marketingTextCampaign, marketingAudience, marketingTemplate, marketingTopic, marketingForm, marketingEntry, marketingLink, marketingSurvey, marketingEvent, marketingGuest, marketingBrandAsset, marketingPost, marketingReferralProgramme, marketingReferralCode, marketingReferral)) all.addAll(type.permissions());
         // Writing down that somebody said yes opens the way to mail them, so it is given on purpose.
-        for (var p : marketingConsent.permissions()) all.add(p.key().endsWith(".create") || p.key().endsWith(".edit") ? new Permission(p.key(), p.title(), p.scoped(), Staff.NOTHING) : p);
+        for (var type : List.of(marketingConsent, marketingTextConsent)) for (var p : type.permissions()) all.add(p.key().endsWith(".create") || p.key().endsWith(".edit") ? new Permission(p.key(), p.title(), p.scoped(), Staff.NOTHING) : p);
         return new ModuleManifest("marketing", "Marketing", List.of("contacts"), all);
     }
 }

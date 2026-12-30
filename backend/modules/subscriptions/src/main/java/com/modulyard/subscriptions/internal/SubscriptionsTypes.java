@@ -24,6 +24,7 @@ class SubscriptionsTypes {
 
     /** Starting, changing and stopping makes invoices, so it is more than changing a record. */
     static final String RUN = "subscriptions.run", MOVE = "subscriptions.prices.move", USAGE = "subscriptions.usage.report", REPORTS = "subscriptions.reports.view", SETTINGS = "subscriptions.settings.manage";
+    static final String RETRY_BILLING = "subscriptions.billing.retry";
     private static final List<String> NEEDS = List.of("contacts", "catalogue", "accounting");
 
     private static final Field NAME = Field.text("name", "Name").asRequired().searchable();
@@ -104,9 +105,9 @@ class SubscriptionsTypes {
 
     @Bean
     ModuleManifest subscriptionsManifest(List<RecordType> types) {
-        var all = new ArrayList<Permission>(List.of(new Permission(RUN, "Start, change, pause and end subscriptions", false, Staff.NOTHING), new Permission(MOVE, "Move customers to a new price", false, Staff.NOTHING),
+        var all = new ArrayList<Permission>(List.of(new Permission(RUN, "Start, change, pause and end subscriptions", false, Staff.NOTHING), new Permission(RETRY_BILLING, "Retry due subscription billing", false, Staff.NOTHING), new Permission(MOVE, "Move customers to a new price", false, Staff.NOTHING),
                 new Permission(USAGE, "Send usage, for other systems", false, Staff.NOTHING), new Permission(Cards.DOOR_CHECK, "Check membership cards at a door", false, Staff.OWN), new Permission(REPORTS, "See subscription reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change subscription settings", false, Staff.NOTHING)));
-        for (var key : List.of(SUBSCRIPTION, PLAN, PRICE, COUPON, com.modulyard.subscriptions.Subscriptions.CREDIT, com.modulyard.subscriptions.Subscriptions.TERM, com.modulyard.subscriptions.Subscriptions.PARTNER, com.modulyard.subscriptions.Subscriptions.CARD, com.modulyard.subscriptions.Subscriptions.DOOR)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> all.addAll(t.permissions()));
+        for (var key : List.of(SUBSCRIPTION, PLAN, PRICE, COUPON, com.modulyard.subscriptions.Subscriptions.CREDIT, com.modulyard.subscriptions.Subscriptions.TERM, com.modulyard.subscriptions.Subscriptions.PARTNER, com.modulyard.subscriptions.Subscriptions.PARTNER_PAYOUT, com.modulyard.subscriptions.Subscriptions.CARD, com.modulyard.subscriptions.Subscriptions.DOOR)) types.stream().filter(t -> t.key().equals(key)).forEach(t -> all.addAll(t.permissions()));
         return new ModuleManifest("subscriptions", "Subscriptions", NEEDS, all);
     }
 }

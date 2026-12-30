@@ -74,8 +74,9 @@ class MarketingController {
     private final CrmLink crm;
     private final Addresses addresses;
     private final Company.Current companies;
+    private final TextCampaigns texts;
 
-    MarketingController(DSLContext db, Access access, Settings settings, Designs designs, Campaigns campaigns, Audiences audiences, Consents consents, Sending sending, Results results, Pictures pictures, Income income, CrmLink crm, Addresses addresses, Company.Current companies) {
+    MarketingController(DSLContext db, Access access, Settings settings, Designs designs, Campaigns campaigns, Audiences audiences, Consents consents, Sending sending, Results results, Pictures pictures, Income income, CrmLink crm, Addresses addresses, Company.Current companies, TextCampaigns texts) {
         this.db = db;
         this.access = access;
         this.settings = settings;
@@ -90,7 +91,12 @@ class MarketingController {
         this.crm = crm;
         this.addresses = addresses;
         this.companies = companies;
+        this.texts = texts;
     }
+
+    @GetMapping("/text-campaigns/{id}")
+    @Transactional(readOnly = true)
+    public TextCampaigns.View textCampaign(@PathVariable UUID id) { return texts.view(id); }
 
     // Settings
 

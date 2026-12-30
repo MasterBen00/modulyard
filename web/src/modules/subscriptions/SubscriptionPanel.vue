@@ -5,6 +5,8 @@ import { get, post, remove } from '../../core/api'
 import { formatDate, formatMoney, formatNumber } from '../../core/format'
 import { newWith, type Rec, type RecordType } from '../../core/records/types'
 import { can } from '../../core/session'
+import NamedLink from '../../core/records/NamedLink.vue'
+import FormField from '../../core/ui/FormField.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
@@ -28,6 +30,15 @@ const tries: Record<Attempt['state'], string> = { ASKED: 'Waiting for an answer'
 
 const link = ref('')
 const busy = ref(false)
+const retrying = ref(false)
+async function retryBilling() {
+  retrying.value = true
+  try {
+    await attempt(() => post(`${API}/${props.record.id}/billing/retry`), 'Billing retry queued')
+  } finally {
+    retrying.value = false
+  }
+}
 async function makeLink(send: boolean) {
   busy.value = true
   await attempt(async () => { link.value = (await post<{ url: string | null }>(`${API}/${props.record.id}/link?send=${send}`)).url ?? link.value }, send ? 'Sent' : undefined)
@@ -35,6 +46,18 @@ async function makeLink(send: boolean) {
 }
 const copy = () => attempt(() => navigator.clipboard.writeText(link.value), 'Copied')
 const stopLinks = () => attempt(async () => { await remove(`${API}/${props.record.id}/links`); link.value = '' }, 'All links are stopped')
+
+const coupon = useForm()
+const couponId = ref<string | null>(null)
+const couponOpen = ref(false)
+async function giveCoupon(id: string | null) {
+  if (!(await coupon.submit(() => post(`${API}/${props.record.id}/coupon`, { version: props.record.version, couponId: id })))) return
+  toast(id ? 'Coupon added' : 'Coupon removed')
+  couponOpen.value = false
+  couponId.value = null
+  await refresh()
+}
+const again = async (bill: string) => { await attempt(() => post(`${API}/${props.record.id}/bills/${bill}/again`), 'Invoice made again'); await refresh() }
 
 const clock = useForm()
 const to = ref('')
@@ -54,6 +77,12 @@ async function move() {
       <UButton color="neutral" variant="outline" icon="i-lucide-x" class="flex-1 justify-center" @click="dialog = 'cancel'">Cancel</UButton>
     </div>
     <p v-if="v.atEnd !== 'RENEW'" class="mt-3">It {{ v.atEnd === 'END' ? 'ends' : 'pauses' }} after {{ formatDate(v.periodEnd) }}. Choose "Keep going" to take that back.</p>
+    <form v-if="couponOpen" class="mt-3 space-y-3 border-t border-line pt-3" novalidate @submit.prevent="giveCoupon(couponId)">
+      <FormField v-slot="x" label="Coupon" help="It counts from the next bill on." :error="coupon.fields.value.couponId"><NamedLink :id="x.id" v-model="couponId" link-to="subscriptions.coupon" :invalid="x.invalid" :describedby="x.describedby" /></FormField>
+      <p v-if="coupon.problem.value && !coupon.fields.value.couponId" role="alert" class="text-bad">{{ coupon.problem.value }}</p>
+      <div class="flex gap-2"><UButton type="submit" :disabled="!couponId" :loading="coupon.busy.value">Add</UButton><UButton color="neutral" variant="ghost" @click="couponOpen = false">Close</UButton></div>
+    </form>
+    <div v-else class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"><span v-if="v.couponId" class="text-quiet">Coupon {{ record.labels.couponId }}</span><button v-if="can('subscriptions.coupon.view')" type="button" class="link" @click="couponOpen = true">{{ v.couponId ? 'Change coupon' : 'Add a coupon' }}</button><button v-if="v.couponId" type="button" class="link" @click="giveCoupon(null)">Remove it</button></div>
   </section>
 
   <p v-if="error" role="alert" class="panel p-4 text-sm text-bad">{{ error.message }}</p>
@@ -74,6 +103,10 @@ async function move() {
         <BillLines v-if="data.next.lines.length" :bill="data.next" />
         <p v-else>Nothing to pay.</p>
       </template>
+    </section>
+
+    <section v-if="data.canRetryBilling" class="panel p-4 text-sm" aria-label="Billing recovery">
+      <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="retrying" @click="retryBilling">Retry due billing</UButton>
     </section>
 
     <section v-if="data.contract || (can('subscriptions.term.create') && v.state !== 'ENDED')" class="panel p-4 text-sm" aria-label="Contract">
@@ -108,6 +141,7 @@ async function move() {
             <BillLines v-if="b.lines.length" :bill="b" />
             <p v-else>Nothing was billed for this time.</p>
             <p v-if="b.invoiceId" class="mt-3">{{ b.document === 'CREDIT' ? 'Credit note' : 'Invoice' }} <component :is="can('accounting.invoice.view') ? 'RouterLink' : 'span'" :to="`/r/accounting.invoice/${b.invoiceId}`" :class="can('accounting.invoice.view') && 'link'">{{ b.number }}</component></p>
+            <UButton v-if="alive && b.document === 'INVOICE' && b.state === 'PAID' && !v.test" class="mt-2" size="xs" color="neutral" variant="ghost" title="Only after the whole invoice was credited" @click="again(b.id!)">Credited it? Make it again</UButton>
           </div>
         </li>
       </ul>

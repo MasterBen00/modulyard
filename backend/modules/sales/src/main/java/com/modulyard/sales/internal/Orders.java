@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -64,9 +65,11 @@ class Orders implements DocumentCheck {
     private final OpenLinks openLinks;
     private final Numbers numbers;
     private final Company.Current companies;
+    private final List<com.modulyard.platform.TransactionControl> controls;
 
     Orders(DSLContext db, ObjectProvider<Records> records, ObjectProvider<OrderLinks> links, ObjectProvider<Goods> goods, ObjectProvider<Versions> versions, ObjectProvider<Settlements> settlements, SalesRules rules, ItemLookup items,
-            ContactLookup contacts, Ledger ledger, Approvals approvals, OpenLinks openLinks, Numbers numbers, Company.Current companies) {
+            ContactLookup contacts, Ledger ledger, Approvals approvals, OpenLinks openLinks, Numbers numbers, Company.Current companies,
+            List<com.modulyard.platform.TransactionControl> controls) {
         this.db = db;
         this.records = records;
         this.links = links;
@@ -81,6 +84,7 @@ class Orders implements DocumentCheck {
         this.openLinks = openLinks;
         this.numbers = numbers;
         this.companies = companies;
+        this.controls = controls;
     }
 
     /** Only goods that the stock module counts are delivered. Everything else is only billed. */
@@ -90,6 +94,15 @@ class Orders implements DocumentCheck {
 
     Map<UUID, Sum> sums(Rec order) {
         return links.getObject().sums(order.id(), order.lines("lines"));
+    }
+
+    List<UUID> invoiceIds(UUID order) {
+        var invoices = new LinkedHashSet<UUID>();
+        for (var link : links.getObject().ofOrder(order)) {
+            if (link.orderType().equals(ORDER) && link.type().equals(Accounting.INVOICE) && link.state().equals("DONE")) invoices.add(link.document());
+        }
+        invoices.addAll(db.fetch("SELECT invoice_id FROM sales.deposit WHERE order_id = ?::uuid ORDER BY invoice_id", order).getValues(0, UUID.class));
+        return List.copyOf(invoices);
     }
 
     private static BigDecimal quantity(Map<String, Object> line) { return (BigDecimal) line.get("quantity"); }
@@ -136,30 +149,52 @@ class Orders implements DocumentCheck {
     String creditProblem(UUID contact, UUID order, BigDecimal total) {
         var c = companies.get();
         var info = contacts.get(contact);
+        var pool = contacts.creditPool(contact);
         var late = rules.settings().overdueDays();
-        var standing = settlements.getObject().customer(contact, late == null ? LocalDate.of(1900, 1, 1) : c.today().minusDays(late));
+        var earliest = late == null ? LocalDate.of(1900, 1, 1) : c.today().minusDays(late);
+        var group = pool == null ? List.of(contact) : pool.contacts();
+        var standing = settlements.getObject().customer(group, earliest);
         var why = new ArrayList<String>();
+        if (pool != null && pool.account().blocked()) why.add("The shared credit account is blocked.");
         if (standing.overdue().signum() > 0) why.add(c.money(standing.overdue()) + " is overdue, the oldest since " + c.date(standing.oldest()) + ".");
-        if (info.creditLimit() != null) {
-            // What is ordered and not billed yet will be owed too.
-            var coming = db.fetchSingle("""
-                    SELECT coalesce(sum(l.amount * greatest(l.quantity - coalesce(l.billed, 0) - coalesce(l.returned, 0), 0) / l.quantity * CASE WHEN o.tax_included OR l.amount = 0 THEN 1 ELSE 1 + l.tax / l.amount END), 0)
-                      FROM sales.sales_order o JOIN sales.sales_order_line l ON l.parent_id = o.id WHERE o.contact_id = ?::uuid AND o.state = 'CONFIRMED' AND o.id <> ?::uuid AND o.archived_at IS NULL""", contact, order).get(0, BigDecimal.class);
-            var all = standing.owed().add(coming).add(total);
+        if (info.creditLimit() != null && (pool == null || !contact.equals(pool.account().id()))) {
+            var own = pool == null ? standing : settlements.getObject().customer(contact, earliest);
+            var all = own.owed().add(unbilled(List.of(contact), order)).add(total);
             if (all.compareTo(info.creditLimit()) > 0) why.add("With this order they would owe " + c.money(all) + ", and their limit is " + c.money(info.creditLimit()) + ".");
+        }
+        if (pool != null) {
+            var all = standing.owed().add(unbilled(group, order)).add(total);
+            if (all.compareTo(pool.account().creditLimit()) > 0)
+                why.add("The account and its sites would owe " + c.money(all) + ", and their shared limit is " + c.money(pool.account().creditLimit()) + ".");
         }
         return why.isEmpty() ? null : String.join(" ", why);
     }
 
+    private BigDecimal unbilled(List<UUID> customers, UUID order) {
+        return db.fetchSingle("""
+                SELECT coalesce(sum(l.amount * greatest(l.quantity - coalesce(l.billed, 0) - coalesce(l.returned, 0), 0) / l.quantity * CASE WHEN o.tax_included OR l.amount = 0 THEN 1 ELSE 1 + l.tax / l.amount END), 0)
+                  FROM sales.sales_order o JOIN sales.sales_order_line l ON l.parent_id = o.id
+                 WHERE o.contact_id = ANY(?::uuid[]) AND o.state = 'CONFIRMED' AND o.id IS DISTINCT FROM ?::uuid AND o.archived_at IS NULL
+                """, customers.toArray(UUID[]::new), order).get(0, BigDecimal.class);
+    }
+
     void confirm(Rec order) {
-        db.execute("SELECT pg_advisory_xact_lock(hashtextextended('sales credit ' || ?::text, 0))", order.link("contactId"));
+        controls.forEach(control -> control.check(ORDER, order.id(), "confirm", false));
+        if (heldForCredit(order)) return;
+        approve(order);
+    }
+
+    private boolean heldForCredit(Rec order) {
+        var contact = order.link("contactId");
+        var pool = contacts.creditPool(contact);
+        db.execute("SELECT pg_advisory_xact_lock(hashtextextended('sales credit ' || ?::text, 0))", pool == null ? contact : pool.account().id());
         var ok = order.number("creditOk");
-        var problem = ok != null && order.number("total").compareTo(ok) <= 0 ? null : creditProblem(order.link("contactId"), order.id(), order.number("total"));
+        var problem = ok != null && order.number("total").compareTo(ok) <= 0 ? null : creditProblem(contact, order.id(), order.number("total"));
         if (problem != null) {
             records.getObject().set(ORDER, order.id(), Map.of("state", "HELD", "holdReason", problem), "held: " + problem);
-            return;
+            return true;
         }
-        approve(order);
+        return false;
     }
 
     void release(Rec order) {
@@ -168,6 +203,7 @@ class Orders implements DocumentCheck {
     }
 
     private void approve(Rec order) {
+        controls.forEach(control -> control.check(ORDER, order.id(), "confirm", false));
         rules.approve(order, ORDER, "Sales order").ifPresentOrElse(approved -> confirmed(order, approved), () -> records.getObject().set(ORDER, order.id(), Map.of("state", "WAITING"), "asked for approval"));
     }
 
@@ -181,6 +217,8 @@ class Orders implements DocumentCheck {
     }
 
     private void confirmed(Rec order, Map<String, Object> approved) {
+        if (order.is("state", "WAITING") && heldForCredit(order)) return;
+        controls.forEach(control -> control.check(ORDER, order.id(), "confirm", true));
         var values = new HashMap<>(approved);
         int version = (Integer) order.get("versionNumber") + 1;
         var number = order.text("number").equals("Draft") ? numbers.next("SO", order.date("date"), order.link("branchId")) : order.text("number");
@@ -283,6 +321,12 @@ class Orders implements DocumentCheck {
         return values;
     }
 
+    /** Invoices and credits of an order with a project count as that project's income. */
+    private void label(Rec order, List<ToBill> lines) {
+        var row = db.fetchOne("SELECT p.cost_centre_id FROM sales.order_project p JOIN accounting.cost_centre c ON c.id = p.cost_centre_id AND c.archived_at IS NULL WHERE p.order_id = ?::uuid", order.id());
+        if (row != null) for (var line : lines) line.values().put("costCentreId", row.get(0, UUID.class));
+    }
+
     private Map<String, Object> header(Rec order) {
         var values = new HashMap<String, Object>();
         for (var name : List.of("contactId", "branchId", "taxIncluded")) values.put(name, order.get(name));
@@ -320,6 +364,7 @@ class Orders implements DocumentCheck {
             if (open.signum() > 0) lines.add(new ToBill((UUID) line.get("id"), copy(line, open)));
         }
         if (lines.isEmpty()) throw Problem.conflict(order.text("billing").equals("DELIVERY") ? "Nothing waits to be billed. This order is billed after delivery." : "Nothing waits to be billed.");
+        label(order, lines);
         var id = links.getObject().bill(ORDER, order.id(), Accounting.INVOICE, header(order), lines);
         useDeposit(order, id);
         var values = new HashMap<String, Object>();
@@ -415,6 +460,22 @@ class Orders implements DocumentCheck {
 
     @EventListener
     @Order(AFTER_LINKS)
+    void split(Goods.Split split) {
+        var orderIds = links.getObject().ofDocument(split.shipment()).stream().filter(link -> link.orderType().equals(ORDER))
+                .map(OrderLinks.Link::order).distinct().sorted().toList();
+        for (var id : orderIds) {
+            var order = lock(id);
+            if (!order.is("state", "CONFIRMED")) throw Problem.conflict("The order is no longer confirmed. Reload before splitting its delivery.");
+            var totals = sums(order);
+            for (var line : order.lines("lines")) {
+                var sum = totals.get(line.get("id"));
+                if (sum.moved().add(sum.moving()).compareTo(quantity(line)) > 0) throw Problem.conflict("The split would ship more than was ordered.");
+            }
+        }
+    }
+
+    @EventListener
+    @Order(AFTER_LINKS)
     void moved(Goods.Done done) {
         links.getObject().ofDocument(done.id()).stream().filter(l -> l.orderType().equals(ORDER)).map(OrderLinks.Link::order).distinct().toList().forEach(id -> {
             var order = refresh(id, done.cancelled() ? null : links.getObject().ofDocument(done.id()).getFirst().way().equals(OrderLinks.BACK) ? "goods returned" : "delivered");
@@ -466,6 +527,7 @@ class Orders implements DocumentCheck {
             var over = sum.netBilled().subtract(sum.crediting()).subtract(allowed(order, line, sum));
             if (over.signum() > 0) lines.add(new ToBill((UUID) line.get("id"), copy(line, over)));
         }
+        label(order, lines);
         var deposit = depositToo ? depositLeft(order.id(), true) : ZERO;
         if (deposit.signum() > 0) lines.add(new ToBill(null, Map.of("description", "Deposit given back", "quantity", BigDecimal.ONE, "price", deposit, "accountId", depositAccount())));
         if (lines.isEmpty()) return null;

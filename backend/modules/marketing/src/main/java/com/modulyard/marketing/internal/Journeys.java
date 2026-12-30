@@ -53,7 +53,7 @@ class Journeys implements Jobs.Handler<Journeys.Work> {
         int number(String field) { return values.get(field) instanceof Number n ? n.intValue() : 0; }
     }
     record StepView(UUID id, String name, String kind, long here, long passed, long yes, long no) {}
-    record PersonView(UUID contact, String name, String state, String step, OffsetDateTime dueAt, String reason) {}
+    record PersonView(UUID contact, String name, String state, String step, OffsetDateTime dueAt, String reason, String mailState, String mailNote) {}
     record View(Map<String, Long> people, List<StepView> steps, List<PersonView> latest) {}
 
     private static final Duration TURN = Duration.ofSeconds(10);
@@ -290,8 +290,15 @@ class Journeys implements Jobs.Handler<Journeys.Work> {
                     var r = passed.get(s.id());
                     return new StepView(s.id(), s.name(), s.kind(), here.getOrDefault(s.id(), 0L), r == null ? 0 : r.get(1, Long.class), r == null ? 0 : r.get(2, Long.class), r == null ? 0 : r.get(3, Long.class));
                 }).toList(),
-                !all ? List.of() : db.resultQuery("SELECT p.contact_id, c.name, p.state, p.step_id, p.due_at, p.reason FROM marketing.journey_person p JOIN contacts.contact c ON c.id = p.contact_id WHERE p.journey_id = ?::uuid AND p.state <> 'BEFORE' ORDER BY coalesce(p.ended_at, p.entered_at) DESC, p.id LIMIT 100", id)
-                        .fetch(r -> new PersonView(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), "ON_WAY".equals(r.get(2)) ? names.get(r.get(3, UUID.class)) : null, r.get(4, OffsetDateTime.class), r.get(5, String.class))));
+                !all ? List.of() : db.resultQuery("""
+                        SELECT p.contact_id, c.name, p.state, p.step_id, p.due_at, p.reason, m.state, m.note
+                          FROM marketing.journey_person p JOIN contacts.contact c ON c.id = p.contact_id
+                          LEFT JOIN marketing.message m ON m.company_id = p.company_id AND m.id = p.message_id
+                         WHERE p.journey_id = ?::uuid AND p.state <> 'BEFORE'
+                         ORDER BY coalesce(p.ended_at, p.entered_at) DESC, p.id LIMIT 100
+                        """, id).fetch(r -> new PersonView(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class),
+                        "ON_WAY".equals(r.get(2)) ? names.get(r.get(3, UUID.class)) : null, r.get(4, OffsetDateTime.class),
+                        r.get(5, String.class), r.get(6, String.class), r.get(7, String.class))));
     }
 
     @RestController

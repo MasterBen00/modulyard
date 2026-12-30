@@ -17,10 +17,11 @@ import { type Contract, REASONS, standing, type Bill, type Part, type Usage } fr
 interface Choice { id: string; name: string; about: string | null; period: string; perPerson: boolean; price: string; usage: string | null }
 interface Mine {
   company: string; currency: string; numberFormat: string; dateFormat: string; number: string; state: string; period: string; parts: Part[]; from: string | null; to: string | null; nextOn: string | null; atEnd: 'RENEW' | 'PAUSE' | 'END'; resumeOn: string | null; endedOn: string | null
-  contract: Contract | null; taxIncluded: boolean; next: Bill | null; bills: Bill[]; usage: Usage[]; owed: string; automatic: boolean; canChange: boolean; canPause: boolean; canKeep: boolean; noStart: string | null; plans: Choice[]
+  contract: Contract | null; taxIncluded: boolean; next: Bill | null; bills: Bill[]; usage: Usage[]; owed: string; automatic: boolean; canChange: boolean; canPause: boolean; canKeep: boolean; noStart: string | null; plans: Choice[]; canPay: boolean; canSave: boolean
   stay: { text: string | null; percent: string | null; amount: string | null; periods: number } | null
 }
-const base = `/api/open/subscriptions/${encodeURIComponent(useRoute().params.token as string)}`
+const route = useRoute()
+const base = `/api/open/subscriptions/${encodeURIComponent(route.params.token as string)}`
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['open', base], queryFn: () => get<Mine>(base), retry: false })
 const main = computed(() => data.value?.parts[0])
@@ -56,6 +57,12 @@ async function send(path: string, body: object, text: string) {
   told.value = text
   await client.invalidateQueries({ queryKey: ['open', base] })
 }
+
+const paying = useForm()
+const save = ref(true)
+const pay = () => paying.submit(async () => { location.href = (await post<{ url: string }>(`${base}/pay`, { save: save.value && data.value!.canSave })).url })
+const openBill = (id: string) => paying.submit(async () => { location.href = (await post<{ url: string }>(`${base}/bills/${id}/open`)).url })
+const paid = computed(() => ({ yes: 'Thank you. We received your payment.', soon: 'Thank you. Your bank is still working on the payment, and you do not have to do anything.', no: 'The payment was not finished, so nothing was taken.' })[route.query.paid as string])
 
 const offer = computed(() => {
   const s = data.value?.stay
@@ -109,7 +116,14 @@ const now = computed(() => {
     <template v-else>
       <header class="mb-6"><p class="text-sm text-quiet">{{ data.company }}</p><h1 class="text-2xl font-semibold tracking-tight break-words">{{ main!.name }}</h1></header>
       <p v-if="told" role="status" class="panel mb-4 flex items-center gap-2 p-4 text-sm"><UIcon name="i-lucide-circle-check" class="size-5 shrink-0 text-success" />{{ told }}</p>
+      <UAlert v-if="paid" role="status" class="mb-4" :color="route.query.paid === 'no' ? 'warning' : 'success'" variant="subtle" :icon="route.query.paid === 'no' ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'" :title="paid" />
       <div class="space-y-4">
+        <section v-if="data.canPay" class="panel space-y-3 p-5 sm:p-6" aria-label="Pay">
+          <h2 class="font-semibold">{{ money(data.owed) }} to pay</h2>
+          <label v-if="data.canSave" class="flex items-start gap-2 text-sm"><input v-model="save" type="checkbox" class="mt-0.5 size-4 accent-brand" /><span>Use this card for the next invoices too<span class="block text-quiet">The payment service keeps the card, not us.</span></span></label>
+          <p v-if="paying.problem.value" role="alert" class="text-sm text-bad">{{ paying.problem.value }}</p>
+          <UButton icon="i-lucide-credit-card" :loading="paying.busy.value" @click="pay">Pay now</UButton>
+        </section>
         <section class="panel p-5 sm:p-6" aria-label="Your subscription">
           <UBadge :color="data.state === 'ACTIVE' || data.state === 'TRIAL' ? 'success' : 'neutral'" variant="subtle" class="rounded-full">{{ states[data.state] }}</UBadge>
           <p class="mt-3 text-sm">{{ now }}</p>
@@ -143,7 +157,7 @@ const now = computed(() => {
                 <span class="min-w-0"><span class="block font-medium">{{ b.number ?? 'No invoice' }}</span><span class="block text-quiet">{{ date(b.madeOn) }}, {{ standing(b).toLowerCase() }}</span></span>
                 <span class="flex shrink-0 items-center gap-1.5 tabular-nums">{{ money(b.total) }}<UIcon name="i-lucide-chevron-down" class="size-4 text-quiet transition-transform" :class="shown === b.id && 'rotate-180'" /></span>
               </button>
-              <div v-if="shown === b.id" class="mt-2 rounded-lg border border-line bg-raised/40 p-3"><BillLines v-if="b.lines.length" :bill="b" :money /><p v-else>Nothing was billed for this time.</p><p v-if="Number(b.balance) && b.document === 'INVOICE'" class="mt-3">{{ money(b.balance!) }} to pay by {{ date(b.dueOn) }}</p></div>
+              <div v-if="shown === b.id" class="mt-2 rounded-lg border border-line bg-raised/40 p-3"><BillLines v-if="b.lines.length" :bill="b" :money /><p v-else>Nothing was billed for this time.</p><p v-if="Number(b.balance) && b.document === 'INVOICE'" class="mt-3">{{ money(b.balance!) }} to pay by {{ date(b.dueOn) }}</p><UButton v-if="b.document" class="mt-3" size="sm" color="neutral" variant="outline" icon="i-lucide-file-text" :loading="paying.busy.value" @click="openBill(b.id!)">Open and save as PDF</UButton></div>
             </li>
           </ul>
         </section>

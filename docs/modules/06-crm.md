@@ -28,6 +28,7 @@ Find customers, follow up on time and win more deals.
 - [x] Meeting link with team availability: a page with free times of one person or everybody, leaving out meetings, bookings, leave and holidays
 - [x] Account plans and decision maker map
 - [x] Deals shared by several sellers: each part counts for the target of that seller, the rest for the owner
+- [x] Mutual action plans with dated agency and customer commitments. The customer can record a named acknowledgment through a revocable link that expires after 30 days.
 - [x] Areas, quotas and forecast sign-off
 - [x] Partner and referral deals: a partner has a part in percent, a deal says who brought it, and a report shows what each partner gets
 - [x] Sales guides shown at each stage
@@ -58,6 +59,8 @@ Lead, Deal, Pipeline, Stage, Stage history, Activity, Sequence, Score rule, Area
 **Leads.** Add them by hand, import a file, use a web form, or send in emails (see below). An assignment rule gives a new lead to the next person in turn, or to the person with the fewest open leads and deals. The first rule that fits is used. Its area comes from the town, and "Interested in" stands for the product or service. Tick "Keep this with me", or choose an owner, to pass the rules by.
 
 **Convert.** This makes the organisation, the person and the deal. A contact with the same email is used again. The deal also shows what happened with the lead.
+
+**Quotes.** With Sales in the same app, a deal has the button "Make a quote". The quote starts with the customer and the value of the deal, and the deal lists its quotes with their state and the order that came out of them. When the customer accepts one, here or on their own page, the deal takes its value and is won. If the deal still misses something your stages ask for, its owner is told what to fill in. Somebody who may not see quotes does not see them on the deal either.
 
 **Alerts.** Each morning the owner hears about open deals with no next step, and about deals where nothing happened for the number of days set on the pipeline. The same thing is told again after a week. A next step is a text on the deal (if it has a date, one that has not passed), a planned call or meeting, or an open task.
 

@@ -39,7 +39,9 @@ class OpenSubscriptions {
     record Choice(UUID id, String name, String about, String period, boolean perPerson, BigDecimal price, String usage) {}
     /** @param canKeep they can take back what they planned themselves; @param noStart why it cannot be started again here, or null */
     record Mine(String company, String currency, String numberFormat, String dateFormat, String number, String state, String period, List<PartView> parts, LocalDate from, LocalDate to, LocalDate nextOn, String atEnd, LocalDate resumeOn, LocalDate endedOn,
-            boolean taxIncluded, BillView next, List<BillView> bills, List<UsageView> usage, BigDecimal owed, boolean automatic, boolean canChange, boolean canPause, boolean canKeep, String noStart, List<Choice> plans, Stay stay, Terms.View contract) {}
+            boolean taxIncluded, BillView next, List<BillView> bills, List<UsageView> usage, BigDecimal owed, boolean automatic, boolean canChange, boolean canPause, boolean canKeep, String noStart, List<Choice> plans, Stay stay, Terms.View contract, boolean canPay, boolean canSave) {}
+    record Pay(boolean save) {}
+    record Address(String url) {}
     /** What they get when they stay after all. Shown next to the button that cancels, never in its way. */
     record Stay(String text, BigDecimal percent, BigDecimal amount, int periods) {}
     record Ask(UUID planId, Integer people, BigDecimal expected) {}
@@ -62,8 +64,10 @@ class OpenSubscriptions {
     private final Messages messages;
     private final Settings settings;
     private final Throttle throttle;
+    private final com.modulyard.platform.OpenLinks links;
 
-    OpenSubscriptions(DSLContext db, TransactionTemplate transaction, Records records, Company.Current companies, Store store, Billing billing, Life life, Views views, Payments payments, Messages messages, Settings settings, Throttle throttle, Terms terms) {
+    OpenSubscriptions(DSLContext db, TransactionTemplate transaction, Records records, Company.Current companies, Store store, Billing billing, Life life, Views views, Payments payments, Messages messages, Settings settings, Throttle throttle, Terms terms, com.modulyard.platform.OpenLinks links) {
+        this.links = links;
         this.terms = terms;
         this.db = db;
         this.transaction = transaction;
@@ -126,7 +130,7 @@ class OpenSubscriptions {
                 next = Views.view(billing.upcoming(s), s.nextOn());
             } catch (Problem e) { /* The page works without it, and our own page says what is wrong. */ }
             return new Mine(company.name(), company.currencyCode(), company.numberFormat(), company.dateFormat(), s.number(), s.state(), s.main().plan().period(), Views.parts(s), s.start(), s.end(), s.nextOn(), s.atEnd(), s.resumeOn(), r.date("endedOn"), s.taxIncluded(), next, views.bills(s.id()), views.usage(s), owed,
-                    settings.automatic(s.payRef()), set.customerChange() && goingOn, set.customerPause() && s.is("ACTIVE") && goingOn && !terms.binds(s), canKeep(s, r.text("endReason")), noStart(s, r.text("endReason"), owed), set.customerChange() && goingOn ? plans(s).stream().map(id -> choice(s, id)).toList() : List.of(), stay(s), terms.view(s));
+                    settings.automatic(s.payRef()), set.customerChange() && goingOn, set.customerPause() && s.is("ACTIVE") && goingOn && !terms.binds(s), canKeep(s, r.text("endReason")), noStart(s, r.text("endReason"), owed), set.customerChange() && goingOn ? plans(s).stream().map(id -> choice(s, id)).toList() : List.of(), stay(s), terms.view(s), payments.canPay(s), set.paymentAccountId() != null && s.payRef() == null);
         });
     }
 
@@ -146,6 +150,25 @@ class OpenSubscriptions {
         if (ask.planId() != null && !ask.planId().equals(s.main().plan().id()) && !plans(s).contains(ask.planId())) throw Problem.notFound();
         if (ask.people() != null && (ask.people() < 1 || ask.people() > 10_000)) throw Problem.invalidField("people", "Enter between 1 and 10,000.");
         return new Change(ask.planId(), ask.people(), (List<AddOn>) null);
+    }
+
+    @PostMapping("/pay")
+    ResponseEntity<Address> pay(@PathVariable String token, @RequestBody Pay ask, HttpServletRequest request) {
+        var page = inside(token, request, CHANGES, () -> payments.page(life.lock(messages.opened(token), null), messages.address(token), ask.save())).getBody();
+        // The service is asked after the transaction, as its answer can take a while.
+        try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Address(payments.open(page)));
+        }
+    }
+
+    /** The document of one bill, to read, save or pay. */
+    @PostMapping("/bills/{bill}/open")
+    ResponseEntity<Address> bill(@PathVariable String token, @PathVariable UUID bill, HttpServletRequest request) {
+        return inside(token, request, LOOKS, () -> {
+            var invoice = db.fetchOne("SELECT invoice_id FROM subscriptions.bill WHERE id = ?::uuid AND subscription_id = ?::uuid AND invoice_id IS NOT NULL", bill, messages.opened(token));
+            if (invoice == null) throw Problem.notFound();
+            return new Address(links.another(com.modulyard.accounting.Accounting.INVOICE, invoice.get(0, UUID.class), java.time.Duration.ofDays(30)));
+        });
     }
 
     @PostMapping("/preview")

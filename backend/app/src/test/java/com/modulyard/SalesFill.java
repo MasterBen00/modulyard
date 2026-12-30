@@ -22,11 +22,13 @@ class SalesFill implements Fill {
         var unit = add(owner, "catalogue.unit", Map.of("name", "Piece for sale", "symbol", "ps", "decimals", 0));
         var tea = add(owner, "catalogue.item", Map.of("name", "Tea", "kind", "SERVICE", "state", "ACTIVE", "unitId", unit));
         add(owner, "sales.suggestion", Map.of("itemId", tea, "otherId", add(owner, "catalogue.item", Map.of("name", "Cup", "kind", "SERVICE", "state", "ACTIVE", "unitId", unit))));
-        add(owner, "sales.contract", Map.of("name", "Tea for years", "contactId", s.customer, "endsOn", "2099-12-31", "lines", List.of(Map.of("itemId", tea, "quantity", 10, "price", 5)), "releases", List.of(Map.of("date", "2099-01-01", "itemId", tea, "quantity", 1))));
+        var contract = add(owner, "sales.contract", Map.of("name", "Tea for years", "contactId", s.customer, "endsOn", "2099-12-31", "lines", List.of(Map.of("itemId", tea, "quantity", 10, "price", 5)), "releases", List.of(Map.of("date", "2099-01-01", "itemId", tea, "quantity", 1))));
+        add(owner, "sales.contract_obligation", Map.of("name", "Send delivery proof", "contractId", contract, "dueOn", java.time.LocalDate.now().plusDays(10), "ownerId", me));
         var quote = s.draft(QUOTE, Map.of("title", "Garden"), List.of(work("Digging", 50)));
         s.act(QUOTE, quote, "finish").ok();
         s.act(QUOTE, quote, "accept").ok();
         var order = s.order(Map.of("depositPercent", 10, "billing", "MILESTONES", "milestones", List.of(Map.of("name", "All", "percent", 100))), work("Planting", 100));
+        owner.post("/api/sales/orders/" + order + "/project", Map.of()).ok();
         s.act(ORDER, order, "deposit").ok();
         s.act(INVOICE, s.find(INVOICE, "state", "DRAFT").getFirst(), "post").ok();
         s.act(ORDER, order, "bill").ok();

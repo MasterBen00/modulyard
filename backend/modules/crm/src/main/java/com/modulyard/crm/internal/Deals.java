@@ -130,16 +130,35 @@ class Deals {
         access.edit(DEAL, deal);
         if (!deal.text("state").equals("OPEN")) throw Problem.conflict("This deal is already closed.");
         if (body.won()) {
-            // Winning is the last step forward, so it asks for what every stage asks for.
-            var missing = pipelines.stages(deal.link("pipelineId")).stream().flatMap(s -> s.needs().stream()).distinct().filter(n -> empty(deal.get(n.field()))).map(Pipelines.Need::title).collect(Collectors.joining(", "));
-            if (deal.get("value") == null && !missing.contains("Value")) missing = missing.isEmpty() ? "Value" : "Value, " + missing;
+            var missing = missing(deal, false);
             if (!missing.isEmpty()) throw Problem.invalid("Fill this in on the deal first: " + missing + ".");
         }
-        var values = leads.reason(body.reasonId(), body.won() ? "WON" : "LOST", !body.won(), Leads.clean(body.note(), 5000));
-        values.putAll(Map.of("state", body.won() ? "WON" : "LOST", "closedOn", companies.get().today(), "chance", body.won() ? 100 : 0));
-        records.getObject().set(DEAL, id, values, body.won() ? "won" : "lost");
-        cares.closed(id, body.won());
-        if (body.won() && !Actor.withModuleRights(() -> records.getObject().get(Contacts.CONTACT, deal.link("contactId"))).yes("customer")) records.getObject().set(Contacts.CONTACT, deal.link("contactId"), Map.of("customer", true), "became a customer");
+        end(deal, body.won(), leads.reason(body.reasonId(), body.won() ? "WON" : "LOST", !body.won(), Leads.clean(body.note(), 5000)));
+    }
+
+    /** A quote of this deal was accepted. */
+    void accepted(UUID id, String quote, BigDecimal net) {
+        var deal = records.getObject().lock(DEAL, id);
+        if (!deal.is("state", "OPEN") || deal.archived()) return;
+        records.getObject().set(DEAL, id, Map.of("value", net), "value taken from quote " + quote);
+        deal = records.getObject().get(DEAL, id);
+        var missing = missing(deal, true);
+        if (missing.isEmpty()) end(deal, true, leads.reason(null, "WON", false, "Quote " + quote + " was accepted."));
+        if (deal.link("ownerId") != null) notifications.send(Notifications.Kind.ALERT, List.of(deal.link("ownerId")), "Quote " + quote + " was accepted. " + (missing.isEmpty() ? "The deal is won: " + deal.text("name") : "Fill in " + missing + " to win the deal " + deal.text("name")), DEAL, id);
+    }
+
+    /** Winning is the last step forward, so it asks for what every stage asks for. A plan for the next step means nothing any more once the customer said yes. */
+    private String missing(Rec deal, boolean saidYes) {
+        var missing = pipelines.stages(deal.link("pipelineId")).stream().flatMap(s -> s.needs().stream()).distinct().filter(n -> empty(deal.get(n.field())) && !(saidYes && n.field().equals("nextStep"))).map(Pipelines.Need::title).collect(Collectors.joining(", "));
+        if (deal.get("value") == null && !missing.contains("Value")) missing = missing.isEmpty() ? "Value" : "Value, " + missing;
+        return missing;
+    }
+
+    private void end(Rec deal, boolean won, Map<String, Object> values) {
+        values.putAll(Map.of("state", won ? "WON" : "LOST", "closedOn", companies.get().today(), "chance", won ? 100 : 0));
+        records.getObject().set(DEAL, deal.id(), values, won ? "won" : "lost");
+        cares.closed(deal.id(), won);
+        if (won && !Actor.withModuleRights(() -> records.getObject().get(Contacts.CONTACT, deal.link("contactId"))).yes("customer")) records.getObject().set(Contacts.CONTACT, deal.link("contactId"), Map.of("customer", true), "became a customer");
     }
 
     void reopen(Rec deal) {

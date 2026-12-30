@@ -4,11 +4,15 @@ import static com.modulyard.SubscriptionsDesk.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.modulyard.platform.Actor;
+import com.modulyard.platform.connections.Connections;
+import com.modulyard.platform.connections.Connector;
 import com.modulyard.platform.internal.jobs.JobWorker;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -19,6 +23,7 @@ import tools.jackson.databind.JsonNode;
 class SubscriptionsTest extends IntegrationTest {
 
     @Autowired JobWorker worker;
+    @Autowired List<Connections.Listener> paymentListeners;
 
     private static <T> List<T> together(int people, java.util.function.IntFunction<T> work) throws Exception {
         var start = new CyclicBarrier(people);
@@ -420,14 +425,145 @@ class SubscriptionsTest extends IntegrationTest {
         assertThat(d.overview(id).get("attempts").get(0).get("state").asString()).isEqualTo("ASKED");
         on("2026-01-01", worker::runWaiting);
         on("2026-01-01", worker::runWaiting);
+        var invoice = d.overview(id).get("bills").get(0).get("invoiceId").asString();
+        var reference = "subscription invoice " + invoice + " try 0";
+        var call = UUID.randomUUID();
+        for (var result : List.of(
+                new Connections.Result(call, Connector.Kind.PAYMENT, "charge", reference, Map.of(), null),
+                new Connections.Result(call, Connector.Kind.PAYMENT, "charge", reference, Map.of(), null),
+                new Connections.Result(call, Connector.Kind.PAYMENT, "charge", reference, Map.of(), "Stale refusal"))) {
+            try (var ignored = Actor.enter(Actor.system(d.owner.companyId()))) {
+                dailyTransaction.executeWithoutResult(tx -> paymentListeners.stream()
+                        .filter(listener -> listener.kind() == Connector.Kind.PAYMENT)
+                        .forEach(listener -> listener.finished(result)));
+            }
+        }
         var overview = d.overview(id);
         assertThat(overview.get("attempts").get(0).get("state").asString()).isEqualTo("PAID");
         assertThat(overview.get("bills").get(0).get("state").asString()).isEqualTo("PAID");
         assertThat(plain(overview.get("owed"))).isEqualTo("0");
+        assertThat(overview.get("bills")).hasSize(1);
         assertThat(count("accounting.receipt", d)).isEqualTo(1);
         // The next days have nothing to do.
         d.morning("2026-01-05", worker);
         assertThat(count("subscriptions.attempt", d)).isEqualTo(1);
+    }
+
+    @Test
+    void theCustomerPaysOnTheirPageAndSavesTheCard() {
+        var d = new SubscriptionsDesk(signUp("Pay page"));
+        var email = newEmail();
+        var id = d.start(d.fixed("Team", 100), "2026-01-01", "contactId", d.customer("Ann", email));
+        d.morning("2026-02-01", worker);
+        var page = "/api/open/subscriptions/" + mail(email).replaceAll("(?s).*/open/subscriptions/(\\S+).*", "$1");
+        var guest = new Browser();
+        assertThat(guest.get(page).ok().body().get("canPay").asBoolean()).isFalse();
+        guest.post(page + "/pay", Map.of("save", true)).is(409);
+        d.connect("PAUSE");
+        assertThat(guest.get(page).ok().body().get("canPay").asBoolean()).isTrue();
+        assertThat(guest.get(page).ok().body().get("canSave").asBoolean()).isTrue();
+        // The practice service sends them straight back, and then says that it is paid.
+        on("2026-02-01", () -> {
+            var url = guest.post(page + "/pay", Map.of("save", true)).ok().body().get("url").asString();
+            assertThat(guest.download("GET", java.net.URI.create(url).getPath(), null).headers().firstValue("Location").orElseThrow()).contains("/open/subscriptions/").endsWith("paid=yes");
+        });
+        assertThat(plain(d.overview(id).get("owed"))).isEqualTo("0");
+        assertThat(count("accounting.receipt", d)).isEqualTo(1);
+        assertThat(d.values(id).get("payRef").isNull()).isFalse();
+        assertThat(guest.get(page).ok().body().get("canPay").asBoolean()).isFalse();
+        // The next period comes from the saved card, and both payments are known when the service pays out.
+        d.morning("2026-03-01", worker);
+        on("2026-03-01", worker::runWaiting);
+        assertThat(d.overview(id).get("attempts").get(0).get("state").asString()).isEqualTo("PAID");
+        assertThat(count("accounting.receipt", d)).isEqualTo(2);
+        // The document of each bill opens, but not the one of somebody else.
+        var bill = d.overview(id).get("bills").get(0).get("id").asString();
+        var document = guest.post(page + "/bills/" + bill + "/open").ok().body().get("url").asString();
+        assertThat(guest.get("/api" + java.net.URI.create(document).getPath()).ok().body().get("title").asString()).contains("INV");
+        var other = d.start(d.fixed("Other", 10), "2026-03-01");
+        guest.post(page + "/bills/" + d.overview(other).get("bills").get(0).get("id").asString() + "/open").is(404);
+    }
+
+    @Test
+    void aServiceThatNeverAnsweredIsAskedAgainTheNextMorning() {
+        var d = new SubscriptionsDesk(signUp("Silent"));
+        d.connect("NOTHING");
+        var id = d.start(d.fixed("Team", 100), "2026-01-01", "payRef", "card-999");
+        on("2026-01-01", worker::runWaiting);
+        everything().sql("UPDATE platform.job SET status = 'failed' WHERE company_id = ? AND kind = 'connection' OR company_id = ? AND payload ? 'callId'".replace("payload ? ", "payload ?? ")).params(d.owner.companyId(), d.owner.companyId()).update();
+        // It works again, and the card is good.
+        everything().sql("UPDATE platform.job SET payload = jsonb_set(payload, '{data,to}', '\"card-1\"') WHERE company_id = ? AND payload ?? 'callId'").param(d.owner.companyId()).update();
+        d.morning("2026-01-03", worker);
+        on("2026-01-03", worker::runWaiting);
+        assertThat(d.overview(id).get("attempts")).hasSize(1);
+        assertThat(d.overview(id).get("attempts").get(0).get("state").asString()).isEqualTo("PAID");
+        assertThat(count("accounting.receipt", d)).isEqualTo(1);
+    }
+
+    @Test
+    void aCouponCanComeLaterAndACreditedInvoiceCanBeMadeAgain() {
+        var d = new SubscriptionsDesk(signUp("Later"));
+        var id = d.start(d.fixed("Team", 100), "2026-01-01");
+        var ten = Fill.add(d.owner, COUPON, with("code", "TEN", "percent", 10, "periods", 1, "mostUses", 1));
+        var ever = Fill.add(d.owner, COUPON, with("code", "EVER", "percent", 20));
+        on("2026-01-10", () -> {
+            d.ask(id, "coupon", "couponId", ten).ok();
+            d.ask(id, "coupon", "couponId", ten).is(409);
+        });
+        assertThat(plain(d.overview(id).get("next").get("total"))).isEqualTo("90");
+        var second = d.start(d.fixed("Two", 50), "2026-01-01");
+        d.ask(second, "coupon", "couponId", ten).is(409);
+        d.morning("2026-02-01", worker);
+        d.morning("2026-03-01", worker);
+        assertThat(d.bills(id)).containsExactly("2026-01-01 2026-01-31 100", "2026-02-01 2026-02-28 90", "2026-03-01 2026-03-31 100");
+        on("2026-03-05", () -> d.ask(id, "coupon", "couponId", ever).ok());
+        assertThat(d.movements()).contains("REDUCTION -20 2026-03-05");
+        on("2026-03-06", () -> d.ask(id, "coupon", "couponId", null).ok());
+        assertThat(plain(d.overview(id).get("next").get("total"))).isEqualTo("100");
+
+        var bill = d.overview(id).get("bills").get(0);
+        var again = "/api/m/subscriptions/" + id + "/bills/" + bill.get("id").asString() + "/again";
+        d.owner.post(again).is(409);
+        var old = bill.get("invoiceId").asString();
+        on("2026-03-07", () -> {
+            var customer = d.record("accounting.invoice", old).get("values").get("contactId").asString();
+            var note = Fill.add(d.owner, "accounting.invoice", with("contactId", customer, "kind", "CREDIT", "againstId", old, "lines", List.of(with("description", "Wrong address", "price", 100))));
+            d.owner.post("/api/records/accounting.invoice/" + note + "/actions/post").ok();
+            d.owner.post(again).ok();
+            d.owner.post(again).is(409);
+        });
+        var now = d.overview(id).get("bills").get(0);
+        assertThat(now.get("invoiceId").asString()).isNotEqualTo(old);
+        assertThat(plain(now.get("balance"))).isEqualTo("100");
+        assertThat(d.bills(id)).hasSize(3);
+    }
+
+    @Test
+    void billingExceptionsAreScopedAndTheRetryIsAuditedOnce() {
+        var d = new SubscriptionsDesk(signUp("Billing exceptions"));
+        d.connect("NOTHING");
+        var id = d.start(d.fixed("Team", 310), "2026-01-01", "payRef", "card-000");
+        var queue = "/api/morning/focus?keys=subscriptions.billing_owed,subscriptions.billing_waiting";
+        var retry = "/api/m/subscriptions/" + id + "/billing/retry";
+        d.owner.post("/api/roles", Map.of("name", "Billing reader", "permissions", Map.of("subscriptions.subscription.view", "ALL"))).ok();
+        var reader = addMember(d.owner, "Billing reader");
+        d.owner.post("/api/roles", Map.of("name", "Own billing", "permissions", Map.of("subscriptions.subscription.view", "OWN", "subscriptions.billing.retry", "ALL"))).ok();
+        var scoped = addMember(d.owner, "Own billing");
+        on("2026-01-05", () -> {
+            assertThat(d.owner.get(queue).ok().body().toString()).contains(id, "subscriptions.billing_waiting");
+            assertThat(scoped.get(queue).ok().body().toString()).doesNotContain(id);
+            reader.post(retry).is(403);
+            scoped.post(retry).is(404);
+            // The first request is in flight. The due job must not charge it a second time.
+            d.owner.post(retry).ok();
+            d.owner.post(retry).ok();
+            assertThat(everything().sql("SELECT count(*) FROM platform.record_history WHERE record_id = ?::uuid AND action = 'billing retry queued'").param(id).query(Integer.class).single()).isEqualTo(1);
+            worker.runWaiting();
+            assertThat(d.overview(id).get("attempts").valueStream().filter(a -> a.get("kind").asString().equals("CHARGE") && a.get("step").asInt() == 0).count()).isEqualTo(1);
+            assertThat(d.owner.get(queue).ok().body().toString()).contains(id);
+            d.pay(d.overview(id).get("bills").get(0));
+            assertThat(d.owner.get(queue).ok().body().toString()).doesNotContain(id);
+        });
     }
 
     @Test

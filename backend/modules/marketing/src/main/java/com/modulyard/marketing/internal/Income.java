@@ -42,6 +42,56 @@ class Income {
     /** @param buyers how many of these people bought, or null when invoices cannot be seen */
     record Group(long people, long buyers, BigDecimal amount) {}
     record Compared(UUID campaign, String name, Group with, Group without) {}
+    record Contribution(long people, BigDecimal billed, BigDecimal credited, BigDecimal cost, long linesWithoutCost) {
+        BigDecimal net() { return billed.subtract(credited); }
+        BigDecimal margin() { return cost == null || linesWithoutCost > 0 ? null : net().subtract(cost); }
+    }
+    record CampaignContribution(UUID campaign, String name, BigDecimal spend, Contribution sent, Contribution holdout) {}
+
+    java.util.List<CampaignContribution> contributions() {
+        if (!link.has("accounting.invoice") || Actor.current().scopeOf("accounting.invoice.view").filter(s -> s == Scope.ALL).isEmpty())
+            return java.util.List.of();
+        boolean costs = link.has("catalogue.item") && Actor.current().scopeOf("catalogue.cost.view").filter(s -> s == Scope.ALL).isPresent();
+        var costQuery = costs ? """
+                LEFT JOIN LATERAL (
+                    SELECT coalesce(sum(l.quantity * coalesce(p.quantity, 1) * i.cost), 0) AS cost,
+                           count(*) FILTER (WHERE i.cost IS NULL AND l.amount <> 0) AS missing
+                      FROM accounting.invoice_line l LEFT JOIN catalogue.item i ON i.id = l.item_id
+                      LEFT JOIN catalogue.item_pack p ON p.parent_id = i.id AND p.unit_id = l.unit_id
+                     WHERE l.parent_id = n.id
+                ) i ON true
+                """ : "LEFT JOIN LATERAL (SELECT NULL::numeric AS cost, 0::bigint AS missing) i ON true";
+        return db.fetch("""
+                WITH audience AS (
+                    SELECT c.id, c.name, c.cost AS spend, c.started_at, (c.started_at AT TIME ZONE ?)::date AS day,
+                           s.contact_id, s.reason = 'CONTROL' AS control
+                      FROM marketing.campaign c JOIN marketing.selection s ON s.campaign_id = c.id
+                     WHERE c.control_share IS NOT NULL AND c.started_at IS NOT NULL AND c.archived_at IS NULL
+                       AND (s.reason = 'CONTROL' OR EXISTS (SELECT 1 FROM marketing.message m
+                           WHERE m.campaign_id = c.id AND m.contact_id = s.contact_id AND m.sent_at IS NOT NULL))
+                ), invoices AS (
+                    SELECT a.*, p.billed, p.credited, p.cost, p.missing FROM audience a
+                    LEFT JOIN LATERAL (
+                        SELECT coalesce(sum(n.net) FILTER (WHERE n.kind <> 'CREDIT'), 0) AS billed,
+                               coalesce(sum(n.net) FILTER (WHERE n.kind = 'CREDIT'), 0) AS credited,
+                               sum(CASE n.kind WHEN 'CREDIT' THEN -i.cost ELSE i.cost END) AS cost,
+                               coalesce(sum(i.missing), 0) AS missing
+                          FROM accounting.invoice n %s
+                         WHERE n.contact_id = a.contact_id AND n.state IN ('OPEN', 'PAID') AND n.archived_at IS NULL
+                           AND n.date BETWEEN a.day AND a.day + 30
+                    ) p ON true
+                )
+                SELECT id, name, spend, count(*) FILTER (WHERE NOT control), count(*) FILTER (WHERE control),
+                       coalesce(sum(billed) FILTER (WHERE NOT control), 0), coalesce(sum(billed) FILTER (WHERE control), 0),
+                       coalesce(sum(credited) FILTER (WHERE NOT control), 0), coalesce(sum(credited) FILTER (WHERE control), 0),
+                       coalesce(sum(cost) FILTER (WHERE NOT control), 0), coalesce(sum(cost) FILTER (WHERE control), 0),
+                       coalesce(sum(missing) FILTER (WHERE NOT control), 0), coalesce(sum(missing) FILTER (WHERE control), 0)
+                  FROM invoices GROUP BY id, name, spend, started_at ORDER BY started_at DESC, id LIMIT 500
+                """.formatted(costQuery), companies.get().timeZone().getId()).map(r -> new CampaignContribution(
+                r.get(0, UUID.class), r.get(1, String.class), r.get(2, BigDecimal.class),
+                new Contribution(r.get(3, Long.class), r.get(5, BigDecimal.class), r.get(7, BigDecimal.class), costs ? r.get(9, BigDecimal.class) : null, r.get(11, Long.class)),
+                new Contribution(r.get(4, Long.class), r.get(6, BigDecimal.class), r.get(8, BigDecimal.class), costs ? r.get(10, BigDecimal.class) : null, r.get(12, Long.class))));
+    }
 
     /** People who got a campaign next to those who were kept apart: invoices in the 30 days after it began. Empty without the right to see all invoices. */
     java.util.List<Compared> compare() {
