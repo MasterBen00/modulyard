@@ -8,8 +8,10 @@ Modulyard is a business app that runs on your own computer or server. These guid
 |---|---|
 | look at it first, without installing anything | [Try a sale in the browser](https://modulyard.baniamin.com/demo/) |
 | install it, and I have never used a terminal | [Set it up, step by step](1-set-up.md) |
+| update an app I already use and keep my data | [Upgrade Modulyard](13-upgrade.md) |
 | use **only one module**, such as CRM | [Only one module](1-set-up.md#a-only-one-module) |
 | use **a ready kit** for my kind of business | [A ready kit](1-set-up.md#b-a-ready-kit) |
+| learn the workflow for my kit or find a specific module | [Kit workflows and module guide index](12-kits-and-modules.md) |
 | see everything it can do | [The whole app](1-set-up.md#c-the-whole-app) |
 | start with my own company | [Your first day](2-first-day.md) |
 | run the parts of my app separately, to work on them | [Work on the code](../guide/1-start.md#work-on-the-code) |
@@ -28,7 +30,7 @@ There is no online account to sign up for. You install the app, and your data st
 |---|---|
 | [Sell](4-sell.md) | CRM, marketing, items and prices, sales, point of sale, website, subscriptions |
 | [Buy, store, make and deliver](5-stock.md) | Purchasing, stock, manufacturing, delivery |
-| [Services](6-services.md) | Projects, bookings, rental, property, assets, help desk |
+| [Services](6-services.md) | Projects, bookings, rental, property, assets, help desk, restaurant, hotel, school, gym, repair shop |
 | [People](7-people.md) | HR, payroll, learning |
 | [Money and control](8-money.md) | Accounting, reports, risk and compliance |
 | [Work together](9-work-together.md) | Contacts, documents, team chat, automation, connections, AI helper |

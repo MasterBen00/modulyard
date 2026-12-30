@@ -38,6 +38,23 @@ You do not need to know bookkeeping for daily work. When you post an invoice, a 
 
 **Have your accountant check your accounts and tax rates at the start.** It is much easier than correcting a year.
 
+### Get paid online
+
+Customers then pay invoices, orders, bookings and subscriptions by themselves, and the books are kept for you.
+
+**With Stripe**
+
+1. Make an account at [stripe.com](https://stripe.com). Stay in test mode for now.
+2. At Stripe, open **Developers**, **API keys** and copy the secret key. It starts with `sk_test_`.
+3. In Modulyard, open **Settings**, **Connections**, choose **Stripe** and enter the key. Copy the address for messages that appears.
+4. At Stripe, open **Developers**, **Webhooks**, add an endpoint with that address, and choose the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payout.paid`, `charge.refunded` and `charge.dispute.created`. Copy the signing secret, which starts with `whsec_`, into the connection.
+5. Send yourself an invoice and pay it with the test card `4242 4242 4242 4242`, any later date and any three digits.
+6. When all is well, do the same with the live key and tick **These are live keys**. Pay one small real invoice and give it back.
+
+**With SSLCommerz, in Bangladesh.** Make a sandbox store at [developer.sslcommerz.com](https://developer.sslcommerz.com). Enter its store ID and password as a connection. In their panel, enter the address for messages as the IPN address. For real payments use your live store ID and password, and tick **These are live keys**.
+
+Under **Accounting settings**, choose the bank account your payouts arrive in. [What is booked, and what to do when something does not fit](../modules/02-accounting.md#getting-paid-online).
+
 ## Reports
 
 - **Dashboards:** the most important numbers on one page. Make your own with **New dashboard**.

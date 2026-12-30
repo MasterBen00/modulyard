@@ -202,3 +202,42 @@ By hand: implement `Connector` and make it a Spring bean. Only `call` is needed.
 | `wrongKeys()` | its test and live keys look different |
 
 Throw `Refused` when the service said no, `KeyRefused` when our key is no longer good, and anything else when trying again can help. Pass `call.reference()` on, so a repeated payment is not paid twice. For an address that a person typed, use `OutsideWeb`: it cannot be tricked into reading your own network.
+
+### What a payment service has to answer
+
+Kind `PAYMENT`. Amounts are text such as `"1250.50"`, never the smallest unit.
+
+| Operation | Gets | Gives |
+|---|---|---|
+| `page` | `amount`, `currency`, `text`, `email`, `back`, `reference`, `save`, `minutes` | `id` and `url` of the page to pay on |
+| `look` | `id` | `state` (`OPEN`, `PENDING`, `PAID`, `ENDED`), `amount`, `currency`, `payment`, and if known `fee`, `payRef` for a saved card, `warning` |
+| `refund` | `payment`, `amount`, `currency` | `id`. When repeating is not safe, throw `Refused` if no answer came |
+| `charge` | `to` (the `payRef`), `amount`, `currency`, `text` | `id`, `payment`. Throw `Refused` if you cannot save cards |
+| `payouts` | nothing | `payouts`: the newest numbers, or an empty list |
+| `payout` | `id` | `state`, `amount`, `currency`, `arrives`, `lines` with `kind`, `payment`, `refund`, `amount`, `fee` |
+
+### Let customers pay for something of yours
+
+Ask `OnlinePayments.start(...)` of Accounting for the address of the page, and send the customer there. Provide an `OnlineSubject` bean with the same key: `paid` is called once when the money is there, and `refunded` when it went back. The store, subscriptions and bookings work this way.
+
+### A bill that stays open
+
+A hotel stay, a year at school or a repair collects charges for days before one invoice is made. Accounting has this ready:
+
+1. Provide a `RunningBillType` bean. It names your record type, the permissions, the whole price when you know it, and when the bill is closed.
+2. Call `RunningBills.open(type, record, contact, reference, branch)`, then `charge(...)` for each thing. Every charge has a key of its own, so doing it twice charges once. `sync(...)` makes a group of charges equal to what you want now.
+3. Show `RunningBill.vue` in the panel of your record. It has the charges, payments ahead, paying online, refunds and the invoice.
+
+Hotel, school, gym and repair shop all work this way; their code shows how.
+
+### A website of your own in front of the store
+
+The built-in website has designs to choose from and needs no developer. To build your own with React, Vue or anything else, or a phone app, use the [store API](../modules/19-website-store.md#your-own-design-or-app). Products, prices, baskets and orders stay in Modulyard.
+
+### Text messages
+
+Use `Texting.send(phone, text, reference)`. It reads numbers written in any way, and does nothing when no service is connected.
+
+### Services that call you
+
+Set `listens()` and check the signature in `read`. A service that first asks with GET whether the address is yours is answered in `greeted`.

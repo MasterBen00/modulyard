@@ -95,6 +95,8 @@ They are in `deploy/server.env`. Run `start` again after a change.
 | `KEEP_BACKUP_DAYS` | How long `backup --tidy` keeps backups |
 | `HTTP_PORT`, `HTTPS_PORT` | Other ports, when a web server is there already. Only with Docker |
 | `LEARNING_PLAY_URL` | A second address for bought courses |
+| `MAP_TILES_URL`, `MAP_FIND_URL`, `MAP_CREDIT` | Streets under the maps, and a service that finds addresses. See [Contacts](https://modulyard.baniamin.com/docs/modules/contacts-catalogue/) |
+| `DELIVERY_ROUTING_URL` | An OSRM service that knows roads, for arrival times of deliveries |
 | `CALL_FINDERS`, `CALL_RELAYS`, `CALL_RELAY_SECRET` | Help calls in team chat between different networks. See [Team chat](https://modulyard.baniamin.com/docs/modules/team-chat/) |
 | `MODULYARD_SECRET_KEY` and the passwords | Made by `setup`. Leave them, and keep a copy in a safe place |
 

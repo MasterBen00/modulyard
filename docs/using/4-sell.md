@@ -16,8 +16,9 @@ For people who might buy: who they are, what they want, and what to do next.
 2. Did you talk? Choose **Call**, **Meeting** or **Note** in the timeline and write what was said.
 3. Are they really interested? Choose **Convert** and give the deal a name. This makes the contact and the deal for you.
 4. Open **Deals** and drag the deal to the next step as it goes on.
-5. Always fill in **Next step** and its date. The app reminds you each morning of deals without one.
-6. Choose **Won** or **Lost** at the end.
+5. When they want a price, press **Make a quote** on the deal. If the customer accepts it, the deal is won by itself.
+6. Always fill in **Next step** and its date. The app reminds you each morning of deals without one.
+7. Choose **Won** or **Lost** at the end.
 
 **Also useful**
 
@@ -85,6 +86,8 @@ A till for a shop. It also sells when the internet is gone.
 
 For the till to work without internet, open it once with internet on that device.
 
+If your shop uses a separate card terminal, take the payment there and record the tender in Modulyard. See [the Retail terminal requirements](12-kits-and-modules.md#optional-provider-connections) for a future live connection.
+
 ## Website and online store
 
 1. **Website**, **Website settings**: type a name, tick **The website is open**, and tick **Customers can order online** if you want a shop. Save.
@@ -92,7 +95,7 @@ For the till to work without internet, open it once with internet on that device
 3. **Add products:** tick the items you want to sell and add them.
 4. New orders appear under **Online orders**. Deliver and bill them like any order.
 
-**Before you sell for real:** turn off **Test payment**. It counts orders as paid although no money moves. There is no live card payment yet; bank transfer and cash work. [Open your online store](11-online-store.md) goes through every step.
+**Before you sell for real:** turn off **Test payment**. It counts orders as paid although no money moves. To take cards or mobile wallets, [connect a payment service](8-money.md#get-paid-online). Bank transfer and cash work without one. [Open your online store](11-online-store.md) goes through every step.
 
 ## Subscriptions
 
