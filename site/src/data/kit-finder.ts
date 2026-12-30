@@ -22,6 +22,20 @@ export const kitFinderGroups = [
       { id: 'agency', label: 'They hire us for projects' },
       { id: 'salon', label: 'They book appointments with us' },
       { id: 'training', label: 'They enrol in our classes or courses' },
+      { id: 'school', label: 'Their children go to our school' },
+      { id: 'gym', label: 'They are members and train with us' },
+      { id: 'repair-shop', label: 'They bring things for us to repair' },
+    ],
+  },
+  {
+    id: 'guests',
+    title: 'Look after guests',
+    description: 'Restaurants, hotels, and guest houses',
+    icon: 'Hotel',
+    question: 'What do your guests come for?',
+    kits: [
+      { id: 'restaurant', label: 'They eat with us, or we cater for them' },
+      { id: 'hotel', label: 'They stay for the night' },
     ],
   },
   {
@@ -88,6 +102,36 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Publish courses and take enrolments', reason: 'Website & online store, Bookings, and Learning cover publishing course information and getting learners into sessions.' },
       { label: 'Assess learners and issue certificates', reason: 'Learning gives trainers tools for assessments, progress, and certificates.' },
+    ],
+  },
+  restaurant: {
+    focuses: [
+      { label: 'Take reservations and seat guests', reason: 'Restaurant finds the best free table, keeps a waiting list, and lets guests reserve online.' },
+      { label: 'Run the kitchen and parties', reason: 'Restaurant covers the kitchen list, allergens, waste, and catering quotes, next to the till and stock.' },
+    ],
+  },
+  hotel: {
+    focuses: [
+      { label: 'Run the front desk and rooms', reason: 'Hotel shows arrivals, departures, and free rooms, and keeps one bill for each stay.' },
+      { label: 'Set prices and take bookings online', reason: 'Hotel has price plans, seasons, a booking page, and check-in from home.' },
+    ],
+  },
+  school: {
+    focuses: [
+      { label: 'Plan lessons, marks, and attendance', reason: 'School gives teachers a timetable, a quick register, marks, homework, and report cards.' },
+      { label: 'Charge fees and keep families informed', reason: 'School puts fees on one bill for each student and gives every family its own page.' },
+    ],
+  },
+  gym: {
+    focuses: [
+      { label: 'Check members in at the desk', reason: 'Gym shows at once whether a membership is valid and who is training now.' },
+      { label: 'Train members and keep them', reason: 'Gym has programmes, workouts, and progress, and lists members who may be about to leave.' },
+    ],
+  },
+  'repair-shop': {
+    focuses: [
+      { label: 'Take things in and agree on a price', reason: 'Repair shop records what came in and lets customers accept the price on their phone.' },
+      { label: 'Organize the workshop and parts', reason: 'Repair shop has a board, a clock, and tests, and takes parts from Inventory.' },
     ],
   },
   courier: {

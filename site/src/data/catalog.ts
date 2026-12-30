@@ -104,6 +104,21 @@ export const modules = [
   module('risk', 'Risk & compliance', 'Operations', 'ShieldCheck',
     'Track inspections, evidence, and corrective actions.',
     ['Plan inspections and capture evidence.', 'Assign corrective actions and record how issues are closed.', 'Link checks and follow-up to the teams or records involved.', 'Report incidents and near misses, and find their cause.', 'Keep a risk register, audits, emergency plans, and drills.', 'Offer a private reporting channel that can stay anonymous.']),
+  module('restaurant', 'Restaurant', 'Operations', 'UtensilsCrossed',
+    'Seat guests, run the kitchen, and cater for parties.',
+    ['Take reservations by phone and online, with the best free table chosen for you.', 'Keep a waiting list and see the whole evening on one page.', 'Record allergens and diets, and show guests a menu they can filter.', 'Plan the kitchen by day and track waste and food safety checks.', 'Quote parties and catering, take deposits, and invoice them.', 'See which dishes earn their place.']),
+  module('hotel', 'Hotel', 'Operations', 'BedDouble',
+    'Manage rooms, reservations, prices, and guests.',
+    ['See every room and day on one board without selling a night twice.', 'Check guests in and out with one bill for the stay.', 'Set price plans, seasons, and rules in a price calendar.', 'Take bookings on your own site and let guests check in from home.', 'Share out cleaning by phone and keep track of repairs.', 'Exchange room calendars with other booking sites.']),
+  module('school', 'School', 'Operations', 'School',
+    'Run classes, marks, fees, and contact with families.',
+    ['Take applications online and turn them into students.', 'Plan a timetable without clashes and cover for absent teachers.', 'Take attendance in seconds and tell families when a child is missing.', 'Enter marks in a grid and publish report cards.', 'Charge fees by plan, with less for brothers and sisters.', 'Give every family a page with homework, notices, and bills.']),
+  module('gym', 'Gym', 'Operations', 'Dumbbell',
+    'Welcome members, plan training, and follow progress.',
+    ['Check members in by card or name and see who may come in.', 'Give members training programmes and suggest weights for today.', 'Let members record workouts and progress on their own page.', 'Spot members who may leave before they do.', 'Rent lockers and run challenges.', 'Turn trial visits into memberships.']),
+  module('repairs', 'Repair shop', 'Operations', 'Hammer',
+    'Take things in, agree on a price, and repair them.',
+    ['Record what came in with photos, a signature, and a label.', 'Let customers accept the price and follow the repair on their phone.', 'Move work across a board and track time for each technician.', 'Take parts from stock and order what is missing.', 'Test before and after, and keep track of warranty.', 'Lend a replacement while the repair runs.']),
 ];
 
 export const kits = kitsData;

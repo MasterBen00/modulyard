@@ -57,6 +57,31 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Training centres, course providers, and tutors',
     firstTask: 'Open Learning, choose a sample course, and review the steps from enrolment through assessment.',
   },
+  restaurant: {
+    name: 'Table Desk', folder: 'table-desk', flow: 'Reserve → Seat → Cook → Pay',
+    audience: 'Restaurants, cafés, and caterers',
+    firstTask: 'Open Tables today, look at who comes this evening, and add a reservation to see which table it gets.',
+  },
+  hotel: {
+    name: 'Guest House', folder: 'guest-house', flow: 'Book → Check in → Stay → Check out',
+    audience: 'Hotels, guest houses, and hostels',
+    firstTask: 'Open Front desk, choose a guest who arrives today, and follow the stay from room to bill.',
+  },
+  school: {
+    name: 'School Desk', folder: 'school-desk', flow: 'Apply → Learn → Report → Pay',
+    audience: 'Schools, academies, and training centres',
+    firstTask: 'Open School day, take the register of a class, then look at its marks and timetable.',
+  },
+  gym: {
+    name: 'Gym Desk', folder: 'gym-desk', flow: 'Join → Train → Stay',
+    audience: 'Gyms, studios, and sports clubs',
+    firstTask: 'Open Front desk, check in a sample member, then look at their programme and progress.',
+  },
+  'repair-shop': {
+    name: 'Repair Desk', folder: 'repair-desk', flow: 'Take in → Agree → Repair → Give back',
+    audience: 'Repair shops for phones, computers, bicycles, and more',
+    firstTask: 'Open Board, choose a repair, and follow it from the price the customer accepted to the invoice.',
+  },
 };
 
 export function getKitExample(id: string) {

@@ -99,7 +99,7 @@ test('compare any two or three kits and restore the selection from the URL', asy
   const table = page.getByRole('table');
   await expect(table.getByRole('columnheader')).toHaveText(['What to compare', 'Wholesale', 'Retail shop', 'Online shop']);
   const picker = page.getByRole('group', { name: 'Choose kits to compare' });
-  await expect(picker.getByRole('checkbox')).toHaveCount(10);
+  await expect(picker.getByRole('checkbox')).toHaveCount(15);
   const select = (name) => picker.getByRole('checkbox', { name, exact: true });
   await select('Agency').click();
   await expect(select('Agency')).not.toBeChecked();
