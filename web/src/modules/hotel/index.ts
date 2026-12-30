@@ -7,6 +7,11 @@ export default {
   icon: 'i-lucide-bed-double',
   order: 333,
   group: 'Services',
+  firstSteps: [
+    { type: 'hotel.room_type', title: 'Add a kind of room', text: 'How many sleep there, and its price.' },
+    { type: 'hotel.room', title: 'Add your rooms', text: 'Each room belongs to a kind.' },
+    { type: 'hotel.reservation', title: 'Take a reservation', text: 'The front desk then sees who arrives.' },
+  ],
   icons: {
     'hotel.reservation': 'i-lucide-calendar-check', 'hotel.stay_group': 'i-lucide-users', 'hotel.guest_card': 'i-lucide-id-card', 'hotel.request': 'i-lucide-concierge-bell', 'hotel.found': 'i-lucide-umbrella', 'hotel.block': 'i-lucide-construction',
     'hotel.room_type': 'i-lucide-bed-double', 'hotel.room': 'i-lucide-door-closed', 'hotel.plan': 'i-lucide-tags', 'hotel.season': 'i-lucide-calendar-range', 'hotel.extra': 'i-lucide-coffee', 'hotel.calendar': 'i-lucide-calendar-sync',

@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-factory',
   order: 320,
   group: 'Stock and supply',
+  firstSteps: [
+    { type: 'manufacturing.material_list', title: 'Say what a product is made of', text: 'The parts and the steps.' },
+    { type: 'manufacturing.order', title: 'Plan a production order', text: 'It takes the parts and makes the product.' },
+  ],
   icons: {
     'manufacturing.order': 'i-lucide-hammer', 'manufacturing.outside': 'i-lucide-truck', 'manufacturing.ingredient': 'i-lucide-wheat', 'manufacturing.work_order': 'i-lucide-list-ordered', 'manufacturing.material_list': 'i-lucide-list-tree', 'manufacturing.work_centre': 'i-lucide-cog',
     'manufacturing.stop': 'i-lucide-octagon-pause', 'manufacturing.maintenance_window': 'i-lucide-wrench', 'manufacturing.problem': 'i-lucide-siren', 'manufacturing.scrap_reason': 'i-lucide-trash-2', 'manufacturing.quality_plan': 'i-lucide-clipboard-list', 'manufacturing.quality_check': 'i-lucide-badge-check', 'manufacturing.gauge': 'i-lucide-ruler', 'manufacturing.engineering_change': 'i-lucide-git-compare-arrows', 'manufacturing.calibration': 'i-lucide-scale',

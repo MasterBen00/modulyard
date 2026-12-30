@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-calendar-check',
   order: 360,
   group: 'Services',
+  firstSteps: [
+    { type: 'bookings.service', title: 'Add a service people can book', text: 'How long it takes and what it costs.' },
+    { type: 'bookings.schedule', title: 'Set the opening hours', text: 'Only free times can be booked.' },
+  ],
   icons: {
     'bookings.booking': 'i-lucide-calendar-check', 'bookings.session': 'i-lucide-users', 'bookings.waiting': 'i-lucide-hourglass', 'bookings.service': 'i-lucide-concierge-bell', 'bookings.price_rule': 'i-lucide-badge-percent', 'bookings.resource': 'i-lucide-armchair',
     'bookings.schedule': 'i-lucide-clock', 'bookings.day_off': 'i-lucide-tree-palm', 'bookings.cancel_rule': 'i-lucide-calendar-x', 'bookings.pass': 'i-lucide-ticket', 'bookings.pass_type': 'i-lucide-tickets',

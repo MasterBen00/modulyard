@@ -11,6 +11,11 @@ export default {
   icon: 'i-lucide-landmark',
   order: 500,
   group: 'Money and control',
+  firstSteps: [
+    { type: 'accounting.account', title: 'Set up the money', text: 'Accounts, taxes and invoices need this once.', to: '/accounting/settings', early: true },
+    { type: 'accounting.invoice', title: 'Send an invoice', text: 'The customer can pay it online.' },
+    { type: 'accounting.bill', title: 'Write down a bill', text: 'Upload it and it is read for you.', to: '/accounting/read-bill' },
+  ],
   icons: {
     'accounting.tax_return': 'i-lucide-file-check-2', 'accounting.withholding_certificate': 'i-lucide-stamp', 'accounting.tax_form': 'i-lucide-table-properties',
     'accounting.invoice': 'i-lucide-receipt-text', 'accounting.receipt': 'i-lucide-hand-coins', 'accounting.bill': 'i-lucide-file-input', 'accounting.supplier_payment': 'i-lucide-banknote-arrow-up',

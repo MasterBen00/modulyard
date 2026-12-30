@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-globe',
   order: 225,
   group: 'Sell',
+  firstSteps: [
+    { type: 'website.product', title: 'Put a product in your shop', text: 'It then shows on your website.' },
+    { type: 'website.delivery_way', title: 'Say how orders arrive', text: 'Delivery and collection, with what they cost.' },
+  ],
   icons: {
     'website.page': 'i-lucide-file-text', 'website.product': 'i-lucide-shopping-bag', 'website.store_order': 'i-lucide-package', 'website.order_rule': 'i-lucide-shield-alert', 'website.download': 'i-lucide-download', 'website.buyer': 'i-lucide-store', 'website.coupon': 'i-lucide-ticket-percent', 'website.delivery_way': 'i-lucide-truck',
     'website.seller': 'i-lucide-handshake', 'website.seller_order': 'i-lucide-package-open', 'website.dispute': 'i-lucide-message-square-warning', 'website.seller_payout': 'i-lucide-hand-coins', 'website.other_site': 'i-lucide-panels-top-left', 'website.message': 'i-lucide-message-square', 'website.review': 'i-lucide-star', 'website.question': 'i-lucide-circle-help', 'website.redirect': 'i-lucide-corner-up-right',

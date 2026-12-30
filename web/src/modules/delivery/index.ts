@@ -10,6 +10,10 @@ export default {
   icon: 'i-lucide-truck',
   order: 330,
   group: 'Stock and supply',
+  firstSteps: [
+    { type: 'delivery.driver', title: 'Add a driver', text: 'They get their route on the phone.' },
+    { type: 'delivery.job', title: 'Plan a delivery', text: 'Put it on the route of a driver.' },
+  ],
   icons: {
     'delivery.job': 'i-lucide-package', 'delivery.hub': 'i-lucide-warehouse', 'delivery.merchant': 'i-lucide-store', 'delivery.payout': 'i-lucide-hand-coins', 'delivery.bag': 'i-lucide-shopping-bag', 'delivery.hub_trip': 'i-lucide-truck', 'delivery.route': 'i-lucide-route', 'delivery.driver': 'i-lucide-id-card', 'delivery.courier': 'i-lucide-package-open', 'delivery.vehicle': 'i-lucide-truck', 'delivery.vehicle_check': 'i-lucide-clipboard-check', 'delivery.area': 'i-lucide-map-pinned', 'delivery.reason': 'i-lucide-circle-question-mark', 'delivery.handover': 'i-lucide-hand-coins', 'delivery.claim': 'i-lucide-package-x', 'delivery.pay_rate': 'i-lucide-banknote',
   },

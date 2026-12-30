@@ -7,6 +7,9 @@ export default {
   icon: 'i-lucide-graduation-cap',
   order: 485,
   group: 'People',
+  firstSteps: [
+    { type: 'learning.course', title: 'Make a course', text: 'Lessons and a test, for staff or customers.' },
+  ],
   icons: {
     'learning.course': 'i-lucide-book-open', 'learning.path': 'i-lucide-route', 'learning.rule': 'i-lucide-user-round-check', 'learning.bank': 'i-lucide-library', 'learning.question': 'i-lucide-circle-help', 'learning.enrolment': 'i-lucide-users-round',
     'learning.offer': 'i-lucide-tag', 'learning.purchase': 'i-lucide-ticket-check', 'learning.badge': 'i-lucide-medal', 'learning.class': 'i-lucide-school', 'learning.session': 'i-lucide-calendar-days', 'learning.attempt': 'i-lucide-list-checks', 'learning.assignment': 'i-lucide-file-pen-line', 'learning.certificate': 'i-lucide-award',

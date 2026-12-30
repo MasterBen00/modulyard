@@ -12,6 +12,7 @@ The shared base that every app has: sign-in, companies, roles, lists, forms, fil
 - [x] Branches and departments
 - [x] Invite, suspend and remove users
 - [x] Setup guide for a new company: country, currency, financial year, modules
+- [x] First steps for the owner of a new company, from every module in use, which tick themselves
 
 **Login and access**
 - [x] Email and password, reset, email confirmation

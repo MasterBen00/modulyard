@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-folder-kanban',
   order: 350,
   group: 'Services',
+  firstSteps: [
+    { type: 'projects.project', title: 'Start a project', text: 'With a customer and a budget.' },
+    { type: 'projects.task', title: 'Give somebody a task', text: 'It shows on their home page.' },
+  ],
   icons: {
     'projects.project': 'i-lucide-folder-kanban', 'projects.task': 'i-lucide-square-check-big', 'projects.time': 'i-lucide-clock', 'projects.template': 'i-lucide-copy-plus',
     'projects.change_order': 'i-lucide-file-diff',

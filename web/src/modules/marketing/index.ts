@@ -7,6 +7,9 @@ export default {
   icon: 'i-lucide-megaphone',
   order: 170,
   group: 'Sell',
+  firstSteps: [
+    { type: 'marketing.audience', title: 'Choose who hears from you', text: 'An audience fills itself by the rules you set.' },
+  ],
   icons: {
     'marketing.post': 'i-lucide-calendar-days', 'marketing.journey': 'i-lucide-route',
     'marketing.campaign': 'i-lucide-send', 'marketing.brand_asset': 'i-lucide-palette', 'marketing.audience': 'i-lucide-users-round', 'marketing.template': 'i-lucide-layout-template', 'marketing.consent': 'i-lucide-shield-check',

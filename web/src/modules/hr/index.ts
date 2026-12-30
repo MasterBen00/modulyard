@@ -11,6 +11,9 @@ export default {
   icon: 'i-lucide-id-card',
   order: 480,
   group: 'People',
+  firstSteps: [
+    { type: 'hr.employee', title: 'Add an employee', text: 'Leave, hours and papers belong to them.' },
+  ],
   icons: {
     'hr.employee': 'i-lucide-users', 'hr.contract': 'i-lucide-file-signature', 'hr.pay_plan': 'i-lucide-hand-coins', 'hr.pay_band': 'i-lucide-chart-no-axes-gantt', 'hr.job': 'i-lucide-route', 'hr.document': 'i-lucide-file-badge', 'hr.skill': 'i-lucide-sparkles', 'hr.skill_held': 'i-lucide-badge-check', 'hr.step': 'i-lucide-list-checks',
     'hr.attendance': 'i-lucide-clock', 'hr.correction': 'i-lucide-clock-alert', 'hr.roster': 'i-lucide-calendar-range', 'hr.leave_request': 'i-lucide-tree-palm', 'hr.leave_entry': 'i-lucide-notebook-tabs', 'hr.claim': 'i-lucide-receipt',

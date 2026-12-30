@@ -7,6 +7,11 @@ export default {
   icon: 'i-lucide-school',
   order: 334,
   group: 'Services',
+  firstSteps: [
+    { type: 'school.year', title: 'Add a school year', text: 'Classes and terms belong to a year.' },
+    { type: 'school.class', title: 'Make a class', text: 'With its teacher and room.' },
+    { type: 'school.student', title: 'Add a student', text: 'With their family and class.' },
+  ],
   icons: {
     'school.student': 'i-lucide-user-round', 'school.enrolment': 'i-lucide-calendar-check', 'school.application': 'i-lucide-inbox', 'school.absence': 'i-lucide-thermometer', 'school.behaviour': 'i-lucide-star', 'school.letter': 'i-lucide-scroll-text',
     'school.class': 'i-lucide-users', 'school.course': 'i-lucide-book-open', 'school.exam': 'i-lucide-pencil-line', 'school.report_card': 'i-lucide-award', 'school.homework': 'i-lucide-notebook-pen', 'school.notice': 'i-lucide-megaphone', 'school.away': 'i-lucide-user-x', 'school.not_free': 'i-lucide-calendar-off',

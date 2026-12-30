@@ -132,6 +132,7 @@ Lists and forms are drawn from the record types. `web/src/modules/<yours>/index.
 | Slot | What goes there |
 |---|---|
 | `icons` | an icon for each kind of record |
+| `firstSteps` | what a new company does first in your module: the kind of record, a title and why it helps. It ticks itself when the first record exists |
 | `panels` | something beside a record. It is given `type` and `record`, and may be for a record of another module |
 | `links` and `routes` | pages of your own, in your part of the menu |
 

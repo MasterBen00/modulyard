@@ -7,6 +7,10 @@ export default {
   icon: 'i-lucide-warehouse',
   order: 300,
   group: 'Stock and supply',
+  firstSteps: [
+    { type: 'inventory.warehouse', title: 'Add a warehouse', text: 'The place where your stock is.' },
+    { type: 'inventory.receipt', title: 'Bring in your stock', text: 'Write down what is there and what it cost.' },
+  ],
   icons: {
     'inventory.receipt': 'i-lucide-package-open', 'inventory.delivery': 'i-lucide-truck', 'inventory.transfer': 'i-lucide-arrow-right-left', 'inventory.adjustment': 'i-lucide-diff',
     'inventory.stock_count': 'i-lucide-clipboard-check', 'inventory.landed_cost': 'i-lucide-ship', 'inventory.lot': 'i-lucide-layers', 'inventory.warehouse': 'i-lucide-warehouse', 'inventory.location': 'i-lucide-map-pin',

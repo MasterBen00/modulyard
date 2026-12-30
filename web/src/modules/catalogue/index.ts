@@ -8,6 +8,9 @@ export default {
   icon: 'i-lucide-package',
   order: 200,
   group: 'Sell',
+  firstSteps: [
+    { type: 'catalogue.item', title: 'Add something you sell', text: 'A product or a service, with its price.' },
+  ],
   icons: {
     'catalogue.item': 'i-lucide-package', 'catalogue.category': 'i-lucide-folder-tree', 'catalogue.brand': 'i-lucide-badge',
     'catalogue.unit': 'i-lucide-ruler', 'catalogue.tax_group': 'i-lucide-percent', 'catalogue.price_list': 'i-lucide-tags',

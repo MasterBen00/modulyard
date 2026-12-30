@@ -7,6 +7,9 @@ export default {
   icon: 'i-lucide-wrench',
   order: 336,
   group: 'Services',
+  firstSteps: [
+    { type: 'repairs.job', title: 'Take in a repair', text: 'The customer follows it with a link.', to: '/repairs/new' },
+  ],
   icons: {
     'repairs.job': 'i-lucide-clipboard-list', 'repairs.device': 'i-lucide-smartphone', 'repairs.kind': 'i-lucide-shapes', 'repairs.fault': 'i-lucide-tags', 'repairs.work': 'i-lucide-timer', 'repairs.loaner': 'i-lucide-package', 'repairs.loan': 'i-lucide-arrow-left-right',
   },

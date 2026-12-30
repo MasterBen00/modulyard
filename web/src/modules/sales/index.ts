@@ -10,6 +10,10 @@ export default {
   icon: 'i-lucide-handshake',
   order: 220,
   group: 'Sell',
+  firstSteps: [
+    { type: 'sales.quote', title: 'Send a quote', text: 'The customer can accept it online.' },
+    { type: 'sales.order', title: 'Take an order', text: 'It leads to the delivery and the invoice.' },
+  ],
   icons: {
     'sales.quote': 'i-lucide-file-signature',
     'sales.order': 'i-lucide-handshake',
