@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Runs the real app against the same PostgreSQL version and first-run script as compose.yaml. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
     // Tests make roles of their own, which could have the same names as those of a kit.
-    "modulyard.kit-file=none", "modulyard.jobs.delay=1d", "modulyard.public-requests-per-10-minutes=100000",
+    "modulyard.kit-file=none", "modulyard.jobs.delay=1d", "modulyard.public-requests-per-10-minutes=100000", "modulyard.company-sign-in-requests-per-10-minutes=100000",
     "modulyard.fake-connectors=true", "modulyard.developer=true", "modulyard.operators=operator@example.com", "modulyard.local-addresses=true", "modulyard.api-requests-per-minute=20"})
 abstract class IntegrationTest {
 
