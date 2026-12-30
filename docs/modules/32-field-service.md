@@ -2,7 +2,7 @@
 
 A planning board and a map, technicians with a checklist on their phone, prices that customers accept, parts from the van, service plans, and a page for every visit. For companies that go to their customers: heating, air conditioning, electricity, plumbing, lifts, kitchens, cleaning and more.
 
-**Used by:** whoever plans the visits, technicians, the service manager, accountants and customers. **Needs:** 01, 02. Works with stock (03) and HR (12).
+**Used by:** whoever plans the visits, technicians, the service manager, accountants and customers. **Needs:** 01, 02. Works with stock (03) and HR (07).
 
 The [help desk](09-helpdesk.md) has small visits for a support team that goes out now and then. This module is for a company that lives from visits. Use one of the two.
 

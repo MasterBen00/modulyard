@@ -75,7 +75,8 @@ We do not compete on module count. We compete on these five points:
 | 29 | [School](docs/modules/29-school.md) | 01, 02 | 06, 19, 25 |
 | 30 | [Gym](docs/modules/30-gym.md) | 01, 02, 10, 14 | 11, 13, 15, 19 |
 | 31 | [Repair shop](docs/modules/31-repairs.md) | 01, 02 | 03, 04, 11, 19 |
-| 32 | [Field service](docs/modules/32-field-service.md) | 01, 02 | 03, 04, 12, 15 |
+| 32 | [Field service](docs/modules/32-field-service.md) | 01, 02 | 03, 04, 07, 15 |
+| 33 | [Construction](docs/modules/33-construction.md) | 01, 02, 08 | 03, 04, 07 |
 
 Modules 16, 17, 18, 21 and 24 connect to every module, so they are not repeated in each row.
 

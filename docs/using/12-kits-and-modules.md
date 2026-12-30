@@ -136,6 +136,14 @@ Follow [Repair shop](6-services.md#repair-shop) and [Stock](5-stock.md#stock).
 
 Follow [Field service](6-services.md#field-service) and [Stock](5-stock.md#stock).
 
+## Construction
+
+1. The **Estimator** keeps **Cost prices** and **Rates of work**, works out estimates and sends them.
+2. The **Site manager** opens **Building sites** on the phone, writes day sheets, defects, questions and inspections.
+3. The **Project manager** approves day sheets, measures the work, sends variations and looks at **Budget and cost**. The **Accountant** bills measurements and pays subcontractors.
+
+Follow [Construction](6-services.md#construction), [Projects](6-services.md#projects) and [Purchasing](5-stock.md#purchasing).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -189,3 +197,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Gym | [Gym](6-services.md#gym) |
 | Repair shop | [Repair shop](6-services.md#repair-shop) |
 | Field service | [Field service](6-services.md#field-service) |
+| Construction | [Construction](6-services.md#construction) |

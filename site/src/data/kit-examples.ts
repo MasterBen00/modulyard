@@ -87,6 +87,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Heating, cooling, electrical, plumbing, and cleaning companies',
     firstTask: 'Open Planning board, plan a waiting visit, then open it as the technician would on a phone.',
   },
+  'construction': {
+    name: 'Building Company', folder: 'building-company', flow: 'Estimate → Build → Measure → Bill',
+    audience: 'Builders, contractors, and renovation companies',
+    firstTask: 'Open Building sites, choose the two houses, and look at the drawing with its defects and at Budget and cost.',
+  },
 };
 
 export function getKitExample(id: string) {

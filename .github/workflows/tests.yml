@@ -269,6 +269,20 @@ jobs:
           node dev.mjs full
           node dev.mjs e2e field-service-kit.spec.ts --workers=1
 
+  construction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Construction kit and rehearse building a wall
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-construction" --name "Construction Release Check" --kit construction
+          cd "$RUNNER_TEMP/modulyard-construction"
+          node dev.mjs full
+          node dev.mjs e2e construction-kit.spec.ts --workers=1
+
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15
