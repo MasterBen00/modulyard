@@ -6,7 +6,7 @@
 
 **The open source business suite you can turn into your own app.**
 
-Sales, stock, accounting, projects, staff and 26 more modules that work together.<br>
+Sales, stock, accounting, projects, staff and 36 more modules that work together.<br>
 Use it as it is, or generate your own app with only the parts you need.
 
 [Website](https://modulyard.baniamin.com) · [Try a sale in the browser](https://modulyard.baniamin.com/demo/) · [New here? Start with this](docs/using/README.md) · [All modules](https://modulyard.baniamin.com/modules/)
@@ -48,6 +48,19 @@ Use it as it is, or generate your own app with only the parts you need.
 Starter kits choose the modules, roles and sample data for you: wholesale, retail, online shop, agency, salon, courier, factory, rental, property, training, restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity, car workshop, farm, law office, laundry and storage for others.
 
 **What is not there yet.** This is a first version. Outside services need your own account. Stripe, SSLCommerz, Twilio, WhatsApp, EasyPost, Enable Banking, eBay, Stripe Terminal, and Google and Microsoft calendars are built in, but were tested with stand-ins and not with live accounts. Banks outside Europe and card terminals of other companies need a [connector of your own](docs/modules/21-connections.md#what-is-ready-and-what-you-bring). The phone app has been built for Android only. Have an accountant check the tax and payroll rules for your country before you rely on them. The open points are the unticked lines in [docs/modules/](docs/modules/).
+
+## Look around first
+
+You need only [Docker Desktop](https://www.docker.com/products/docker-desktop/), running. This starts everything with sample companies, from ready images:
+
+```shell
+curl -fLO https://modulyard.baniamin.com/try.yaml
+docker compose -f try.yaml up -d --wait
+```
+
+Open <http://localhost:8099> and sign in as `owner@modulyard.test` with the password `try-modulyard`. Emails land in <http://localhost:8098>. To delete it all again: `docker compose -f try.yaml down -v`.
+
+This is only for a look, because everybody knows its passwords. For real work make your own app.
 
 ## Make your own app
 

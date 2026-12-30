@@ -1,0 +1,35 @@
+# Ready images of the complete app, for site/public/try.yaml. Runs for every version tag.
+name: Images
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix: { part: [backend, web] }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.part }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/masterben00/modulyard-${{ matrix.part }}:${{ github.ref_name }}
+            ghcr.io/masterben00/modulyard-${{ matrix.part }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/MasterBen00/modulyard
+            org.opencontainers.image.description=Modulyard, the open source business suite: ${{ matrix.part }}
+            org.opencontainers.image.licenses=MIT

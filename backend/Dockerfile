@@ -1,4 +1,5 @@
-FROM eclipse-temurin:25-jdk AS build
+# The result is the same for every kind of computer, so it is built on this one.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY . .
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -pl app -am package -DskipTests

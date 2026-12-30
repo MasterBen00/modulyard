@@ -4,6 +4,7 @@ import { companyTools } from './company.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -48,6 +49,36 @@ function run(command, args, { cwd = root, env = {} } = {}) {
 }
 
 const compose = (...args) => run('docker', ['compose', ...args])
+const HELP = 'More help: docs/using/1-set-up.md, "Something went wrong".'
+const ask = (...args) => spawnSync('docker', args, { cwd: root, encoding: 'utf8' })
+const containers = (...more) => (ask('compose', '--profile', 'full', '--profile', 'reports', 'ps', ...more, '--format', 'json').stdout ?? '').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l))
+const free = (port) => new Promise((done) => {
+  const server = createServer().once('error', (e) => done(e.code !== 'EADDRINUSE' && e.code !== 'EACCES')).once('listening', () => server.close(() => done(true)))
+  server.listen(Number(port), '127.0.0.1')
+})
+
+/** Starts containers, and says in plain words what is wrong when they do not start. */
+async function start(ports, ...args) {
+  const docker = ask('info', '--format', '{{.ServerVersion}}')
+  if (docker.error) throw new Error('Docker is not on this computer. Get Docker Desktop from https://www.docker.com/products/docker-desktop/ and start it.')
+  if (docker.status !== 0) throw new Error(`Docker is not running. Open Docker Desktop, wait until it says that it runs, and try again.\n\nDocker says: ${docker.stderr.trim().split('\n').at(-1)}`)
+  const ours = new Set(containers().flatMap((c) => (c.Publishers ?? []).map((p) => String(p.PublishedPort))))
+  const taken = []
+  for (const [key, port] of ports) if (!ours.has(port) && !(await free(port))) taken.push(`${key}=${port}`)
+  if (taken.length) throw new Error(`Another program uses ${taken.length > 1 ? 'these ports' : 'this port'}: ${taken.join(', ')}. Stop that program, or choose another number in the file .env, and try again.`)
+  try { await compose(...args) } catch (error) {
+    const broken = containers('-a').filter((c) => c.Health === 'unhealthy' || (c.State === 'exited' && c.ExitCode !== 0) || c.State === 'restarting')
+    for (const { Service } of broken) {
+      const said = ask('compose', '--profile', 'full', '--profile', 'reports', 'logs', '--no-log-prefix', '--tail', '300', Service)
+      // Without the steps inside Java, which hide the reason.
+      const lines = `${said.stdout ?? ''}${said.stderr ?? ''}`.split(/\r?\n/).filter((l) => l.trim() && !/^\s+(at |\.\.\. \d+)/.test(l))
+      console.error(`\nThe last lines of "${Service}":\n${lines.slice(-8).map((l) => `  ${l.slice(0, 400)}`).join('\n')}`)
+    }
+    throw new Error(broken.length ? `This part did not start: ${broken.map((c) => c.Service).join(', ')}. What it said is above. ${HELP}`
+      : `Docker could not finish. Look for the first line with "error" above. When it is about a download, such as "429" or "timeout", wait some minutes and run the same command again: what is done already is kept. ${HELP}`)
+  }
+}
+const portsOf = (s, ...without) => Object.entries(s).filter(([key]) => key.endsWith('_PORT') && !key.startsWith('MODULYARD_') && !without.includes(key))
 
 function settings() {
   const file = join(root, '.env')
@@ -97,7 +128,7 @@ function backendEnv() {
 
 async function full() {
   const s = settings()
-  await compose('--profile', 'full', ...(s.REPORTS_DB_URL ? ['--profile', 'reports'] : []), 'up', '--build', '--wait')
+  await start(portsOf(s), '--profile', 'full', ...(s.REPORTS_DB_URL ? ['--profile', 'reports'] : []), 'up', '--build', '--wait')
   // Made with --empty: people create their own account and company.
   const samples = app.samples !== false
   if (samples) await compose('run', '--rm', '--no-deps', 'backend', 'sample-data')
@@ -108,8 +139,7 @@ async function full() {
 }
 
 async function up() {
-  settings()
-  await compose('up', '--wait')
+  await start(portsOf(settings(), 'WEB_PORT', 'BACKEND_PORT'), 'up', '--wait')
 }
 
 async function startBackend(...args) {

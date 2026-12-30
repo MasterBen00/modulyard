@@ -4,6 +4,7 @@ import { dirname, join, resolve, sep } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
 const REPOSITORY = 'MasterBen00/modulyard'
+const OFFLINE = 'Could not reach github.com. Check your internet connection and try again.'
 /** Not needed to make an app. */
 const LEAVE_OUT = /^(site|\.github)\//
 
@@ -35,11 +36,20 @@ export function unpackDownload(bytes, folder) {
   return commit
 }
 
-/** @param commit which one, or nothing for the newest */
-export async function download(folder, commit) {
-  const address = `https://codeload.github.com/${REPOSITORY}/tar.gz/${commit ?? 'refs/heads/main'}`
+/** The newest version that was released. What was merged after it may not be finished. */
+export async function newestRelease(ask = fetch) {
   let answer
-  try { answer = await fetch(address, { signal: AbortSignal.timeout(300_000) }) } catch { throw new Error('Could not reach github.com. Check your internet connection and try again.') }
+  try { answer = await ask(`https://github.com/${REPOSITORY}/releases/latest`, { redirect: 'manual', signal: AbortSignal.timeout(30_000) }) } catch { throw new Error(OFFLINE) }
+  const version = /\/releases\/tag\/(\d+\.\d+\.\d+)$/.exec(answer.headers.get('location') ?? '')?.[1]
+  if (!version) throw new Error('GitHub did not say which version is the newest. Try again in some minutes.')
+  return version
+}
+
+/** @param commit which one, or nothing for the newest release */
+export async function download(folder, commit) {
+  const address = `https://codeload.github.com/${REPOSITORY}/tar.gz/${commit ?? `refs/tags/${await newestRelease()}`}`
+  let answer
+  try { answer = await fetch(address, { signal: AbortSignal.timeout(300_000) }) } catch { throw new Error(OFFLINE) }
   if (!answer.ok) throw new Error(`GitHub answered ${answer.status} for ${address}. Try again in some minutes.`)
   return unpackDownload(Buffer.from(await answer.arrayBuffer()), folder)
 }
