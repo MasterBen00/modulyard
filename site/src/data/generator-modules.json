@@ -16,6 +16,11 @@
   "catalogue": [
     "contacts"
   ],
+  "charity": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "chat": [],
   "construction": [
     "contacts",

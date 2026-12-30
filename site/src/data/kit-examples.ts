@@ -102,6 +102,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Theatres, conferences, clubs and organisers',
     firstTask: 'Open What is on, choose the River Lights concert, and open its page as a guest.',
   },
+  'charity': {
+    name: 'Riverside Food Bank', folder: 'riverside-food-bank', flow: 'Appeal → Gift → Fund → Help',
+    audience: 'Charities, food banks, clubs and places of worship',
+    firstTask: 'Open Charity today, choose the kitchen appeal, and open its page as a giver.',
+  },
 };
 
 export function getKitExample(id: string) {
