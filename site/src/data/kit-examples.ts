@@ -117,6 +117,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Fruit, vegetable and grain farms, greenhouses, dairy, eggs and livestock',
     firstTask: 'Open Farm today, write down the work that is due, and bring in a harvest.',
   },
+  'law-office': {
+    name: 'Hill Street Law', folder: 'hill-street-law', flow: 'Conflict check → Letter signed → Dates and time → Bill',
+    audience: 'Law firms and solo lawyers, notaries, patent offices and legal clinics',
+    firstTask: 'Open a matter with a conflict check, send the engagement letter, and add a hearing to the court week.',
+  },
 };
 
 export function getKitExample(id: string) {

@@ -189,6 +189,15 @@ Follow [Car workshop](6-services.md#car-workshop) and [Repair shop](6-services.m
 
 Follow [Farm](6-services.md#farm) and [Stock](5-stock.md).
 
+## Law office
+
+1. The **Assistant** writes down who asked for help, and adds dates and papers.
+2. The **Lawyer** checks for conflicts, records time, confirms dates and makes bills.
+3. The **Office manager** chooses teams, rates and rules, and sees who has reached their goal.
+4. The **Accountant** takes payments, approves client money and compares it with the bank.
+
+Follow [Law office](6-services.md#law-office) and [Accounting](8-money.md#accounting).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -248,3 +257,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Charity | [Charity](6-services.md#charity) |
 | Car workshop | [Car workshop](6-services.md#car-workshop) |
 | Farm | [Farm](6-services.md#farm) |
+| Law office | [Law office](6-services.md#law-office) |

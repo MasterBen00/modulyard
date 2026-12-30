@@ -140,6 +140,9 @@ export const modules = [
   module('farm', 'Farm', 'Operations', 'Tractor',
     'Plan your fields, keep a work diary, and follow each harvest and each animal.',
     ['See each field through the year, and what is free.', 'Let a crop bring its own tasks, with seed and sprays from the stock.', 'Know when you may harvest, go into the field, or use the milk again.', 'Bring a harvest into the stock as a batch, with what it cost.', 'Show buyers where it grew, with a code on the box.', 'Keep a card for each animal: family, weight, medicines and births.']),
+  module('law', 'Law office', 'Operations', 'Scale',
+    'Open matters after a conflict check, never miss a court date, and keep client money apart.',
+    ['Check each new client against everybody the office ever met.', 'Keep a confidential matter for its own team, also in search and reports.', 'Count deadlines in working days, and let a second person confirm the critical ones.', 'Record time with a timer, and turn it into one bill.', 'Hold client money apart, with two people for every payment.', 'Let clients sign, read shared papers and send files on their own page.']),
 ];
 
 export const kits = kitsData;

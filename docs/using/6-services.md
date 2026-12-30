@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm) · [Law office](#law-office)
 
 ## Projects
 
@@ -231,5 +231,22 @@ To take bookings online, show the page in the settings and put its address on yo
 Sell the harvest as you sell other goods: it is in the stock.
 
 [All about farm](../modules/38-farm.md).
+
+## Law office
+
+1. In **Law office settings**, choose working days, holidays, how minutes are rounded, and the usual hourly rate.
+2. Add **Deadline rules** and **Letter templates**.
+3. Add a **Matter** with the client and the other side, and press **Check for conflicts**.
+4. Tick the opening checklist and move the matter to **Open**.
+5. Make the engagement letter and press **Send for signature**. The client signs it on their own page.
+6. Add hearings and deadlines. They appear in the **Court week**.
+7. Start the timer when you work on the matter, or add time by hand.
+8. Under **Bills**, make a draft from the time and expenses, and issue the invoice.
+9. Under **Client money**, write down what came in. A second person approves what goes out.
+10. At the end of each month, open **Compare client money** and enter the balance of the bank.
+
+Keep client money in a bank account of its own.
+
+[All about law office](../modules/39-law.md).
 
 Next: [People](7-people.md) · [All guides](README.md)
