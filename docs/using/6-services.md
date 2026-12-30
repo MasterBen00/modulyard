@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service)
 
 ## Projects
 
@@ -131,5 +131,17 @@ Orders and bills are at the [till](4-sell.md#point-of-sale). [All about the rest
 4. When it is ready, the customer is told. Take the payment and give it back.
 
 [All about the repair shop](../modules/31-repairs.md).
+
+## Field service
+
+**The first time.** In **Field service settings**, press **Add them** for the usual kinds of visits. Write your prices in **Kinds of visits**, and add who goes to customers under **Technicians**.
+
+1. **New visit**: choose the place of the customer, the kind of visit, and write what it is about.
+2. On the **Planning board**, press **Plan** and choose a free time, or drag the visit to a person and an hour.
+3. The technician opens **My visits** on the phone: **I am on my way**, **I am there**, the checklist, the parts, and **Finish the visit**.
+4. The customer gets the report. Press **Make the invoice** on the visit.
+5. For a visit every year, make a **Service plan**. It makes its visits and charges by itself.
+
+[All about field service](../modules/32-field-service.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

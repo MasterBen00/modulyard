@@ -40,12 +40,12 @@ Use it as it is, or generate your own app with only the parts you need.
 | Sell | CRM, sales, point of sale, website and online store, marketing, subscriptions |
 | Stock and supply | Catalogue, inventory, purchasing, manufacturing, delivery |
 | Services | Projects, bookings, rental, property, help desk, assets and maintenance |
-| For one trade | Restaurant, hotel, school, gym, repair shop |
+| For one trade | Restaurant, hotel, school, gym, repair shop, field service |
 | Money | Accounting, reports, risk and compliance |
 | People | HR, payroll, learning |
 | Work together | Contacts, documents and wiki, team chat, automation, AI helper |
 
-Fifteen starter kits choose the modules, roles and sample data for you: wholesale, retail, online shop, agency, salon, courier, factory, rental, property, training, restaurant, hotel, school, gym and repair shop.
+Starter kits choose the modules, roles and sample data for you: wholesale, retail, online shop, agency, salon, courier, factory, rental, property, training, restaurant, hotel, school, gym, repair shop and field service.
 
 **What is not there yet.** This is a first version. Outside services need your own account. Stripe, SSLCommerz, Twilio, and Google and Microsoft calendars are built in, but were tested with stand-ins and not with live accounts. Couriers, WhatsApp, banks and card terminals need a [connector of your own](docs/modules/21-connections.md#what-is-ready-and-what-you-bring). The phone app has been built for Android only. Have an accountant check the tax and payroll rules for your country before you rely on them. The open points are the unticked lines in [docs/modules/](docs/modules/).
 
@@ -96,7 +96,7 @@ Then open http://localhost:8088. `node dev.mjs down` stops it and keeps the data
 | `web` | The web app, in Vue |
 | `mobile` | The [phone app](mobile/README.md), in Flutter |
 | `site` | The [public website](site/README.md), in Astro |
-| `cli`, `kits` | The generator and the fifteen starter kits |
+| `cli`, `kits` | The generator and the starter kits |
 | `create` | The `npx create-modulyard` command |
 | `clients` | [Packages for other programs](clients/README.md), with those for Zapier and n8n |
 | `deploy` | What runs the app on a server |

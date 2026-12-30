@@ -25,6 +25,7 @@ export const kitFinderGroups = [
       { id: 'school', label: 'Their children go to our school' },
       { id: 'gym', label: 'They are members and train with us' },
       { id: 'repair-shop', label: 'They bring things for us to repair' },
+      { id: 'field-service', label: 'We go to them, to install, repair, or clean' },
     ],
   },
   {
@@ -132,6 +133,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Take things in and agree on a price', reason: 'Repair shop records what came in and lets customers accept the price on their phone.' },
       { label: 'Organize the workshop and parts', reason: 'Repair shop has a board, a clock, and tests, and takes parts from Inventory.' },
+    ],
+  },
+  'field-service': {
+    focuses: [
+      { label: 'Plan who goes where', reason: 'Field service has a board and a map, and finds free times that fit skills and distance.' },
+      { label: 'Finish visits on the phone and invoice them', reason: 'Field service gives technicians a checklist, parts, photos, and a signature, and puts the work on a bill.' },
     ],
   },
   courier: {

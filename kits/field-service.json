@@ -1,0 +1,80 @@
+{
+  "title": "Field service",
+  "about": "A planning board and map, technicians with a checklist on their phone, prices customers accept, parts from the van, service plans and a page for every visit, for heating, cooling, electricity, plumbing, lifts and cleaning.",
+  "modules": ["accounting", "fieldservice", "inventory", "purchasing", "hr", "marketing", "website", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Dispatcher",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "fieldservice.*.view": "ALL",
+        "fieldservice.desk.work": "ALL",
+        "fieldservice.money.record": "ALL",
+        "fieldservice.visit.create": "ALL",
+        "fieldservice.visit.edit": "ALL",
+        "fieldservice.site.create": "ALL",
+        "fieldservice.site.edit": "ALL",
+        "fieldservice.equipment.create": "ALL",
+        "fieldservice.equipment.edit": "ALL",
+        "fieldservice.plan.create": "ALL",
+        "fieldservice.plan.edit": "ALL",
+        "inventory.*.view": "ALL",
+        "accounting.invoice.view": "ALL"
+      }
+    },
+    {
+      "name": "Technician",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "fieldservice.*.view": "ALL",
+        "fieldservice.visits.work": "ALL",
+        "fieldservice.equipment.create": "ALL",
+        "fieldservice.equipment.edit": "ALL",
+        "inventory.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Service manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*": "ALL",
+        "fieldservice.*": "ALL",
+        "fieldservice.settings.*": "NONE",
+        "inventory.*": "ALL",
+        "inventory.settings.*": "NONE",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "accounting.invoice.view": "ALL",
+        "marketing.*": "ALL",
+        "hr.employee.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "fieldservice.*.view": "ALL",
+        "fieldservice.money.record": "ALL",
+        "fieldservice.reports.see": "ALL",
+        "purchasing.*.view": "ALL",
+        "inventory.*.view": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/fieldservice/board", "title": "Planning board", "icon": "i-lucide-calendar-range", "permission": "fieldservice.desk.work" },
+    { "to": "/fieldservice/day", "title": "My visits", "icon": "i-lucide-route", "permission": "fieldservice.visits.work" },
+    { "to": "/r/fieldservice.visit", "title": "All visits", "icon": "i-lucide-calendar-check", "permission": "fieldservice.visit.view" },
+    { "to": "/r/fieldservice.plan", "title": "Service plans", "icon": "i-lucide-calendar-sync", "permission": "fieldservice.plan.view" },
+    { "to": "/r/fieldservice.site", "title": "Places of customers", "icon": "i-lucide-map-pin-house", "permission": "fieldservice.site.view" },
+    { "to": "/r/inventory.receipt", "title": "Parts coming in", "icon": "i-lucide-package-check", "permission": "inventory.receipt.view" }
+  ]
+}

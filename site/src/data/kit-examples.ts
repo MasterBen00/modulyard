@@ -82,6 +82,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Repair shops for phones, computers, bicycles, and more',
     firstTask: 'Open Board, choose a repair, and follow it from the price the customer accepted to the invoice.',
   },
+  'field-service': {
+    name: 'Service Desk', folder: 'service-desk', flow: 'Ask → Plan → Visit → Invoice',
+    audience: 'Heating, cooling, electrical, plumbing, and cleaning companies',
+    firstTask: 'Open Planning board, plan a waiting visit, then open it as the technician would on a phone.',
+  },
 };
 
 export function getKitExample(id: string) {

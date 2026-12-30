@@ -334,5 +334,27 @@
       "Accountant"
     ],
     "icon": "Hammer"
+  },
+  {
+    "id": "field-service",
+    "title": "Field service",
+    "description": "A planning board and map, technicians with a checklist on their phone, prices customers accept, parts from the van, service plans and a page for every visit, for heating, cooling, electricity, plumbing, lifts and cleaning.",
+    "modules": [
+      "accounting",
+      "fieldservice",
+      "inventory",
+      "purchasing",
+      "hr",
+      "marketing",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Dispatcher",
+      "Technician",
+      "Service manager",
+      "Accountant"
+    ],
+    "icon": "MapPinHouse"
   }
 ]
