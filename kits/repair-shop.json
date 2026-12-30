@@ -1,0 +1,89 @@
+{
+  "title": "Repair shop",
+  "about": "Intake at the counter, a board, prices customers accept on their phone, parts from the stock, the clock, tests, warranty and a page for every repair, for shops that repair phones, computers, bicycles, cars or appliances.",
+  "modules": ["accounting", "repairs", "inventory", "purchasing", "pos", "hr", "marketing", "website", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Counter",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "contacts.contact.export": "NONE",
+        "catalogue.*.view": "ALL",
+        "repairs.*.view": "ALL",
+        "repairs.desk.work": "ALL",
+        "repairs.money.record": "ALL",
+        "repairs.job.create": "ALL",
+        "repairs.job.edit": "ALL",
+        "repairs.device.create": "ALL",
+        "repairs.device.edit": "ALL",
+        "repairs.loan.create": "ALL",
+        "repairs.loan.edit": "ALL",
+        "repairs.loaner.edit": "ALL",
+        "inventory.*.view": "ALL",
+        "accounting.invoice.view": "ALL",
+        "pos.sale.create": "ALL",
+        "pos.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Technician",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "catalogue.*.view": "ALL",
+        "repairs.*.view": "ALL",
+        "repairs.bench.work": "ALL",
+        "repairs.job.edit": "ALL",
+        "repairs.device.edit": "ALL",
+        "repairs.work.create": "ALL",
+        "repairs.work.edit": "OWN",
+        "inventory.*.view": "ALL"
+      }
+    },
+    {
+      "name": "Workshop manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*": "ALL",
+        "repairs.*": "ALL",
+        "repairs.settings.*": "NONE",
+        "inventory.*": "ALL",
+        "inventory.settings.*": "NONE",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "pos.*": "ALL",
+        "pos.settings.*": "NONE",
+        "accounting.invoice.view": "ALL",
+        "marketing.*": "ALL",
+        "hr.employee.view": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "repairs.job.view": "ALL",
+        "repairs.device.view": "ALL",
+        "repairs.fault.view": "ALL",
+        "repairs.kind.view": "ALL",
+        "repairs.money.record": "ALL",
+        "repairs.reports.see": "ALL",
+        "purchasing.*.view": "ALL",
+        "inventory.*.view": "ALL",
+        "pos.*.view": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/repairs/board", "title": "Board", "icon": "i-lucide-square-kanban", "permission": "repairs.job.view" },
+    { "to": "/repairs/new", "title": "Take something in", "icon": "i-lucide-package-plus", "permission": "repairs.desk.work" },
+    { "to": "/repairs/waiting", "title": "Waiting for customers", "icon": "i-lucide-hourglass", "permission": "repairs.desk.work" },
+    { "to": "/repairs/parts", "title": "Missing parts", "icon": "i-lucide-package-search", "permission": "repairs.bench.work" },
+    { "to": "/r/repairs.fault", "title": "Price list", "icon": "i-lucide-tags", "permission": "repairs.fault.view" },
+    { "to": "/r/inventory.receipt", "title": "Parts coming in", "icon": "i-lucide-package-check", "permission": "inventory.receipt.view" }
+  ]
+}
