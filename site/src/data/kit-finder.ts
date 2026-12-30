@@ -33,6 +33,7 @@ export const kitFinderGroups = [
       { id: 'car-workshop', label: 'We repair cars' },
       { id: 'farm', label: 'We grow food or keep animals' },
       { id: 'law-office', label: 'We are a law office' },
+      { id: 'laundry', label: 'We run a laundry or dry cleaner' },
     ],
   },
   {
@@ -188,6 +189,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Matters and court dates', reason: 'Law office checks for conflicts, counts deadlines and shows the court week.' },
       { label: 'Time, bills and client money', reason: 'Law office turns time into bills, and keeps client money apart from yours.' },
+    ],
+  },
+  'laundry': {
+    focuses: [
+      { label: 'Counter and tags', reason: 'Laundry takes orders, prints a tag for each piece and shows where it is.' },
+      { label: 'Rounds and hotel linen', reason: 'Laundry plans collection rounds, and counts and bills linen for hotels and restaurants.' },
     ],
   },
   courier: {

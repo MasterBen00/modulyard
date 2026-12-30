@@ -504,5 +504,25 @@
       "Accountant"
     ],
     "icon": "Scale"
+  },
+  {
+    "id": "laundry",
+    "title": "Laundry",
+    "description": "A fast counter, numbered garment tags, machine loads, collection and delivery rounds, prepaid packages, claims and monthly linen bills.",
+    "modules": [
+      "contacts",
+      "catalogue",
+      "accounting",
+      "laundry",
+      "reports"
+    ],
+    "roles": [
+      "Counter",
+      "Laundry worker",
+      "Driver",
+      "Laundry manager",
+      "Accountant"
+    ],
+    "icon": "WashingMachine"
   }
 ]

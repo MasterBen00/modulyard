@@ -128,6 +128,7 @@ For another business, change `wholesale` to one of these:
 | `car-workshop` | garages, tyre shops, van and motorcycle workshops |
 | `farm` | fruit, vegetable and grain farms, greenhouses, dairy, eggs and livestock |
 | `law-office` | law firms and solo lawyers, notaries and legal clinics |
+| `laundry` | laundries, dry cleaners and linen services |
 
 Not sure? The [kit finder](https://modulyard.baniamin.com/kits/find/) asks a few questions. To add a module to a kit, put both in the command: `--kit wholesale --modules crm`.
 

@@ -122,6 +122,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Law firms and solo lawyers, notaries, patent offices and legal clinics',
     firstTask: 'Open a matter with a conflict check, send the engagement letter, and add a hearing to the court week.',
   },
+  'laundry': {
+    name: 'Corner Laundry', folder: 'corner-laundry', flow: 'Order → Tags → Machine → Ready → Handed out',
+    audience: 'Laundries, dry cleaners, ironing and alteration shops, and linen services for hotels',
+    firstTask: 'Take an order with three pieces, print the tags, and bring them through the steps to the counter.',
+  },
 };
 
 export function getKitExample(id: string) {

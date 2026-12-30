@@ -367,6 +367,20 @@ jobs:
           node dev.mjs full
           node dev.mjs e2e law-office-kit.spec.ts --workers=1
 
+  laundry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Laundry kit and rehearse a day
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-laundry" --name "Laundry Release Check" --kit laundry
+          cd "$RUNNER_TEMP/modulyard-laundry"
+          node dev.mjs full
+          node dev.mjs e2e laundry-kit.spec.ts --workers=1
+
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15
