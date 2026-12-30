@@ -30,7 +30,7 @@ There is no online account to sign up for. You install the app, and your data st
 |---|---|
 | [Sell](4-sell.md) | CRM, marketing, items and prices, sales, point of sale, website, subscriptions |
 | [Buy, store, make and deliver](5-stock.md) | Purchasing, stock, manufacturing, delivery |
-| [Services](6-services.md) | Projects, bookings, rental, property, assets, help desk, restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy |
+| [Services](6-services.md) | Projects, bookings, rental, property, assets, help desk, restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets |
 | [People](7-people.md) | HR, payroll, learning |
 | [Money and control](8-money.md) | Accounting, reports, risk and compliance |
 | [Work together](9-work-together.md) | Contacts, documents, team chat, automation, connections, AI helper |

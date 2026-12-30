@@ -32,6 +32,11 @@
     "contacts"
   ],
   "documents": [],
+  "events": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "fieldservice": [
     "contacts",
     "catalogue",

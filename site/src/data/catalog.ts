@@ -128,6 +128,9 @@ export const modules = [
   module('pharmacy', 'Pharmacy', 'Operations', 'Pill',
     'Check, label, and hand out prescriptions, and keep the records behind them.',
     ['Compare each prescription with allergies, age, and other medicines that your pharmacist wrote down.', 'Print labels with the dose, and take batches that expire first.', 'Keep a book of controlled medicines that nobody can change afterwards.', 'Split the price between patient and insurer, and send claims.', 'Remind patients before a medicine is used up, and let them ask for more.', 'Stop the till and the online store from selling what needs a prescription.']),
+  module('events', 'Events and tickets', 'Operations', 'Ticket',
+    'Plan events, sell tickets with or without seats, and let guests in.',
+    ['Draw the rows of your hall, and let guests choose their seats.', 'Sell on your own page, at the counter and on the phone from the same places.', 'Give discount codes, and offer free places to the waiting list by itself.', 'Scan tickets at the door, also when the connection is gone.', 'Tell all guests when the time changes, and give card payments back.', 'See what each event brought after its costs.']),
 ];
 
 export const kits = kitsData;

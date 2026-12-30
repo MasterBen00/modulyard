@@ -24,7 +24,7 @@ export const groups: { title: string; text: string; pages: Listed[] }[] = [
     { file: 'using/4-sell.md', slug: 'sell', summary: 'Deals, quotes, orders, the till, the online store, and subscriptions.' },
     { file: 'using/11-online-store.md', slug: 'online-store', short: 'Online store', summary: 'Products, payment, delivery, and going online with your own shop.' },
     { file: 'using/5-stock.md', slug: 'buy-store-make-deliver', short: 'Stock and delivery', summary: 'Purchasing, stock, manufacturing, and delivery.' },
-    { file: 'using/6-services.md', slug: 'services', summary: 'Projects, bookings, rental, property, assets, the help desk, and restaurant, hotel, school, gym, repair shop, field service, construction, and pharmacy.' },
+    { file: 'using/6-services.md', slug: 'services', summary: 'Projects, bookings, rental, property, assets, the help desk, and restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, and events and tickets.' },
     { file: 'using/7-people.md', slug: 'people', summary: 'Employees, leave, payroll, and learning.' },
     { file: 'using/8-money.md', slug: 'money', short: 'Money', summary: 'Invoices, payments, the books, reports, and compliance.' },
     { file: 'using/9-work-together.md', slug: 'work-together', summary: 'Contacts, documents, team chat, automation, and connections.' },

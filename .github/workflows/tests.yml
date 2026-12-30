@@ -297,6 +297,20 @@ jobs:
           node dev.mjs full
           node dev.mjs e2e pharmacy-kit.spec.ts --workers=1
 
+  events:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Events kit and rehearse an evening
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-events" --name "Events Release Check" --kit events
+          cd "$RUNNER_TEMP/modulyard-events"
+          node dev.mjs full
+          node dev.mjs e2e events-kit.spec.ts --workers=1
+
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -1,0 +1,72 @@
+{
+  "title": "Events and tickets",
+  "about": "Halls with a plan of the seats, events with kinds of tickets, a page where guests buy and choose their seats, codes, a waiting list, a box office, a door that scans without a connection, badges, and the result of each event, next to a website and newsletters.",
+  "modules": ["accounting", "events", "website", "marketing", "hr", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Event manager",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*.view": "ALL",
+        "events.*": "ALL",
+        "events.settings.*": "NONE",
+        "website.*": "ALL",
+        "website.settings.*": "NONE",
+        "marketing.*": "ALL",
+        "marketing.settings.*": "NONE",
+        "accounting.payment.*": "ALL",
+        "accounting.payment.archive": "NONE"
+      }
+    },
+    {
+      "name": "Box office",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "catalogue.*.view": "ALL",
+        "events.event.view": "ALL",
+        "events.hall.view": "ALL",
+        "events.code.view": "ALL",
+        "events.booking.view": "ALL",
+        "events.booking.edit": "ALL",
+        "events.ticket.view": "ALL",
+        "events.ticket.edit": "ALL",
+        "events.waiting.view": "ALL",
+        "events.waiting.edit": "ALL",
+        "events.desk.sell": "ALL",
+        "events.door.work": "ALL",
+        "accounting.payment.view": "ALL"
+      }
+    },
+    {
+      "name": "Door",
+      "permissions": {
+        "events.event.view": "ALL",
+        "events.door.work": "ALL"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "events.event.view": "ALL",
+        "events.booking.view": "ALL",
+        "events.money.change": "ALL",
+        "events.reports.see": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/events/on", "title": "What is on", "icon": "i-lucide-calendar-check", "permission": "events.event.view" },
+    { "to": "/r/events.event", "title": "Events", "icon": "i-lucide-calendar-heart", "permission": "events.event.view" },
+    { "to": "/r/events.booking", "title": "Bookings", "icon": "i-lucide-receipt-text", "permission": "events.booking.view" },
+    { "to": "/r/events.ticket", "title": "Tickets", "icon": "i-lucide-ticket", "permission": "events.ticket.view" },
+    { "to": "/r/events.waiting", "title": "Waiting list", "icon": "i-lucide-hourglass", "permission": "events.waiting.view" },
+    { "to": "/r/events.hall", "title": "Halls", "icon": "i-lucide-armchair", "permission": "events.hall.view" }
+  ]
+}

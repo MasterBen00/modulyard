@@ -28,6 +28,7 @@ export const kitFinderGroups = [
       { id: 'field-service', label: 'We go to them, to install, repair, or clean' },
       { id: 'construction', label: 'We build or renovate for them' },
       { id: 'pharmacy', label: 'We hand out medicines' },
+      { id: 'events', label: 'We sell tickets for events' },
     ],
   },
   {
@@ -153,6 +154,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Prescriptions with checks and labels', reason: 'Pharmacy compares each prescription with your own list and prints the labels.' },
       { label: 'Controlled medicines, insurers and fridges', reason: 'Pharmacy keeps the book of controlled medicines, claims, and temperatures next to your stock and till.' },
+    ],
+  },
+  'events': {
+    focuses: [
+      { label: 'Seats, tickets and a door', reason: 'Events and tickets draws the hall, sells each seat once, and scans at the door.' },
+      { label: 'Conferences with questions and badges', reason: 'Events and tickets asks each guest your questions and prints the badges.' },
     ],
   },
   courier: {

@@ -400,5 +400,25 @@
       "Accountant"
     ],
     "icon": "Pill"
+  },
+  {
+    "id": "events",
+    "title": "Events and tickets",
+    "description": "Halls with a plan of the seats, events with kinds of tickets, a page where guests buy and choose their seats, codes, a waiting list, a box office, a door that scans without a connection, badges, and the result of each event, next to a website and newsletters.",
+    "modules": [
+      "accounting",
+      "events",
+      "website",
+      "marketing",
+      "hr",
+      "reports"
+    ],
+    "roles": [
+      "Event manager",
+      "Box office",
+      "Door",
+      "Accountant"
+    ],
+    "icon": "Ticket"
   }
 ]
