@@ -39,7 +39,7 @@ class EasyPostTest extends ConnectorKit {
             assertThat(a.path()).isEqualTo("/v2/shipments");
             assertThat(a.headers()).containsEntry("authorization", "Basic " + Base64.getEncoder().encodeToString("EZTKmade-up-key:".getBytes(StandardCharsets.UTF_8)));
             // Ounces and inches, rounded up, so that the label is never too small for the parcel.
-            assertThat(a.body()).contains("\"weight\":53.0", "\"length\":7.9", "\"zip\":\"90277\"", "\"company\":\"Shop\"");
+            assertThat(a.body()).contains("\"weight\":\"53.0\"", "\"length\":\"7.9\"", "\"zip\":\"90277\"", "\"company\":\"Shop\"");
         });
         assertThatThrownBy(() -> ask("rates", Map.of("weight", "0"), "r")).isInstanceOf(Connector.Refused.class).hasMessageContaining("weight");
     }
