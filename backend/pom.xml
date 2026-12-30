@@ -54,6 +54,7 @@
     <module>modules/farm</module>
     <module>modules/law</module>
     <module>modules/laundry</module>
+    <module>modules/storerooms</module>
     <module>modules/property</module>
     <module>app</module>
     <!-- Your own modules follow. Keep this line: an upgrade changes what is above it. -->
@@ -273,6 +274,11 @@
       <dependency>
         <groupId>com.modulyard</groupId>
         <artifactId>modulyard-laundry</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.modulyard</groupId>
+        <artifactId>modulyard-storerooms</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

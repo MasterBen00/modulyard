@@ -127,6 +127,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Laundries, dry cleaners, ironing and alteration shops, and linen services for hotels',
     firstTask: 'Take an order with three pieces, print the tags, and bring them through the steps to the counter.',
   },
+  'storage-rooms': {
+    name: 'Safe Corner Storage', folder: 'safe-corner-storage', flow: 'Plan → Rent and sign → Door code → Monthly bill',
+    audience: 'Self storage houses, container yards and companies that keep goods for others',
+    firstTask: 'Draw a floor with rooms, rent one out with a deposit, and see the code that opens the door.',
+  },
 };
 
 export function getKitExample(id: string) {

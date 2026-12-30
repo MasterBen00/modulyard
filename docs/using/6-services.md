@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm) · [Law office](#law-office) · [Laundry](#laundry)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm) · [Law office](#law-office) · [Laundry](#laundry) · [Storage for others](#storage-for-others)
 
 ## Projects
 
@@ -263,5 +263,19 @@ Keep client money in a bank account of its own.
 10. For a hotel, add a **Linen contract**, count what comes and goes, and post the bill of the month.
 
 [All about laundry](../modules/40-laundry.md).
+
+## Storage for others
+
+1. Under **Houses**, add your house with its address, hours, terms, and the days for reminders and blocking.
+2. Add the **Floors** and **Rooms**, each room with its size, price and deposit.
+3. Open **Plan of the rooms**, click a free room and rent it to a customer.
+4. Open the contract. The first bill, the code for the door and the address of the customer's own page are there.
+5. Turn on **Offer rooms online** in the house to let people rent and sign by themselves.
+6. Rent is billed by itself on the first of the month.
+7. Look at **Storage today** every morning for who comes, who leaves and who is late.
+8. When somebody leaves, choose **Check the room and end** on the contract. What is owed comes out of the deposit.
+9. For boxes that you keep, add **Kept goods** and print the labels. Customers ask for them back on their own page.
+
+[All about storage for others](../modules/41-storerooms.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

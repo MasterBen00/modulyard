@@ -207,6 +207,15 @@ Follow [Law office](6-services.md#law-office) and [Accounting](8-money.md#accoun
 
 Follow [Laundry](6-services.md#laundry) and [Accounting](8-money.md#accounting).
 
+## Storage
+
+1. The **Front desk** rents out rooms, takes notices and answers customers.
+2. The **Caretaker** checks rooms, does the rounds and handles kept boxes.
+3. The **Store manager** sets houses, prices and terms, and decides about late payers.
+4. The **Accountant** follows bills and gives deposits back.
+
+Follow [Storage for others](6-services.md#storage-for-others) and [Accounting](8-money.md#accounting).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -268,3 +277,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Farm | [Farm](6-services.md#farm) |
 | Law office | [Law office](6-services.md#law-office) |
 | Laundry | [Laundry](6-services.md#laundry) |
+| Storage for others | [Storage for others](6-services.md#storage-for-others) |

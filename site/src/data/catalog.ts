@@ -146,6 +146,9 @@ export const modules = [
   module('laundry', 'Laundry', 'Operations', 'WashingMachine',
     'Tag every piece, know where it hangs, and hand it out only when it is ready and paid.',
     ['Take an order in seconds, priced per piece or per kilo.', 'Print a numbered tag for every piece and follow it by scanning.', 'Fill machines by program, and stop a piece that cannot take the heat.', 'Promise only days that still have room.', 'Sell prepaid packages, and handle claims with a decision on record.', 'Collect and deliver in rounds, and count linen for hotels every month.']),
+  module('storerooms', 'Storage for others', 'Operations', 'Warehouse',
+    'Rent out rooms by the month, let people in with their own code, and bill them all at once.',
+    ['See on a plan which rooms are free, rented or late with paying.', 'Let people rent, sign and pay on your website in one go.', 'Give each person a code for the door, and block it when a bill stays open.', 'Bill every contract of the month with one button.', 'Hold deposits apart and use them only for what is owed.', 'Keep pallets and boxes for others, with labels and orders to send them back.']),
 ];
 
 export const kits = kitsData;

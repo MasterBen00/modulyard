@@ -131,6 +131,8 @@ test('The floor checks care labels and the manager decides a damage claim', asyn
     await manager.getByText('Open a claim', { exact: true }).click()
     await manager.getByLabel('What happened').fill('Seam split')
     await manager.getByRole('button', { name: 'Save claim' }).click()
+    // The form empties once the claim is saved.
+    await expect(manager.getByLabel('What happened')).toHaveValue('')
     const { rows } = await kitRequest<{ rows: { id: string }[] }>(manager, '/api/records/laundry.claim/find', 'POST', { search: tag })
     const id = rows[0]!.id
     await kitRequest(worker, `${API}/claims/${id}/decide`, 'POST', { decision: 'DECLINED', reason: 'Asked' }, 403)
