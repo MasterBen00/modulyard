@@ -64,9 +64,10 @@ class HrController {
     private final Pages pages;
     private final Settings settings;
     private final BangladeshStart start;
+    private final CountryStart countryStart;
     private final Planning planning;
 
-    HrController(Records records, People people, Clock clock, Leave leave, Claims claims, Decisions decisions, PrivateDetails details, Contracts contracts, Checklists checklists, Pages pages, Settings settings, BangladeshStart start, Planning planning) {
+    HrController(Records records, People people, Clock clock, Leave leave, Claims claims, Decisions decisions, PrivateDetails details, Contracts contracts, Checklists checklists, Pages pages, Settings settings, BangladeshStart start, CountryStart countryStart, Planning planning) {
         this.records = records;
         this.people = people;
         this.clock = clock;
@@ -79,6 +80,7 @@ class HrController {
         this.pages = pages;
         this.settings = settings;
         this.start = start;
+        this.countryStart = countryStart;
         this.planning = planning;
     }
 
@@ -407,4 +409,15 @@ class HrController {
     @PostMapping("/api/hr/start/bangladesh")
     @Transactional
     public void startBangladesh(@RequestBody BangladeshStart.Wish wish) { start.start(wish); }
+
+    @GetMapping("/api/hr/start")
+    @Transactional(readOnly = true)
+    public CountryStart.About countryStart() {
+        Actor.current().require(Settings.MANAGE);
+        return countryStart.about();
+    }
+
+    @PostMapping("/api/hr/start")
+    @Transactional
+    public void startCountry(@RequestBody CountryStart.Wish wish) { countryStart.start(wish); }
 }

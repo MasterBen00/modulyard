@@ -61,7 +61,7 @@ public class Setup {
     public Settings settings() {
         Actor.current().requireCompany();
         var templates = Charts.ALL.stream().map(c -> new Template(c.key(), c.title(), c.accounts().size(), c.taxSource())).toList();
-        var suggested = companies.get().countryCode().equals("BD") ? "bangladesh" : "general";
+        var suggested = Charts.forCountry(companies.get().countryCode()).key();
         var row = db.fetchOne("SELECT locked_until, round_to, payment_days, reminder_days, late_fee_percent, late_fee_days, late_fee_post, pay_online, payout_account_id, tax_by_payment FROM accounting.settings");
         if (row == null) return new Settings(false, templates, suggested, null, null, 30, List.of(), null, 0, false, true, null, false);
         return new Settings(true, templates, suggested, row.get(0, LocalDate.class), row.get(1, BigDecimal.class), row.get(2, Integer.class), List.of(row.get(3, Integer[].class)), row.get(4, BigDecimal.class), row.get(5, Integer.class), row.get(6, Boolean.class), row.get(7, Boolean.class), row.get(8, UUID.class), row.get(9, Boolean.class));

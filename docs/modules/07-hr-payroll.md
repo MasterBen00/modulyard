@@ -146,6 +146,14 @@ Content-Type: application/json
 
 `com.modulyard.hr.WorkRecords` gives, for a person and a period, contracts, days and hours, leave, holidays and claims to repay. Its Javadoc says what each figure means. The events `ClaimApproved` and `ClaimRepaid` tell other modules about claims.
 
+## Other countries
+
+HR settings offers a working week and the least yearly leave of the law: 5.6 weeks in the United Kingdom (at most 28 days), 4 weeks in the European Union, and one day for every 20 days worked in India. In the United States no law of the whole country gives paid leave, so only the week is made. They were read on 30 December 2026 and **no lawyer has checked them**.
+
+In India only people who worked 180 days in the calendar year have a right to it. The app does not check that limit.
+
+Income tax and social insurance on wages are not included for these countries. Add your own lines and rates in the pay structure, or keep payroll with your accountant.
+
 ## Bangladesh starting settings
 
 Read on 24 December 2026. **A professional must review these before real use.** They are offered from 10 April 2026, the day of the last amendment read.
