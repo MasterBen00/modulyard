@@ -8,6 +8,8 @@ export type Kind = 'TEXT' | 'LONG_TEXT' | 'EMAIL' | 'PHONE' | 'WHOLE_NUMBER' | '
 export interface Field {
   name: string
   title: string
+  /** What somebody could type, taken out of the title. */
+  example?: string
   kind: Kind
   required: boolean
   readOnly: boolean
@@ -61,7 +63,15 @@ export interface Filter { field: string; operator: string; value: unknown }
 export interface ListState { search: string; filters: Filter[]; sort: string; archived: boolean; columns: string[]; view?: 'list' | 'group' | 'board' | 'calendar'; by?: string }
 export interface Group { value: unknown; label: string | null; count: number }
 
-export const typesQuery = queryOptions({ queryKey: ['types'], queryFn: () => get<RecordType[]>('/api/records'), staleTime: 60_000 })
+const typed: Kind[] = ['TEXT', 'LONG_TEXT', 'EMAIL', 'PHONE', 'WHOLE_NUMBER', 'DECIMAL', 'MONEY', 'TAGS']
+const plain = (field: Field): Field => {
+  const [, title, example] = (typed.includes(field.kind) && /^(.+?),? such as:? (.+)$/.exec(field.title)) || []
+  return { ...field, ...(title ? { title, example } : {}), lines: (field.lines ?? []).map(plain) }
+}
+/** "Not before, such as 09:00" is a good hint in an empty box and a bad name for a column. */
+export const plainTitles = (types: RecordType[]) => types.map((t) => ({ ...t, fields: t.fields.map(plain) }))
+
+export const typesQuery = queryOptions({ queryKey: ['types'], queryFn: async () => plainTitles(await get<RecordType[]>('/api/records')), staleTime: 60_000 })
 
 export const isNumber = (field: Field) => ['WHOLE_NUMBER', 'DECIMAL', 'MONEY'].includes(field.kind)
 

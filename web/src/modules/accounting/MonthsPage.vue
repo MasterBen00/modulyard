@@ -44,12 +44,12 @@ async function go() {
   <PageHeader title="Close months" note="Nothing can be posted in a closed month, so figures you have reported stay the same."><UButton v-if="can('accounting.close_step.view')" color="neutral" variant="outline" icon="i-lucide-list-checks" to="/r/accounting.close_step">Month-end steps</UButton></PageHeader>
   <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
   <div v-else class="panel max-w-4xl overflow-x-auto">
-    <table class="table">
-      <thead><tr><th>Month</th><th class="text-right">Entries</th><th class="text-right">Drafts</th><th class="text-right">Bank lines to match</th><th><span class="sr-only">Close or open</span></th></tr></thead>
+    <table class="table stack">
+      <thead class="max-sm:sr-only!"><tr><th>Month</th><th class="text-right">Entries</th><th class="text-right">Drafts</th><th class="text-right">Bank lines to match</th><th><span class="sr-only">Close or open</span></th></tr></thead>
       <tbody>
         <tr v-for="m in data" :key="m.month">
           <td class="whitespace-nowrap"><span class="font-medium">{{ title(m.month) }}</span> <UBadge v-if="m.closed" color="neutral" variant="outline" class="ml-1 rounded-full" icon="i-lucide-lock">Closed</UBadge></td>
-          <td class="text-right tabular-nums">{{ formatNumber(m.entries) }}</td><td class="text-right tabular-nums" :class="m.drafts > 0 && 'text-bad'">{{ formatNumber(m.drafts) }}</td><td class="text-right tabular-nums">{{ formatNumber(m.unmatched) }}</td>
+          <td class="text-right tabular-nums" data-label="Entries">{{ formatNumber(m.entries) }}</td><td class="text-right tabular-nums" data-label="Drafts" :class="m.drafts > 0 && 'text-bad'">{{ formatNumber(m.drafts) }}</td><td class="text-right tabular-nums" data-label="Bank lines to match">{{ formatNumber(m.unmatched) }}</td>
           <td class="text-right whitespace-nowrap">
             <UButton color="neutral" variant="ghost" :aria-pressed="looking === m.month" :aria-label="`Steps of ${title(m.month)}`" @click="chosen = m.month">Steps</UButton>
             <UButton v-if="m.month === next" @click="asking = m">Close</UButton>

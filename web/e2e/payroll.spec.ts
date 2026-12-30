@@ -50,6 +50,7 @@ test('a month is paid from the first structure to the payslip', async ({ page, b
   await page.goto('/r/hr.employee/new')
   await page.getByRole('textbox', { name: 'Name (required)' }).fill('Wren Worker')
   await page.getByLabel('Joined on').fill('2025-01-01')
+  await page.getByRole('button', { name: /more fields/ }).click()
   await page.getByLabel('Signs in as').fill('Wren')
   await page.getByRole('option', { name: 'Wren Worker' }).click()
   await page.getByRole('button', { name: 'Save' }).click()

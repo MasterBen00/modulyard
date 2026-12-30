@@ -63,6 +63,8 @@ Each module describes its figures, checks and undo rules once, in one class call
 
 ## Alerts
 
+Nobody has to set this up: once a week, every figure of last week is compared with the 8 weeks before it. The ones far from usual are in the summary on the home page, for people whose role has "Hear about figures that are far from usual" and includes the figure. A figure that was mostly empty before is left out.
+
 Under "Figures and goals", each person adds their own alerts: a figure above or below a limit, or far from usual. They are checked every morning with the rights the person has that day. A message comes once, and again only after the figure came back to normal. "Far from usual" compares the last 7 days with the 8 weeks before: more than 3 times the usual difference between weeks, and at least a tenth.
 
 ## Goals

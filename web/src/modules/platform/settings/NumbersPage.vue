@@ -2,6 +2,8 @@
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { get, put } from '../../../core/api'
+import FindBox from '../../../core/ui/FindBox.vue'
+import { matches } from '../../../core/ui/find'
 import ModalDialog from '../../../core/ui/ModalDialog.vue'
 import PageHeader from '../../../core/ui/PageHeader.vue'
 import TextField from '../../../core/ui/TextField.vue'
@@ -13,6 +15,7 @@ interface Series { kind: string; title: string; look: Look }
 const client = useQueryClient()
 const form = useForm()
 const { data, error } = useQuery({ queryKey: ['numbers'], queryFn: () => get<Series[]>('/api/number-series') })
+const typed = ref('')
 const editing = ref<Series | null>(null)
 const digits = computed({ get: () => String(editing.value!.look.digits), set: (v) => { editing.value!.look.digits = Number(v) || 0 } })
 const example = (l: Look) => [l.prefix || '…', l.byBranch ? 'BRANCH' : '', l.yearly ? new Date().getFullYear() : '', '1'.padStart(Math.min(Math.max(l.digits, 1), 9), '0')].filter(Boolean).join('-')
@@ -29,13 +32,16 @@ async function save() {
   <PageHeader title="Document numbers" note="How new documents are numbered. Numbers follow each other without gaps, and documents that have one keep it." />
   <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
   <UEmpty v-else-if="data?.length === 0" icon="i-lucide-hash" title="Nothing is numbered yet" description="Modules such as accounting add their documents here." class="max-w-3xl" />
-  <div v-else class="panel max-w-3xl overflow-x-auto">
-    <table class="table">
+  <template v-else>
+  <FindBox v-model="typed" label="Search documents" />
+  <div class="panel max-w-3xl overflow-x-auto">
+    <table class="table stack">
       <thead><tr><th>Document</th><th>Looks like</th><th><span class="sr-only">Change</span></th></tr></thead>
-      <tbody><tr v-for="s in data" :key="s.kind"><td class="font-medium">{{ s.title }}</td><td class="tabular-nums whitespace-nowrap">{{ example(s.look) }}</td>
+      <tbody><tr v-for="s in data?.filter((x) => matches(typed, x.title, x.look.prefix))" :key="s.kind"><td class="font-medium">{{ s.title }}</td><td class="tabular-nums whitespace-nowrap" data-label="Looks like">{{ example(s.look) }}</td>
         <td class="text-right"><UButton color="neutral" variant="outline" :aria-label="`Change ${s.title}`" @click="editing = JSON.parse(JSON.stringify(s))">Change</UButton></td></tr></tbody>
     </table>
   </div>
+  </template>
   <ModalDialog v-if="editing" :title="editing.title" @close="editing = null">
     <form class="space-y-4" novalidate @submit.prevent="save">
       <TextField v-model="editing.look.prefix" label="Starts with" maxlength="8" :error="form.fields.value.prefix" />

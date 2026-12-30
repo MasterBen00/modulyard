@@ -42,7 +42,7 @@ const start = () => form.submit(async () => { await router.push(`/inventory/roun
       <h2 class="font-semibold">New round</h2>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label class="block text-sm"><span class="mb-1.5 block font-medium">Warehouse</span><select v-model="warehouse" class="input" aria-label="Warehouse"><option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.values.name }}</option></select></label>
-        <div class="text-sm"><p class="mb-1.5 font-medium">Only this zone</p><LinkInput v-model="zone" link-to="inventory.location" :where="`warehouseId=${warehouse}`" label="Only this zone" /></div>
+        <div class="text-sm"><p class="mb-1.5 font-medium">Only this zone</p><LinkInput v-model="zone" link-to="inventory.location" :where="`warehouseId=${warehouse}`" name="Only this zone" /></div>
       </div>
       <p v-if="!data.waiting.length" class="text-sm text-quiet">Nothing waits to be fetched here. Goods show up once they are reserved for a delivery.</p>
       <template v-else>

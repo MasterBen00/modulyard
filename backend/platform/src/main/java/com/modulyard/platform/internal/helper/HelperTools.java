@@ -15,6 +15,7 @@ import com.modulyard.platform.records.Rec;
 import com.modulyard.platform.records.RecordType;
 import com.modulyard.platform.records.Records;
 import com.modulyard.platform.reports.Report;
+import com.modulyard.platform.reports.ReportDrafts;
 import com.modulyard.platform.reports.ReportRunner;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jooq.DSLContext;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -49,8 +51,10 @@ class HelperTools {
     private final TransactionTemplate transaction;
     private final JsonMapper json;
     private final List<KeptPrivate> kept;
+    private final ReportDrafts drafts;
 
-    HelperTools(Records records, RecordController pages, SearchController search, Types types, ReportRunner reports, Company.Current companies, DSLContext db, TransactionTemplate transaction, JsonMapper json, List<KeptPrivate> kept) {
+    HelperTools(Records records, RecordController pages, SearchController search, Types types, ReportRunner reports, Company.Current companies, DSLContext db, TransactionTemplate transaction, JsonMapper json, List<KeptPrivate> kept, ObjectProvider<ReportDrafts> drafts) {
+        this.drafts = drafts.getIfAvailable();
         this.kept = kept;
         this.records = records;
         this.pages = pages;
@@ -73,7 +77,16 @@ class HelperTools {
         return Map.of("name", name, "description", about, "properties", properties, "required", List.of(required));
     }
 
-    static List<Map<String, Object>> all() {
+    /** Without the reports module nobody could open what it builds. */
+    List<Map<String, Object>> all() {
+        if (drafts == null) return always();
+        var all = new ArrayList<>(always());
+        all.add(tool("build_report", "Shows the person a report that they can keep under Reports, with its columns, groups, period and filters. Use it when they want a report that no finished one gives, or one to look at again. "
+                + "You hear only which columns it has and how many rows. For an answer now, use add_up. " + drafts.howTo(), Map.of("name", text("What the report is called, in a few words."), "definition", object("The report.")), "name", "definition"));
+        return all;
+    }
+
+    private static List<Map<String, Object>> always() {
         var filters = list(object("{\"field\", \"operator\", \"value\"}. Operators: is, not, contains, more, less, at_least, at_most, empty, filled, one_of. Dates are 2026-12-31. The value of a link is the id of the record."), "Only records that match all of these.");
         var type = text("The key of a record type, such as contacts.contact.");
         return List.of(
@@ -110,6 +123,7 @@ class HelperTools {
             case "list_reports" -> listReports(in);
             case "report" -> report(in);
             case "suggest_change" -> suggest(talk, in);
+            case "build_report" -> build(talk, in);
             default -> throw Problem.invalid("There is no tool called " + tool + ".");
         };
         var text = json.writeValueAsString(answer);
@@ -125,6 +139,7 @@ class HelperTools {
             case "list_reports", "report" -> "Reading a report";
             case "add_up" -> "Adding up " + title;
             case "suggest_change" -> "Preparing a suggestion";
+            case "build_report" -> "Building a report";
             default -> "Looking at " + title;
         };
     }
@@ -281,6 +296,20 @@ class HelperTools {
     }
 
     // Suggesting
+
+    UUID saveReport(String name, String definition) { return drafts.save(name, json.readTree(definition)); }
+
+    private Object build(UUID talk, JsonNode in) {
+        if (drafts == null) throw Problem.invalid("This app has no reports.");
+        var name = need(in, "name");
+        if (name.length() > 120) throw Problem.invalid("Make the name shorter.");
+        var definition = in.path("definition");
+        open(type(definition.path("source").isMissingNode() ? json.createObjectNode() : json.createObjectNode().put("type", definition.path("source").asString(""))).key());
+        var draft = drafts.tryOut(definition);
+        transaction.executeWithoutResult(s -> db.execute("INSERT INTO platform.helper_suggestion (company_id, talk_id, kind, record_type, title, given, shown) VALUES (?::uuid, ?::uuid, 'REPORT', 'reports.saved', ?, ?::jsonb, ?::jsonb)",
+                Actor.current().requireCompany(), talk, name, json.writeValueAsString(definition), json.writeValueAsString(draft.parts().stream().map(p -> new Line(p.title(), null, p.text())).toList())));
+        return Map.of("shown", "The person sees the report's description now and has not decided yet.", "columns", draft.columns(), "rows", draft.rows());
+    }
 
     /** Tries a new or changed record and takes it back at once, so that the person only sees what will work. */
     private Object suggest(UUID talk, JsonNode in) {

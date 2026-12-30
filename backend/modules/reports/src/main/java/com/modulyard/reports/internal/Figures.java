@@ -65,6 +65,8 @@ class Figures {
         return figure != null && Actor.current().scopeOf(figure.permission()).equals(Optional.of(Scope.ALL));
     }
 
+    java.util.Collection<Figure> everything() { return figures.values(); }
+
     /** Null when no module has it any more. */
     Figure known(String key) { return figures.get(key); }
 

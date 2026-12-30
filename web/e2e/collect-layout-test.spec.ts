@@ -66,7 +66,7 @@ test('an online order is paid and handed over at the till', async ({ page, brows
 
 test('a form gets headings and another order', async ({ page }, info) => {
   // Desktop and phone run at the same time, so each arranges another form.
-  const [type, one] = info.project.name.includes('phone') ? ['website.redirect', 'Old address, such as /old-page'] : ['inventory.warehouse', 'Name']
+  const [type, one] = info.project.name.includes('phone') ? ['website.redirect', 'Old address'] : ['inventory.warehouse', 'Name']
   await page.goto(`/settings/forms?type=${type}`)
   await page.getByRole('button', { name: 'Add heading' }).click()
   await page.getByLabel('Heading', { exact: true }).fill('The basics')

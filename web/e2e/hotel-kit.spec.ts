@@ -119,7 +119,7 @@ test('Prices by the day, closing the day and a group', async ({ page }, info) =>
   await page.screenshot({ path: info.outputPath('prices.png'), fullPage: true })
   await page.getByRole('button', { name: 'Change prices' }).click()
   const season = unique('Fair')
-  await page.getByLabel('Percent, such as 20 or -10').fill('15')
+  await page.getByLabel('Percent').fill('15')
   await page.getByRole('dialog').getByLabel(/^Name/).fill(season)
   await page.getByLabel(/^First night/).fill(dayAhead(200, zone))
   await page.getByLabel(/^Last night/).fill(dayAhead(202, zone))

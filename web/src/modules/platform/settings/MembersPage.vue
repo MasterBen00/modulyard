@@ -61,12 +61,12 @@ function edit(member: Member) { problem.value = ''; editing.value = { ...member,
   <PageHeader title="Members"><UButton icon="i-lucide-user-plus" v-if="manage" @click="problem = ''; inviting = true">Invite someone</UButton></PageHeader>
   <p v-if="people.error.value" role="alert" class="text-bad">{{ people.error.value.message }}</p>
   <div class="panel overflow-x-auto">
-    <table class="table">
-      <thead><tr><th scope="col">Name</th><th scope="col">Roles</th><th scope="col">Two-step login</th><th><span class="sr-only">Change</span></th></tr></thead>
+    <table class="table stack">
+      <thead class="max-sm:sr-only!"><tr><th scope="col">Name</th><th scope="col">Roles</th><th scope="col">Two-step login</th><th><span class="sr-only">Change</span></th></tr></thead>
       <tbody>
         <tr v-for="m in people.data.value?.members" :key="m.id">
           <th scope="row"><span class="flex items-center gap-3"><UAvatar :alt="m.name" size="sm" /><span>{{ m.name }}<span class="block font-normal text-quiet">{{ m.email }}</span></span><UBadge v-if="!m.active" color="warning" variant="subtle" class="rounded-full">Suspended</UBadge></span></th>
-          <td><span class="flex flex-wrap gap-1"><UBadge v-for="r in m.roleIds" :key="r" color="neutral" variant="outline" class="rounded-full bg-panel">{{ roleName(r) }}</UBadge></span></td><td><UBadge :color="m.twoStepOn ? 'success' : 'neutral'" variant="subtle" class="rounded-full">{{ m.twoStepOn ? 'On' : 'Off' }}</UBadge></td>
+          <td data-label="Roles"><span class="flex flex-wrap gap-1"><UBadge v-for="r in m.roleIds" :key="r" color="neutral" variant="outline" class="rounded-full bg-panel">{{ roleName(r) }}</UBadge></span></td><td data-label="Two-step login"><UBadge :color="m.twoStepOn ? 'success' : 'neutral'" variant="subtle" class="rounded-full">{{ m.twoStepOn ? 'On' : 'Off' }}</UBadge></td>
           <td class="text-right whitespace-nowrap"><UButton color="neutral" variant="ghost"   :aria-label="`See access of ${m.name}`" @click="checking = m">Access</UButton><UButton color="neutral" variant="ghost" v-if="manage" :aria-label="`Change ${m.name}`" @click="edit(m)">Change</UButton></td>
         </tr>
       </tbody>

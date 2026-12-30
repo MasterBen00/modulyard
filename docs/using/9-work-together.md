@@ -66,6 +66,8 @@ Optional, and off until you connect it. You need your own key from the AI servic
 
 Then ask from the button at the top right, such as "which invoices are late?". It sees only what you may see, never wages, and changes nothing until you choose **Accept**.
 
+It also builds reports: ask for "a report of sales for each customer this year", read what it will show, and choose **Keep this report**. You find it under **Reports** and can change it like one you made yourself.
+
 It has not been tested with a real key yet.
 
 Back to [New here?](README.md)
