@@ -61,6 +61,11 @@ class AccountingFill implements Fill {
         var piece = add(owner, "catalogue.unit", Map.of("name", "Bought", "symbol", "bt"));
         var pair = java.util.stream.Stream.of("Tea", "Cup").map(n -> Map.of("itemId", add(owner, "catalogue.item", Map.of("name", n + " together", "kind", "SERVICE", "state", "ACTIVE", "unitId", piece, "salesPrice", 1)), "price", 1, "quantity", 1)).toList();
         for (int i = 0; i < 3; i++) books.post("accounting.invoice", Map.of("contactId", customer, "dueOn", "2030-01-05", "lines", pair));
+        // Only a customer and the payment service write these.
+        var all = IntegrationTest.everything();
+        var payment = all.sql("INSERT INTO accounting.online_payment (company_id, number, contact_id, about, subject, subject_id, date, amount) VALUES (?, 'ONL-F', ?::uuid, 'Invoice', 'invoice', ?::uuid, '2026-01-06', 5) RETURNING id").params(owner.companyId(), customer, invoice).query(java.util.UUID.class).single();
+        all.sql("INSERT INTO accounting.online_refund (company_id, number, payment_id, contact_id, date, amount) VALUES (?, 'ORF-F', ?, ?::uuid, '2026-01-06', 5)").params(owner.companyId(), payment, customer).update();
+        all.sql("WITH p AS (INSERT INTO accounting.online_payout (company_id, number, outside_id, arrives, amount) VALUES (?, 'OPO-F', 'f', '2026-01-06', 5) RETURNING company_id, id) INSERT INTO accounting.online_payout_line (company_id, parent_id, position, kind, amount) SELECT company_id, id, 0, 'OTHER', 5 FROM p").param(owner.companyId()).update();
         owner.daily();
         worker.runWaiting();
     }

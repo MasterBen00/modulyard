@@ -52,14 +52,31 @@ public class Settlements {
         return items("WHERE source_id = ?::uuid ORDER BY id LIMIT 1", source).stream().findFirst().orElse(null);
     }
 
+    public record Allocation(UUID id, String type, UUID sourceId, String number, BigDecimal amount, LocalDate date) {}
+
+    /** The active allocations of one open item, in its settlement currency. */
+    @Transactional(readOnly = true)
+    public List<Allocation> allocations(Item item) {
+        return db.resultQuery("""
+                SELECT s.id, o.source_type, o.source_id, o.number, coalesce(s.foreign_amount, s.amount), s.date FROM accounting.settlement s
+                  JOIN accounting.open_item o ON o.id = CASE WHEN s.owed_id = ?::uuid THEN s.paid_id ELSE s.owed_id END
+                 WHERE ?::uuid IN (s.owed_id, s.paid_id) AND s.undone_at IS NULL ORDER BY s.date, s.id
+                """, item.id(), item.id()).fetch(r -> new Allocation(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, String.class), r.get(4, BigDecimal.class), r.get(5, LocalDate.class)));
+    }
+
     /** @param owed what a customer still has to pay, less what they paid ahead; @param overdue the part whose day has passed */
     public record Standing(BigDecimal owed, BigDecimal overdue, LocalDate oldest) {}
 
     @Transactional(readOnly = true)
     public Standing customer(UUID contact, LocalDate dueBefore) {
+        return customer(List.of(contact), dueBefore);
+    }
+
+    @Transactional(readOnly = true)
+    public Standing customer(List<UUID> contacts, LocalDate dueBefore) {
         return db.resultQuery("""
                 SELECT coalesce(sum(CASE WHEN owed THEN balance ELSE -balance END), 0), coalesce(sum((SELECT sum(p.amount) FROM accounting.parts_of(open_item) p WHERE p.due_on < ?::date)) FILTER (WHERE owed), 0), min(due_on) FILTER (WHERE owed AND due_on < ?::date)
-                  FROM accounting.open_item WHERE side = 'CUSTOMER' AND contact_id = ?::uuid AND balance > 0""", dueBefore, dueBefore, contact)
+                  FROM accounting.open_item WHERE side = 'CUSTOMER' AND contact_id = ANY(?::uuid[]) AND balance > 0""", dueBefore, dueBefore, contacts.toArray(UUID[]::new))
                 .fetchSingle(r -> new Standing(r.get(0, BigDecimal.class), r.get(1, BigDecimal.class), r.get(2, LocalDate.class)));
     }
 

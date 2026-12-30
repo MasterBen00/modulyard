@@ -34,8 +34,8 @@ class PayrollInsights {
                         SELECT e.name, e.id FROM hr.employee e, (SELECT (date_trunc('month', ?::date) - interval '1 month')::date AS first, date_trunc('month', ?::date)::date - 1 AS last) m
                          WHERE e.archived_at IS NULL AND e.joined_on <= m.last AND coalesce(e.left_on >= m.first, true) AND EXISTS (SELECT 1 FROM payroll.run WHERE state IN ('APPROVED', 'PAID'))
                            AND m.last >= (SELECT min(starts_on) FROM payroll.run WHERE state IN ('APPROVED', 'PAID'))
-                           AND NOT EXISTS (SELECT 1 FROM payroll.payslip p WHERE p.employee_id = e.id AND p.state <> 'DRAFT' AND p.ends_on BETWEEN m.first AND m.last)
-                           AND NOT EXISTS (SELECT 1 FROM payroll.run_skip s JOIN payroll.run r ON r.id = s.run_id WHERE s.employee_id = e.id AND r.state IN ('APPROVED', 'PAID') AND r.ends_on BETWEEN m.first AND m.last) ORDER BY e.name""", day, day))),
+                           AND NOT EXISTS (SELECT 1 FROM payroll.payslip p JOIN payroll.run r ON r.id = p.run_id AND r.pays <> 'EXTRA' WHERE p.employee_id = e.id AND p.state <> 'DRAFT' AND p.ends_on BETWEEN m.first AND m.last)
+                           AND NOT EXISTS (SELECT 1 FROM payroll.run_skip s JOIN payroll.run r ON r.id = s.run_id WHERE s.employee_id = e.id AND r.pays <> 'EXTRA' AND r.state IN ('APPROVED', 'PAID') AND r.ends_on BETWEEN m.first AND m.last) ORDER BY e.name""", day, day))),
                 List.of(
                         figure(db, "payroll.cost", "Wage cost", "Earnings and employer costs of approved pay runs that end in these days, less deductions for time not worked. Expenses paid back are not in it.", "cost", Better.NEITHER, "/reports/payroll.departments?from={from}&to={to}"),
                         figure(db, "payroll.net", "Net pay", "What approved pay runs that end in these days pay to employees.", "net", Better.NEITHER, "/reports/payroll.register?from={from}&to={to}"),

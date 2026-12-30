@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { get, post } from '../../core/api'
+import { get, post, Problem } from '../../core/api'
 import { formatDate, formatMoney } from '../../core/format'
 import LinkInput from '../../core/records/LinkInput.vue'
 import type { Rec } from '../../core/records/types'
@@ -18,6 +18,7 @@ interface Suggestion { type: string; id: string; number: string; about: string; 
 interface Before { accountId: string; account: string; taxGroupId: string | null; tax: string | null; times: number }
 interface Line { id: string; date: string; description: string; reference: string | null; amount: string; suggestions: Suggestion[]; before: Before[] }
 interface View { currency: string | null; books: string; statement: string; lines: Line[]; waiting: number; entries: { id: string; date: string; number: string; description: string; amount: string }[]; done: Line[] }
+interface StatementPreview { currency: string; transactions: number; from: string; to: string; inflow: string; outflow: string }
 const route = useRoute()
 const router = useRouter()
 const client = useQueryClient()
@@ -29,6 +30,8 @@ const { data, error } = useQuery({ queryKey: computed(() => ['list', 'bank', acc
 const money = (amount: string) => formatMoney(amount, data.value?.currency ?? undefined)
 
 const busy = ref(false)
+const preview = ref<{ account: string; file: File; summary: StatementPreview } | null>(null)
+watch(account, () => { preview.value = null })
 async function doing(work: () => Promise<unknown>, done?: string) {
   busy.value = true
   if (await attempt(work, done)) await client.invalidateQueries({ queryKey: ['list'] })
@@ -36,11 +39,30 @@ async function doing(work: () => Promise<unknown>, done?: string) {
 }
 async function upload(event: Event) {
   const input = event.target as HTMLInputElement
-  const body = new FormData()
-  body.append('file', input.files![0]!)
+  const file = input.files?.[0]
   input.value = ''
+  if (!file) return
+  const target = account.value
+  const body = new FormData()
+  body.append('file', file)
+  busy.value = true
+  try {
+    const summary = await post<StatementPreview>(`/api/accounting/bank/${target}/preview`, body)
+    if (account.value === target) preview.value = { account: target, file, summary }
+  } catch (error) {
+    toast(error instanceof Problem ? error.fields.file || error.message : 'Could not review the statement.', true)
+  } finally {
+    busy.value = false
+  }
+}
+async function importStatement() {
+  const reviewed = preview.value
+  if (!reviewed || busy.value || reviewed.account !== account.value) return
+  const body = new FormData()
+  body.append('file', reviewed.file)
   await doing(async () => {
-    const { added, known } = await post<{ added: number; known: number }>(`/api/accounting/bank/${account.value}/import`, body)
+    const { added, known } = await post<{ added: number; known: number }>(`/api/accounting/bank/${reviewed.account}/import`, body)
+    preview.value = null
     toast(`Added ${added} lines${known ? `. ${known} were already here` : ''}`)
   })
 }
@@ -103,6 +125,17 @@ async function save() {
       </section>
     </template>
   </template>
+  <ModalDialog v-if="preview" title="Review bank statement" @close="preview = null">
+    <p class="break-all text-sm font-medium">{{ preview.file.name }}</p>
+    <dl class="my-4 grid grid-cols-2 gap-3 text-sm">
+      <div><dt class="text-quiet">Transactions in file</dt><dd>{{ preview.summary.transactions }}</dd></div>
+      <div><dt class="text-quiet">Dates</dt><dd>{{ formatDate(preview.summary.from) }} – {{ formatDate(preview.summary.to) }}</dd></div>
+      <div><dt class="text-quiet">Money in</dt><dd>{{ formatMoney(preview.summary.inflow, preview.summary.currency) }}</dd></div>
+      <div><dt class="text-quiet">Money out</dt><dd>{{ formatMoney(preview.summary.outflow, preview.summary.currency) }}</dd></div>
+    </dl>
+    <p class="mb-4 text-sm text-quiet">These totals cover the file. The import will skip transactions already on this account.</p>
+    <UButton :loading="busy" @click="importStatement">Confirm import</UButton>
+  </ModalDialog>
   <ModalDialog v-if="recording" :title="`Record ${money(recording.amount)}`" @close="recording = null">
     <form class="space-y-4" novalidate @submit.prevent="save">
       <TextField v-model="text" label="Description" :error="form.fields.value.description" />

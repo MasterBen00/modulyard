@@ -191,6 +191,21 @@ class Instalments implements Daily, CashAhead {
         if (d.date("date") != null && d.date("startsOn") != null && d.date("startsOn").with(TemporalAdjusters.lastDayOfMonth()).isBefore(d.date("date"))) d.problem("startsOn", "The first month cannot end before the day it was billed.");
         if (!d.problems().isEmpty() || amount == null || d.date("startsOn") == null || !(d.get("months") instanceof Integer months)) return;
         var lines = new ArrayList<Map<String, Object>>();
+        if (d.yes("byDays")) {
+            LocalDate first = d.date("startsOn"), end = first.plusMonths(months);
+            long all = ChronoUnit.DAYS.between(first, end);
+            var counted = ZERO;
+            for (var from = first; from.isBefore(end); from = from.withDayOfMonth(1).plusMonths(1)) {
+                var last = from.with(TemporalAdjusters.lastDayOfMonth());
+                var next = last.plusDays(1).isBefore(end) ? last.plusDays(1) : end;
+                // A running total, so the parts add up to all of it.
+                var upTo = amount.multiply(BigDecimal.valueOf(ChronoUnit.DAYS.between(first, next))).divide(BigDecimal.valueOf(all), decimals(), RoundingMode.HALF_UP);
+                lines.add(new LinkedHashMap<>(Map.of("date", last, "amount", upTo.subtract(counted))));
+                counted = upTo;
+            }
+            d.set("lines", lines);
+            return;
+        }
         var each = amount.divide(BigDecimal.valueOf(months), decimals(), RoundingMode.HALF_UP);
         var rest = amount;
         for (int i = 0; i < months; i++) {
@@ -287,11 +302,20 @@ class Instalments implements Daily, CashAhead {
         var debt = settlements.of(invoice.id());
         var today = companies.get().today();
         var name = "Bad debt " + invoice.text("number");
+        // Tax that counts when the money comes was never due for this part, so it is no cost.
+        var taxes = db.fetchSingle("SELECT tax_by_payment FROM accounting.settings").get(0, Boolean.class) ? unpaidTax(debt) : List.<Ledger.Tax>of();
+        var tax = taxes.stream().map(Ledger.Tax::tax).reduce(ZERO, BigDecimal::add);
         var entry = ledger.post(new Ledger.Posting(today, "GENERAL", name + ", " + invoice.labels().get("contactId"), null,
-                List.of(Line.of(ledger.accountOrAdd("BAD_DEBTS", "6970", "Bad debts", "EXPENSE"), debt.balance()).about(name, null),
-                        Line.of(ledger.account("RECEIVABLE"), debt.balance().negate()).contact(debt.contact(), today).about(name, null).in(debt.currency(), debt.currency() == null ? null : debt.foreignBalance().negate())), List.of()));
+                List.of(Line.of(ledger.accountOrAdd("BAD_DEBTS", "6970", "Bad debts", "EXPENSE"), debt.balance().add(tax)).about(name, null), Line.of(ledger.account("TAX_OUT"), tax.negate()).about(name, null),
+                        Line.of(ledger.account("RECEIVABLE"), debt.balance().negate()).contact(debt.contact(), today).about(name, null).in(debt.currency(), debt.currency() == null ? null : debt.foreignBalance().negate())), taxes));
         var credit = db.fetchSingle("SELECT id FROM accounting.open_item WHERE entry_id = ?::uuid", entry).get(0, UUID.class);
         settlements.settle(debt.id(), credit, debt.left(), today, true);
+    }
+
+    /** The tax in what is still open, with a minus sign. */
+    private List<Ledger.Tax> unpaidTax(com.modulyard.accounting.Settlements.Item debt) {
+        return db.resultQuery("SELECT t.tax_group_id, t.percent, -round(t.base * o.balance / o.amount, ?), -round(t.tax * o.balance / o.amount, ?) FROM accounting.tax_entry t JOIN accounting.open_item o ON o.entry_id = t.entry_id WHERE o.id = ?::uuid AND t.side = 'SALES'", decimals(), decimals(), debt.id())
+                .fetch(r -> new Ledger.Tax("SALES", r.get(0, UUID.class), r.get(1, BigDecimal.class), r.get(2, BigDecimal.class), r.get(3, BigDecimal.class), true));
     }
 
     // ---- every morning

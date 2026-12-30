@@ -13,7 +13,10 @@ test('a copy is tried out, compared and removed', async ({ page, isMobile }) => 
   const real = await page.evaluate(async () => ((await (await fetch('/api/auth/me')).json()) as { company: { name: string } }).company.name)
   await page.getByRole('button', { name: 'Make a copy' }).click()
   await page.getByLabel('Name').fill(name)
+  const created = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/trials' && response.request().method() === 'POST', { timeout: 60_000 })
   await page.getByRole('button', { name: 'Make the copy' }).click()
+  expect((await created).ok()).toBe(true)
   const row = page.getByRole('listitem').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 60_000 })
   await row.getByRole('button', { name: 'Compare' }).click()

@@ -9,7 +9,7 @@ import MorePanel from '../../core/records/MorePanel.vue'
 import RecordSide from '../../core/records/RecordSide.vue'
 import { records, type RecordOf } from '../../core/records/client'
 import { typesQuery, type Rec } from '../../core/records/types'
-import { can } from '../../core/session'
+import { can, me } from '../../core/session'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
@@ -18,6 +18,7 @@ import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
 import { difference, range, SALARY, together, useRefresh, type Compared, type Overview } from './payroll'
 import StateBadge from './StateBadge.vue'
+import TransferPanel from './TransferPanel.vue'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -33,6 +34,17 @@ const v = computed(() => run.value!.values)
 const state = computed(() => v.value.state ?? 'DRAFT')
 const mayEdit = computed(() => can('payroll.run.edit') && !run.value?.archived)
 const draft = computed(() => state.value === 'DRAFT' && mayEdit.value)
+const fullScope = (permission: string) => can(permission) && (me.value?.owner || me.value?.permissions[permission] === 'ALL')
+const mayReview = computed(() => !!run.value && ['APPROVED', 'PAID'].includes(state.value)
+  && can('payroll.run.pay') && fullScope(SALARY) && fullScope('payroll.payslip.view'))
+const mayExport = computed(() => mayReview.value && fullScope('hr.bank.view'))
+interface PaymentReview { approvedNet: string; netPaid: string; outstanding: string }
+const { data: payment, error: paymentError } = useQuery({
+  queryKey: ['payroll', 'payment-review', props.id],
+  queryFn: () => get<PaymentReview>(`${base}/payment-review`),
+  enabled: mayReview,
+  retry: false,
+})
 
 const compared = ref<Compared>()
 const place = computed(() => ({ DRAFT: v.value.workedAt ? 1 : 0, WAITING: 2, APPROVED: 3, PAID: 4 })[state.value])
@@ -72,9 +84,9 @@ async function bankFile() {
 type Dialog = 'edit' | 'send' | 'refuse' | 'pay' | 'skip'
 const dialog = ref<Dialog | null>(null)
 const form = useForm()
-const values = ref({ on: today(), bankId: null as string | null, reference: '', note: '', looked: false, employeeId: null as string | null, person: '', reason: '', later: true, payOn: '', bookOn: '', festival: '' })
+const values = ref({ on: today(), bankId: null as string | null, reference: '', note: '', looked: false, employeeId: null as string | null, person: '', reason: '', later: true, payOn: '', bookOn: '', festival: '', corrections: false, claims: false })
 function open(kind: Dialog, employee?: { id: string; name: string }) {
-  values.value = { on: today(), bankId: null, reference: '', note: kind === 'edit' ? v.value.note ?? '' : '', looked: false, employeeId: employee?.id ?? null, person: employee?.name ?? '', reason: '', later: true, payOn: v.value.payOn ?? '', bookOn: v.value.bookOn ?? '', festival: v.value.festivalPercent ?? '' }
+  values.value = { on: today(), bankId: null, reference: '', note: kind === 'edit' ? v.value.note ?? '' : '', looked: false, employeeId: employee?.id ?? null, person: employee?.name ?? '', reason: '', later: true, payOn: v.value.payOn ?? '', bookOn: v.value.bookOn ?? '', festival: v.value.festivalPercent ?? '', corrections: !!v.value.corrections, claims: !!v.value.claims }
   form.problem.value = ''
   form.fields.value = {}
   dialog.value = kind
@@ -84,7 +96,7 @@ async function send() {
   const x = values.value
   const worked = await form.submit(() => {
     switch (dialog.value) {
-      case 'edit': return put(`/api/records/payroll.run/${props.id}`, { version: run.value!.version, values: { payOn: x.payOn || null, bookOn: x.bookOn || null, festivalPercent: String(x.festival).trim() || null, note: x.note || null } })
+      case 'edit': return put(`/api/records/payroll.run/${props.id}`, { version: run.value!.version, values: { payOn: x.payOn || null, bookOn: x.bookOn || null, festivalPercent: String(x.festival).trim() || null, note: x.note || null, ...(extra.value && { corrections: x.corrections, claims: x.claims }) } })
       case 'send': return post(`${base}/submit`, { looked: x.looked || !warnings.value.length })
       case 'refuse': return post(`${base}/refuse`, { note: x.note })
       case 'pay': return post(`${base}/pay`, { on: x.on, bankId: x.bankId, reference: x.reference || null })
@@ -100,7 +112,8 @@ async function send() {
 async function archive() {
   if (await attempt(() => post(`/api/records/payroll.run/${props.id}/archive`), 'Archived')) { await refresh(); await router.push('/r/payroll.run') }
 }
-const facts = computed(() => [['Period', range(v.value.startsOn!, v.value.endsOn!)], ['Pay on', formatDate(v.value.payOn)], ['Date in the books', formatDate(v.value.bookOn)], ['Festival bonus', v.value.festivalPercent ? `${formatNumber(v.value.festivalPercent)}% of basic pay` : ''],
+const extra = computed(() => v.value.pays === 'EXTRA')
+const facts = computed(() => [[extra.value ? 'For the day' : 'Period', extra.value ? formatDate(v.value.startsOn) : range(v.value.startsOn!, v.value.endsOn!)], ['Also pays', extra.value ? [v.value.corrections && 'corrections', v.value.claims && 'expense claims'].filter(Boolean).join(', ') : ''], ['Pay on', formatDate(v.value.payOn)], ['Date in the books', formatDate(v.value.bookOn)], ['Festival bonus', v.value.festivalPercent ? `${formatNumber(v.value.festivalPercent)}% of basic pay` : ''],
   ['Worked out by', run.value!.labels.workedById], ['Sent by', run.value!.labels.sentById], ['Approved by', run.value!.labels.approvedById], ['Paid on', formatDate(v.value.paidOn)], ['Paid from', run.value!.labels.bankAccountId], ['Payment reference', v.value.payReference], ['Note', v.value.note]].filter(([, x]) => x))
 </script>
 
@@ -120,7 +133,7 @@ const facts = computed(() => [['Period', range(v.value.startsOn!, v.value.endsOn
         <template v-if="about?.mayApprove"><UButton color="neutral" variant="outline" @click="open('refuse')">Do not approve</UButton><UButton icon="i-lucide-check" :loading="busy === 'approve'" @click="step('approve', {}, 'Approved')">Approve</UButton></template>
       </template>
       <template v-else-if="can('payroll.run.pay')">
-        <UButton v-if="can(SALARY) && can('hr.bank.view')" color="neutral" variant="outline" icon="i-lucide-download" :loading="busy === 'bank'" @click="bankFile">Bank file</UButton>
+        <UButton v-if="mayExport" color="neutral" variant="outline" icon="i-lucide-download" :loading="busy === 'bank'" @click="bankFile">Bank file</UButton>
         <UButton v-if="state === 'APPROVED'" icon="i-lucide-banknote" @click="open('pay')">Mark as paid</UButton>
       </template>
     </PageHeader>
@@ -139,6 +152,16 @@ const facts = computed(() => [['Period', range(v.value.startsOn!, v.value.endsOn
           <div v-for="[title, n] in figures" :key="title!" class="bg-panel px-5 py-4"><dt class="text-sm text-quiet">{{ title }}</dt><dd class="mt-0.5 text-lg font-semibold break-words tabular-nums sm:text-xl">{{ formatMoney(n) }}</dd></div>
           <div v-if="figures.length % 2" class="bg-panel sm:hidden" aria-hidden="true" /><div v-if="figures.length === 5" class="hidden bg-panel sm:block" aria-hidden="true" />
         </dl>
+        <section v-if="mayReview" class="panel space-y-3 p-5" aria-label="Payment review">
+          <h2 class="font-semibold">Payment review</h2>
+          <p v-if="paymentError" role="alert" class="text-sm text-bad">{{ paymentError.message }}</p>
+          <dl v-else-if="payment" class="grid gap-3 text-sm sm:grid-cols-3">
+            <div><dt class="text-quiet">Approved net pay</dt><dd class="font-semibold tabular-nums">{{ formatMoney(payment.approvedNet) }}</dd></div>
+            <div><dt class="text-quiet">Net paid in the books</dt><dd class="font-semibold tabular-nums">{{ formatMoney(payment.netPaid) }}</dd></div>
+            <div><dt class="text-quiet">Wages still owed</dt><dd class="font-semibold tabular-nums">{{ formatMoney(payment.outstanding) }}</dd></div>
+          </dl>
+          <USkeleton v-else class="h-10 w-full" />
+        </section>
         <UEmpty v-if="!v.workedAt" icon="i-lucide-calculator" title="Nothing is worked out yet" description="Working out makes trial payslips from the contracts, attendance, leave and extras in HR and Payroll. You can do it as often as you like: nothing is paid and nobody is told." />
         <section v-if="warnings.length" class="panel" aria-label="Warnings">
           <h2 class="border-b border-line px-5 py-3 font-semibold">Please look at</h2>
@@ -174,6 +197,9 @@ const facts = computed(() => [['Period', range(v.value.startsOn!, v.value.endsOn
           </table></div>
         </section>
 
+        <TransferPanel v-if="state === 'PAID' && about && maySlips && can(SALARY) && can('payroll.run.pay')" :run="id"
+          :people="about.people" :paid-on="v.paidOn" />
+
         <section v-if="about?.skipped.length" class="panel" aria-label="Left out">
           <h2 class="border-b border-line px-5 py-3 font-semibold">Left out of this run</h2>
           <ul class="divide-y divide-line text-sm"><li v-for="s in about.skipped" :key="s.employeeId" class="flex items-center gap-3 px-5 py-3"><span class="min-w-0 flex-1"><span class="block font-medium">{{ s.name }}</span><span class="block break-words text-quiet">{{ s.reason }}. {{ s.later ? 'The next run pays this.' : 'Paid in another way.' }}</span></span><UButton v-if="draft" size="sm" color="neutral" variant="outline" :aria-label="`Take ${s.name} in again`" @click="step('take-in', { employeeId: s.employeeId }, 'Taken in. Work out the run again.')">Take in again</UButton></li></ul>
@@ -198,6 +224,10 @@ const facts = computed(() => [['Period', range(v.value.startsOn!, v.value.endsOn
           <TextField v-model="values.payOn" label="Pay on" type="date" :error="form.fields.value.payOn" />
           <TextField v-model="values.bookOn" label="Date in the books" type="date" :error="form.fields.value.bookOn" />
           <TextField v-model="values.festival" label="Festival bonus, percent" inputmode="decimal" :error="form.fields.value.festivalPercent" help="Empty when there is no festival bonus in this run. Your pay structure says percent of what." />
+          <template v-if="extra">
+            <label class="flex items-start gap-2.5 text-sm"><input v-model="values.corrections" type="checkbox" class="mt-0.5" />Also pay corrections of earlier runs</label>
+            <label class="flex items-start gap-2.5 text-sm"><input v-model="values.claims" type="checkbox" class="mt-0.5" />Also pay back approved expense claims</label>
+          </template>
           <FormField v-slot="x" label="Note" :error="form.fields.value.note"><textarea :id="x.id" v-model="values.note" class="input min-h-20" /></FormField>
         </template>
         <template v-else-if="dialog === 'send'">

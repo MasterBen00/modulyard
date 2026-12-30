@@ -43,6 +43,8 @@ class BankController {
     /** @param statement what the bank should say, once everything here is matched */
     record View(String currency, BigDecimal books, BigDecimal statement, List<BankLine> lines, long waiting, List<BookEntry> entries, List<BankLine> done) {}
     record Imported(int added, int known) {}
+    record Preview(String currency, int transactions, LocalDate from, LocalDate to, BigDecimal inflow, BigDecimal outflow) {}
+    private record StatementLine(LocalDate date, String description, String reference, BigDecimal amount, int repeat) {}
     record Match(String type, UUID id) {}
     record Record(UUID accountId, String description, UUID taxGroupId) {}
 
@@ -135,6 +137,36 @@ class BankController {
     @Transactional
     public Imported read(@PathVariable UUID account, @RequestParam("file") MultipartFile file) throws IOException {
         bank(account);
+        var company = Actor.current().requireCompany();
+        var lines = statementLines(file);
+        int added = 0;
+        for (var line : lines) {
+            added += db.execute("INSERT INTO accounting.bank_line (company_id, account_id, date, description, reference, amount, repeat) VALUES (?::uuid, ?::uuid, ?::date, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                    company, account, line.date(), line.description(), line.reference(), line.amount(), line.repeat());
+        }
+        return new Imported(added, lines.size() - added);
+    }
+
+    @PostMapping("/{account}/preview")
+    @Transactional(readOnly = true)
+    public Preview preview(@PathVariable UUID account, @RequestParam("file") MultipartFile file) throws IOException {
+        bank(account);
+        var lines = statementLines(file);
+        LocalDate from = lines.getFirst().date();
+        LocalDate to = from;
+        BigDecimal inflow = BigDecimal.ZERO;
+        BigDecimal outflow = BigDecimal.ZERO;
+        for (var line : lines) {
+            if (line.date().isBefore(from)) from = line.date();
+            if (line.date().isAfter(to)) to = line.date();
+            if (line.amount().signum() > 0) inflow = inflow.add(line.amount());
+            else outflow = outflow.subtract(line.amount());
+        }
+        String currency = exchange.of(account);
+        return new Preview(currency == null ? companies.get().currencyCode() : currency, lines.size(), from, to, inflow, outflow);
+    }
+
+    private List<StatementLine> statementLines(MultipartFile file) throws IOException {
         var rows = Spreadsheet.read(file.getOriginalFilename(), file.getBytes());
         // Banks often put a few lines about the account above the table.
         int top = 0;
@@ -150,8 +182,7 @@ class BankController {
         if (text < 0) throw Problem.invalidField("file", "No column called Description was found.");
         if (amount < 0 && (in < 0 || out < 0)) throw Problem.invalidField("file", "The file needs an Amount column, or both Money in and Money out.");
         var seen = new HashMap<List<Object>, Integer>();
-        int added = 0;
-        int known = 0;
+        var lines = new ArrayList<StatementLine>();
         for (int i = top + 1; i < rows.size(); i++) {
             var row = rows.get(i);
             if (cell(row, date) == null) continue;
@@ -159,15 +190,13 @@ class BankController {
             var money = amount >= 0 ? money(cell(row, amount), i + 1) : money(cell(row, in), i + 1).abs().subtract(money(cell(row, out), i + 1).abs());
             if (money.signum() == 0) continue;
             var description = cell(row, text) == null ? "No description" : cell(row, text);
-            var key = java.util.Arrays.<Object>asList(day, money.stripTrailingZeros(), description, cell(row, reference));
+            var ref = cell(row, reference);
+            var key = java.util.Arrays.<Object>asList(day, money.stripTrailingZeros(), description, ref);
             int repeat = seen.merge(key, 1, Integer::sum);
-            int changed = db.execute("INSERT INTO accounting.bank_line (company_id, account_id, date, description, reference, amount, repeat) VALUES (?::uuid, ?::uuid, ?::date, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
-                    Actor.current().requireCompany(), account, day, description, cell(row, reference), money, repeat);
-            added += changed;
-            known += 1 - changed;
+            lines.add(new StatementLine(day, description, ref, money, repeat));
         }
-        if (added + known == 0) throw Problem.invalidField("file", "No payments were found in this file.");
-        return new Imported(added, known);
+        if (lines.isEmpty()) throw Problem.invalidField("file", "No payments were found in this file.");
+        return lines;
     }
 
     private static int find(List<String> row, String... names) {

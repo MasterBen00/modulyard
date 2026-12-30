@@ -46,6 +46,12 @@ class Posting {
         var wages = wages();
         for (var stored : slips) {
             var centre = stored.department() == null ? null : centres.get(stored.department());
+            // What was written down as owed when the claim was approved is only paid here. Older claims become a cost now.
+            var owed = stored.slip().claims().stream().map(c -> owedClaim(c.id())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (owed.signum() > 0) {
+                add.accept(new Key(ledger.account(Accounting.STAFF_OWED), null), owed);
+                add.accept(new Key(expenses(), centre), owed.negate());
+            }
             for (var line : stored.slip().lines()) switch (line.kind()) {
                 case EARNING -> add.accept(line.section().equals(CLAIM) ? new Key(expenses(), centre) : new Key(line.account() == null ? wages : line.account(), centre), line.amount());
                 case DEDUCTION -> {
@@ -67,11 +73,23 @@ class Posting {
         return ledger.post(new Ledger.Posting(run.date("bookOn"), "PAYROLL", run.text("name"), source(run), lines, List.of()));
     }
 
+    private BigDecimal owedClaim(UUID claim) {
+        return ledger.find(Accounting.STAFF_OWED).map(account -> ledger.sourceBalance("hr.claim", claim, account, "CASH").total().negate()).orElse(BigDecimal.ZERO);
+    }
+
     /** Clears what is owed to employees. */
     UUID paid(Rec run, LocalDate on, UUID bank) {
+        return transfer(run, on, bank, run.number("net"), "paid");
+    }
+
+    Ledger.SourceBalance payableBalance(UUID run) {
+        return ledger.sourceBalance(Payroll.RUN, run, ledger.account("WAGES_OWED"), "CASH");
+    }
+
+    UUID transfer(Rec run, LocalDate on, UUID bank, BigDecimal amount, String action) {
         bank(bank, "bankId");
-        var net = run.number("net");
-        return ledger.post(new Ledger.Posting(on, "CASH", run.text("name") + ", paid", source(run), List.of(Ledger.Line.of(payable(), net), Ledger.Line.of(bank, net.negate())), List.of()));
+        return ledger.post(new Ledger.Posting(on, "CASH", run.text("name") + ", " + action, source(run),
+                List.of(Ledger.Line.of(payable(), amount), Ledger.Line.of(bank, amount.negate())), List.of()));
     }
 
     /** @param out true when the company hands the money over, false when it comes back */
@@ -117,6 +135,8 @@ class Posting {
         return there.isEmpty() ? ledger.accountOrAdd("WAGES", "6000", "Salaries", "EXPENSE") : there.getFirst().id();
     }
 
+    /** What the company holds for whoever gives the benefits: the part of the person and its own. */
+    UUID benefits() { return Actor.withModuleRights(() -> ledger.accountOrAdd("BENEFITS_OWED", "2340", "Benefits to pay to their providers", "CURRENT_LIABILITY")); }
     private UUID payable() { return ledger.accountOrAdd("WAGES_OWED", "2300", "Wages to pay", "CURRENT_LIABILITY"); }
     private UUID tax() { return ledger.accountOrAdd("WAGE_TAX", "2310", "Income tax withheld from employees", "CURRENT_LIABILITY"); }
     private UUID loans() { return ledger.accountOrAdd("STAFF_LOANS", "1230", "Loans and advances to employees", "CURRENT_ASSET"); }

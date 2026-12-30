@@ -65,8 +65,14 @@ class Slips {
 
     // ---- reading, for the program itself. Whoever shows any of it to a person logs that first.
 
+    private static final String DISBURSEMENT_STATE = """
+            CASE WHEN p.state = 'PAID' AND EXISTS (SELECT 1 FROM payroll.rejected_transfer t WHERE t.slip_id = p.id AND t.retry_on IS NULL)
+                 THEN 'APPROVED' ELSE p.state END
+            """;
+
     private List<Stored> find(String where, Object... values) {
-        return db.fetch("SELECT p.id, p.number, p.name, p.run_id, p.employee_id, p.department_id, e.user_id, p.state, p.starts_on, p.ends_on, p.sealed FROM payroll.payslip p JOIN payroll.run r ON r.id = p.run_id JOIN hr.employee e ON e.id = p.employee_id " + where, values)
+        return db.fetch("SELECT p.id, p.number, p.name, p.run_id, p.employee_id, p.department_id, e.user_id, " + DISBURSEMENT_STATE
+                + ", p.starts_on, p.ends_on, p.sealed FROM payroll.payslip p JOIN payroll.run r ON r.id = p.run_id JOIN hr.employee e ON e.id = p.employee_id " + where, values)
                 .map(r -> new Stored(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, UUID.class), r.get(4, UUID.class), r.get(5, UUID.class), r.get(6, UUID.class), r.get(7, String.class), r.get(8, LocalDate.class), r.get(9, LocalDate.class),
                         safe.open(r.get(3, UUID.class), r.get(4, UUID.class), r.get(10, byte[].class))));
     }
@@ -86,8 +92,8 @@ class Slips {
                 .collect(java.util.stream.Collectors.groupingBy(Stored::employee, java.util.stream.Collectors.mapping(s -> new Earlier(spans.get(s.run()), s.slip()), java.util.stream.Collectors.toList())));
     }
 
-    static final String SPAN = "id, name, pays, starts_on, ends_on, festival_percent, attendance_from";
-    static Span span(org.jooq.Record r) { return new Span(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, LocalDate.class), r.get(4, LocalDate.class), r.get(5, BigDecimal.class), r.get(6, LocalDate.class)); }
+    static final String SPAN = "id, name, pays, starts_on, ends_on, festival_percent, attendance_from, corrections, claims";
+    static Span span(org.jooq.Record r) { return new Span(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, LocalDate.class), r.get(4, LocalDate.class), r.get(5, BigDecimal.class), r.get(6, LocalDate.class), r.get(7, Boolean.class), r.get(8, Boolean.class)); }
 
     // ---- showing
 
@@ -110,7 +116,8 @@ class Slips {
 
     List<Mine> mine() {
         Actor.current().require(SELF);
-        return db.resultQuery("SELECT p.id, p.number, p.name, p.starts_on, p.ends_on, p.state FROM payroll.payslip p JOIN hr.employee e ON e.id = p.employee_id WHERE e.user_id = ?::uuid AND p.state <> 'DRAFT' ORDER BY p.ends_on DESC, p.id DESC LIMIT 120", Actor.current().userId())
+        return db.resultQuery("SELECT p.id, p.number, p.name, p.starts_on, p.ends_on, " + DISBURSEMENT_STATE
+                + " FROM payroll.payslip p JOIN hr.employee e ON e.id = p.employee_id WHERE e.user_id = ?::uuid AND p.state <> 'DRAFT' ORDER BY p.ends_on DESC, p.id DESC LIMIT 120", Actor.current().userId())
                 .fetch(r -> new Mine(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, LocalDate.class), r.get(4, LocalDate.class), r.get(5, String.class)));
     }
 

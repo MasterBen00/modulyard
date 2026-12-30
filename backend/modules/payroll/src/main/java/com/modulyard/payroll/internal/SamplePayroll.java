@@ -59,7 +59,7 @@ class SamplePayroll implements SampleData.Part {
         start.start(new Start.Wish(from, new BigDecimal(60), new BigDecimal(50), BigDecimal.TEN));
         var s = settings.get();
         // The samples have attendance for three weeks only.
-        settings.set(new Settings.View(s.unusualPercent(), today.minusDays(21), s.dailyPays(), s.hourlyPays(), s.loanPercent(), s.loanLeaves(), s.lookBack(), s.withClaims(), s.payDays(), s.smallestGroup(), s.wageAccountId()));
+        settings.set(new Settings.View(s.unusualPercent(), today.minusDays(21), s.dailyPays(), s.hourlyPays(), s.loanPercent(), s.loanLeaves(), s.lookBack(), s.withClaims(), s.payDays(), s.smallestGroup(), s.wageAccountId(), s.festivalMost(), s.piecesFrom()));
 
         var loan = make(LOAN, "employeeId", person(harbour ? "Rafiq Islam" : "Tom Ellis"), "kind", "LOAN", "amount", new BigDecimal(harbour ? 30_000 : 900), "instalment", new BigDecimal(harbour ? 5_000 : 150), "startsOn", last);
         loans.payOut(loan, last.plusDays(4), posting.usualBank(), false);

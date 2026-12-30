@@ -83,12 +83,12 @@ class Safety {
 
     @Bean
     RecordType riskException() {
-        return new RecordType(EXCEPTION, "Exception to a rule", "Exceptions to rules", "risk.exception", "name", Field.text("name", "What is done differently").asRequired().searchable(), Field.link("requirementId", "Rule", REQUIREMENT), Field.of("why", "Why", Kind.LONG_TEXT).asRequired().hiddenInList(), Field.of("instead", "What keeps it safe meanwhile", Kind.LONG_TEXT).hiddenInList(),
+        return new RecordType(EXCEPTION, "Exception to a rule", "Exceptions to rules", "risk.exception", "name", Field.text("name", "What is done differently").asRequired().searchable(), Field.link("requirementId", "Rule", REQUIREMENT), Field.link("transactionHoldId", "Transaction hold", TransactionHolds.HOLD).hiddenInList(), Field.of("why", "Why", Kind.LONG_TEXT).asRequired().hiddenInList(), Field.of("instead", "What keeps it safe meanwhile", Kind.LONG_TEXT).hiddenInList(),
                 Field.of("untilOn", "Until", Kind.DATE).asRequired(), Field.choice("state", "State", "ASKED", "Asked", "ALLOWED", "Allowed", "REFUSED", "Refused", "ENDED", "Ended").asReadOnly(), Field.link("askedById", "Asked by", Field.MEMBER).asReadOnly(), Field.link("decidedById", "Decided by", Field.MEMBER).asReadOnly().hiddenInList(), Field.of("decidedOn", "Decided on", Kind.DATE).asReadOnly().hiddenInList())
                 .sortedBy("-untilOn").beforeSave(d -> {
                     d.setIfEmpty("state", "ASKED");
                     if (d.isNew()) d.set("askedById", Actor.current().userId());
-                    if (d.isNew() && d.get("untilOn") != null && d.date("untilOn").isBefore(companies.get().today())) d.problem("untilOn", "This day has passed.");
+                    if (d.get("untilOn") != null && d.date("untilOn").isBefore(companies.get().today())) d.problem("untilOn", "This day has passed.");
                 }).lockedWhen(r -> r.is("state", "ASKED") ? Optional.empty() : Optional.of("This was decided. Ask for a new exception instead."))
                 .action(new Action("allow", "Allow", Cases.CONFIRM, true, Safety::others, r -> decide(r, "ALLOWED")))
                 .action(new Action("refuse", "Refuse", Cases.CONFIRM, true, Safety::others, r -> decide(r, "REFUSED")));

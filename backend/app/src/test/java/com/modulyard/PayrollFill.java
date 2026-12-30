@@ -40,6 +40,16 @@ class PayrollFill implements Fill {
         owner.post("/api/payroll/runs/" + run + "/amounts").ok();
         owner.post("/api/payroll/runs/" + run + "/submit", Map.of("looked", true)).ok();
         owner.post("/api/payroll/runs/" + run + "/approve").ok();
+        var bank = owner.post("/api/records/accounting.account/find",
+                Map.of("filters", List.of(Map.of("field", "code", "operator", "is", "value", "1020"))))
+                .ok().body().get("rows").get(0).get("id").asString();
+        var transfers = "/api/payroll/runs/" + run;
+        var slip = IntegrationTest.everything().sql("SELECT id FROM payroll.payslip WHERE company_id = ? AND run_id = ?::uuid AND employee_id = ?::uuid")
+                .params(owner.companyId(), run, person).query(java.util.UUID.class).single();
+        var paidOn = LocalDate.now(java.time.ZoneId.of(owner.me().get("company").get("timeZone").asString()));
+        owner.post(transfers + "/pay", with("on", paidOn, "bankId", bank, "reference", "Fixture pay batch")).ok();
+        owner.post(transfers + "/transfers", with("slip", slip, "on", paidOn,
+                "reference", "Fixture bank return", "reason", "Account closed")).ok();
         var account = make(owner, "accounting.account", "code", "2340", "name", "Provident fund", "kind", "CURRENT_LIABILITY");
         make(owner, "payroll.structure", "name", "With savings", "lines", List.of(with("title", "Savings", "code", "pf_own", "kind", "DEDUCTION", "how", "FORMULA", "formula", "wage / 10", "accountId", account)));
         var fund = make(owner, "payroll.fund", "name", "Fund", "ownCode", "pf_own", "accountId", account);

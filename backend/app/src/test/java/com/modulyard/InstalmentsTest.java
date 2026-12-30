@@ -90,6 +90,10 @@ class InstalmentsTest extends IntegrationTest {
     void aCostReachesTheMonthsItBelongsTo() {
         var owner = signUp("Insured");
         var books = new Books(owner);
+        var days = books.add("accounting.spread", Map.of("name", "Insurance", "kind", "COST", "amount", 365, "accountId", books.account("6500"), "date", "2026-01-05", "startsOn", "2026-01-16", "months", 12, "byDays", true));
+        var parts = books.get("accounting.spread", days).get("lines");
+        assertThat(parts).hasSize(13);
+        assertThat(java.util.List.of(parts.get(0).get("amount").asDouble(), parts.get(1).get("amount").asDouble(), parts.get(12).get("amount").asDouble())).containsExactly(16.0, 28.0, 15.0);
         var old = books.add("accounting.spread", Map.of("name", "Licence", "kind", "COST", "amount", 1000, "accountId", books.account("6500"), "date", "2026-01-05", "startsOn", "2026-01-15", "months", 3));
         books.act("accounting.spread", old, "start").ok();
         var lines = books.get("accounting.spread", old).get("lines");

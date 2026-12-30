@@ -69,9 +69,13 @@ class CloseSteps implements Daily {
 
     /** Before a month is closed. */
     void need(YearMonth month) {
-        var missing = db.fetch("SELECT s.name || ' (' || u.name || ')' FROM accounting.close_step s JOIN platform.app_user u ON u.id = s.assignee_id WHERE s.archived_at IS NULL AND s.needed"
-                + " AND NOT EXISTS (SELECT 1 FROM accounting.close_done d WHERE d.step_id = s.id AND d.month = ?::date) ORDER BY s.due_day, s.name", month.atDay(1)).getValues(0, String.class);
+        var missing = missing(month);
         if (!missing.isEmpty()) throw Problem.conflict("Still to do for " + title(month) + ": " + String.join(", ", missing.subList(0, Math.min(5, missing.size()))) + (missing.size() > 5 ? " and " + (missing.size() - 5) + " more" : "") + ".");
+    }
+
+    List<String> missing(YearMonth month) {
+        return db.fetch("SELECT s.name || ' (' || u.name || ')' FROM accounting.close_step s JOIN platform.app_user u ON u.id = s.assignee_id WHERE s.archived_at IS NULL AND s.needed"
+                + " AND NOT EXISTS (SELECT 1 FROM accounting.close_done d WHERE d.step_id = s.id AND d.month = ?::date) ORDER BY s.due_day, s.name", month.atDay(1)).getValues(0, String.class);
     }
 
     /** Asks each person on the day a step is due, and once more a week later. */

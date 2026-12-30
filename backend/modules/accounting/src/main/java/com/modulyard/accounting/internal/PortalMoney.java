@@ -16,7 +16,10 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 class PortalMoney {
 
-    @Bean OpenDocument openInvoice() { return new OpenDocument(Accounting.INVOICE, r -> List.of(), List.of()); }
+    @Bean
+    OpenDocument openInvoice(Online online, Company.Current companies) {
+        return new OpenDocument(Accounting.INVOICE, r -> List.of(), List.of(), new OpenDocument.Pay(r -> online.owed(r) == null || !online.ready() ? null : companies.get().currencyCode() + " " + companies.get().money(online.owed(r)), online::payInvoice));
+    }
 
     @Bean PortalPart portalInvoices(DSLContext db, Company.Current companies) { return new Papers(db, companies, new PortalPart.About("invoices", "Invoices", "accounting", 30), "invoice"); }
     @Bean PortalPart portalBills(DSLContext db, Company.Current companies) { return new Papers(db, companies, new PortalPart.About("bills", "Bills you sent us", "accounting", 70), "bill"); }

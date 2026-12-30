@@ -44,6 +44,11 @@ class RiskFill implements Fill {
         add(owner, "risk.substance", Map.of("name", "Filled acid", "place", "Cellar"));
         add(owner, "risk.gear", Map.of("name", "Filled helmet", "personId", me));
         add(owner, "risk.exception", Map.of("name", "Filled exception", "why", "Repairs", "untilOn", today.plusDays(9)));
+        // Sales is optional, so the isolation fixture uses an external record reference.
+        IntegrationTest.everything().sql("""
+                INSERT INTO risk.transaction_hold (company_id, name, record_type, record_id, reason)
+                VALUES (?, 'Check inspection scope', 'sales.order', uuidv7()::text, 'Awaiting recorded approval')
+                """).param(owner.companyId()).update();
         add(owner, "risk.processing", Map.of("name", "Filled newsletter", "purpose", "News", "people", "Customers", "data", "Email", "basis", "CONSENT"));
         add(owner, "risk.data_request", Map.of("name", "Filled person", "kind", "SEE"));
         add(owner, "risk.breach", Map.of("name", "Filled breach", "noticedAt", java.time.OffsetDateTime.now().minusHours(1).toString(), "what", "A lost phone"));

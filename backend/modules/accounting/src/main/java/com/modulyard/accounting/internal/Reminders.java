@@ -19,7 +19,10 @@ class Reminders implements Daily {
     private final Jobs jobs;
     private final Company.Current companies;
 
-    Reminders(DSLContext db, Jobs jobs, Company.Current companies) {
+    private final InvoiceMail mail;
+
+    Reminders(DSLContext db, Jobs jobs, Company.Current companies, InvoiceMail mail) {
+        this.mail = mail;
         this.db = db;
         this.jobs = jobs;
         this.companies = companies;
@@ -30,7 +33,7 @@ class Reminders implements Daily {
         var company = companies.get();
         // After a few days offline only the latest reminder is sent, never several at once.
         var due = db.fetch("""
-                SELECT o.id, o.number, o.due_on, (SELECT sum(p.amount) FROM accounting.parts_of(o) p WHERE p.due_on <= ?::date), c.name, c.email, max(d.day)
+                SELECT o.id, o.number, o.due_on, (SELECT sum(p.amount) FROM accounting.parts_of(o) p WHERE p.due_on <= ?::date), c.name, c.email, max(d.day), o.source_id
                   FROM accounting.open_item o JOIN contacts.contact c ON c.id = o.contact_id CROSS JOIN accounting.settings s CROSS JOIN LATERAL unnest(s.reminder_days) AS d(day)
                  WHERE o.side = 'CUSTOMER' AND o.owed AND o.balance > 0 AND o.source_type = 'accounting.invoice' AND c.email IS NOT NULL AND ?::date - o.due_on >= d.day
                  GROUP BY o.id, c.id
@@ -43,11 +46,14 @@ class Reminders implements Daily {
 
                     %s was due on %s, and %s %s is still open.
 
+                    See it%s here:
+                    %s
+
                     If you have already paid, thank you, and please ignore this email.
 
                     %s
                     %s
-                    """.formatted(o.get(4), o.get(1), company.date(o.get(2, LocalDate.class)), company.currencyCode(), company.money(o.get(3, BigDecimal.class)), company.name(),
+                    """.formatted(o.get(4), o.get(1), company.date(o.get(2, LocalDate.class)), company.currencyCode(), company.money(o.get(3, BigDecimal.class)), mail.online() ? ", and pay it online," : "", mail.link(o.get(7, UUID.class)), company.name(),
                     company.printDetails() == null ? "" : company.printDetails())));
         }
     }

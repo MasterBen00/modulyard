@@ -11,18 +11,32 @@ import CloseChecklist from './CloseChecklist.vue'
 import CurrenciesPanel from './CurrenciesPanel.vue'
 
 interface Month { month: string; closed: boolean; entries: number; drafts: number; unmatched: number }
+interface Review { drafts: number; unmatched: number; missingRequired: string[] }
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['list', 'months'], queryFn: () => get<Month[]>('/api/accounting/months') })
 const title = (month: string) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))
 const thisMonth = today().slice(0, 7)
 const next = computed(() => [...(data.value ?? [])].reverse().find((m) => !m.closed && m.month < thisMonth)?.month)
 const asking = ref<Month | null>(null)
+const reviewMonth = computed(() => asking.value && !asking.value.closed ? asking.value.month : null)
+const { data: review, error: reviewError, isFetching: reviewing } = useQuery({
+  queryKey: computed(() => ['list', 'close-review', reviewMonth.value]),
+  queryFn: () => get<Review>(`/api/accounting/months/${reviewMonth.value}/review`),
+  enabled: computed(() => !!reviewMonth.value), staleTime: 0, retry: false,
+})
+const canClose = computed(() => !!review.value && !reviewError.value && !reviewing.value && review.value.drafts === 0 && review.value.missingRequired.length === 0)
+const saving = ref(false)
 const chosen = ref('')
 const looking = computed(() => chosen.value || next.value)
 async function go() {
-  const { month, closed } = asking.value!
-  asking.value = null
-  if (await attempt(() => post(`/api/accounting/months/${closed ? 'open' : 'close'}`, { month }), closed ? 'Opened' : 'Closed')) await client.invalidateQueries({ queryKey: ['list', 'months'] })
+  if (!asking.value || saving.value || (!asking.value.closed && !canClose.value)) return
+  const { month, closed } = asking.value
+  saving.value = true
+  if (await attempt(() => post(`/api/accounting/months/${closed ? 'open' : 'close'}`, { month }), closed ? 'Opened' : 'Closed')) {
+    asking.value = null
+    await client.invalidateQueries({ queryKey: ['list', 'months'] })
+  } else if (!closed) await client.invalidateQueries({ queryKey: ['list', 'close-review', month] })
+  saving.value = false
 }
 </script>
 
@@ -49,6 +63,17 @@ async function go() {
   <CurrenciesPanel v-if="looking" :month="looking" />
   <ModalDialog v-if="asking" :title="asking.closed ? `Open ${title(asking.month)} again?` : `Close ${title(asking.month)}?`" @close="asking = null">
     <p class="mb-4 text-sm">{{ asking.closed ? 'This month and every closed month after it can be posted in again. Figures you already reported may change.' : 'Nothing more can be posted up to the end of this month. Only people who may open closed months can undo this.' }}</p>
-    <UButton @click="go">{{ asking.closed ? 'Open again' : 'Close' }}</UButton>
+    <template v-if="!asking.closed">
+      <p v-if="reviewError" class="mb-4 text-sm text-bad" role="alert">{{ reviewError.message }}</p>
+      <p v-else-if="reviewing" class="mb-4 text-sm text-quiet" role="status">Checking the books…</p>
+      <template v-else-if="review">
+        <dl class="mb-4 grid grid-cols-2 gap-3 text-sm" aria-label="Through the closing date">
+          <div><dt class="text-quiet">Drafts</dt><dd>{{ formatNumber(review.drafts) }}</dd></div>
+          <div><dt class="text-quiet">Bank lines to match</dt><dd>{{ formatNumber(review.unmatched) }}</dd></div>
+        </dl>
+        <div v-if="review.missingRequired.length" class="mb-4 text-sm"><p class="font-medium">Required steps still open</p><ul class="list-disc pl-5"><li v-for="(step, index) in review.missingRequired" :key="index">{{ step }}</li></ul></div>
+      </template>
+    </template>
+    <UButton :loading="saving" :disabled="!asking.closed && !canClose" @click="go">{{ asking.closed ? 'Open again' : 'Close' }}</UButton>
   </ModalDialog>
 </template>

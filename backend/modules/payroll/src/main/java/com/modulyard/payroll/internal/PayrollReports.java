@@ -105,7 +105,7 @@ class PayrollReports {
     @Bean
     Report payrollComparison() {
         return new Report("payroll.comparison", "Two pay runs side by side", "Leave both empty for the last approved run and the one before it.", Hr.SEE_SALARY, List.of(Field.link("first", "Earlier run", RUN), Field.link("second", "Later run", RUN)), a -> {
-            var last = db.fetch("SELECT id, name FROM payroll.run WHERE state IN ('APPROVED', 'PAID') AND archived_at IS NULL ORDER BY (pays = 'MONTH') DESC, starts_on DESC LIMIT 2");
+            var last = db.fetch("SELECT id, name FROM payroll.run WHERE pays <> 'EXTRA' AND state IN ('APPROVED', 'PAID') AND archived_at IS NULL ORDER BY (pays = 'MONTH') DESC, starts_on DESC LIMIT 2");
             var second = a.link("second") != null ? a.link("second") : last.isEmpty() ? null : last.get(0).get(0, UUID.class);
             var first = a.link("first") != null ? a.link("first") : last.size() < 2 ? null : last.get(1).get(0, UUID.class);
             var later = second == null ? List.<Stored>of() : slips.of(second);

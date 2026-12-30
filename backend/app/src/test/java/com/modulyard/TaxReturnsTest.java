@@ -22,6 +22,45 @@ class TaxReturnsTest extends IntegrationTest {
     }
 
     @Test
+    void taxCanCountWhenTheMoneyComes() {
+        var owner = signUp("Tax by payment");
+        var books = new Books(owner);
+        var customer = books.add("contacts.contact", Map.of("name", "Buyer", "kind", "ORGANISATION", "customer", true));
+        var supplier = books.add("contacts.contact", Map.of("name", "Seller", "kind", "ORGANISATION", "supplier", true));
+        var full = books.tax("VAT 15%");
+        owner.put("/api/accounting/settings", Map.of("paymentDays", 30, "taxByPayment", true)).ok();
+        assertThat(owner.get("/api/accounting/settings").ok().body().get("taxByPayment").asBoolean()).isTrue();
+        var form = owner.post("/api/accounting/tax-forms/simple").ok().body().get("id").asString();
+        var invoice = books.post("accounting.invoice", document(customer, "2026-01-10", 100, full, null));
+        books.post("accounting.bill", document(supplier, "2026-01-12", 200, full, "a"));
+
+        // A third is paid in January, so 15.00 / 3 of the tax counts. The unpaid bill does not.
+        var bank = books.account("1020");
+        var first = books.post("accounting.receipt", Map.of("contactId", customer, "date", "2026-01-20", "accountId", bank, "amount", 38.33, "lines", List.of(Map.of("documentId", invoice, "amount", 38.33))));
+        var january = books.add(RETURN, Map.of("formId", form, "startsOn", "2026-01-01", "endsOn", "2026-01-31"));
+        var at = books.get(RETURN, january);
+        assertThat(at.get("basis").asString()).isEqualTo("PAYMENT");
+        assertThat(List.of(box(at, "1"), box(at, "2"), box(at, "4"))).containsExactly(33.33, 5.0, 0.0);
+        books.act(RETURN, january, "file").ok();
+        assertThat(books.figure(books.report("trial_balance", "on=2026-01-31"), "Tax to pay after returns", 2)).isEqualByComparingTo("5");
+
+        // That payment came back, and another one paid a half. The next return puts it right.
+        books.act("accounting.receipt", first, "reverse").ok();
+        books.post("accounting.receipt", Map.of("contactId", customer, "date", "2026-02-10", "accountId", bank, "amount", 57.5, "lines", List.of(Map.of("documentId", invoice, "amount", 57.5))));
+        var february = books.add(RETURN, Map.of("formId", form, "startsOn", "2026-02-01", "endsOn", "2026-02-28"));
+        at = books.get(RETURN, february);
+        assertThat(List.of(box(at, "1"), box(at, "2"))).containsExactly(16.67, 2.5);
+        books.act(RETURN, february, "file").ok();
+        assertThat(books.report("tax_return_detail", "return=" + february).get("rows").get(0).get("values").get(6).asDouble()).isEqualTo(2.5);
+
+        // The other half never comes. Its tax was never due, so only the price is a cost.
+        books.act("accounting.invoice", invoice, "write_off").ok();
+        var after = books.report("trial_balance", "on=2099-12-31");
+        assertThat(books.figure(after, "Bad debts", 1)).isEqualByComparingTo("50");
+        books.check();
+    }
+
+    @Test
     void aReturnCountsEachDocumentOnce() {
         var owner = signUp("Tax returns");
         var books = new Books(owner);

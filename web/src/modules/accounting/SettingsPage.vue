@@ -7,11 +7,12 @@ import FileButton from '../../core/ui/FileButton.vue'
 import FormField from '../../core/ui/FormField.vue'
 import TaxForms from './TaxForms.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import NamedLink from '../../core/records/NamedLink.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 
-interface Settings { ready: boolean; templates: { key: string; title: string; accounts: number; taxSource: string | null }[]; suggested: string; lockedUntil: string | null; roundTo: string | null; paymentDays: number; reminderDays: number[]; lateFeePercent: string | null; lateFeeDays: number; lateFeePost: boolean }
+interface Settings { ready: boolean; templates: { key: string; title: string; accounts: number; taxSource: string | null }[]; suggested: string; lockedUntil: string | null; roundTo: string | null; paymentDays: number; reminderDays: number[]; lateFeePercent: string | null; lateFeeDays: number; lateFeePost: boolean; taxByPayment: boolean; payOnline: boolean; payoutAccount: string | null }
 interface Opening { lines: { row: number; account: string; contact: string | null; reference: string | null; debit: string; credit: string; problem: string | null }[]; debit: string; credit: string; problem: string | null; entryId: string | null }
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['accounting-settings'], queryFn: () => get<Settings>('/api/accounting/settings') })
@@ -24,6 +25,9 @@ const reminderDays = ref('')
 const lateFeePercent = ref('')
 const lateFeeDays = ref('')
 const lateFeePost = ref(false)
+const payOnline = ref(true)
+const taxByPayment = ref(false)
+const payoutAccount = ref<string | null>(null)
 watch(data, (s) => {
   if (!s) return
   template.value ||= s.suggested
@@ -33,6 +37,9 @@ watch(data, (s) => {
   lateFeePercent.value = s.lateFeePercent ?? ''
   lateFeeDays.value = String(s.lateFeeDays)
   lateFeePost.value = s.lateFeePost
+  payOnline.value = s.payOnline
+  taxByPayment.value = s.taxByPayment
+  payoutAccount.value = s.payoutAccount
 }, { immediate: true })
 async function setUp() {
   if (!(await form.submit(() => post('/api/accounting/setup', { template: template.value })))) return
@@ -42,7 +49,7 @@ async function setUp() {
 async function save() {
   const days = reminderDays.value.split(/[\s,]+/).filter(Boolean).map(Number)
   if (days.some((d) => !Number.isInteger(d))) return void (form.fields.value = { reminderDays: 'Write whole numbers with commas between them, such as 1, 7, 30.' })
-  if (await form.submit(() => put('/api/accounting/settings', { roundTo: roundTo.value || null, paymentDays: Number(paymentDays.value), reminderDays: days, lateFeePercent: lateFeePercent.value || null, lateFeeDays: Number(lateFeeDays.value), lateFeePost: lateFeePost.value }))) toast('Saved')
+  if (await form.submit(() => put('/api/accounting/settings', { roundTo: roundTo.value || null, paymentDays: Number(paymentDays.value), reminderDays: days, lateFeePercent: lateFeePercent.value || null, lateFeeDays: Number(lateFeeDays.value), lateFeePost: lateFeePost.value, payOnline: payOnline.value, taxByPayment: taxByPayment.value, payoutAccount: payoutAccount.value }))) toast('Saved')
   await client.invalidateQueries({ queryKey: ['accounting-settings'] })
 }
 
@@ -89,6 +96,9 @@ function choose(event: Event) {
       <TextField v-model="lateFeePercent" label="Late fee, percent a month" help="Of what is still open. Leave empty for no fee. Your terms of sale must allow it." inputmode="decimal" :error="form.fields.value.lateFeePercent" />
       <TextField v-model="lateFeeDays" label="First late fee after" help="Days after the invoice was due." inputmode="numeric" :error="form.fields.value.lateFeeDays" />
       <label class="flex items-start gap-2 text-sm sm:pt-7"><input v-model="lateFeePost" type="checkbox" class="mt-0.5 size-4 accent-brand" /><span>Post late fees at once<span class="block text-quiet">Otherwise each one waits as a draft debit note.</span></span></label>
+      <label class="flex items-start gap-2 text-sm sm:col-span-2"><input v-model="taxByPayment" type="checkbox" class="mt-0.5 size-4 accent-brand" /><span>Tax counts when an invoice or bill is paid<span class="block text-quiet">Often called cash accounting. Many countries allow it only for small companies, so ask your tax office first. It applies to tax returns made from now on.</span></span></label>
+      <label class="flex items-start gap-2 text-sm sm:pt-7"><input v-model="payOnline" type="checkbox" class="mt-0.5 size-4 accent-brand" /><span>Customers may pay invoices online<span class="block text-quiet">Works once a payment service is connected under Connections.</span></span></label>
+      <FormField v-slot="x" label="Payouts arrive in" help="The bank account your payment service sends the money to. Empty means your usual bank account." :error="form.fields.value.payoutAccount"><NamedLink :id="x.id" v-model="payoutAccount" link-to="accounting.account" where="kind=BANK" :invalid="x.invalid" :describedby="x.describedby" /></FormField>
       <p v-if="form.problem.value" role="alert" class="text-sm text-bad sm:col-span-full">{{ form.problem.value }}</p>
       <div class="sm:col-span-full"><UButton type="submit" :loading="form.busy.value">Save</UButton></div>
     </form>

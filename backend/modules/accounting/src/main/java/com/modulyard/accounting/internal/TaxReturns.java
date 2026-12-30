@@ -117,18 +117,30 @@ class TaxReturns {
     // ---- what is in a return
 
     /**
-     * Entries with tax up to the last day that no filed return has. Those from before the first day are only taken when an earlier return covered
-     * their day, as before the first return the tax was declared some other way.
+     * What each entry with tax still has to give: the part that is due by the last day, less what filed returns counted. By document an entry is due at
+     * once, by payment as far as it was paid. Taking a payment back later gives a part below zero, so the next return puts it right by itself.
+     * Entries from before the first day are only taken when an earlier return covered their day, as before the first return the tax was declared some other way.
      */
-    private static final String OPEN = """
-            FROM accounting.entry e WHERE e.state = 'POSTED' AND e.date <= ?::date AND EXISTS (SELECT 1 FROM accounting.tax_entry t WHERE t.entry_id = e.id)
-             AND NOT EXISTS (SELECT 1 FROM accounting.tax_return_entry x WHERE x.entry_id = e.id)
-             AND (e.date >= ?::date OR e.date >= (SELECT min(r.starts_on) FROM accounting.tax_return r WHERE r.state = 'FILED'))""";
+    private static final String DUE = """
+            WITH due AS (SELECT e.id, CASE WHEN ? THEN accounting.paid_share(e.id, ?::date) ELSE 1 END AS share, coalesce(c.share, 0) AS counted
+              FROM accounting.entry e LEFT JOIN (SELECT x.entry_id, sum(x.share) AS share FROM accounting.tax_return_entry x GROUP BY 1) c ON c.entry_id = e.id
+             WHERE e.state = 'POSTED' AND e.date <= ?::date AND EXISTS (SELECT 1 FROM accounting.tax_entry t WHERE t.entry_id = e.id)
+               AND (e.date >= ?::date OR e.date >= (SELECT min(r.starts_on) FROM accounting.tax_return r WHERE r.state = 'FILED'))) """;
+
+    /** @param paid tax counts when the money moves */
+    private record Months(LocalDate from, LocalDate to, boolean paid) {
+        static Months of(Rec r) { return new Months(r.date("startsOn"), r.date("endsOn"), r.is("basis", "PAYMENT")); }
+    }
 
     private record Sum(String side, UUID group, boolean claimable, BigDecimal base, BigDecimal tax) {}
 
-    private List<Sum> sums(LocalDate from, LocalDate to) {
-        return db.resultQuery("SELECT t.side, t.tax_group_id, t.claimable, sum(t.base), sum(t.tax) FROM accounting.tax_entry t WHERE t.entry_id IN (SELECT e.id " + OPEN + ") GROUP BY 1, 2, 3", to, from)
+    private List<Sum> sums(Months m) {
+        int places = Company.decimals(companies.get().currencyCode());
+        // Rounded as a running total, so the parts of a document add up to all of it.
+        return db.resultQuery(DUE + """
+                SELECT t.side, t.tax_group_id, t.claimable, sum(CASE WHEN d.share = 1 AND d.counted = 0 THEN t.base ELSE round(t.base * d.share, ?) - round(t.base * d.counted, ?) END),
+                       sum(CASE WHEN d.share = 1 AND d.counted = 0 THEN t.tax ELSE round(t.tax * d.share, ?) - round(t.tax * d.counted, ?) END)
+                  FROM due d JOIN accounting.tax_entry t ON t.entry_id = d.id WHERE d.share <> d.counted GROUP BY 1, 2, 3""", m.paid(), m.to(), m.to(), m.from(), places, places, places, places)
                 .fetch(r -> new Sum(r.get(0, String.class), r.get(1, UUID.class), r.get(2, Boolean.class), r.get(3, BigDecimal.class), r.get(4, BigDecimal.class)));
     }
 
@@ -141,10 +153,10 @@ class TaxReturns {
     private static final Map<String, String> HOW = Map.of("SALES_BASE", "Sales before tax", "SALES_TAX", "Tax on sales", "PURCHASE_BASE", "Purchases before tax", "PURCHASE_TAX", "Tax on purchases, claimed back",
             "PURCHASE_COST", "Tax on purchases, not claimed", "TYPED", "Typed in");
 
-    private List<Map<String, Object>> boxes(UUID form, LocalDate from, LocalDate to, List<Map<String, Object>> before) {
+    private List<Map<String, Object>> boxes(UUID form, Months months, List<Map<String, Object>> before) {
         var typed = new HashMap<Object, Object>();
         for (var line : before) typed.put(line.get("code"), line.get("amount"));
-        var sums = sums(from, to);
+        var sums = sums(months);
         var values = new HashMap<String, BigDecimal>();
         var made = new ArrayList<Map<String, Object>>();
         for (var r : db.fetch("SELECT l.code, l.title, l.figure, l.tax_group_id, l.boxes, l.whole, g.name FROM accounting.tax_form_line l LEFT JOIN catalogue.tax_group g ON g.id = l.tax_group_id WHERE l.parent_id = ?::uuid ORDER BY l.position", form)) {
@@ -167,10 +179,17 @@ class TaxReturns {
         return made;
     }
 
-    private int late(LocalDate from, LocalDate to) { return db.fetchSingle("SELECT count(*) " + OPEN + " AND e.date < ?::date", to, from, from).get(0, Integer.class); }
+    /** Documents that were due before the first day and that no return counted. */
+    private int late(Months m) {
+        var before = m.from().minusDays(1);
+        return db.fetchSingle(DUE + "SELECT count(*) FROM due WHERE share <> counted", m.paid(), before, before, m.from()).get(0, Integer.class);
+    }
 
     void check(Draft d) {
-        if (d.isNew()) d.set("state", "DRAFT");
+        if (d.isNew()) {
+            d.set("state", "DRAFT");
+            d.set("basis", db.fetchSingle("SELECT tax_by_payment FROM accounting.settings").get(0, Boolean.class) ? "PAYMENT" : "DOCUMENT");
+        }
         LocalDate from = d.date("startsOn"), to = d.date("endsOn");
         if (from == null || to == null || d.get("formId") == null) return;
         if (to.isBefore(from)) {
@@ -179,8 +198,9 @@ class TaxReturns {
         }
         var last = lastDay();
         if (last != null && !from.isAfter(last)) d.problem("startsOn", "A return is filed up to " + companies.get().date(last) + ". Start on the day after.");
-        d.set("lines", boxes(d.link("formId"), from, to, d.lines("lines")));
-        d.set("late", late(from, to));
+        var months = new Months(from, to, "PAYMENT".equals(d.get("basis")));
+        d.set("lines", boxes(d.link("formId"), months, d.lines("lines")));
+        d.set("late", late(months));
         if (d.isNew()) d.set("number", numbers.next("TAXR", companies.get().today()));
     }
 
@@ -188,10 +208,10 @@ class TaxReturns {
 
     // ---- steps
 
-    private List<Map<String, Object>> now(Rec r) { return boxes(r.link("formId"), r.date("startsOn"), r.date("endsOn"), r.lines("lines")); }
+    private List<Map<String, Object>> now(Rec r) { return boxes(r.link("formId"), Months.of(r), r.lines("lines")); }
 
     void again(Rec r) {
-        records.getObject().set(TAX_RETURN, r.id(), Map.of("lines", now(r), "late", late(r.date("startsOn"), r.date("endsOn"))), "worked out again");
+        records.getObject().set(TAX_RETURN, r.id(), Map.of("lines", now(r), "late", late(Months.of(r))), "worked out again");
     }
 
     private static boolean same(List<Map<String, Object>> a, List<Map<String, Object>> b) {
@@ -208,10 +228,11 @@ class TaxReturns {
         var last = lastDay();
         if (last != null && !from.isAfter(last)) throw Problem.conflict("A return is filed up to " + companies.get().date(last) + " already.");
         if (!same(now(r), r.lines("lines"))) throw Problem.conflict("Something was posted since these figures were worked out. Work them out again and look at them first.");
-        var sums = sums(from, to);
+        var months = Months.of(r);
+        var sums = sums(months);
         var out = of(sums, "SALES_TAX", null);
         var in = of(sums, "PURCHASE_TAX", null);
-        db.execute("INSERT INTO accounting.tax_return_entry (company_id, entry_id, return_id) SELECT e.company_id, e.id, ?::uuid " + OPEN, r.id(), to, from);
+        db.execute(DUE + "INSERT INTO accounting.tax_return_entry (company_id, entry_id, return_id, share) SELECT platform.current_company(), id, ?::uuid, share - counted FROM due WHERE share <> counted", months.paid(), to, to, from, r.id());
         var values = new HashMap<String, Object>(Map.of("state", "FILED", "filedOn", today));
         var book = ledger.getObject();
         var lines = new ArrayList<Ledger.Line>();
@@ -253,7 +274,7 @@ class TaxReturns {
         @Bean
         RecordType taxReturn(TaxReturns returns) {
             return new RecordType(TAX_RETURN, "Tax return", "Tax returns", "accounting.tax_return", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.link("formId", "Form", TAX_FORM).asRequired(),
-                    Field.of("startsOn", "First day", Kind.DATE).asRequired(), Field.of("endsOn", "Last day", Kind.DATE).asRequired(), Field.of("dueOn", "To file by", Kind.DATE), Field.choice("state", "State", "DRAFT", "Draft", "FILED", "Filed").asReadOnly(),
+                    Field.of("startsOn", "First day", Kind.DATE).asRequired(), Field.of("endsOn", "Last day", Kind.DATE).asRequired(), Field.of("dueOn", "To file by", Kind.DATE), Field.choice("state", "State", "DRAFT", "Draft", "FILED", "Filed").asReadOnly(), Field.choice("basis", "Tax counts", "DOCUMENT", "When the invoice or bill is dated", "PAYMENT", "When it is paid").asReadOnly().hiddenInList(),
                     Field.of("filedOn", "Marked as filed on", Kind.DATE).asReadOnly().hiddenInList(), Field.text("reference", "Reference from the tax office").searchable().hiddenInList(), Field.of("late", "Late documents from earlier months", Kind.WHOLE_NUMBER).asReadOnly().hiddenInList(),
                     Field.of("note", "Note", Kind.LONG_TEXT).hiddenInList(), Field.link("entryId", "Journal entry", Accounting.ENTRY).asReadOnly().hiddenInList(),
                     Field.lines("lines", "Boxes. Only typed ones keep what you enter", "accounting.tax_return_line", Field.text("code", "Box").asRequired(), Field.text("title", "What it is").asReadOnly(), Field.text("how", "Comes from").asReadOnly(), Field.of("amount", "Amount", Kind.MONEY)))
@@ -265,13 +286,16 @@ class TaxReturns {
         }
 
         @Bean
-        Report taxReturnDetail(DSLContext db) {
-            return new Report("accounting.tax_return_detail", "Behind a tax return", "Every document that a filed return counted.", AccountingTypes.REPORTS, List.of(Field.link("return", "Tax return", TAX_RETURN).asRequired()), a -> {
+        Report taxReturnDetail(DSLContext db, Company.Current companies) {
+            return new Report("accounting.tax_return_detail", "Behind a tax return", "Every document that a filed return counted, or the part of it.", AccountingTypes.REPORTS, List.of(Field.link("return", "Tax return", TAX_RETURN).asRequired()), a -> {
+                int places = Company.decimals(companies.get().currencyCode());
                 var sheet = sheet(date("Date"), text("Document"), text("Side"), text("Tax"), number("Rate %"), money("Before tax"), money("Tax amount"));
                 for (var r : db.fetch("""
-                        SELECT e.date, coalesce(e.source_number, e.number), CASE t.side WHEN 'SALES' THEN 'Sales' ELSE 'Purchases' END, g.name, t.percent, t.base, t.tax, coalesce(e.source_type, 'accounting.entry'), coalesce(e.source_id, e.id)
+                        SELECT e.date, coalesce(e.source_number, e.number), CASE t.side WHEN 'SALES' THEN 'Sales' ELSE 'Purchases' END, g.name, t.percent, round(t.base * (c.share + x.share), ?) - round(t.base * c.share, ?), round(t.tax * (c.share + x.share), ?) - round(t.tax * c.share, ?), coalesce(e.source_type, 'accounting.entry'), coalesce(e.source_id, e.id)
                           FROM accounting.tax_return_entry x JOIN accounting.entry e ON e.id = x.entry_id JOIN accounting.tax_entry t ON t.entry_id = e.id JOIN catalogue.tax_group g ON g.id = t.tax_group_id
-                         WHERE x.return_id = ?::uuid ORDER BY t.side DESC, e.date, e.id""", a.link("return")))
+                          JOIN accounting.tax_return n ON n.id = x.return_id
+                          CROSS JOIN LATERAL (SELECT coalesce(sum(b.share), 0) AS share FROM accounting.tax_return_entry b JOIN accounting.tax_return p ON p.id = b.return_id WHERE b.entry_id = x.entry_id AND p.ends_on < n.ends_on) c
+                         WHERE x.return_id = ?::uuid ORDER BY t.side DESC, e.date, e.id""", places, places, places, places, a.link("return")))
                     sheet.row(0, "/r/" + r.get(7) + "/" + r.get(8), r.get(0, LocalDate.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), r.get(4, BigDecimal.class), r.get(5, BigDecimal.class), r.get(6, BigDecimal.class));
                 return sheet.done();
             });

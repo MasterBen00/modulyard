@@ -28,8 +28,11 @@ record Slip(Person person, String currency, LocalDate from, LocalDate to, List<P
      * @param overtime whether the line pays overtime
      */
     record Item(String code, String title, String kind, String section, BigDecimal amount, boolean taxable, UUID account, UUID forRun, boolean overtime, List<Why> why) {}
-    /** @param paysLeft how many pays of the tax year are left, with this one */
-    record TaxNote(String rule, LocalDate since, String source, String group, LocalDate yearFrom, LocalDate yearTo, BigDecimal paidBefore, BigDecimal now, BigDecimal expected, Tax.Year year, BigDecimal withheldBefore, int paysLeft, BigDecimal amount, boolean exempt) {}
+    /**
+     * @param paysLeft how many pays of the tax year are left, with this one
+     * @param without in an extra run, the tax of the year if this pay did not happen; otherwise null
+     */
+    record TaxNote(String rule, LocalDate since, String source, String group, LocalDate yearFrom, LocalDate yearTo, BigDecimal paidBefore, BigDecimal now, BigDecimal expected, Tax.Year year, BigDecimal withheldBefore, int paysLeft, BigDecimal amount, boolean exempt, BigDecimal without) {}
     record Loan(UUID id, String number, BigDecimal before, BigDecimal amount) {}
     record Claim(UUID id, String number, LocalDate approvedOn, BigDecimal amount) {}
     record Input(UUID id, String kind, String what, String code, LocalDate date, BigDecimal amount) {}

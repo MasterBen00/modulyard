@@ -29,7 +29,7 @@ async function tick(step: Step, done: boolean) {
     <p v-else-if="data && !data.length" class="mt-2 text-quiet">No steps. Under Month-end steps you say what has to be done each month, and by whom.</p>
     <ul v-else class="mt-2 divide-y divide-line">
       <li v-for="s in data" :key="s.id" class="flex items-start gap-3 py-3">
-        <UIcon :name="s.doneBy ? 'i-lucide-circle-check' : 'i-lucide-circle'" class="mt-0.5 size-5 shrink-0" :class="s.doneBy ? 'text-good' : 'text-quiet'" />
+        <UIcon :name="s.doneBy ? 'i-lucide-circle-check' : 'i-lucide-circle'" class="mt-0.5 size-5 shrink-0" :class="s.doneBy ? 'text-success' : 'text-quiet'" />
         <span class="min-w-0 flex-1"><span class="font-medium">{{ s.name }}</span> <UBadge v-if="!s.needed" color="neutral" variant="subtle">Not needed to close</UBadge>
           <span class="block" :class="late(s) ? 'text-bad' : 'text-quiet'">{{ s.doneBy ? `Done by ${s.doneBy}, ${formatMoment(s.doneAt)}` : `${s.assignee}, ${late(s) ? 'was due' : 'by'} ${formatDate(s.dueOn)}` }}</span>
           <span v-if="s.note" class="block">{{ s.note }}</span><span v-else-if="s.about && !s.doneBy" class="block whitespace-pre-line text-quiet">{{ s.about }}</span></span>

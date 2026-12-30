@@ -140,7 +140,7 @@ class PayrollController {
     }
 
     private Previous previous(UUID id) {
-        return db.resultQuery("SELECT o.id, o.name FROM payroll.run r JOIN payroll.run o ON o.pays = r.pays AND o.starts_on < r.starts_on AND o.state IN ('APPROVED', 'PAID') WHERE r.id = ?::uuid ORDER BY o.starts_on DESC LIMIT 1", id).fetchOne(r -> new Previous(r.get(0, UUID.class), r.get(1, String.class)));
+        return db.resultQuery("SELECT o.id, o.name FROM payroll.run r JOIN payroll.run o ON o.pays = r.pays AND r.pays <> 'EXTRA' AND o.starts_on < r.starts_on AND o.state IN ('APPROVED', 'PAID') WHERE r.id = ?::uuid ORDER BY o.starts_on DESC LIMIT 1", id).fetchOne(r -> new Previous(r.get(0, UUID.class), r.get(1, String.class)));
     }
 
     /** Everybody's pay next to the run before. Each person here is logged as seen. */
@@ -211,6 +211,10 @@ class PayrollController {
     @PostMapping("/api/payroll/runs/{id}/pay")
     @Transactional
     public void pay(@PathVariable UUID id, @RequestBody Payment body) { runs.pay(id, body.on(), body.bankId(), body.reference()); }
+
+    @GetMapping("/api/payroll/runs/{id}/payment-review")
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Runs.PaymentReview paymentReview(@PathVariable UUID id) { return runs.paymentReview(id); }
 
     /** A POST, because it writes down that these bank details were seen. */
     @PostMapping("/api/payroll/runs/{id}/bank-file")

@@ -18,6 +18,7 @@ import com.modulyard.platform.History;
 import com.modulyard.platform.Notifications;
 import com.modulyard.platform.Numbers;
 import com.modulyard.platform.Problem;
+import com.modulyard.platform.Scope;
 import com.modulyard.platform.records.Draft;
 import com.modulyard.platform.records.Rec;
 import com.modulyard.platform.records.Records;
@@ -55,6 +56,8 @@ class Runs {
 
     record Skip(UUID employeeId, String name, String reason, boolean later) {}
     record Told(UUID employeeId, String level, String code, String text) {}
+    record PaymentReview(BigDecimal approvedNet, BigDecimal netPaid, BigDecimal outstanding,
+                         UUID approvalEntry, UUID paymentEntry) {}
 
     private final DSLContext db;
     private final ObjectProvider<Records> records;
@@ -69,8 +72,10 @@ class Runs {
     private final Notifications notifications;
     private final History history;
     private final Company.Current companies;
+    private final Pieces pieces;
 
-    Runs(DSLContext db, ObjectProvider<Records> records, WorkRecords work, Calculator calculator, Rules rules, Settings settings, Slips slips, Posting posting, Approvals approvals, Numbers numbers, Notifications notifications, History history, Company.Current companies) {
+    Runs(DSLContext db, ObjectProvider<Records> records, WorkRecords work, Calculator calculator, Rules rules, Settings settings, Slips slips, Posting posting, Approvals approvals, Numbers numbers, Notifications notifications, History history, Company.Current companies, Pieces pieces) {
+        this.pieces = pieces;
         this.db = db;
         this.records = records;
         this.work = work;
@@ -95,12 +100,16 @@ class Runs {
     void check(Draft draft) {
         var from = draft.date("startsOn");
         if (from == null || draft.get("pays") == null) return;
-        boolean month = "MONTH".equals(draft.get("pays"));
+        boolean month = "MONTH".equals(draft.get("pays")), extra = "EXTRA".equals(draft.get("pays"));
+        for (var f : List.of("corrections", "claims")) if (!extra || draft.get(f) == null) draft.set(f, false);
+        if (!extra) draft.set("reason", null);
+        else if (draft.get("reason") == null) draft.problem("reason", "Say what it is for, such as Eid bonus.");
+        else if (draft.text("reason").length() > 80) draft.problem("reason", "Use at most 80 characters.");
         if (month) from = from.withDayOfMonth(1);
-        var to = month ? from.plusMonths(1).minusDays(1) : from.plusDays(6);
+        var to = month ? from.plusMonths(1).minusDays(1) : extra ? from : from.plusDays(6);
         draft.set("startsOn", from);
         draft.set("endsOn", to);
-        draft.set("name", "Pay run " + (month ? from.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)) : companies.get().date(from) + " to " + companies.get().date(to)));
+        draft.set("name", extra ? "Extra pay, " + (draft.get("reason") == null ? "" : draft.text("reason")) + ", " + companies.get().date(from) : "Pay run " + (month ? from.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)) : companies.get().date(from) + " to " + companies.get().date(to)));
         draft.setIfEmpty("bookOn", to);
         draft.setIfEmpty("payOn", to);
         draft.setIfEmpty("state", "DRAFT");
@@ -110,9 +119,10 @@ class Runs {
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended('payroll.run ' || ?::text, 0))", Actor.current().requireCompany().toString());
         var self = draft.isNew() ? null : draft.before().id();
         var other = db.fetchOne("SELECT name FROM payroll.run WHERE pays = ? AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND starts_on <= ?::date AND ends_on >= ?::date LIMIT 1", draft.get("pays"), self, to, from);
+        if (extra) other = null;
         if (other != null) draft.problem("startsOn", "There is already a pay run for these days: " + other.get(0) + ".");
-        else if (db.fetchOne("SELECT 1 FROM payroll.run WHERE pays = ? AND state IN ('APPROVED', 'PAID') AND starts_on > ?::date LIMIT 1", draft.get("pays"), from) != null) draft.problem("startsOn", "A later run was already approved. Put this into the next run as a correction.");
-        if (!draft.isNew() && List.of("pays", "startsOn", "festivalPercent").stream().anyMatch(f -> !same(draft.before().get(f), draft.get(f)))) forget(draft.before().id(), draft.values());
+        else if (!extra && db.fetchOne("SELECT 1 FROM payroll.run WHERE pays = ? AND state IN ('APPROVED', 'PAID') AND starts_on > ?::date LIMIT 1", draft.get("pays"), from) != null) draft.problem("startsOn", "A later run was already approved. Put this into the next run as a correction.");
+        if (!draft.isNew() && List.of("pays", "startsOn", "festivalPercent", "corrections", "claims").stream().anyMatch(f -> !same(draft.before().get(f), draft.get(f)))) forget(draft.before().id(), draft.values());
     }
 
     private static boolean same(Object a, Object b) { return a instanceof BigDecimal x && b instanceof BigDecimal y ? x.compareTo(y) == 0 : Objects.equals(a, b); }
@@ -190,15 +200,18 @@ class Runs {
         var book = rules.book();
         var company = companies.get();
         var since = span.from().minusMonths(view.lookBack());
-        var past = db.resultQuery("SELECT " + Slips.SPAN + " FROM payroll.run WHERE state IN ('APPROVED', 'PAID') AND pays = ? AND starts_on >= ?::date AND ends_on < ?::date ORDER BY starts_on", span.pays(), since, span.from()).fetch(Slips::span);
+        var past = db.resultQuery("SELECT " + Slips.SPAN + " FROM payroll.run WHERE state IN ('APPROVED', 'PAID') AND pays = ANY(?::text[]) AND starts_on >= ?::date AND ends_on < ?::date ORDER BY starts_on",
+                (Object) (!span.extra() ? new String[] {span.pays()} : span.corrections() ? new String[] {"MONTH", "WEEK"} : new String[0]), since, span.from()).fetch(Slips::span);
         var apart = new HashMap<UUID, Set<UUID>>();
         db.fetch("SELECT employee_id, run_id FROM payroll.run_skip WHERE NOT later").forEach(r -> apart.computeIfAbsent(r.get(0, UUID.class), e -> new java.util.HashSet<>()).add(r.get(1, UUID.class)));
         // A year and a bit: enough for the tax year and for corrections.
         var earlier = slips.earlier(id, span.from().minusMonths(13));
+        if (!span.extra()) pieces.collect(view.piecesFrom(), span.to());
         var extras = extras(span.to());
         var loans = loans(span.to());
 
-        var people = new LinkedHashSet<>(work.employed(span.from(), span.to()));
+        // An extra run is for everybody when it gives a bonus or pays claims, and else for those with something of their own.
+        var people = new LinkedHashSet<>(span.extra() && span.festival() == null && !span.claims() ? List.<UUID>of() : work.employed(span.from(), span.to()));
         // Somebody who left may still have a correction or a last amount.
         for (var before : past) people.addAll(work.employed(before.from(), before.to()));
         people.addAll(extras.keySet());
@@ -219,8 +232,8 @@ class Runs {
             sums.add(outcome.slip().sums());
         }
         slips.keepOnly(id, paid);
-        if (paid.isEmpty()) tell(id, null, Notice.stop("nobody", "Nobody is paid in this run. " + (span.pays().equals("WEEK") ? "Weekly wages come here, and daily or hourly wages when the settings say so." : "Add people and contracts in HR.")));
-        if (!span.to().isBefore(company.today())) tell(id, null, Notice.look("early", "The period has not ended. What changes after today is corrected in the next run."));
+        if (paid.isEmpty()) tell(id, null, Notice.stop("nobody", "Nobody is paid in this run. " + (span.extra() ? "Enter extra pay for this day or before, a festival bonus, or tick corrections or claims." : span.pays().equals("WEEK") ? "Weekly wages come here, and daily or hourly wages when the settings say so." : "Add people and contracts in HR.")));
+        if (!span.extra() && !span.to().isBefore(company.today())) tell(id, null, Notice.look("early", "The period has not ended. What changes after today is corrected in the next run."));
         if (!bank) tell(id, null, Notice.look("bank", "Bank details were not checked, because your role does not show them."));
 
         var values = new LinkedHashMap<String, Object>();
@@ -268,6 +281,8 @@ class Runs {
     /** Runs of one kind are approved one after the other, as each looks back at the ones before. */
     private void order(Rec run) {
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended('payroll.run ' || ?::text, 0))", Actor.current().requireCompany().toString());
+        // An extra run fits between any two others: it only counts what the approved ones left.
+        if (run.is("pays", "EXTRA")) return;
         var other = db.fetchOne("SELECT name, state FROM payroll.run WHERE pays = ? AND id <> ?::uuid AND (state = 'WAITING' AND starts_on < ?::date OR state IN ('APPROVED', 'PAID') AND ends_on >= ?::date) ORDER BY starts_on LIMIT 1", run.get("pays"), run.id(), run.date("startsOn"), run.date("startsOn"));
         if (other != null) throw Problem.conflict(other.get(1).equals("WAITING") ? "First finish " + other.get(0) + ", which waits for approval." : other.get(0) + " was already approved, so this one can no longer be used.");
     }
@@ -415,14 +430,30 @@ class Runs {
         });
     }
 
+    /** A review or export covers every payslip in the approved run. */
+    private Rec approvedForPaymentReview(UUID id) {
+        var actor = Actor.current();
+        actor.require(PAY);
+        if (actor.require(Hr.SEE_SALARY) != Scope.ALL || actor.require(PAYSLIP + ".view") != Scope.ALL)
+            throw Problem.notAllowed("Reviewing the whole payment needs access to all payslips and salaries.");
+        person();
+        var run = records().get(RUN, id);
+        if (!List.of("APPROVED", "PAID").contains(run.text("state"))) throw Problem.conflict("Approve the run first.");
+        return run;
+    }
+
+    PaymentReview paymentReview(UUID id) {
+        var run = approvedForPaymentReview(id);
+        var balance = posting.payableBalance(id);
+        return new PaymentReview(run.number("net"), balance.inJournal(), balance.total().negate(),
+                run.link("entryId"), run.link("payEntryId"));
+    }
+
     /** One row for each person with something to pay. It adds up to the net pay of the run. */
     Report.Result bankFile(UUID id) {
-        Actor.current().require(PAY);
-        Actor.current().require(Hr.SEE_SALARY);
-        Actor.current().require(Hr.SEE_BANK);
-        person();
-        var run = Actor.withModuleRights(() -> records().get(RUN, id));
-        if (!List.of("APPROVED", "PAID").contains(run.text("state"))) throw Problem.conflict("Approve the run first.");
+        if (Actor.current().require(Hr.SEE_BANK) != Scope.ALL)
+            throw Problem.notAllowed("The bank file needs access to all employees' bank details.");
+        var run = approvedForPaymentReview(id);
         var all = slips.of(id);
         slips.log(all.stream().map(Stored::employee).toList(), "Bank file of " + run.text("name"));
         var columns = new Report.Column[13];
