@@ -186,7 +186,6 @@ class CompanySeparationTest extends IntegrationTest {
         owner.post("/api/connections", Map.of("connector", "fake-calendar", "settings", Map.of("account", "a", "key", "k"))).ok();
         Practice.calendar(owner);
         everything().sql("INSERT INTO platform.own_calendar_busy (company_id, calendar_id, starts_at, ends_at) SELECT company_id, id, now(), now() + interval '1 hour' FROM platform.own_calendar WHERE company_id = ?").param(owner.companyId()).update();
-        everything().sql("INSERT INTO platform.own_calendar_sent (company_id, calendar_id, source, outside_id, said, ends_at) SELECT company_id, id, 'x', 'x', 'x', now() + interval '1 hour' FROM platform.own_calendar WHERE company_id = ?").param(owner.companyId()).update();
         owner.post("/api/connections/lists-out", Map.of("title", "Teams", "recordType", "organisation.department", "fields", java.util.List.of("name"), "format", "json", "place", "address")).ok();
         owner.post("/api/api-keys", Map.of("name", "Shop", "roleId", owner.roleId("Staff"))).ok();
         var connection = owner.post("/api/connections", Map.of("connector", "fake-sms", "settings", Map.of("account", "a", "key", "k"))).ok().body().get("id").asString();
@@ -211,6 +210,8 @@ class CompanySeparationTest extends IntegrationTest {
                 openLinks.make("organisation.department", department, java.time.Duration.ofDays(1));
             });
         }
+        // Work that waited would tidy this away.
+        everything().sql("INSERT INTO platform.own_calendar_sent (company_id, calendar_id, source, outside_id, said, ends_at) SELECT company_id, id, 'x', 'x', 'x', now() + interval '1 hour' FROM platform.own_calendar WHERE company_id = ?").param(owner.companyId()).update();
     }
 
     private int as(Actor actor, String sql) {
