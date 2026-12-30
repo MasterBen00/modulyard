@@ -65,6 +65,10 @@
     {
       "name": "Buyer",
       "permissions": {
+        "pos.assortment.view": "ALL",
+        "pos.assortment.create": "ALL",
+        "pos.assortment.edit": "ALL",
+        "pos.shop_rules.view": "ALL",
         "contacts.contact.*": "ALL",
         "contacts.contact.archive": "NONE",
         "contacts.contact.export": "NONE",
@@ -103,6 +107,7 @@
         "inventory.*.view": "ALL",
         "purchasing.*.view": "ALL",
         "pos.*.view": "ALL",
+        "pos.shift.review": "ALL",
         "documents.*.view": "ALL",
         "documents.document.*": "OWN",
         "documents.document.view": "ALL",

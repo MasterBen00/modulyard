@@ -8,6 +8,7 @@ const ALWAYS = ['platform', 'connections', 'developer-kit']
 /** Two modules on one page. */
 const SHARED = { catalogue: 'contacts', payroll: 'hr' }
 /** Pages whose file does not start with the name of the module. */
+const MODULE_NAMES = new Set(['accounting', 'inventory', 'purchasing', 'sales', 'crm', 'hr', 'projects', 'helpdesk', 'bookings', 'pos', 'manufacturing', 'assets', 'subscriptions', 'marketing', 'documents', 'reports', 'website', 'delivery', 'rental', 'restaurant', 'hotel', 'school', 'gym', 'repairs', 'property', 'chat', 'learning', 'risk', 'contacts', 'platform', 'connections', 'developer-kit'])
 const NAMES = { point: 'pos', team: 'chat', developer: 'developer-kit' }
 export const pageOf = (module) => SHARED[module] ?? module
 
@@ -28,6 +29,14 @@ export function forPeople(text) {
     .trimEnd()}\n`
 }
 
+/** In an app the feature lists have no numbers, and those of other modules are not there. Then only the words of the link stay. */
+export const linksToPages = (text, pages) => text.replace(/\[([^\]]+)\]\(((?:\.\.\/modules\/)?)\d+-([a-z]+)[a-z-]*\.md(#[^)]*)?\)/g, (link, words, folder, first, part = '') => {
+  const name = NAMES[first] ?? first
+  if (name in pages) return `[${words}](${folder}${name}.md${part})`
+  // Other guides have numbers too, such as "11-email.md".
+  return folder || MODULE_NAMES.has(name) ? words : link
+})
+
 /** @returns the pages about these modules: the name of each to its text */
 export function modulePages(source, modules) {
   const wanted = new Set([...ALWAYS, ...modules.map(pageOf)])
@@ -40,6 +49,7 @@ export function modulePages(source, modules) {
     const name = numbered ? NAMES[numbered[1]] ?? numbered[1] : file.replace(/\.md$/, '')
     if (wanted.has(name)) pages[name] = numbered ? forPeople(text) : text.replaceAll('\r\n', '\n')
   }
+  for (const name of Object.keys(pages)) pages[name] = linksToPages(pages[name], pages)
   return pages
 }
 const titleOf = (page) => /^# (.+)/.exec(page)?.[1]
@@ -193,6 +203,8 @@ ${[...chosen].map(([module, why]) => row(module, why, pages)).join('\n')}
 - [New here? Start with this page](docs/using/README.md)
 - [Set it up, step by step](docs/using/1-set-up.md)
 - [Your first day](docs/using/2-first-day.md)
+- [Kit workflows and module guide index](docs/using/12-kits-and-modules.md)
+- [Upgrade Modulyard](docs/using/13-upgrade.md)
 - [Find your way around](docs/using/3-around-the-app.md)
 - [Sell](docs/using/4-sell.md)
 - [Open your online store](docs/using/11-online-store.md)

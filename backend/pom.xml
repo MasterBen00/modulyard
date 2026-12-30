@@ -40,6 +40,11 @@
     <module>modules/chat</module>
     <module>modules/learning</module>
     <module>modules/rental</module>
+    <module>modules/restaurant</module>
+    <module>modules/hotel</module>
+    <module>modules/school</module>
+    <module>modules/gym</module>
+    <module>modules/repairs</module>
     <module>modules/property</module>
     <module>app</module>
     <!-- Your own modules follow. Keep this line: an upgrade changes what is above it. -->
@@ -189,6 +194,31 @@
       <dependency>
         <groupId>com.modulyard</groupId>
         <artifactId>modulyard-rental</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.modulyard</groupId>
+        <artifactId>modulyard-restaurant</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.modulyard</groupId>
+        <artifactId>modulyard-hotel</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.modulyard</groupId>
+        <artifactId>modulyard-school</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.modulyard</groupId>
+        <artifactId>modulyard-gym</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.modulyard</groupId>
+        <artifactId>modulyard-repairs</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

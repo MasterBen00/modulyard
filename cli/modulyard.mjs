@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util'
 import { file as lookOf } from '../web/src/core/look.ts'
 import { apply, changedSteps, filesOf, plan, remember, remembered, unpack } from './change.mjs'
 import { download } from './download.mjs'
-import { changeReadme, modulePages, pageOf, readme, runGuide } from './guides.mjs'
+import { changeReadme, linksToPages, modulePages, pageOf, readme, runGuide } from './guides.mjs'
 import { abilities, ENDING, fingerprint, makeDirectory, open, readAt, seal, sha256 } from './packages.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -119,7 +119,7 @@ const mainClass = (app) => join(app, 'backend', 'app', 'src', 'main', 'java', 'c
 // ---- new app -------------------------------------------------------------
 
 const LEAVE_OUT = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report', '.git', '.idea', '.vscode', '.env', 'server.env', '.commit', '.modulyard', 'backups', '.dart_tool', '.gradle', '.kotlin', '.flutter-plugins-dependencies', 'local.properties', 'ephemeral', 'Pods'])
-const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'create', 'kits', join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs')])
+const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'ENTERPRISE-PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'create', 'kits', join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs')])
 
 /** Which commit of Modulyard a download is, or nothing for a folder that somebody works in. */
 const commitOf = (source) => (existsSync(join(source, '.commit')) ? read(source, '.commit').trim() : undefined)
@@ -179,6 +179,11 @@ export function createApp({ name, target, modules, kit: kitName, country, packag
   const port = ports.WEB_PORT
   const pages = modulePages(source, [...chosen.keys()])
   for (const [page, text] of Object.entries(pages)) write(text, app, 'docs', 'modules', `${page}.md`)
+  for (const folder of ['using', 'guide']) for (const file of readdirSync(join(app, 'docs', folder)).filter((f) => f.endsWith('.md'))) {
+    const text = readFileSync(join(app, 'docs', folder, file), 'utf8')
+    const right = linksToPages(text, pages)
+    if (right !== text) write(right, app, 'docs', folder, file)
+  }
   write(runGuide(name, ports, empty), app, 'docs', 'RUN.md')
   write(readme(name, ports, chosen, pages, empty), app, 'README.md')
   // An app made from another app has things in it that no foundation knows, so it cannot be upgraded from one.

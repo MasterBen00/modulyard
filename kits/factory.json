@@ -24,6 +24,7 @@
         "manufacturing.*": "ALL",
         "manufacturing.settings.*": "NONE",
         "inventory.*.view": "ALL",
+        "inventory.transfer.create": "ALL",
         "purchasing.request.*": "ALL",
         "sales.order.view": "ALL",
         "assets.*.view": "ALL",
@@ -66,6 +67,8 @@
     {
       "name": "Technician",
       "permissions": {
+        "manufacturing.maintenance_window.*": "ALL",
+        "manufacturing.work_centre.view": "ALL",
         "assets.*": "ALL",
         "assets.money.*": "NONE",
         "assets.settings.*": "NONE",
@@ -97,6 +100,7 @@
     {
       "name": "Buyer",
       "permissions": {
+        "manufacturing.material_plan.view": "ALL",
         "contacts.contact.*": "ALL",
         "contacts.contact.archive": "NONE",
         "contacts.contact.export": "NONE",
@@ -184,6 +188,18 @@
       "permission": "manufacturing.order.create"
     },
     {
+      "to": "/manufacturing/planning",
+      "title": "Material planning",
+      "icon": "i-lucide-calendar-clock",
+      "permission": "manufacturing.material_plan.view"
+    },
+    {
+      "to": "/manufacturing/schedule",
+      "title": "Production schedule",
+      "icon": "i-lucide-chart-gantt",
+      "permission": "manufacturing.order.view"
+    },
+    {
       "to": "/purchasing/low",
       "title": "What is running low",
       "icon": "i-lucide-trending-down",
@@ -194,6 +210,12 @@
       "title": "Repairs",
       "icon": "i-lucide-wrench",
       "permission": "assets.work_order.view"
+    },
+    {
+      "to": "/r/manufacturing.maintenance_window",
+      "title": "Maintenance windows",
+      "icon": "i-lucide-calendar-x",
+      "permission": "manufacturing.maintenance_window.view"
     },
     {
       "to": "/r/sales.order",

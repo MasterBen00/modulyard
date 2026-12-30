@@ -22,6 +22,7 @@
         "delivery.*": "ALL",
         "delivery.settings.*": "NONE",
         "delivery.cash.manage": "NONE",
+        "delivery.accounts.post": "NONE",
         "helpdesk.ticket.view": "ALL",
         "hr.self.create": "ALL",
         "documents.*.view": "ALL",
@@ -83,6 +84,9 @@
         "catalogue.*.view": "ALL",
         "accounting.*": "ALL",
         "delivery.*.view": "ALL",
+        "delivery.accounts.post": "ALL",
+        "delivery.payout.create": "ALL",
+        "delivery.payout.edit": "ALL",
         "documents.*.view": "ALL",
         "documents.document.*": "OWN",
         "documents.document.view": "ALL",
@@ -102,6 +106,18 @@
       "title": "My route",
       "icon": "i-lucide-truck",
       "permission": "delivery.drive.view"
+    },
+    {
+      "to": "/delivery/exceptions",
+      "title": "Dispatch exceptions",
+      "icon": "i-lucide-list-checks",
+      "permission": "delivery.plan"
+    },
+    {
+      "to": "/r/delivery.handover",
+      "title": "Cash handovers",
+      "icon": "i-lucide-hand-coins",
+      "permission": "delivery.handover.view"
     },
     {
       "to": "/r/delivery.job/new",

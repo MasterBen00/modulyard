@@ -23,6 +23,7 @@
         "bookings.booking.*": "ALL",
         "bookings.session.*": "ALL",
         "bookings.waiting.*": "ALL",
+        "bookings.day_off.create": "ALL",
         "bookings.payments.record": "ALL",
         "bookings.invoices.create": "ALL",
         "bookings.*.view": "ALL",
@@ -88,6 +89,12 @@
       "title": "New booking",
       "icon": "i-lucide-calendar-plus",
       "permission": "bookings.booking.create"
+    },
+    {
+      "to": "/bookings/stand-ins",
+      "title": "Find a stand-in",
+      "icon": "i-lucide-user-round-check",
+      "permission": "bookings.day_off.create"
     },
     {
       "to": "/r/bookings.waiting",
