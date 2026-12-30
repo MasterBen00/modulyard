@@ -9,7 +9,7 @@ test('a second website is made and opened', async ({ page }, info) => {
   const name = unique('Second brand')
   const id = await create(page, 'website.other_site', { name, address: name.toLowerCase().replace(/\W+/g, '-'), shop: true })
   await page.goto(`/r/website.other_site/${id}`)
-  await expect(page.getByRole('region', { name: 'Website' })).toBeVisible()
+  await expect(page.locator('#content').getByRole('region', { name: 'Website', exact: true })).toBeVisible()
   await noSidewaysScroll(page)
   await page.screenshot({ path: `test-results/shots/other-website-${info.project.name}.png`, fullPage: true })
 })

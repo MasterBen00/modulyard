@@ -2,21 +2,23 @@
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { get, post, put } from '../../core/api'
-import NamedLink from './NamedLink.vue'
+import NamedLink from '../../core/records/NamedLink.vue'
 import FormField from '../../core/ui/FormField.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
+import DesignPick from './DesignPick.vue'
+import type { Looks } from './designs'
 import LinksInput, { type Link } from './LinksInput.vue'
 import PicturePick from './PicturePick.vue'
 
 interface Site {
-  address: string; online: boolean; shop: boolean; name: string; tagline: string; description: string; color: string; font: string; corners: string; logo: string | null; header: Link[]; footer: Link[]; footerText: string
-  email: string; phone: string; place: string; hours: string; taxIncluded: boolean; warehouse: string | null; payCash: boolean; payBank: boolean; payTest: boolean; bankText: string; account: string | null; cash: string | null
-  holdHours: number; returnDays: number; invoices: boolean; termsLink: string; changes: number; remind: boolean; trade: string; api: boolean; apiSites: string[]
+  address: string; online: boolean; shop: boolean; name: string; tagline: string; description: string; color: string; font: string; corners: string; look: string; logo: string | null; header: Link[]; footer: Link[]; footerText: string
+  email: string; phone: string; place: string; hours: string; taxIncluded: boolean; warehouse: string | null; payCash: boolean; payBank: boolean; payTest: boolean; payCard: boolean; bankText: string; account: string | null; cash: string | null
+  holdHours: number; returnDays: number; invoices: boolean; termsLink: string; changes: number; remind: boolean; trade: string; api: boolean; apiSites: string[]; design: string; feed: boolean; looks: Looks
 }
-interface View { site: Site; url: string | null; saved: boolean; stock: boolean; pages: boolean; ways: boolean }
+interface View { site: Site; url: string | null; saved: boolean; stock: boolean; pages: boolean; ways: boolean; lists: string[]; leftOut: number }
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['website-settings'], queryFn: () => get<View>('/api/website/settings'), refetchOnWindowFocus: false })
 const form = useForm()
@@ -46,7 +48,7 @@ async function start() {
   starting.value = false
 }
 const f = computed(() => form.fields.value)
-const copy = () => attempt(() => navigator.clipboard.writeText(data.value!.url!), 'Copied')
+const copy = (text: string) => attempt(() => navigator.clipboard.writeText(text), 'Copied')
 const site = computed(() => v.value!)
 const prefix = `${location.origin}/s/`
 </script>
@@ -67,19 +69,15 @@ const prefix = `${location.origin}/s/`
       <label class="flex items-start gap-2.5 text-sm"><input v-model="site.online" type="checkbox" class="mt-0.5" /><span><span class="font-medium">The website is open</span><span class="block text-quiet">Everybody with the address can see your published pages.</span></span></label>
       <TextField v-model="site.name" label="Name" required maxlength="120" :error="f.name" />
       <TextField v-model="site.address" label="Address" required maxlength="40" :error="f.address" :help="`${prefix}${site.address}`" />
-      <div v-if="data.url && data.site.online" class="flex flex-wrap gap-2"><input class="input min-w-0 flex-1 basis-56" readonly :value="data.url" aria-label="Full address of the website" @focus="($event.target as HTMLInputElement).select()" /><UButton color="neutral" variant="outline" icon="i-lucide-copy" @click="copy">Copy</UButton></div>
+      <div v-if="data.url && data.site.online" class="flex flex-wrap gap-2"><input class="input min-w-0 flex-1 basis-56" readonly :value="data.url" aria-label="Full address of the website" @focus="($event.target as HTMLInputElement).select()" /><UButton color="neutral" variant="outline" icon="i-lucide-copy" @click="copy(data.url)">Copy</UButton></div>
       <TextField v-model="site.tagline" label="One line about you" maxlength="200" />
       <FormField v-slot="x" label="Text for search engines" help="Shown under your name in search results."><textarea :id="x.id" v-model="site.description" class="input min-h-16" maxlength="320" :aria-describedby="x.describedby" /></FormField>
     </section>
 
     <section class="panel space-y-5 p-5 sm:p-6" aria-label="Look">
       <h2 class="font-semibold">Look</h2>
+      <DesignPick v-model="site" :fields="f" />
       <div><p class="mb-1.5 text-sm font-medium">Logo</p><PicturePick v-model="site.logo" label="Choose a logo" :error="f.logo" /></div>
-      <div class="grid gap-5 sm:grid-cols-3">
-        <FormField v-slot="x" label="Colour" :error="f.color"><input :id="x.id" v-model="site.color" type="color" class="h-9 w-full cursor-pointer rounded-md border border-line bg-panel p-1" /></FormField>
-        <FormField v-slot="x" label="Letters"><select :id="x.id" v-model="site.font" class="input"><option value="MODERN">Modern</option><option value="CLASSIC">Classic, like a book</option><option value="FRIENDLY">Friendly and round</option></select></FormField>
-        <FormField v-slot="x" label="Corners"><select :id="x.id" v-model="site.corners" class="input"><option value="SQUARE">Square</option><option value="SOFT">Soft</option><option value="ROUND">Round</option></select></FormField>
-      </div>
       <LinksInput v-model="site.header" title="Menu" field="header" :fields="f" />
       <LinksInput v-model="site.footer" title="Links at the bottom" field="footer" :fields="f" />
       <FormField v-slot="x" label="Text at the bottom"><textarea :id="x.id" v-model="site.footerText" class="input min-h-16" maxlength="1000" /></FormField>
@@ -103,6 +101,7 @@ const prefix = `${location.origin}/s/`
         <fieldset class="space-y-3 text-sm">
           <legend class="mb-1.5 font-medium">Ways to pay</legend>
           <label class="flex items-start gap-2.5"><input v-model="site.payCash" type="checkbox" class="mt-0.5" /><span>Cash, on delivery or when they collect it</span></label>
+          <label class="flex items-start gap-2.5"><input v-model="site.payCard" type="checkbox" class="mt-0.5" /><span>Card and other online payments<span class="block text-quiet">Customers pay on the page of your payment service. It appears in the checkout once that service is connected under Connections.</span></span></label>
           <label class="flex items-start gap-2.5"><input v-model="site.payBank" type="checkbox" class="mt-0.5" /><span>Bank transfer<span class="block text-quiet">The order waits until you say that the money is here.</span></span></label>
           <label class="flex items-start gap-2.5"><input v-model="site.payTest" type="checkbox" class="mt-0.5" /><span>Test payment</span></label>
           <p v-if="f.payCash" class="text-bad">{{ f.payCash }}</p>
@@ -122,6 +121,18 @@ const prefix = `${location.origin}/s/`
         <label class="flex items-start gap-2.5 text-sm"><input v-model="site.remind" type="checkbox" class="mt-0.5" /><span><span class="font-medium">Offer a reminder for a basket left behind</span><span class="block text-quiet">Customers tick a box at the checkout. Only then we send one email, the morning after.</span></span></label>
         <TextField v-model="numbers.returnDays" label="Customers can ask to send something back for, in days" inputmode="numeric" class="max-w-24" :error="f.returnDays" help="Enter 0 to turn this off." />
         <TextField v-model="site.termsLink" label="Address of your terms" placeholder="/terms" :error="f.termsLink" help="Customers must accept them before they order. Leave it empty to ask nothing." />
+      </template>
+    </section>
+
+    <section v-if="site.shop" class="panel space-y-5 p-5 sm:p-6" aria-label="Google, Facebook and Instagram">
+      <h2 class="font-semibold">Google, Facebook and Instagram</h2>
+      <label class="flex items-start gap-2.5 text-sm"><input v-model="site.feed" type="checkbox" class="mt-0.5" /><span><span class="font-medium">Give out a list of all products</span><span class="block text-quiet">You add its address in your own Google Merchant Center or Facebook catalogue. They read it again every day, so prices and stock stay right.</span></span></label>
+      <p v-if="site.feed && site.trade === 'ONLY'" class="text-sm text-quiet">There is no list while only business customers can buy, as nobody else may see your prices.</p>
+      <p v-else-if="site.feed && !data.lists.length" class="text-sm text-quiet">Save to see the address.</p>
+      <template v-else-if="site.feed">
+        <div v-for="(list, i) in data.lists" :key="list" class="flex flex-wrap gap-2"><input class="input min-w-0 flex-1 basis-56" readonly :value="list" :aria-label="data.lists.length > 1 ? `Address of product list ${i + 1}` : 'Address of the product list'" @focus="($event.target as HTMLInputElement).select()" /><UButton color="neutral" variant="outline" icon="i-lucide-copy" @click="copy(list)">Copy</UButton></div>
+        <p v-if="data.leftOut" class="text-sm text-quiet">{{ data.leftOut }} {{ data.leftOut === 1 ? 'product is' : 'products are' }} left out, without a picture or a price.</p>
+        <p v-if="!data.site.online" class="text-sm text-quiet">The website is not open, so nobody can read the list yet.</p>
       </template>
     </section>
 

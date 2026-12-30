@@ -54,11 +54,24 @@ class Listings implements Daily {
     void fresh() {
         // A preview only reads.
         if (TransactionSynchronizationManager.isCurrentTransactionReadOnly()) return;
+        newDay(companies.get().today());
         for (int n = 0; n < 3; n++) {
             var waiting = db.fetchSingle("SELECT count(*)::int, coalesce(bool_or(item_id IS NULL), false) FROM (SELECT item_id FROM catalogue.change ORDER BY slow, id LIMIT ?) w", WHILE_LOOKING + 1);
             int many = waiting.get(0, Integer.class);
             if (many == 0 || many > WHILE_LOOKING || waiting.get(1, Boolean.class) && large() || !round()) return;
         }
+    }
+
+    /** Offers begin and end at midnight, also when the app was off that day. */
+    private void newDay(LocalDate today) {
+        var before = db.fetchOne("UPDATE website.site SET prices_on = ?::date WHERE company_id = platform.current_company() AND prices_on IS DISTINCT FROM ?::date RETURNING old.prices_on", today, today);
+        if (before == null) return;
+        var last = before.get(0, LocalDate.class);
+        db.execute("""
+                INSERT INTO catalogue.change (company_id) SELECT f.company_id FROM catalogue.follow f
+                 WHERE ?::date IS NULL OR ?::date > ?::date OR EXISTS (SELECT 1 FROM catalogue.price_list l WHERE l.archived_at IS NULL AND l.everyone AND (l.starts_on > ?::date AND l.starts_on <= ?::date OR l.ends_on >= ?::date AND l.ends_on < ?::date))""",
+                last, last, today, last, today, last, today);
+        db.execute("INSERT INTO catalogue.change (company_id, item_id) SELECT i.company_id, i.id FROM catalogue.item i WHERE i.comes_on > ?::date AND i.comes_on <= ?::date AND EXISTS (SELECT 1 FROM catalogue.follow)", last, today);
     }
 
     private boolean large() { return db.fetchSingle("SELECT count(*)::int FROM (SELECT 1 FROM website.product WHERE online LIMIT ?) p", WHILE_LOOKING + 1).get(0, Integer.class) > WHILE_LOOKING; }
@@ -92,26 +105,51 @@ class Listings implements Daily {
         return true;
     }
 
-    private void refresh(UUID[] items) {
-        var today = companies.get().today();
-        var lines = new LinkedHashMap<UUID, Line>();
+    /** One thing that can be bought, as somebody nobody knows sees it. @param own the price without any offer, or null */
+    record Offer(UUID product, UUID item, BigDecimal price, BigDecimal own, Shop.Stock stock) {}
+
+    /** Every single thing of these products that has a price, worked out now. */
+    List<Offer> offers(UUID[] products) {
         var all = new ArrayList<UUID>();
+        var lines = lines("p.id = ANY(?::uuid[])", products, all);
+        if (lines.isEmpty()) return List.of();
+        var today = companies.get().today();
+        var amounts = prices.forEveryone(all);
+        var free = free(all);
+        return lines.values().stream().flatMap(line -> line.parts().stream().filter(part -> amounts.get(part.item()) != null)
+                .map(part -> new Offer(line.product(), part.item(), amounts.get(part.item()), part.own(), stock(line, part, free, today)))).toList();
+    }
+
+    private Map<UUID, BigDecimal> free(List<UUID> items) {
+        var place = db.fetchOne("SELECT warehouse_id FROM website.site WHERE company_id = platform.current_company()");
+        return goods.getIfAvailable() == null ? null : goods.getObject().available(items, place == null ? null : place.get(0, UUID.class));
+    }
+
+    /** @param which a fixed condition; @param all gets every item of them */
+    private Map<UUID, Line> lines(String which, UUID[] ids, List<UUID> all) {
+        var lines = new LinkedHashMap<UUID, Line>();
         for (var r : db.fetch("""
                 SELECT p.id, p.seller_id, p.seller_stock, p.without_stock, x.id, coalesce(x.comes_on, i.comes_on), x.sales_price, x.kind = 'GOODS'
                   FROM website.product p JOIN catalogue.item i ON i.id = p.item_id
                   JOIN catalogue.item x ON x.variant_of_id = i.id AND x.archived_at IS NULL AND x.state = 'ACTIVE'
                     OR x.id = i.id AND NOT EXISTS (SELECT 1 FROM catalogue.item v WHERE v.variant_of_id = i.id AND v.archived_at IS NULL AND v.state = 'ACTIVE')
-                 WHERE p.item_id = ANY(?::uuid[]) AND p.online AND p.archived_at IS NULL AND i.archived_at IS NULL AND i.state = 'ACTIVE' ORDER BY p.id, x.id""", (Object) items)) {
+                 WHERE \
+                """ + which + " AND p.online AND p.archived_at IS NULL AND i.archived_at IS NULL AND i.state = 'ACTIVE' ORDER BY p.id, x.id", (Object) ids)) {
             var line = lines.computeIfAbsent(r.get(0, UUID.class), id -> new Line(id, r.get(1, UUID.class), r.get(2, BigDecimal.class), r.get(3, Boolean.class), new ArrayList<>()));
             line.parts().add(new Part(r.get(4, UUID.class), r.get(5, LocalDate.class), r.get(6, BigDecimal.class), r.get(7, Boolean.class)));
             all.add(r.get(4, UUID.class));
         }
+        return lines;
+    }
+
+    private void refresh(UUID[] items) {
+        var today = companies.get().today();
+        var all = new ArrayList<UUID>();
+        var lines = lines("p.item_id = ANY(?::uuid[])", items, all);
         db.execute("DELETE FROM website.listing WHERE item_id = ANY(?::uuid[]) AND product_id <> ALL(?::uuid[])", items, lines.keySet().toArray(UUID[]::new));
         if (lines.isEmpty()) return;
         var amounts = prices.forEveryone(all);
-        var place = db.fetchOne("SELECT warehouse_id FROM website.site WHERE company_id = platform.current_company()");
-        var free = goods.getIfAvailable() == null ? null : goods.getObject().available(all, place == null ? null : place.get(0, UUID.class));
-        save(lines, amounts, free, today);
+        save(lines, amounts, free(all), today);
     }
 
     private void save(Map<UUID, Line> lines, Map<UUID, BigDecimal> amounts, Map<UUID, BigDecimal> free, LocalDate today) {
@@ -187,10 +225,7 @@ class Listings implements Daily {
     /** What changes by itself when a day begins, and what sells well. */
     @Override
     public void run(LocalDate today) {
-        db.execute("INSERT INTO catalogue.change (company_id, item_id) SELECT i.company_id, i.id FROM catalogue.item i WHERE i.comes_on = ?::date AND EXISTS (SELECT 1 FROM catalogue.follow)", today);
-        db.execute("""
-                INSERT INTO catalogue.change (company_id) SELECT f.company_id FROM catalogue.follow f
-                 WHERE EXISTS (SELECT 1 FROM catalogue.price_list l WHERE l.archived_at IS NULL AND l.everyone AND (l.starts_on = ?::date OR l.ends_on = ?::date - 1))""", today, today);
+        newDay(today);
         db.execute("""
                 UPDATE website.listing t SET sold = coalesce(s.sold, 0) FROM website.listing x LEFT JOIN (
                     SELECT coalesce(i.variant_of_id, i.id) AS item, sum(l.quantity) AS sold FROM website.store_order o JOIN sales.sales_order_line l ON l.parent_id = o.order_id JOIN catalogue.item i ON i.id = l.item_id

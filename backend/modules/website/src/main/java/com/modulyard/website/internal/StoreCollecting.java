@@ -39,7 +39,7 @@ class StoreCollecting implements Collecting {
 
     private Order view(Rec o) {
         var goods = records.getObject().get(Sales.ORDER, o.link("orderId")).lines("lines").stream().map(l -> companies.get().number((BigDecimal) l.get("quantity")) + " × " + l.get("description")).toList();
-        return new Order(o.id(), STORE_ORDER, o.text("number"), o.text("name"), o.text("phone"), o.date("date"), o.date("readyOn"), o.number("total"), o.get("paidOn") == null && !o.is("pay", "ACCOUNT") ? o.number("total") : BigDecimal.ZERO, goods, o.text("note"));
+        return new Order(o.id(), STORE_ORDER, o.text("number"), o.text("name"), o.text("phone"), o.date("date"), o.date("readyOn"), o.number("total"), o.get("paidOn") == null && !o.is("pay", "ACCOUNT") ? o.number("total") : BigDecimal.ZERO, goods, o.text("note"), (java.time.OffsetDateTime) o.get("collectAt"));
     }
 
     @Override
@@ -47,7 +47,7 @@ class StoreCollecting implements Collecting {
         var like = "%" + text.strip().replaceAll("([\\\\%_])", "\\\\$1") + "%";
         return db.fetch("""
                 SELECT id FROM website.store_order WHERE collect AND archived_at IS NULL AND (state = 'OPEN' OR (state = 'WAITING' AND pay = 'BANK')) AND review IS DISTINCT FROM 'WAITING' AND (number ILIKE ? OR name ILIKE ? OR phone ILIKE ?)
-                 ORDER BY ready_on IS NULL, date, id LIMIT 50""", like, like, like).map(r -> view(records.getObject().get(STORE_ORDER, r.get(0, UUID.class))));
+                 ORDER BY collect_at IS NULL, collect_at, ready_on IS NULL, date, id LIMIT 50""", like, like, like).map(r -> view(records.getObject().get(STORE_ORDER, r.get(0, UUID.class))));
     }
 
     @Override

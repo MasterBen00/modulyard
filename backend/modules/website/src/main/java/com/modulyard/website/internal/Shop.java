@@ -372,6 +372,21 @@ class Shop {
         return db.fetch("SELECT x.address, p.updated_at::date FROM (SELECT l.product_id, l.address FROM website.listing_here l WHERE " + here.sql() + " ORDER BY l.product_id LIMIT ? OFFSET ?) x JOIN website.product p ON p.id = x.product_id", here.with(most, skip));
     }
 
+    /** Google and Facebook refuse a product without a picture or a price. */
+    private static final String FOR_OTHERS = "l.picture_id IS NOT NULL AND l.low > 0";
+
+    long forOthers() {
+        listings.fresh();
+        var where = here().and(FOR_OTHERS);
+        return db.fetchSingle("SELECT count(*) FROM website.listing_here l WHERE " + where.sql(), where.values().toArray()).get(0, Long.class);
+    }
+
+    UUID[] forOthers(int most, int skip) {
+        listings.fresh();
+        var where = here().and(FOR_OTHERS);
+        return db.fetch("SELECT l.product_id FROM website.listing_here l WHERE " + where.sql() + " ORDER BY l.product_id LIMIT ? OFFSET ?", where.with(most, skip)).getValues(0, UUID.class).toArray(UUID[]::new);
+    }
+
     /** Every category gets a web address the first time one of its products is online. It stays the same when the name changes. */
     void addresses(UUID category) {
         for (var id : items.categoryAndAbove(category)) {

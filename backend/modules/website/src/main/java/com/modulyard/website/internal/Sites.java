@@ -25,10 +25,21 @@ class Sites {
 
     record Link(String title, String to) {}
 
-    /** @param trade business customers: NO, ALSO, or ONLY them; @param api the store can be read as data; @param apiSites the websites and apps that may do so; @param changes counts saves, so browsers know when the style is new; @param warehouse where the store's goods are, or null for all of them */
+    /** @param trade business customers: NO, ALSO, or ONLY them; @param api the store can be read as data; @param apiSites the websites and apps that may do so; @param changes counts saves, so browsers know when the style is new; @param warehouse where the store's goods are, or null for all of them; @param design how the parts are arranged; @param feed others may read all products as one list */
     record Site(String address, boolean online, boolean shop, String name, String tagline, String description, String color, String font, String corners, UUID logo, List<Link> header, List<Link> footer, String footerText,
             String email, String phone, String place, String hours, boolean taxIncluded, UUID warehouse, boolean payCash, boolean payBank, boolean payTest, String bankText, UUID account, UUID cash,
-            int holdHours, int returnDays, boolean invoices, String termsLink, int changes, boolean remind, String trade, boolean api, List<String> apiSites) {
+            int holdHours, int returnDays, boolean invoices, String termsLink, int changes, boolean remind, String trade, boolean api, List<String> apiSites, boolean payCard, String look, String design, boolean feed, Looks looks) {
+
+        Site {
+            if (looks == null) looks = Looks.NONE;
+        }
+
+        /** The same website with another look. What is not a look stays as it was. */
+        Site looking(String color, String font, String corners, String look, String design, UUID logo, Looks looks) {
+            // Something half typed is left out here, and said when it is saved.
+            return new Site(address, online, shop, name, tagline, description, color != null && color.matches("#[0-9a-fA-F]{6}") ? color.toLowerCase(java.util.Locale.ROOT) : this.color, Looks.LETTERS.contains(String.valueOf(font)) ? font : this.font, corners == null ? this.corners : corners, logo, header, footer, footerText, email, phone, place, hours, taxIncluded, warehouse, payCash, payBank, payTest,
+                    bankText, account, cash, holdHours, returnDays, invoices, termsLink, changes, remind, trade, api, apiSites, payCard, look, DESIGNS.contains(String.valueOf(design)) ? design : "CLEAN", feed, looks == null ? Looks.NONE : looks.clean(new HashMap<>()));
+        }
 
         /** In front of every address of the website. */
         String base() { return "/s/" + address; }
@@ -38,6 +49,7 @@ class Sites {
     }
 
     private static final TypeReference<List<Link>> LINKS = new TypeReference<>() {};
+    static final Set<String> DESIGNS = Set.of("CLEAN", "FASHION", "FOOD", "TECH", "HOME", "PLAY");
     private static final Set<String> TAKEN = Set.of("admin", "api", "app", "assets", "open", "www", "mail");
 
     /** Another website, one on the developer's own computer, or an app on a phone. */
@@ -102,14 +114,14 @@ class Sites {
     /** Look, words and address are its own. How people pay, get and return things is the same everywhere. An archived one leads to the main website. */
     Site of(UUID other) {
         var m = main();
-        var r = m == null || other == null ? null : db.fetchOne("SELECT address, online, shop, name, tagline, description, color, font, corners, logo_id, footer_text, email, phone, place, hours, version FROM website.other_site WHERE id = ?::uuid AND archived_at IS NULL", other);
+        var r = m == null || other == null ? null : db.fetchOne("SELECT address, online, shop, name, tagline, description, color, font, corners, logo_id, footer_text, email, phone, place, hours, version, look, design, looks FROM website.other_site WHERE id = ?::uuid AND archived_at IS NULL", other);
         if (r == null) return m;
         var top = new ArrayList<Link>();
         var bottom = new ArrayList<Link>();
         for (var l : db.fetch("SELECT menu, title, leads_to FROM website.other_site_link WHERE parent_id = ?::uuid ORDER BY position", other)) (l.get(0).equals("TOP") ? top : bottom).add(new Link(l.get(1, String.class), l.get(2, String.class)));
         return new Site(r.get(0, String.class), r.get(1, Boolean.class), m.shop() && r.get(2, Boolean.class), r.get(3, String.class), r.get(4, String.class), r.get(5, String.class), r.get(6, String.class), r.get(7, String.class), r.get(8, String.class), r.get(9, UUID.class), top, bottom,
                 r.get(10, String.class), r.get(11, String.class), r.get(12, String.class), r.get(13, String.class), r.get(14, String.class), m.taxIncluded(), m.warehouse(), m.payCash(), m.payBank(), m.payTest(), m.bankText(), m.account(), m.cash(),
-                m.holdHours(), m.returnDays(), m.invoices(), m.termsLink(), r.get(15, Integer.class), m.remind(), m.trade(), m.api(), m.apiSites());
+                m.holdHours(), m.returnDays(), m.invoices(), m.termsLink(), r.get(15, Integer.class), m.remind(), m.trade(), m.api(), m.apiSites(), m.payCard(), r.get(16, String.class), r.get(17, String.class), m.feed(), looks(r.get(18, JSONB.class)));
     }
 
     void check(com.modulyard.platform.records.Draft d) {
@@ -132,15 +144,30 @@ class Sites {
         if (db.execute("UPDATE website.other_site SET logo_id = ?::uuid, version = version + 1, updated_at = now() WHERE id = ?::uuid", picture, other) == 0) throw Problem.notFound();
     }
 
+    private Looks looks(JSONB saved) { return json.readValue(saved.data(), Looks.class); }
+
+    /** The look of one of the other websites. Its words are changed like any other record. */
+    void look(UUID other, String color, String font, String corners, String look, String design, Looks looks) {
+        var wrong = new HashMap<String, String>();
+        if (color == null || !color.matches("#[0-9a-fA-F]{6}")) wrong.put("color", "Choose a colour.");
+        if (!Looks.LETTERS.contains(String.valueOf(font))) wrong.put("font", "Choose the letters.");
+        if (!Set.of("SQUARE", "SOFT", "ROUND").contains(String.valueOf(corners))) wrong.put("corners", "Choose the corners.");
+        if (!Set.of("LIGHT", "DARK", "DEVICE").contains(String.valueOf(look))) wrong.put("look", "Choose light or dark.");
+        if (!DESIGNS.contains(String.valueOf(design))) wrong.put("design", "Choose a design.");
+        var clean = (looks == null ? Looks.NONE : looks).clean(wrong);
+        if (!wrong.isEmpty()) throw Problem.invalidFields(wrong);
+        if (db.execute("UPDATE website.other_site SET color = ?, font = ?, corners = ?, look = ?, design = ?, looks = ?::jsonb, version = version + 1, updated_at = now() WHERE id = ?::uuid", color.toLowerCase(java.util.Locale.ROOT), font, corners, look, design, json.writeValueAsString(clean), other) == 0) throw Problem.notFound();
+    }
+
     private Site main() {
         var r = db.fetchOne("""
                 SELECT address, online, shop, name, tagline, description, color, font, corners, logo_id, header, footer, footer_text, email, phone, place, hours, tax_included, warehouse_id, pay_cash, pay_bank, pay_test,
-                       bank_text, account_id, cash_id, hold_hours, return_days, invoices, terms_link, changes, remind, trade, api, api_sites FROM website.site WHERE company_id = platform.current_company()""");
+                       bank_text, account_id, cash_id, hold_hours, return_days, invoices, terms_link, changes, remind, trade, api, api_sites, pay_card, look, design, feed, looks FROM website.site WHERE company_id = platform.current_company()""");
         if (r == null) return null;
         return new Site(r.get(0, String.class), r.get(1, Boolean.class), r.get(2, Boolean.class), r.get(3, String.class), r.get(4, String.class), r.get(5, String.class), r.get(6, String.class), r.get(7, String.class), r.get(8, String.class),
                 r.get(9, UUID.class), json.readValue(r.get(10, JSONB.class).data(), LINKS), json.readValue(r.get(11, JSONB.class).data(), LINKS), r.get(12, String.class), r.get(13, String.class), r.get(14, String.class), r.get(15, String.class),
                 r.get(16, String.class), r.get(17, Boolean.class), r.get(18, UUID.class), r.get(19, Boolean.class), r.get(20, Boolean.class), r.get(21, Boolean.class), r.get(22, String.class), r.get(23, UUID.class), r.get(24, UUID.class),
-                r.get(25, Integer.class), r.get(26, Integer.class), r.get(27, Boolean.class), r.get(28, String.class), r.get(29, Integer.class), r.get(30, Boolean.class), r.get(31, String.class), r.get(32, Boolean.class), List.of(r.get(33, String[].class)));
+                r.get(25, Integer.class), r.get(26, Integer.class), r.get(27, Boolean.class), r.get(28, String.class), r.get(29, Integer.class), r.get(30, Boolean.class), r.get(31, String.class), r.get(32, Boolean.class), List.of(r.get(33, String[].class)), r.get(34, Boolean.class), r.get(35, String.class), r.get(36, String.class), r.get(37, Boolean.class), looks(r.get(38, JSONB.class)));
     }
 
     Site need() {
@@ -169,7 +196,7 @@ class Sites {
         if (address.length() > 40) address = address.substring(0, 40).replaceAll("-+$", "");
         if (address.length() < 3) address = "shop-" + UUID.randomUUID().toString().substring(0, 6);
         return new Site(address, false, false, company.name(), null, null, company.brandColor(), "MODERN", "SOFT", null, List.of(), List.of(), null, null, null, null, null,
-                true, null, true, false, false, null, null, null, 48, 14, true, null, 1, false, "NO", false, List.of());
+                true, null, true, false, false, null, null, null, 48, 14, true, null, 1, false, "NO", false, List.of(), false, "LIGHT", "CLEAN", false, Looks.NONE);
     }
 
     void save(Site s) {
@@ -180,12 +207,14 @@ class Sites {
         var name = Words.line(s.name(), 120);
         if (name == null) wrong.put("name", "Give the website a name.");
         if (s.color() == null || !s.color().matches("#[0-9a-fA-F]{6}")) wrong.put("color", "Choose a colour.");
-        if (!Set.of("MODERN", "CLASSIC", "FRIENDLY").contains(String.valueOf(s.font()))) wrong.put("font", "Choose a font.");
+        if (!Looks.LETTERS.contains(String.valueOf(s.font()))) wrong.put("font", "Choose a font.");
         if (!Set.of("SQUARE", "SOFT", "ROUND").contains(String.valueOf(s.corners()))) wrong.put("corners", "Choose the corners.");
+        if (s.look() != null && !Set.of("LIGHT", "DARK", "DEVICE").contains(s.look())) wrong.put("look", "Choose light or dark.");
+        if (s.design() != null && !DESIGNS.contains(s.design())) wrong.put("design", "Choose a design.");
         if (s.email() != null && !s.email().isBlank() && !s.email().strip().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) wrong.put("email", "Enter an email address.");
         if (s.holdHours() < 1 || s.holdHours() > 720) wrong.put("holdHours", "Enter between 1 and 720 hours.");
         if (s.returnDays() < 0 || s.returnDays() > 365) wrong.put("returnDays", "Enter between 0 and 365 days.");
-        if (s.shop() && !s.payCash() && !s.payBank() && !s.payTest()) wrong.put("payCash", "Choose at least one way to pay.");
+        if (s.shop() && !s.payCash() && !s.payBank() && !s.payTest() && !s.payCard()) wrong.put("payCash", "Choose at least one way to pay.");
         if (s.payBank() && Words.text(s.bankText(), 2000) == null) wrong.put("bankText", "Write where customers send the money.");
         if ((s.payBank() || s.payTest()) && s.account() == null) wrong.put("account", "Choose the account this money arrives in.");
         if (s.payCash() && s.shop() && s.cash() == null) wrong.put("cash", "Choose the account for cash.");
@@ -204,6 +233,7 @@ class Sites {
         var terms = s.termsLink() == null || s.termsLink().isBlank() ? null : Words.link(s.termsLink());
         if (terms == null && s.termsLink() != null && !s.termsLink().isBlank()) wrong.put("termsLink", "Enter an address such as /terms.");
         if (s.logo() != null && db.fetchOne("SELECT 1 FROM website.picture WHERE id = ?::uuid", s.logo()) == null) wrong.put("logo", "Upload the logo again.");
+        var looks = s.looks().clean(wrong);
         var header = links(s.header(), "header", wrong);
         var footer = links(s.footer(), "footer", wrong);
         if (!wrong.isEmpty()) throw Problem.invalidFields(wrong);
@@ -214,16 +244,16 @@ class Sites {
         }
         db.execute("""
                 INSERT INTO website.site (company_id, address, online, shop, name, tagline, description, color, font, corners, logo_id, header, footer, footer_text, email, phone, place, hours, tax_included, warehouse_id,
-                       pay_cash, pay_bank, pay_test, bank_text, account_id, cash_id, hold_hours, return_days, invoices, terms_link, remind, trade, api, api_sites)
-                VALUES (?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::uuid, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?, ?, ?::uuid, ?, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?::text[])
+                       pay_cash, pay_bank, pay_test, bank_text, account_id, cash_id, hold_hours, return_days, invoices, terms_link, remind, trade, api, api_sites, pay_card, look, design, feed, looks)
+                VALUES (?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::uuid, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?, ?, ?::uuid, ?, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?::text[], ?, ?, ?, ?, ?::jsonb)
                 ON CONFLICT (company_id) DO UPDATE SET address = excluded.address, online = excluded.online, shop = excluded.shop, name = excluded.name, tagline = excluded.tagline, description = excluded.description,
                        color = excluded.color, font = excluded.font, corners = excluded.corners, logo_id = excluded.logo_id, header = excluded.header, footer = excluded.footer, footer_text = excluded.footer_text,
                        email = excluded.email, phone = excluded.phone, place = excluded.place, hours = excluded.hours, tax_included = excluded.tax_included, warehouse_id = excluded.warehouse_id, pay_cash = excluded.pay_cash,
                        pay_bank = excluded.pay_bank, pay_test = excluded.pay_test, bank_text = excluded.bank_text, account_id = excluded.account_id, cash_id = excluded.cash_id, hold_hours = excluded.hold_hours,
-                       return_days = excluded.return_days, invoices = excluded.invoices, terms_link = excluded.terms_link, remind = excluded.remind, trade = excluded.trade, api = excluded.api, api_sites = excluded.api_sites, changes = website.site.changes + 1""",
+                       return_days = excluded.return_days, invoices = excluded.invoices, terms_link = excluded.terms_link, remind = excluded.remind, trade = excluded.trade, api = excluded.api, api_sites = excluded.api_sites, pay_card = excluded.pay_card, look = excluded.look, design = excluded.design, feed = excluded.feed, looks = excluded.looks, changes = website.site.changes + 1""",
                 Actor.current().requireCompany(), address, s.online(), s.shop(), name, Words.line(s.tagline(), 200), Words.line(s.description(), 320), s.color().toLowerCase(java.util.Locale.ROOT), s.font(), s.corners(), s.logo(),
                 json.writeValueAsString(header), json.writeValueAsString(footer), Words.text(s.footerText(), 1000), Words.line(s.email(), 200), Words.line(s.phone(), 60), Words.text(s.place(), 500), Words.text(s.hours(), 500),
-                s.taxIncluded(), goods.getIfAvailable() == null ? null : s.warehouse(), s.payCash(), s.payBank(), s.payTest(), Words.text(s.bankText(), 2000), s.account(), s.cash(), s.holdHours(), s.returnDays(), s.invoices(), terms, s.remind(), s.trade() == null ? "NO" : s.trade(), s.api(), (Object) apiSites.toArray(String[]::new));
+                s.taxIncluded(), goods.getIfAvailable() == null ? null : s.warehouse(), s.payCash(), s.payBank(), s.payTest(), Words.text(s.bankText(), 2000), s.account(), s.cash(), s.holdHours(), s.returnDays(), s.invoices(), terms, s.remind(), s.trade() == null ? "NO" : s.trade(), s.api(), (Object) apiSites.toArray(String[]::new), s.payCard(), s.look() == null ? "LIGHT" : s.look(), s.design() == null ? "CLEAN" : s.design(), s.feed(), json.writeValueAsString(looks));
     }
 
     /** Whether no other company uses this address. */

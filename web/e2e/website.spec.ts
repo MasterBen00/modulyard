@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { change, create, emailedLink, noSidewaysScroll, SIGNED_IN, unique } from './help'
+import { alone, change, create, emailedLink, noSidewaysScroll, SIGNED_IN, unique } from './help'
 
 test.use({ storageState: SIGNED_IN })
 test.describe.configure({ mode: 'serial' })
@@ -11,7 +11,7 @@ async function item(page: Page, name: string, price: string) {
   return create(page, 'catalogue.item', { name, kind: 'SERVICE', state: 'ACTIVE', unitId: unit, salesPrice: price })
 }
 /** The website of the test company, opened by settings that every test can repeat. */
-async function open(page: Page) {
+const open = (page: Page) => alone(async () => {
   await page.goto('/website/settings')
   await expect(page.getByLabel('Name (required)')).toBeVisible()
   for (const box of ['The website is open', 'Customers can order online']) await page.getByRole('checkbox', { name: box }).check()
@@ -26,7 +26,7 @@ async function open(page: Page) {
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   return page.getByRole('link', { name: 'Open the website' }).getAttribute('href')
-}
+})
 const path = (url: string) => new URL(url).pathname
 
 test('a page is made from blocks, previewed, published and changed', async ({ page }) => {
@@ -68,7 +68,7 @@ test('a customer finds a product, orders, pays and follows the order', async ({ 
   await page.getByRole('searchbox', { name: 'Search' }).fill(name)
   await page.getByRole('checkbox', { name }).check()
   await page.getByRole('button', { name: 'Add 1' }).click()
-  await expect(page.getByRole('main').getByText(name)).toBeVisible()
+  await expect(page.getByRole('main').getByText(name).first()).toBeVisible()
 
   const context = await browser.newContext({ storageState: undefined, viewport: page.viewportSize() })
   const shop = await context.newPage()
@@ -257,7 +257,7 @@ test('a business asks for access, orders by code and pays by invoice', async ({ 
   await context.close()
 })
 
-test('a design of the company itself may read the store', async ({ page }, info) => {
+test('a design of the company itself may read the store', ({ page }, info) => alone(async () => {
   await page.goto('/website/settings')
   const part = page.getByRole('region', { name: 'Your own design or app' })
   await part.getByLabel('Give out pages, products and orders as data').check()
@@ -275,4 +275,4 @@ test('a design of the company itself may read the store', async ({ page }, info)
   const store = await (await page.request.get(`${address}/store`)).json()
   expect(store.sells).toBe(true)
   expect(store.currency).toBe('GBP')
-})
+}))

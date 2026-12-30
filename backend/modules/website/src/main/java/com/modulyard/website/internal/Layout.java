@@ -39,13 +39,30 @@ final class Layout {
     /** Black or white, whichever is easier to read on this colour. */
     static String on(String color) { return contrast(color, "#ffffff") >= 4.5 ? "#ffffff" : contrast(color, "#111111") >= contrast(color, "#ffffff") ? "#111111" : "#ffffff"; }
 
-    /** The colour made darker until text in it can be read on white. */
-    static String readable(String color) {
+    /** The colour made darker until text in it can be read on this paper. */
+    static String readable(String color, String paper) {
         int r = part(color, 1), g = part(color, 3), b = part(color, 5);
-        while (contrast("#%02x%02x%02x".formatted(r, g, b), "#ffffff") < 4.5) {
+        while (contrast("#%02x%02x%02x".formatted(r, g, b), paper) < 4.5) {
             r = r * 92 / 100;
             g = g * 92 / 100;
             b = b * 92 / 100;
+        }
+        return "#%02x%02x%02x".formatted(r, g, b);
+    }
+
+    /** The paper of the dark look. */
+    static final String NIGHT = "#14171b";
+
+    /** The colour made lighter until text in it can be read on the dark paper. */
+    static String shining(String color) {
+        int r = part(color, 1), g = part(color, 3), b = part(color, 5);
+        while (contrast("#%02x%02x%02x".formatted(r, g, b), NIGHT) < 5.5) {
+            r += Math.max(1, (255 - r) * 8 / 100);
+            g += Math.max(1, (255 - g) * 8 / 100);
+            b += Math.max(1, (255 - b) * 8 / 100);
+            r = Math.min(r, 255);
+            g = Math.min(g, 255);
+            b = Math.min(b, 255);
         }
         return "#%02x%02x%02x".formatted(r, g, b);
     }
@@ -58,16 +75,48 @@ final class Layout {
         return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     }
 
-    /** Only fixed words and a checked colour, so nothing from people ends up in the style. */
-    static Html theme(Site site) {
-        var font = switch (site.font()) {
+    private static String design(Site site) { return site.design() == null ? "CLEAN" : site.design(); }
+
+    /** The first is sent by this website itself. The others are there on most devices, for signs it does not have. */
+    private static String letters(String name) {
+        return switch (String.valueOf(name)) {
             case "CLASSIC" -> "Georgia, 'Times New Roman', serif";
             case "FRIENDLY" -> "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif";
-            default -> "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+            case "ELEGANT" -> "'Playfair Display', Georgia, 'Times New Roman', serif";
+            case "WARM" -> "Fraunces, Georgia, 'Times New Roman', serif";
+            case "ROUND" -> "Nunito, 'Trebuchet MS', 'Segoe UI', sans-serif";
+            case "SHARP" -> "'Space Grotesk', 'Segoe UI', Roboto, sans-serif";
+            default -> "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
         };
+    }
+
+    /** White with a little of the colour in it. @param parts of a hundred */
+    private static String mixed(String color, int parts) {
+        return "#%02x%02x%02x".formatted(255 - (255 - part(color, 1)) * parts / 100, 255 - (255 - part(color, 3)) * parts / 100, 255 - (255 - part(color, 5)) * parts / 100);
+    }
+
+    private static String tint(Site site) { return "TINT".equals(site.looks().paper()) ? ";--paper:" + mixed(site.color(), 4) + ";--shade:" + mixed(site.color(), 9) + ";--line:" + mixed(site.color(), 18) + ";--line-strong:" + mixed(site.color(), 30) : ""; }
+
+    /** The darkest light paper of a design, as in site.css. Text in the colour of the company must be readable on it. */
+    private static String paper(Site site) {
+        return switch (String.valueOf(site.looks().paper())) { case "WHITE" -> "#f4f5f7"; case "WARM" -> "#f7ecdc"; case "COOL" -> "#e9eef5"; case "TINT" -> mixed(site.color(), 9); default -> own(site); };
+    }
+    private static String own(Site site) { return switch (design(site)) { case "FOOD" -> "#f7ecdc"; case "HOME" -> "#efebe4"; case "PLAY" -> "#f3eefc"; default -> "#ffffff"; }; }
+
+    /** Only fixed words and a checked colour, so nothing from people ends up in the style. */
+    static Html theme(Site site) {
+        var font = letters(site.font());
+        var head = site.looks().headings() == null ? font : letters(site.looks().headings());
         var round = switch (site.corners()) { case "SQUARE" -> "0px"; case "ROUND" -> "20px"; default -> "8px"; };
         // An escaped quote would break the style. These values hold no text from people.
-        return Html.of(":root{--brand:" + colour(site.color()) + ";--on-brand:" + on(site.color()) + ";--ink-brand:" + readable(site.color()) + ";--round:" + round + ";--font:" + font + "}");
+        return Html.of(":root{--brand:" + colour(site.color()) + ";--on-brand:" + on(site.color()) + ";--ink-brand:" + readable(site.color(), paper(site)) + ";--round:" + round + ";--font:" + font + ";--head:" + head + tint(site) + "}" + dark(site));
+    }
+
+    private static String dark(Site site) {
+        if (site.look() == null || site.look().equals("LIGHT")) return "";
+        var rules = ":root{color-scheme:dark;--paper:" + NIGHT + ";--text:#eceff2;--soft:#c5ccd4;--quiet:#a2abb5;--line:#2b3138;--line-strong:#3a424b;--edge:#6f7a86;--shade:#1e2329;--lifted:#1b2026;--bad:#ff8f85;--gold:#e3b341;--bad-back:#34191a;--bad-line:#7d322d;"
+                + "--say-back:#14263b;--say-line:#2b4c74;--good-back:#12291c;--good-line:#2a5c3e;--ink-brand:" + shining(site.color()) + "}";
+        return site.look().equals("DARK") ? rules : "@media (prefers-color-scheme:dark){" + rules + "}";
     }
 
     private static String colour(String color) {
@@ -95,17 +144,18 @@ final class Layout {
                 Html.when(site.email(), "<p><a href=\"mailto:{}\">{}</a></p>", site.email(), site.email()), Html.when(site.hours(), "<div>{}</div>", Words.rich(site.hours(), base)));
         return Html.of("""
                 <!DOCTYPE html>
-                <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{}</title>{}{}
+                <html lang="en" data-design="{}"{}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{}</title>{}{}
                 <meta property="og:title" content="{}"><meta property="og:type" content="website"><meta property="og:site_name" content="{}">{}{}
-                <link rel="stylesheet" href="{}"><style nonce="{}">{}</style>{}{}</head>
-                <body><a class="skip" href="#main">Go to the content</a>
+                {}<link rel="stylesheet" href="{}"><style nonce="{}">{}</style>{}{}</head>
+                <body><a class="skip" href="#main">Go to the content</a>{}
                 <header class="top"><div class="wide first"><details class="menu" data-close><summary><span class="skip">Menu</span></summary><nav aria-label="Main"><ul>{}</ul>{}</nav></details><a class="brand" href="{}">{}</a>{}<div class="tools">{}</div></div>
                 <div class="second"><div class="wide">{}<nav class="across" aria-label="Main"><ul>{}</ul></nav></div></div></header>
                 <main id="main">{}</main>
                 <footer class="foot"><div class="wide"><div><strong>{}</strong>{}</div><div>{}</div><nav aria-label="Footer"><ul>{}<li><a href="{}/cookies">Cookies</a></li></ul></nav></div></footer></body></html>""",
-                title, Html.when(page.description(), "<meta name=\"description\" content=\"{}\">"), page.hidden() ? Html.of("<meta name=\"robots\" content=\"noindex\">") : Html.of("<link rel=\"canonical\" href=\"{}\">", url + page.path()),
+                design(site).toLowerCase(java.util.Locale.ROOT), site.looks().marks(), title, Html.when(page.description(), "<meta name=\"description\" content=\"{}\">"), page.hidden() ? Html.of("<meta name=\"robots\" content=\"noindex\">") : Html.of("<link rel=\"canonical\" href=\"{}\">", url + page.path()),
                 page.title(), site.name(), Html.when(page.description(), "<meta property=\"og:description\" content=\"{}\">"), Html.when(page.picture(), "<meta property=\"og:image\" content=\"{}\">"),
-                style, nonce, theme(site), Html.when(script, "<script defer src=\"{}\"></script>"), page.data() == null ? Html.NONE : data(page.data()),
+                site.logo() == null ? Html.NONE : Html.of("<link rel=\"icon\" href=\"{}\">", pictures + site.logo()), style, nonce, theme(site), Html.when(script, "<script defer src=\"{}\"></script>"), page.data() == null ? Html.NONE : data(page.data()),
+                site.looks().news() == null ? Html.NONE : site.looks().newsTo() == null ? Html.of("<p class=\"news\">{}</p>", site.looks().news()) : Html.of("<p class=\"news\"><a href=\"{}\">{}</a></p>", Words.inside(site.looks().newsTo(), base), site.looks().news()),
                 menu, inside.empty() ? Html.NONE : Html.of("<p class=\"kicker\">Categories</p>{}", inside), base, logo, find, tools, all, menu, page.body(), site.name(), Html.when(site.footerText(), "<div>{}</div>", Words.rich(site.footerText(), base)), foot,
                 site.footer().stream().map(l -> Html.of("<li><a href=\"{}\">{}</a></li>", Words.inside(l.to(), base), l.title())).toList(), base).toString();
     }

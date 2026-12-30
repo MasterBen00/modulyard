@@ -8,7 +8,9 @@ A company website and shop that share products, prices, stock and customers with
 
 **Website**
 - [x] Page editor with ready-made blocks, preview, draft and publish
-- [x] Themes with logo, colours and fonts
+- [x] Six designs with logo, colours and fonts, and 12 smaller choices for the look, with a preview for computer and phone
+- [x] Blocks for a slideshow, a video and a countdown
+- [x] A product list for Google, Facebook and Instagram
 - [x] Menus, header, footer, forms and blog
 - [x] Search engine titles, descriptions, sitemap and redirects
 - [x] Fast, accessible pages that work on phones
@@ -18,7 +20,7 @@ A company website and shop that share products, prices, stock and customers with
 - [x] Search, filters and sorting
 - [x] Cart that survives a return visit
 - [x] Guest and account checkout
-- [x] Delivery areas, charges and collection from a shop
+- [x] Delivery areas, charges and collection from a shop, with times to choose
 - [x] Cash on delivery, bank transfer and a test payment method
 - [x] Coupons and price lists from Sales
 - [x] Customer account: orders, addresses, invoices, returns
@@ -33,7 +35,37 @@ A company website and shop that share products, prices, stock and customers with
 - An online order is a normal sales order with a store part beside it. Goods are held from the moment of ordering. A bank transfer that does not arrive in time ends the order and frees the goods.
 - **Test payment** moves no money, but the order counts as paid in the books. Turn it off before selling for real.
 
-**Limits:** no real payment service is connected yet (see 21). Pictures at most 3 MB; the browser makes larger photos smaller first. Visits are counted without cookies, so one person on two devices counts twice. The website has a light look only.
+**Limits:** payment by card needs your own account at a [payment service](02-accounting.md#getting-paid-online). Pictures at most 3 MB; the browser makes larger photos smaller first. Visits are counted without cookies, so one person on two devices counts twice. The website can be light, dark, or follow the visitor's device, under Website settings, Look. Your logo and pictures are not changed, so check that a dark logo can still be seen on the dark look.
+
+### The look
+
+Under Website settings, **Look**, choose one of six designs: Clean, Fashion, Food, Electronics, Home and living, or Playful. A design sets the colour, the letters and the corners that suit it, and how products, pictures and the menu are arranged. Then change what you like:
+
+- your logo, colour, letters, corners, and light, dark or as the visitor's device is set;
+- a line of news above everything, such as "Free delivery this week", and where it leads;
+- under **More about the look**: headings, size of text, background, width, space, the bar at the top, the menu, buttons, products, shape of pictures, products in a row, and the bottom of the page.
+
+The preview shows your first page while you choose. Visitors see it only after you save. Changing the design never touches your pages, texts or products. Each of your [websites](#more-websites-of-one-company) has its own look.
+
+### Blocks that move
+
+- **Slideshow**: pictures with words and a button. It can go on by itself; it stops when somebody points at it, and never moves for visitors whose device asks for less movement.
+- **Video**: the address of a video on YouTube or Vimeo, or a video file. Nothing is loaded from the other service until the visitor presses play, so it sets no cookies before that. Say in your privacy page that you use it.
+- **Countdown**: counts down to a moment, and is gone from the page after that. It changes no price. Give the offer the same end in the price list or the coupon, or customers see an offer that has ended.
+
+### Products in Google, Facebook and Instagram
+
+Turn on **Give out a list of all products** in Website settings. You get an address. The other service reads it again and again, so prices and stock there follow your store.
+
+1. The website must be open, on its own https address.
+2. Google: in your Merchant Center account, add products from a file at a link, and paste the address.
+3. Facebook and Instagram: in Commerce Manager, make a catalogue, choose a data feed with an address, and paste it there.
+
+A product needs a picture and a price to be in the list. Brand and barcode are not needed for each product, but Google finds and shows products with them more easily, so fill them in on the item. The services check your shop and products by their own rules, and both need your own account. We checked the list against their guides, not yet with a live account.
+
+### Times to collect
+
+On a way of delivery where customers collect, tick **Customers choose a time to collect it**. Then set the first and last time, how far apart the times are, how long you need to prepare, how many days ahead people can order, the days you are closed, and the most orders for one time. A full time is no longer offered. The time is on the order, in the email, and on the list of the till, which shows who comes next.
 
 ### What a customer sees
 
@@ -63,7 +95,7 @@ Your server will differ. What helps a busy store:
 - Search engines get the products in parts of 25,000 at `/sitemap.xml`.
 - One internet address can open 12,000 pages in 10 minutes. That is enough for a large office and stops programs that copy the store.
 
-What a very large business still has to add: a connection to its payment service, and to its couriers and text messages (see 21). [Your own connector](../guide/3-extend.md) says how a developer does that.
+What a very large business still has to add: a connection to its own couriers (see 21). [Your own connector](../guide/3-extend.md) says how a developer does that.
 
 ## Full
 
@@ -128,13 +160,13 @@ Signed-in customers can keep a list of products for later. For something sold ou
 
 ## Other sellers in your store
 
-Set the rules under Website, Marketplace. Then businesses can ask on the page `/sell` of your website, or you add them under Sellers. "Let them sell" makes them a supplier and gives them the portal. There they offer products, change prices and numbers, see what to send and to whom, and answer when something is wrong. A new product stays hidden until you add pictures and its tax and put it online.
+Set the rules under Website, Marketplace. Then businesses can ask on the page `/sell` of your website, or you add them under Sellers. "Let them sell" makes them a supplier and gives them the portal. There they offer products, change prices and numbers, see what to send and to whom, and answer when something is wrong. They can send a picture with it. A new product stays hidden until you check it, add its tax and put it online.
 
 - **An order** can hold your goods and those of several sellers. Each seller gets their part once the order is paid, so paying at the door or later is not possible for it. When the last part is on its way the order counts as sent.
 - **Troubles.** For 60 days a customer can say on the page of the order that something is wrong. Asking to send something back opens one too. The seller answers, you decide what it costs the seller, and both get your words. Money for the customer is given back as with your own goods.
 - **Payout.** "Pay out" on a seller takes everything that was sent long enough ago and has no open trouble. It makes a draft bill: sold, less commission, less what was taken back. Amounts are without tax, so add the tax the seller charges you.
 
-**Limits.** You are the one who sells to the customer, and the books show it like that. Whether only your commission may count as income, and who owes the tax on a marketplace, depends on your contracts and country: ask an accountant. The delivery charge stays with you. A coupon also takes off the seller's part. Variants of one product share one number of pieces. Sellers cannot upload pictures.
+**Limits.** You are the one who sells to the customer, and the books show it like that. Whether only your commission may count as income, and who owes the tax on a marketplace, depends on your contracts and country: ask an accountant. The delivery charge stays with you. A coupon also takes off the seller's part. Variants of one product share one number of pieces. A seller adds one picture for each product; you can add more.
 
 ## More websites of one company
 
@@ -154,6 +186,10 @@ For each business customer you can set the largest order, and whether they may *
 
 Business customers can **order by code**: one line for each product with its code or barcode and how many, also pasted from a spreadsheet. They can give their own order number, which is on the sales order. Everybody can order the same again from the page of an earlier order.
 
+For purchase approval, link the buyer and approver to the same contact. Turn on **Purchases need business approval** for the buyer, and **May approve colleagues’ purchases** for the approver. The buyer submits checkout from their basket. The approver reviews the items and total in **Purchase requests**. The buyer then completes checkout from that basket. Changing the basket, prices or payment method requires a new approval.
+
+Signed-in customers can name and save a basket as a list. **Saved lists** loads items at their current prices and reports unavailable items. Items already in the basket keep their quantities.
+
 ## Your own design or app
 
 A developer can build another website or a phone app that uses this store. Turn it on in Website settings under **Your own design or app**, and name the websites (`https://shop.example.com`) and apps (`myapp://`) that may use it. It gives out only what the website itself shows, and follows the same rules for prices, stock, limits and business customers.
@@ -170,15 +206,21 @@ Every address starts with the address of the website and `/api`. Everything is J
 | `GET /basket` | What is in it, what it costs, and what is still missing |
 | `PUT /basket/lines` | `{"item", "quantity"}`. Sets the number, and 0 takes it out |
 | `PUT /basket/codes` | `{"coupon", "giftCard"}` |
-| `PUT /basket/customer` | `{"kind", "name", "email", "phone", "line1", "line2", "city", "postcode", "note"}`. Kind is `DELIVER` or `COLLECT` |
+| `PUT /basket/customer` | `{"kind", "name", "email", "phone", "line1", "line2", "city", "postcode", "note", "reference"}`. Kind is `DELIVER` or `COLLECT`. Approved business buyers can supply a purchase reference. |
 | `PUT /basket/delivery` | `{"way"}`, one of the `ways` of the basket |
-| `POST /orders` | `{"pay", "total", "terms", "atOnce"}`. The total is what the customer saw. Sending it twice makes one order |
-| `GET /orders/{code}` | The order. `payAt` is where the customer pays now, `payTo` says how to send the money |
+| `POST /orders` | `{"pay", "total", "terms", "atOnce"}`. Repeat the total the customer saw. If approval is required, the response is HTTP 202 with the purchase request. Submit the same basket after approval to place the order. Repeating a successful submission returns that order. |
+| `GET /orders/{code}` | The order, including its purchase reference when supplied. `payAt` is where the customer pays now, and `payTo` gives payment instructions. |
 | `POST /sign-in` | `{"email", "returnTo"}`. Sends a link that works once and leads to your page or app with `token` added |
 | `POST /sign-in/enter` | `{"token"}`. Gives a token for 30 days. Send it as the header `Customer` |
 | `GET /customer`, `DELETE /sign-in` | Orders and addresses, and signing out |
+| `GET /customer/purchases` | The signed-in business buyer's requests. Authorized approvers also see their colleagues' requests. |
+| `POST /customer/purchases/{id}/approve`, `POST /customer/purchases/{id}/reject` | Record a decision as a different approver from the same business contact. |
+| `GET /customer/lists`, `POST /customer/lists` | Read the signed-in customer's saved lists, or save the basket as a list with `{"name"}`. |
+| `POST /customer/lists/{id}/load`, `DELETE /customer/lists/{id}` | Add available items to the current basket or delete the list. Loading preserves quantities already in the basket and returns the repriced basket, `result.skipped` item names and `result.skippedDetails` entries with `name` and `reason`. |
+
+On the storefront, open **Saved lists** to add previously saved items at current prices. Read the message beside each skipped item. If the saved quantity is unavailable, choose a smaller quantity from the product page. An amount already in the basket stays as entered. The Store API reports `BASKET_FULL`, `UNAVAILABLE`, `QUANTITY_CHANGED` or `INSUFFICIENT_STOCK` for each skipped line.
 
 - A problem comes with status 4xx, a `message` and the wrong `fields`. 409 means that a price or the stock changed: read the basket again and show it.
 - There are no cookies. Keep the two tokens where only your app can read them.
 - The list of websites stops other websites in a browser. It is no password: programs can read what everybody can read on the website.
-- Paying with a real service, returns, wishes and reviews stay on the pages of the website.
+- The practice payment page, returns, wishes and reviews are available on the hosted storefront.

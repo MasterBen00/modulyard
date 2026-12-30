@@ -64,23 +64,23 @@ class StoreApi {
     record Product(String address, String name, String summary, String about, String brand, String code, String unit, int decimals, List<String> pictures, List<Choice> choices, BigDecimal stars, int reviews, List<Card> related) {}
 
     record Line(UUID item, String address, String name, String picture, BigDecimal quantity, BigDecimal price, BigDecimal amount, boolean later, String problem) {}
-    record Way(UUID id, String name, String kind, String place, String takes, BigDecimal charge) {}
+    record Way(UUID id, String name, String kind, String place, String takes, BigDecimal charge, List<PickUp.Time> times) {}
     /**
-     * @param total what is still to pay, and what an order must repeat; @param needsAddress something has to be sent or collected; @param needsWay a way of delivery must be chosen
+     * @param total what is still to pay, and what an order must repeat; @param needsAddress something has to be sent or collected; @param needsWay a way of delivery must be chosen, and a time where the way has times
      * @param asksAtOnce the customer must agree that downloads start at once; @param pay the ways to pay that are possible now; @param ready an order can be placed
      */
-    record BasketView(List<Line> lines, BigDecimal goods, String coupon, BigDecimal saved, String couponProblem, String giftCard, BigDecimal giftAmount, String giftProblem, List<Way> ways, UUID way, BigDecimal delivery, BigDecimal tax, BigDecimal total,
-            String name, String email, boolean needsAddress, boolean needsWay, boolean asksAtOnce, List<String> pay, boolean ready) {}
+    record BasketView(List<Line> lines, BigDecimal goods, String coupon, BigDecimal saved, String couponProblem, String giftCard, BigDecimal giftAmount, String giftProblem, List<Way> ways, UUID way, OffsetDateTime collectAt, BigDecimal delivery, BigDecimal tax, BigDecimal total,
+            String name, String email, boolean needsAddress, boolean needsWay, boolean asksAtOnce, List<String> pay, boolean ready, String reference, boolean businessBuyer) {}
     record OrderLine(String name, BigDecimal quantity, BigDecimal amount) {}
     /** @param page where the customer sees it on the website; @param payAt where they pay now, or null; @param payTo how to send the money, or null */
-    record OrderView(String code, String number, String state, String says, LocalDate date, BigDecimal total, LocalDate paidOn, LocalDate readyOn, LocalDate sentOn, OffsetDateTime payBy, String payTo, String payAt, String page, String way, String goesTo, List<OrderLine> lines) {}
-    record OrderRow(String code, String number, String says, LocalDate date, BigDecimal total) {}
+    record OrderView(String code, String number, String state, String says, LocalDate date, BigDecimal total, LocalDate paidOn, LocalDate readyOn, LocalDate sentOn, OffsetDateTime payBy, String payTo, String payAt, String page, String way, String goesTo, List<OrderLine> lines, String reference, OffsetDateTime collectAt) {}
+    record OrderRow(String code, String number, String says, LocalDate date, BigDecimal total, String reference) {}
     record Me(String email, String business, List<OrderRow> orders, List<Customers.Address> addresses) {}
 
     record Secret(String token) {}
     record Put(UUID item, BigDecimal quantity) {}
     record Codes(String coupon, String giftCard) {}
-    record Chosen(UUID way) {}
+    record Chosen(UUID way, OffsetDateTime at) {}
     record Place(String pay, BigDecimal total, boolean terms, boolean atOnce) {}
     record SignIn(String email, String returnTo) {}
 
@@ -130,6 +130,8 @@ class StoreApi {
     private final Basket basket;
     private final Customers customers;
     private final Buyers buyers;
+    private final PurchaseRequests purchases;
+    private final SavedLists lists;
     private final StoreOrders orders;
     private final OrderDesk desk;
     private final Opinions opinions;
@@ -137,7 +139,10 @@ class StoreApi {
     private final Jobs jobs;
     private final Company.Current companies;
 
-    StoreApi(TransactionTemplate transaction, DSLContext db, Sites sites, Pages pages, Shop shop, Basket basket, Customers customers, Buyers buyers, StoreOrders orders, OrderDesk desk, Opinions opinions, Throttle throttle, Jobs jobs, Company.Current companies) {
+    private final org.springframework.beans.factory.ObjectProvider<com.modulyard.accounting.OnlinePayments> online;
+
+    StoreApi(TransactionTemplate transaction, DSLContext db, Sites sites, Pages pages, Shop shop, Basket basket, Customers customers, Buyers buyers, PurchaseRequests purchases, SavedLists lists, StoreOrders orders, OrderDesk desk, Opinions opinions, org.springframework.beans.factory.ObjectProvider<com.modulyard.accounting.OnlinePayments> online, Throttle throttle, Jobs jobs, Company.Current companies) {
+        this.online = online;
         this.transaction = transaction;
         this.db = db;
         this.sites = sites;
@@ -146,6 +151,8 @@ class StoreApi {
         this.basket = basket;
         this.customers = customers;
         this.buyers = buyers;
+        this.purchases = purchases;
+        this.lists = lists;
         this.orders = orders;
         this.desk = desk;
         this.opinions = opinions;
@@ -290,7 +297,7 @@ class StoreApi {
     BasketView who(@PathVariable String address, @RequestBody Basket.Who who, HttpServletRequest request, HttpServletResponse response) {
         return call(address, request, response, call -> {
             var c = call.selling();
-            basket.who(c.basketToken, c.site, c.buyer(), who);
+            basket.who(c.basketToken, c.site, c.buyer(), buyers.of(c.customer) != null, who);
             return view(c);
         });
     }
@@ -300,8 +307,9 @@ class StoreApi {
         return call(address, request, response, call -> {
             var c = call.selling();
             var cart = c.cart();
-            if (basket.sum(cart, c.site, c.buyer(), false).ways().stream().noneMatch(w -> w.id().equals(chosen.way()))) throw Problem.invalidField("way", "Choose one of the ways of this basket.");
-            basket.way(cart, chosen.way());
+            var way = basket.sum(cart, c.site, c.buyer(), false).ways().stream().filter(w -> w.id().equals(chosen.way())).findFirst().orElseThrow(() -> Problem.invalidField("way", "Choose one of the ways of this basket."));
+            if (!Basket.offers(way, chosen.at())) throw Problem.invalidField("at", "Choose one of the times that are free.");
+            basket.way(cart, chosen.way(), way.times() == null ? null : chosen.at());
             return view(c);
         });
     }
@@ -309,17 +317,19 @@ class StoreApi {
     private BasketView view(Call c) {
         var cart = c.cart();
         var s = basket.sum(cart, c.site, c.buyer(), false);
+        var buyer = buyers.of(c.customer);
         boolean needsWay = s.way() == null && orders.needsWay(s);
         return new BasketView(s.lines().stream().map(l -> new Line(l.item(), l.address(), l.name(), c.picture(l.picture()), l.quantity(), l.price(), l.amount(), l.later(), l.problem())).toList(), s.goods(), cart.coupon(), s.saved(), s.couponProblem(),
-                cart.gift(), s.gift() == null ? null : s.gift().amount(), s.giftProblem(), s.ways().stream().map(w -> new Way(w.id(), w.name(), w.kind(), w.place(), w.takes(), w.now())).toList(), s.way() == null ? null : s.way().id(), s.delivery(), s.tax(), s.total(),
-                cart.name(), cart.email(), !s.noParcel(), needsWay, s.files(), StoreOrders.waysToPay(c.site, s, buyers.of(c.customer)), s.ok() && cart.known() && !needsWay && s.couponProblem() == null && s.giftProblem() == null);
+                cart.gift(), s.gift() == null ? null : s.gift().amount(), s.giftProblem(), s.ways().stream().map(w -> new Way(w.id(), w.name(), w.kind(), w.place(), w.takes(), w.now(), w.times())).toList(), s.way() == null ? null : s.way().id(), s.way() == null || s.way().times() == null ? null : cart.at(), s.delivery(), s.tax(), s.total(),
+                cart.name(), cart.email(), !s.noParcel(), needsWay, s.files(), StoreOrders.waysToPay(c.site, s, buyer, c.site.payCard() && online.getObject().ready()), s.ok() && cart.known() && !needsWay && s.couponProblem() == null && s.giftProblem() == null,
+                buyer == null ? null : cart.reference(), buyer != null);
     }
 
     // ---- orders
 
     /** Sending the same basket twice gives the same order. */
     @PostMapping("/orders")
-    OrderView order(@PathVariable String address, @RequestBody Place place, HttpServletRequest request, HttpServletResponse response) {
+    Object order(@PathVariable String address, @RequestBody Place place, HttpServletRequest request, HttpServletResponse response) {
         return call(address, request, response, call -> {
             var c = call.selling();
             if (c.basketToken == null || basket.find(c.basketToken, false) == null) throw Problem.notFound();
@@ -330,8 +340,12 @@ class StoreApi {
             c.slow("order", 60);
             // 12 and 12.00 are the same total.
             var seen = cart == null ? null : basket.sum(cart, c.site, c.buyer(), false).total();
-            var code = orders.place(c.basketToken, c.site, c.customer, place.pay(), seen != null && seen.compareTo(amount(place.total())) == 0 ? seen.toPlainString() : "");
-            return view(c, orders.find(code));
+            var checkout = orders.place(c.basketToken, c.site, c.customer, place.pay(), seen != null && seen.compareTo(amount(place.total())) == 0 ? seen.toPlainString() : "");
+            if (checkout.request() != null) {
+                response.setStatus(202);
+                return checkout.request();
+            }
+            return view(c, orders.find(checkout.code()));
         });
     }
 
@@ -343,11 +357,47 @@ class StoreApi {
         var page = c.url + "/order/" + o.text("code");
         boolean waits = o.is("state", "WAITING");
         return new OrderView(o.text("code"), o.text("number"), o.text("state"), ShopPages.state(o), o.date("date"), o.number("total"), o.date("paidOn"), o.date("readyOn"), o.date("sentOn"), (OffsetDateTime) o.get("payBy"),
-                waits && o.is("pay", "BANK") ? c.site.bankText() : null, waits && o.is("pay", "TEST") ? page + "/pay" : null, page, o.text("way"), o.text("address"),
-                desk.lines(o.link("orderId")).stream().map(l -> new OrderLine(l.description(), l.quantity(), l.amount())).toList());
+                waits && o.is("pay", "BANK") ? c.site.bankText() : null, waits && (o.is("pay", "TEST") || o.is("pay", "CARD")) ? page + "/pay" : null, page, o.text("way"), o.text("address"),
+                desk.lines(o.link("orderId")).stream().map(l -> new OrderLine(l.description(), l.quantity(), l.amount())).toList(), o.text("reference"), (OffsetDateTime) o.get("collectAt"));
     }
 
     // ---- the customer
+
+    record ListName(String name) {}
+    record LoadedList(SavedLists.Loaded result, BasketView basket) {}
+
+    @GetMapping("/customer/lists")
+    List<SavedLists.Saved> lists(@PathVariable String address, HttpServletRequest request, HttpServletResponse response) {
+        return call(address, request, response, c -> lists.list(c.selling().customer));
+    }
+
+    @PostMapping("/customer/lists")
+    SavedLists.Saved saveList(@PathVariable String address, @RequestBody ListName name, HttpServletRequest request, HttpServletResponse response) {
+        return call(address, request, response, c -> lists.save(c.selling().customer, c.cart(), name.name()));
+    }
+
+    @PostMapping("/customer/lists/{id}/load")
+    LoadedList loadList(@PathVariable String address, @PathVariable UUID id, HttpServletRequest request, HttpServletResponse response) {
+        return call(address, request, response, c -> new LoadedList(lists.load(c.selling().customer, id, c.cart(), c.site), view(c)));
+    }
+
+    @DeleteMapping("/customer/lists/{id}")
+    void deleteList(@PathVariable String address, @PathVariable UUID id, HttpServletRequest request, HttpServletResponse response) {
+        call(address, request, response, c -> {
+            lists.delete(c.selling().customer, id);
+            return null;
+        });
+    }
+
+    @GetMapping("/customer/purchases")
+    List<PurchaseRequests.Request> purchases(@PathVariable String address, HttpServletRequest request, HttpServletResponse response) {
+        return call(address, request, response, c -> purchases.list(buyers.of(c.selling().customer)));
+    }
+
+    @PostMapping("/customer/purchases/{id}/{decision:approve|reject}")
+    PurchaseRequests.Request decide(@PathVariable String address, @PathVariable UUID id, @PathVariable String decision, HttpServletRequest request, HttpServletResponse response) {
+        return call(address, request, response, c -> purchases.decide(buyers.of(c.selling().customer), id, decision.equals("approve")));
+    }
 
     /** Sends a link that works once. It leads to the given address, with "token" added, or to the website. */
     @PostMapping("/sign-in")
@@ -401,7 +451,7 @@ class StoreApi {
         return call(address, request, response, c -> {
             if (c.customer == null) throw Problem.notSignedIn("Please sign in first.");
             var buyer = buyers.of(c.customer);
-            return new Me(c.customer.email(), buyer == null ? null : buyer.business(), orders.of(c.customer).stream().map(o -> new OrderRow(o.text("code"), o.text("number"), ShopPages.state(o), o.date("date"), o.number("total"))).toList(), customers.addresses(c.customer));
+            return new Me(c.customer.email(), buyer == null ? null : buyer.business(), orders.of(c.customer).stream().map(o -> new OrderRow(o.text("code"), o.text("number"), ShopPages.state(o), o.date("date"), o.number("total"), o.text("reference"))).toList(), customers.addresses(c.customer));
         });
     }
 

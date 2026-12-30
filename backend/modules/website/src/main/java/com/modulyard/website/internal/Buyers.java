@@ -33,7 +33,7 @@ import org.springframework.stereotype.Component;
 class Buyers {
 
     /** @param most the largest order, or null */
-    record Buyer(UUID id, String business, UUID contact, boolean onAccount, BigDecimal most) {}
+    record Buyer(UUID id, String business, UUID contact, boolean onAccount, BigDecimal most, boolean purchaseApproval, boolean approvesPurchases) {}
     /** @param wrong what could not be added, line by line */
     record Added(int lines, List<String> wrong) {}
 
@@ -61,8 +61,12 @@ class Buyers {
 
     /** Null for everybody who is not signed in, not approved, or whose business is blocked. */
     Buyer of(Customers.Customer customer) {
-        return customer == null ? null : db.resultQuery("SELECT b.id, b.business, b.contact_id, b.on_account, b.most FROM website.buyer b JOIN contacts.contact c ON c.id = b.contact_id WHERE lower(b.email) = lower(?) AND b.state = 'APPROVED' AND b.archived_at IS NULL AND NOT c.blocked AND c.archived_at IS NULL", customer.email())
-                .fetchOne(r -> new Buyer(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, Boolean.class), r.get(4, BigDecimal.class)));
+        return customer == null ? null : db.resultQuery("""
+                SELECT b.id, b.business, b.contact_id, b.on_account, b.most, b.purchase_approval, b.approves_purchases
+                FROM website.buyer b JOIN contacts.contact c ON c.id = b.contact_id
+                WHERE lower(b.email) = lower(?) AND b.state = 'APPROVED' AND b.archived_at IS NULL AND NOT c.blocked AND c.archived_at IS NULL
+                """, customer.email()).fetchOne(r -> new Buyer(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, Boolean.class),
+                        r.get(4, BigDecimal.class), r.get(5, Boolean.class), r.get(6, Boolean.class)));
     }
 
     /** Somebody we know already gets the same answer, so nobody can find out who buys here. */
@@ -141,7 +145,8 @@ class Buyers {
             return new RecordType(BUYER, "Business customer", "Business customers", "website.buyer", "business", Field.text("business", "Business").asRequired().searchable(), Field.text("name", "Person").asRequired().searchable(),
                     Field.of("email", "Email they sign in with", Kind.EMAIL).asRequired().searchable(), Field.of("phone", "Phone", Kind.PHONE), Field.text("taxNumber", "Tax number").hiddenInList(), Field.of("message", "What they wrote", Kind.LONG_TEXT).hiddenInList(),
                     Field.choice("state", "State", "WAITING", "Waiting for you", "APPROVED", "May buy", "STOPPED", "May not buy").startingWith("WAITING").asReadOnly(), Field.link("contactId", "Contact with their prices. Empty makes a new one", Contacts.CONTACT),
-                    Field.of("onAccount", "May pay later, by invoice", Kind.YES_NO), Field.of("most", "Largest order", Kind.MONEY).hiddenInList(), Field.of("date", "Asked on", Kind.DATE).startingWith("TODAY").asReadOnly())
+                    Field.of("onAccount", "May pay later, by invoice", Kind.YES_NO), Field.of("purchaseApproval", "Purchases need business approval", Kind.YES_NO),
+                    Field.of("approvesPurchases", "May approve colleagues’ purchases", Kind.YES_NO), Field.of("most", "Largest order", Kind.MONEY).hiddenInList(), Field.of("date", "Asked on", Kind.DATE).startingWith("TODAY").asReadOnly())
                     .sortedBy("-date").beforeSave(d -> {
                         if (d.text("email") != null) d.set("email", d.text("email").toLowerCase(java.util.Locale.ROOT));
                         if (d.number("most") != null && d.number("most").signum() <= 0) d.problem("most", "Enter an amount above zero, or leave this empty.");

@@ -71,7 +71,12 @@ class Market {
     private final Jobs jobs;
     private final Shop shop;
 
-    Market(DSLContext db, ObjectProvider<Records> records, ObjectProvider<OrderDesk> desk, ObjectProvider<StoreOrders> orders, ContactLookup contacts, Company.Current companies, Sites sites, Jobs jobs, Shop shop) {
+    private final Pictures pictures;
+    private final Products products;
+
+    Market(DSLContext db, ObjectProvider<Records> records, ObjectProvider<OrderDesk> desk, ObjectProvider<StoreOrders> orders, ContactLookup contacts, Company.Current companies, Sites sites, Jobs jobs, Shop shop, Pictures pictures, Products products) {
+        this.pictures = pictures;
+        this.products = products;
         this.db = db;
         this.records = records;
         this.desk = desk;
@@ -336,17 +341,18 @@ class Market {
     // ---- what sellers do in the portal
 
     /** A new product stays hidden until somebody of us looked at it. */
-    private void offer(UUID seller, String name, BigDecimal price, BigDecimal stock, String about) {
+    private void offer(UUID seller, String name, BigDecimal price, BigDecimal stock, String about, String photo) {
         if (db.fetchSingle("SELECT count(*)::int FROM website.product WHERE seller_id = ?::uuid AND archived_at IS NULL", seller).get(0, Integer.class) >= MOST_OFFERS) throw Problem.conflict("You have " + MOST_OFFERS + " products already. Please write to us.");
         var unit = settings().unit();
         if (unit == null) throw Problem.conflict("We cannot take new products right now. Please write to us.");
-        Actor.withModuleRights(() -> {
+        var product = Actor.withModuleRights(() -> {
             var item = records.getObject().create(Catalogue.ITEM, new HashMap<>(Map.of("name", name, "kind", "NON_STOCK", "state", "ACTIVE", "unitId", unit, "salesPrice", price)));
             var values = new HashMap<String, Object>(Map.of("itemId", item, "name", name, "online", false, "sellerId", seller, "sellerStock", stock));
             values.put("about", about);
             return records.getObject().create(PRODUCT, values);
         });
-        office("A new product from " + get(SELLER, seller).text("name"), name + " for " + shop.money(price) + " waits for you. Add pictures, a category and the tax, and put it online under Website, Products in the store.");
+        if (photo != null) products.pictures(product, List.of(pictures.add(name + ".jpg", PortalPart.photo(photo))));
+        office("A new product from " + get(SELLER, seller).text("name"), name + " for " + shop.money(price) + " waits for you. " + (photo == null ? "Add pictures" : "Look at its picture, add more") + ", a category and the tax, and put it online under Website, Products in the store.");
     }
 
     private static BigDecimal amount(String text, String field, boolean money) {
@@ -377,7 +383,7 @@ class Market {
                     var about = new ArrayList<String>(List.of("Ready to pay out: " + shop.money(money.ready()), "Later: " + shop.money(money.coming())));
                     if (terms != null) about.add(terms);
                     items.add(new Item(id, "Your balance", null, shop.money(money.ready()), active ? "You can sell" : "Stopped", false, about, null, !active ? List.of() : List.of(new Act("offer", "Offer a product", List.of(
-                            ask("name", "Name of the product", "TEXT", true, null), ask("price", "Price in " + companies.get().currencyCode() + ", as the customer sees it", "NUMBER", true, null), ask("stock", "How many you have", "NUMBER", true, null), ask("about", "What is it like?", "LONG", false, null))))));
+                            ask("name", "Name of the product", "TEXT", true, null), ask("price", "Price in " + companies.get().currencyCode() + ", as the customer sees it", "NUMBER", true, null), ask("stock", "How many you have", "NUMBER", true, null), ask("about", "What is it like?", "LONG", false, null), ask("photo", "A photo", "PHOTO", false, null))))));
                     for (var r : db.fetch("SELECT d.id, d.title, d.date, d.problem, d.reply, d.decision, d.state, d.take_back FROM website.dispute d WHERE d.seller_id = ?::uuid AND d.archived_at IS NULL AND (d.state = 'OPEN' OR d.updated_at > now() - interval '60 days') ORDER BY d.state DESC, d.id DESC LIMIT 100", id)) {
                         boolean open = r.get(6).equals("OPEN");
                         var said = new ArrayList<String>(List.of(r.get(3, String.class)));
@@ -399,7 +405,7 @@ class Market {
                     }
                     for (var r : db.fetch("SELECT p.id, p.name, i.sales_price, p.seller_stock, p.online FROM website.product p JOIN catalogue.item i ON i.id = p.item_id WHERE p.seller_id = ?::uuid AND p.archived_at IS NULL ORDER BY p.name LIMIT " + MOST_OFFERS, id)) {
                         items.add(new Item(r.get(0, UUID.class), r.get(1, String.class), null, r.get(2) == null ? null : shop.money(r.get(2, BigDecimal.class)), r.get(4, Boolean.class) ? "In the store" : "Not in the store", false, List.of("You have " + companies.get().number(r.get(3, BigDecimal.class))), null,
-                                !active ? List.of() : List.of(new Act("change", "Change price or number", List.of(ask("price", "Price in " + companies.get().currencyCode(), "NUMBER", true, r.get(2)), ask("stock", "How many you have", "NUMBER", true, r.get(3)))))));
+                                !active ? List.of() : List.of(new Act("change", "Change price or number", List.of(ask("price", "Price in " + companies.get().currencyCode(), "NUMBER", true, r.get(2)), ask("stock", "How many you have", "NUMBER", true, r.get(3)))), new Act("photo", "Add a photo", List.of(ask("photo", "Photo", "PHOTO", true, null))))));
                     }
                     return items;
                 }
@@ -410,7 +416,7 @@ class Market {
                         case "offer" -> {
                             var name = Words.line(values.get("name"), 120);
                             if (name == null) throw Problem.invalidField("name", "Enter a name.");
-                            market.offer(item, name, amount(values.get("price"), "price", true), amount(values.get("stock"), "stock", false), Words.text(values.get("about"), 4000));
+                            market.offer(item, name, amount(values.get("price"), "price", true), amount(values.get("stock"), "stock", false), Words.text(values.get("about"), 4000), values.get("photo"));
                             return "Thank you. We look at it, add what is missing and put it in the store.";
                         }
                         case "change" -> {
@@ -420,6 +426,14 @@ class Market {
                             var known = market.get(Catalogue.ITEM, id);
                             if (known.number("salesPrice") == null || known.number("salesPrice").compareTo(price) != 0) Actor.withModuleRights(() -> { records.getObject().change(Catalogue.ITEM, id, known.version(), Map.of("salesPrice", price)); return null; });
                             return "Saved.";
+                        }
+                        case "photo" -> {
+                            var all = new ArrayList<>(market.products.pictures(item));
+                            all.add(market.pictures.add("photo.jpg", PortalPart.photo(values.get("photo"))));
+                            market.products.pictures(item, all);
+                            var product = market.get(PRODUCT, item);
+                            market.office("A new photo from " + market.get(SELLER, product.link("sellerId")).text("name"), "For " + product.text("name") + ". Look at it under Website, Products in the store.");
+                            return "Thank you. The photo is with your product now.";
                         }
                         case "sent" -> {
                             market.sent(item, Words.line(values.get("tracking"), 100));

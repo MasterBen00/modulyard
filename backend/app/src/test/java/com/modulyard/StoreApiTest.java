@@ -47,7 +47,7 @@ class StoreApiTest extends IntegrationTest {
     void anAppShowsTheStoreAndPlacesAnOrder() {
         var d = open("App store");
         var item = d.work("Tea tasting", 20);
-        d.product(item, "address", "tea-tasting");
+        var product = d.product(item, "address", "tea-tasting");
         d.live("About", "about", Map.of("kind", "TEXT", "title", "Who we are", "text", "We like tea.", "items", List.of()));
 
         var store = ok(send(d, "GET", "/store", null));
@@ -72,7 +72,8 @@ class StoreApiTest extends IntegrationTest {
 
         assertThat(send(d, "PUT", "/basket/customer", Map.of("name", "Rina"), basket).body()).contains("Enter your email address.").contains("Enter the address.");
         var email = newEmail();
-        now = ok(send(d, "PUT", "/basket/customer", Map.of("name", "Rina", "email", email, "line1", "1 Road", "city", "Leeds"), basket));
+        now = ok(send(d, "PUT", "/basket/customer", Map.of("name", "Rina", "email", email, "line1", "1 Road", "city", "Leeds", "reference", "Guest PO"), basket));
+        assertThat(now.get("reference").isNull()).isTrue();
         if (now.get("needsWay").asBoolean()) now = ok(send(d, "PUT", "/basket/delivery", Map.of("way", now.get("ways").get(0).get("id").asString()), basket));
         assertThat(now.get("ready").asBoolean()).isTrue();
         var total = now.get("total").asDouble();
@@ -92,8 +93,42 @@ class StoreApiTest extends IntegrationTest {
         assertThat(send(d, "GET", "/customer", null).statusCode()).isEqualTo(401);
         var customer = new String[] {"Customer", ok(send(d, "POST", "/sign-in/enter", Map.of("token", WebsiteFill.token(email)))).get("token").asString()};
         assertThat(ok(send(d, "GET", "/customer", null, customer)).get("orders").get(0).get("number")).isEqualTo(order.get("number"));
+        var reorderToken = ok(send(d, "POST", "/basket", null, customer)).get("token").asString();
+        var reorder = new String[] {"Customer", customer[1], "Basket", reorderToken};
+        ok(send(d, "PUT", "/basket/lines", Map.of("item", item, "quantity", 2), reorder));
+        var list = ok(send(d, "POST", "/customer/lists", Map.of("name", "Tea list"), reorder)).get("id").asString();
+        ok(send(d, "PUT", "/basket/lines", Map.of("item", item, "quantity", 0), reorder));
+        d.edit(PRODUCT, product, "online", false).ok();
+        var loaded = ok(send(d, "POST", "/customer/lists/" + list + "/load", null, reorder)).get("result");
+        assertThat(loaded.get("skipped").get(0).asString()).isEqualTo("Tea tasting");
+        assertThat(loaded.get("skippedDetails").get(0).get("reason").asString()).isEqualTo("UNAVAILABLE");
         ok(send(d, "DELETE", "/sign-in", null, customer));
         assertThat(send(d, "GET", "/customer", null, customer).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void aBusinessReferenceIsVisibleInTheBasketAndEveryOrderView() {
+        var d = open("Trade references");
+        var item = d.work("Tea tasting", 20);
+        d.product(item);
+        var email = newEmail();
+        var buyer = d.add("website.buyer", Map.of("business", "Corner Cafe", "name", "Rina", "email", email, "onAccount", true));
+        d.act("website.buyer", buyer, "approve").ok();
+        ok(send(d, "POST", "/sign-in", Map.of("email", email)));
+        var customer = ok(send(d, "POST", "/sign-in/enter", Map.of("token", WebsiteFill.token(email)))).get("token").asString();
+        var basket = ok(send(d, "POST", "/basket", null, "Customer", customer)).get("token").asString();
+        var headers = new String[] {"Customer", customer, "Basket", basket};
+        ok(send(d, "PUT", "/basket/lines", Map.of("item", item, "quantity", 1), headers));
+        var view = ok(send(d, "PUT", "/basket/customer", Map.of("name", "Rina", "email", email, "line1", "1 Road", "city", "Leeds", "reference", "  PO 207  "), headers));
+        assertThat(view.get("reference").asString()).isEqualTo("PO 207");
+        var request = Map.of("pay", "ACCOUNT", "total", view.get("total").asString());
+        var first = ok(send(d, "POST", "/orders", request, headers));
+        assertThat(first.get("reference").asString()).isEqualTo("PO 207");
+        assertThat(ok(send(d, "POST", "/orders", request, headers))).isEqualTo(first);
+        assertThat(ok(send(d, "GET", "/orders/" + first.get("code").asString(), null)).get("reference").asString()).isEqualTo("PO 207");
+        var order = d.only().get("values");
+        assertThat(order.get("reference").asString()).isEqualTo("PO 207");
+        assertThat(d.get("sales.order", order.get("orderId").asString()).get("reference").asString()).isEqualTo("PO 207");
     }
 
     @Test

@@ -36,7 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
 class WebsiteController {
 
     /** @param saved false when this is only a proposal for a new website; @param stock whether the app has a stock module */
-    record SettingsView(Site site, String url, boolean saved, boolean stock, boolean pages, boolean ways) {}
+    record SettingsView(Site site, String url, boolean saved, boolean stock, boolean pages, boolean ways, List<String> lists, long leftOut) {}
     record PageView(Draft_ page, String url, boolean canEdit) {}
     record Change(int version, List<Block> blocks) {}
     record Preview(String title, List<Block> blocks) {}
@@ -59,8 +59,10 @@ class WebsiteController {
     private final PublicSite open;
     private final org.jooq.DSLContext db;
     private final boolean stock;
+    private final ProductList list;
 
-    WebsiteController(Records records, Sites sites, Pages pages, Products products, Pictures pictures, Starter starter, StoreOrders orders, OrderDesk desk, PublicSite open, org.jooq.DSLContext db, ObjectProvider<com.modulyard.catalogue.Goods> goods) {
+    WebsiteController(ProductList list, Records records, Sites sites, Pages pages, Products products, Pictures pictures, Starter starter, StoreOrders orders, OrderDesk desk, PublicSite open, org.jooq.DSLContext db, ObjectProvider<com.modulyard.catalogue.Goods> goods) {
+        this.list = list;
         this.records = records;
         this.sites = sites;
         this.pages = pages;
@@ -81,7 +83,7 @@ class WebsiteController {
     public SettingsView settings() {
         Actor.current().require(WebsiteTypes.SETTINGS);
         var site = sites.get();
-        return new SettingsView(site == null ? sites.start() : site, site == null ? null : sites.url(site), site != null, stock, any("page"), any("delivery_way"));
+        return new SettingsView(site == null ? sites.start() : site, site == null ? null : sites.url(site), site != null, stock, any("page"), any("delivery_way"), site != null && ProductList.open(site) ? list.addresses(site) : List.of(), site != null && ProductList.open(site) ? list.leftOut() : 0);
     }
 
     @PutMapping("/settings")
@@ -91,6 +93,39 @@ class WebsiteController {
         sites.save(site);
     }
 
+    /** The first page with the look that is on the screen now. Nothing is saved. */
+    @PostMapping("/settings/preview")
+    @Transactional(readOnly = true)
+    public Html_ look(@RequestBody Look look) {
+        Actor.current().require(WebsiteTypes.SETTINGS);
+        return draw(look);
+    }
+
+    @PostMapping("/others/{id}/look/preview")
+    @Transactional(readOnly = true)
+    public Html_ look(@PathVariable UUID id, @RequestBody Look look) {
+        records.get(com.modulyard.website.Website.OTHER_SITE, id);
+        try (var here = sites.at(id)) {
+            return draw(look);
+        }
+    }
+
+    @PutMapping("/others/{id}/look")
+    @Transactional
+    public void change(@PathVariable UUID id, @RequestBody Look look) {
+        Actor.current().require(com.modulyard.website.Website.OTHER_SITE + ".edit");
+        records.get(com.modulyard.website.Website.OTHER_SITE, id);
+        sites.look(id, look.color(), look.font(), look.corners(), look.look(), look.design(), look.looks());
+    }
+
+    private Html_ draw(Look look) {
+        var known = sites.get();
+        var site = (known == null ? sites.start() : known).looking(look.color(), look.font(), look.corners(), look.look(), look.design(), look.logo(), look.looks());
+        var live = open.home(site);
+        var shown = "/api/website/pictures/";
+        return new Html_(Layout.page(site, open.page(site, "PAGE", "", true, live, open.view(site, shown, "#"), sites.url(site), 0, false, null), open.aisles(site, null), shown, "preview", sites.url(site), open.styleAddress(), ""));
+    }
+
     @PostMapping("/start")
     @Transactional
     public void start() {
@@ -98,7 +133,8 @@ class WebsiteController {
         starter.make();
     }
 
-    record OtherView(String url, UUID logo, boolean canEdit) {}
+    record Look(String color, String font, String corners, String look, String design, UUID logo, Looks looks) {}
+    record OtherView(String url, UUID logo, boolean canEdit, Look look) {}
     record Logo(UUID logo) {}
 
     @GetMapping("/others/{id}")
@@ -106,7 +142,7 @@ class WebsiteController {
     public OtherView other(@PathVariable UUID id) {
         records.get(com.modulyard.website.Website.OTHER_SITE, id);
         var site = sites.of(id);
-        return new OtherView(site.online() ? sites.url(site) : null, site.logo(), Actor.current().can(com.modulyard.website.Website.OTHER_SITE + ".edit"));
+        return new OtherView(site.online() ? sites.url(site) : null, site.logo(), Actor.current().can(com.modulyard.website.Website.OTHER_SITE + ".edit"), new Look(site.color(), site.font(), site.corners(), site.look(), site.design(), site.logo(), site.looks()));
     }
 
     @PutMapping("/others/{id}/logo")

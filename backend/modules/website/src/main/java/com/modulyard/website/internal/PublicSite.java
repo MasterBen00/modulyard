@@ -141,22 +141,29 @@ class PublicSite {
     private final Paper paper;
     private final Company.Current companies;
     private final byte[] style, script;
+    private final Map<String, byte[]> letters = new HashMap<>();
     private final String mark;
 
     private final Extras extras;
 
     private final Buyers buyers;
+    private final PurchaseRequests purchases;
+    private final SavedLists lists;
 
     private final Market market;
+    private final ProductList list;
 
     private final org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.SiteOffers> offers;
 
-    PublicSite(Market market, Buyers buyers, Extras extras, TransactionTemplate transaction, DSLContext db, JsonMapper json, Sites sites, Pages pages, Shop shop, ShopPages views, Basket basket, Customers customers, StoreOrders orders, OrderDesk desk, Pictures pictures, Visits visits, PageTests tests,
+    PublicSite(ProductList list, Market market, Buyers buyers, PurchaseRequests purchases, SavedLists lists, Extras extras, TransactionTemplate transaction, DSLContext db, JsonMapper json, Sites sites, Pages pages, Shop shop, ShopPages views, Basket basket, Customers customers, StoreOrders orders, OrderDesk desk, Pictures pictures, Visits visits, PageTests tests,
             Records records, Throttle throttle, Jobs jobs, Paper paper, Company.Current companies, Opinions opinions, ProductQuestions questions, org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.SiteOffers> offers) throws IOException {
         this.offers = offers;
         this.extras = extras;
         this.buyers = buyers;
+        this.purchases = purchases;
+        this.lists = lists;
         this.market = market;
+        this.list = list;
         this.questions = questions;
         this.opinions = opinions;
         this.transaction = transaction;
@@ -180,6 +187,7 @@ class PublicSite {
         this.companies = companies;
         style = new ClassPathResource("website/site.css").getContentAsByteArray();
         script = new ClassPathResource("website/site.js").getContentAsByteArray();
+        for (var name : List.of("inter", "playfair-display", "fraunces", "nunito", "space-grotesk")) letters.put(name + ".woff2", new ClassPathResource("website/letters/" + name + ".woff2").getContentAsByteArray());
         mark = HexFormat.of().formatHex(Tokens.hash(new String(style, StandardCharsets.UTF_8) + new String(script, StandardCharsets.UTF_8))).substring(0, 12);
     }
 
@@ -195,6 +203,7 @@ class PublicSite {
 
     @GetMapping("/s/_/{file}")
     ResponseEntity<byte[]> file(@PathVariable String file) {
+        if (letters.containsKey(file)) return ResponseEntity.ok().contentType(new MediaType("font", "woff2")).cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable()).body(letters.get(file));
         boolean css = file.equals("site.css");
         if (!css && !file.equals("site.js")) return ResponseEntity.notFound().build();
         return ResponseEntity.ok().contentType(css ? new MediaType("text", "css", StandardCharsets.UTF_8) : new MediaType("text", "javascript", StandardCharsets.UTF_8)).cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable()).body(css ? style : script);
@@ -225,7 +234,9 @@ class PublicSite {
         var url = sites.url(v.site);
         var text = Layout.page(v.site, page, shut(v) ? null : aisles(v.site, v.typed("q", 100)), v.site.base() + "/picture/", nonce, url, styleAddress(), "/s/_/site.js?v=" + mark);
         var answer = ResponseEntity.status(status).contentType(new MediaType("text", "html", StandardCharsets.UTF_8)).cacheControl(CacheControl.noStore())
-                .header("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self' 'nonce-" + nonce + "'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+                .header("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self' 'nonce-" + nonce + "'; font-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+                        // Text from people is escaped, so only a real video makes this true.
+                        + (text.contains(" data-video=\"") ? "; frame-src https://www.youtube-nocookie.com https://player.vimeo.com" : ""))
                 // An order's address is its key, so other websites must not learn it from a link.
                 .header("Referrer-Policy", page.hidden() ? "no-referrer" : "strict-origin-when-cross-origin");
         for (var cookie : v.cookies) answer.header(HttpHeaders.SET_COOKIE, cookie);
@@ -255,6 +266,7 @@ class PublicSite {
         return inside(address, request, () -> {
             // Pictures and papers are not made inside a transaction, as they wait for other services.
             var uri = request.getRequestURI();
+            if (uri.endsWith("/pay") && request.getParameter("go") != null) return toPayment(request);
             var picture = "/s/" + address + "/picture/";
             if (uri.startsWith(picture)) return picture(uuid(uri.substring(picture.length())), request.getParameter("w"));
             if (uri.contains("/paper/")) return paper(address, request);
@@ -274,6 +286,24 @@ class PublicSite {
         });
     }
 
+    /** Asks the payment service for a page. That waits for another service, so it is not inside a transaction. */
+    private ResponseEntity<byte[]> toPayment(HttpServletRequest request) {
+        record Found(UUID order, String code, String back) {}
+        var found = transaction.execute(s -> {
+            var v = new Visit(sites.get(), request);
+            if (!v.part(0).equals("order") || v.parts.length != 3) return null;
+            var order = orders.find(v.part(1));
+            return new Found(order.id(), v.part(1), sites.url(v.site) + "/order/" + v.part(1));
+        });
+        if (found == null) return ResponseEntity.notFound().build();
+        throttle.use("website payment", request.getRemoteAddr(), 60);
+        try {
+            return ResponseEntity.status(HttpStatus.SEE_OTHER).location(URI.create(orders.payOnline(found.order(), found.back()))).cacheControl(CacheControl.noStore()).header("Referrer-Policy", "no-referrer").build();
+        } catch (Problem p) {
+            return failed(request, p);
+        }
+    }
+
     private byte[] word(Visit v) { return visits.word(v.request.getRemoteAddr(), v.request.getHeader("User-Agent")); }
 
     private ResponseEntity<byte[]> failed(HttpServletRequest request, Problem p) {
@@ -283,11 +313,12 @@ class PublicSite {
         });
     }
 
-    private static Html cookies(Site site) {
+    private static Html cookies(Site site, boolean videos) {
         return Html.of("""
-                <div class="narrow part text"><h1>Cookies</h1><p>{}</p>{}<p>We count visits without cookies and do not keep your internet address with them. There is no advertising and nobody follows you to other websites.</p></div>""",
+                <div class="narrow part text"><h1>Cookies</h1><p>{}</p>{}{}<p>We count visits without cookies and do not keep your internet address with them. There is no advertising and nobody follows you to other websites.</p></div>""",
                 site.shop() ? "This website uses two small cookies that it cannot work without. They are made only when you need them, so we do not ask you to choose." : "This website sets no cookies.",
-                !site.shop() ? Html.NONE : Html.of("<ul><li><strong>{}</strong>: remembers what is in your basket, for 90 days.</li><li><strong>{}</strong>: keeps you signed in, for 30 days.</li></ul>", BASKET, SESSION));
+                !site.shop() ? Html.NONE : Html.of("<ul><li><strong>{}</strong>: remembers what is in your basket, for 90 days.</li><li><strong>{}</strong>: keeps you signed in, for 30 days.</li></ul>", BASKET, SESSION),
+                videos ? Html.of("<p>Some pages have a video from YouTube or Vimeo. It is loaded only when you press play. That service then knows your internet address and may keep cookies of its own.</p>") : Html.NONE);
     }
 
     private ResponseEntity<byte[]> picture(UUID id, String width) {
@@ -320,6 +351,10 @@ class PublicSite {
         if (v.parts.length == 0) return written(v, "PAGE", "");
         if (v.path.equals("/sitemap.xml")) return map(site, null);
         if (v.path.matches("/sitemap-[0-9]{1,5}\\.xml")) return map(site, Integer.valueOf(v.path.substring(9, v.path.length() - 4)));
+        if (v.path.matches("/products(-[0-9]{1,4})?\\.xml") && ProductList.open(site)) {
+            int file = v.path.length() == 13 ? 1 : Integer.parseInt(v.path.substring(10, v.path.length() - 4));
+            return file < 1 || file > list.files() ? ResponseEntity.notFound().build() : xml(list.make(site, file));
+        }
         if (v.path.equals("/find.json")) {
             var typed = v.typed("q", 100);
             return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).cacheControl(CacheControl.noStore()).body(json.writeValueAsBytes(!site.shop() || shut(v) || typed == null || typed.length() < 2 ? List.of() : views.guesses(site, typed)));
@@ -336,11 +371,12 @@ class PublicSite {
         }
         if (first.equals("order") && v.parts.length == 3 && v.part(2).equals("pay")) {
             var order = orders.find(v.part(1));
+            if (order.is("state", "WAITING") && order.is("pay", "CARD")) return own(v, "Payment", views.payCard(site, order));
             return order.is("state", "WAITING") && order.is("pay", "TEST") ? own(v, "Payment", views.testPay(site, order)) : go(v, "/order/" + v.part(1));
         }
         if (first.equals("account")) return account(v);
         // A page the company wrote itself goes first.
-        if (v.path.equals("/cookies") && pages.shown("PAGE", first) == null) return own(v, "Cookies", cookies(site));
+        if (v.path.equals("/cookies") && pages.shown("PAGE", first) == null) return own(v, "Cookies", cookies(site, db.fetchOne("SELECT 1 FROM website.page WHERE archived_at IS NULL AND state IN ('LIVE', 'CHANGED') AND live @> '{\"blocks\": [{\"kind\": \"VIDEO\"}]}' LIMIT 1") != null));
         if (v.path.equals("/sell") && market.settings().open()) return own(v, "Sell in our store", views.sell(site, market.settings(), false, Wrong.NOTHING));
         if (first.equals("seller") && v.parts.length == 2 && site.shop()) {
             var seller = market.seller(v.part(1));
@@ -373,7 +409,7 @@ class PublicSite {
     /** @return null for a website that sells nothing */
     Layout.Aisles aisles(Site site, String search) { return site.shop() ? new Layout.Aisles(shop.categories(), search) : null; }
 
-    View view(Site site, String pictures, String form) { return new View(site, pictures, b -> !site.shop() ? Html.NONE : b.kind().equals("CATEGORIES") ? views.doors(site, pictures, b.most() == null ? 8 : b.most()) : views.cards(shop.some(b.look(), b.category(), b.most() == null ? 8 : b.most()), site, pictures, !site.closed()), this::offers, form); }
+    View view(Site site, String pictures, String form) { return new View(site, pictures, b -> !site.shop() ? Html.NONE : b.kind().equals("CATEGORIES") ? views.doors(site, pictures, b.most() == null ? 8 : b.most()) : views.cards(shop.some(b.look(), b.category(), b.most() == null ? 8 : b.most()), site, pictures, !site.closed()), this::offers, form, companies.get().timeZone(), companies.get()::moment); }
 
     /** What other modules let customers start by themselves. Empty when that module is not there, or its page is off. */
     private List<com.modulyard.platform.SiteOffers.Offer> offers(String kind) {
@@ -394,6 +430,12 @@ class PublicSite {
                 v.request.getParameter("sent") != null ? "Thank you. We received your message." : null));
     }
 
+    /** What stands on the first page now, or what a new website would start with. */
+    Pages.Live home(Site site) {
+        var found = pages.shown("PAGE", "");
+        return found != null ? found.live() : new Pages.Live(site.name(), null, null, null, companies.get().today(), Starter.home(site));
+    }
+
     /** Also used for the preview, so both always look the same. */
     Page page(Site site, String kind, String address, boolean hidden, Pages.Live live, View view, String url, int count, boolean signedIn, String good) {
         var picture = live.blocks().stream().map(Block::picture).filter(java.util.Objects::nonNull).findFirst().map(id -> url + "/picture/" + id).orElse(null);
@@ -407,7 +449,7 @@ class PublicSite {
         if (post) data = json.writeValueAsString(Map.of("@context", "https://schema.org", "@type", "BlogPosting", "headline", live.title(), "datePublished", live.date().toString(), "author", Map.of("@type", "Organization", "name", site.name())));
         else if (address.isEmpty()) data = json.writeValueAsString(Map.of("@context", "https://schema.org", "@type", "Organization", "name", site.name(), "url", url));
         var words = live.searchText() != null ? live.searchText() : live.summary() != null ? live.summary() : address.isEmpty() && site.description() != null ? site.description()
-                : live.blocks().stream().map(Block::text).filter(java.util.Objects::nonNull).findFirst().map(t -> Words.start(t, 160)).orElse(null);
+                : live.blocks().stream().filter(b -> !b.kind().equals("COUNTDOWN")).map(Block::text).filter(java.util.Objects::nonNull).findFirst().map(t -> Words.start(t, 160)).orElse(null);
         var title = live.searchTitle() != null ? live.searchTitle() : address.isEmpty() && !post ? site.name() : live.title();
         return new Page(title, words, post ? "/blog/" + address : address.isEmpty() ? "" : "/" + address, picture, hidden, data, count, signedIn, body);
     }
@@ -415,7 +457,7 @@ class PublicSite {
     /** A post has its own heading already, so its blocks start one level lower. */
     private static Html lower(List<Block> blocks, View view) {
         var all = new ArrayList<Block>();
-        all.add(new Block("TEXT", null, null, null, null, null, null, "LEFT", null, null, List.of()));
+        all.add(new Block("TEXT", null, null, null, null, null, null, "LEFT", null, null, List.of(), null));
         all.addAll(blocks);
         return Blocks.show(all, view);
     }
@@ -496,12 +538,12 @@ class PublicSite {
         var company = companies.get();
         data.put("offers", p.choices().stream().map(c -> Map.of("@type", "Offer", "price", c.price().toPlainString(), "priceCurrency", company.currencyCode(), "url", url + "/product/" + p.address(), "availability", "https://schema.org/" + (c.stock().comesOn() != null ? "PreOrder" : c.stock().later() ? "BackOrder" : c.stock().can() ? "InStock" : "OutOfStock"))).toList());
         return page(v, status, new Page(p.searchTitle() == null ? p.name() : p.searchTitle(), p.searchText() != null ? p.searchText() : p.summary() != null ? p.summary() : Words.start(p.about(), 160), "/product/" + p.address(),
-                p.pictures().isEmpty() ? null : url + "/picture/" + p.pictures().getFirst(), false, json.writeValueAsString(data), basket.count(v.cart), v.customer != null, Html.join(views.product(site, site.base() + "/picture/", shop.categories(), market.of(p.id()), p, shop.related(p, buyer), questions.facts(p.id()), reviews, wrong, remember), views.questions(site, p, questions.of(p.id()), v.customer == null ? null : v.customer.email(), new Wrong(Map.of(), typed)), more)));
+                p.pictures().isEmpty() ? null : url + "/picture/" + p.pictures().getFirst(), false, json.writeValueAsString(data), basket.count(v.cart), v.customer != null, Html.join(views.product(site, site.base() + "/picture/", shop.categories(), market.of(p.id()), p, v.id("item"), shop.related(p, buyer), questions.facts(p.id()), reviews, wrong, remember), views.questions(site, p, questions.of(p.id()), v.customer == null ? null : v.customer.email(), new Wrong(Map.of(), typed)), more)));
     }
 
     private ResponseEntity<byte[]> basket(Visit v, String wrong, HttpStatus status) {
         var sum = v.cart == null ? null : basket.sum(v.cart, v.site, customers.contact(v.customer), false);
-        return own(v, status, "Your basket", views.basket(v.site, v.site.base() + "/picture/", sum, wrong));
+        return own(v, status, "Your basket", views.basket(v.site, v.site.base() + "/picture/", sum, wrong, v.customer != null));
     }
 
     private ResponseEntity<byte[]> checkout(Visit v, Wrong wrong, HttpStatus status) {
@@ -516,7 +558,8 @@ class PublicSite {
         var sum = basket.sum(v.cart, v.site, customers.contact(v.customer), false);
         if (step.equals("delivery")) return own(v, status, "Checkout", views.delivery(v.site, v.cart, sum, wrong));
         if (!step.equals("pay")) return missing(v);
-        if (sum.way() == null && orders.needsWay(sum)) return go(v, "/checkout/delivery");
+        // A time to collect can be gone by now. Then the customer sees why, and chooses again.
+        if (sum.way() == null && orders.needsWay(sum)) return status == HttpStatus.OK || v.cart.at() == null ? go(v, "/checkout/delivery") : own(v, status, "Checkout", views.delivery(v.site, v.cart, sum, wrong));
         return own(v, status, "Checkout", views.pay(v.site, v.cart, sum, wrong, buyers.of(v.customer)));
     }
 
@@ -528,6 +571,14 @@ class PublicSite {
     }
 
     private ResponseEntity<byte[]> account(Visit v) {
+        if (v.path.equals("/account/lists")) {
+            if (v.customer == null) return go(v, "/account");
+            return own(v, "Saved lists", views.savedLists(v.site, lists.list(v.customer), null));
+        }
+        if (v.path.equals("/account/purchases")) {
+            if (v.customer == null) return go(v, "/account");
+            return own(v, "Purchase requests", views.purchases(v.site, purchases.list(buyers.of(v.customer))));
+        }
         if (v.path.equals("/account/enter")) {
             var token = v.typed("token", 100);
             return own(v, "Sign in", views.enter(v.site, token, token != null && customers.works(token)));
@@ -582,10 +633,22 @@ class PublicSite {
                 case "order" -> order(v, wrong, status, null);
                 case "sell" -> own(v, status, "Sell in our store", views.sell(v.site, market.settings(), false, wrong));
                 case "trade" -> own(v, status, "Buy as a business", views.trade(v.site, false, null, wrong));
-                case "account" -> own(v, status, "Sign in", views.signIn(v.site, null, wrong));
+                case "account" -> {
+                    if (v.path.equals("/account/lists") && v.customer != null)
+                        yield own(v, status, "Saved lists", Html.join(accountAlert(p), views.savedLists(v.site, lists.list(v.customer), null)));
+                    var buyer = buyers.of(v.customer);
+                    if (v.path.equals("/account/purchases") && buyer != null)
+                        yield own(v, status, "Purchase requests", Html.join(accountAlert(p), views.purchases(v.site, purchases.list(buyer))));
+                    yield own(v, status, "Sign in", views.signIn(v.site, null, wrong));
+                }
                 default -> failed(request, p);
             };
         });
+    }
+
+    private static Html accountAlert(Problem problem) {
+        return Html.of("<div class=\"narrow part say bad\" role=\"alert\">{}</div>",
+                problem.fields().isEmpty() ? problem.getMessage() : String.join(" ", problem.fields().values()));
     }
 
     private ResponseEntity<byte[]> act(Visit v) {
@@ -703,21 +766,33 @@ class PublicSite {
             if (v.site.termsLink() != null && v.request.getParameter("terms") == null) throw Problem.invalidField("terms", "Please accept the terms first.");
             if (v.request.getParameter("atOnce") == null && v.cart != null && basket.sum(v.cart, v.site, null, false).files()) throw Problem.invalidField("atOnce", "Please tick this first.");
             throttle.use("website order " + Actor.current().companyId(), v.request.getRemoteAddr(), 60);
-            var code = orders.place(v.basketToken, v.site, v.customer, v.typed("pay", 10), v.typed("seen", 40));
+            var checkout = orders.place(v.basketToken, v.site, v.customer, v.typed("pay", 10), v.typed("seen", 40));
+            if (checkout.request() != null) return go(v, "/account/purchases");
+            var code = checkout.code();
             tests.reached("ORDER", null, word(v));
             var order = orders.find(code);
-            return go(v, "/order/" + code + (order.is("state", "WAITING") && order.is("pay", "TEST") ? "/pay" : "?new"));
+            return go(v, "/order/" + code + (order.is("state", "WAITING") && (order.is("pay", "TEST") || order.is("pay", "CARD")) ? "/pay" : "?new"));
         }
         if (v.cart == null) return go(v, "/basket");
         if (v.path.equals("/checkout/delivery")) {
             var way = v.id("way");
             if (way == null) throw Problem.invalid("Choose one.");
-            basket.way(v.cart, way);
+            var chosen = basket.sum(v.cart, v.site, customers.contact(v.customer), false).ways().stream().filter(w -> w.id().equals(way)).findFirst().orElseThrow(() -> Problem.invalid("Choose one."));
+            java.time.OffsetDateTime at = null;
+            if (chosen.times() != null) {
+                try {
+                    at = java.time.OffsetDateTime.parse(String.valueOf(v.request.getParameter("at-" + way)));
+                } catch (java.time.format.DateTimeParseException e) {
+                    throw Problem.invalid("Choose a time.");
+                }
+                if (!Basket.offers(chosen, at)) throw Problem.conflict("This time is not free any more. Please choose another one.");
+            }
+            basket.way(v.cart, way, at);
             return go(v, "/checkout/pay");
         }
         if (v.parts.length != 1) throw Problem.notFound();
         var r = v.request;
-        var sum = basket.who(v.basketToken, v.site, customers.contact(v.customer), new Basket.Who(r.getParameter("kind"), r.getParameter("name"), r.getParameter("email"), r.getParameter("phone"), r.getParameter("line1"), r.getParameter("line2"),
+        var sum = basket.who(v.basketToken, v.site, customers.contact(v.customer), buyers.of(v.customer) != null, new Basket.Who(r.getParameter("kind"), r.getParameter("name"), r.getParameter("email"), r.getParameter("phone"), r.getParameter("line1"), r.getParameter("line2"),
                 r.getParameter("city"), r.getParameter("postcode"), r.getParameter("note"), r.getParameter("reference"), r.getParameter("remind") != null));
         return go(v, sum.way() == null && orders.needsWay(sum) ? "/checkout/delivery" : "/checkout/pay");
     }
@@ -756,6 +831,31 @@ class PublicSite {
     }
 
     private ResponseEntity<byte[]> actAccount(Visit v) {
+        if (v.path.equals("/account/lists")) {
+            if (!v.site.shop()) throw Problem.notFound();
+            var action = v.typed("action", 10);
+            if ("save".equals(action)) {
+                lists.save(v.customer, v.cart, v.typed("name", 80));
+            } else {
+                var id = v.id("list");
+                if (id == null) throw Problem.invalid("Choose a saved list.");
+                if ("remove".equals(action)) lists.delete(v.customer, id);
+                else if ("load".equals(action)) {
+                    if (shut(v)) throw Problem.notAllowed("Only business customers can order here.");
+                    hold(v);
+                    var loaded = lists.load(v.customer, id, v.cart, v.site);
+                    return own(v, "Saved lists", views.savedLists(v.site, lists.list(v.customer), loaded));
+                } else throw Problem.invalid("Choose an action for the saved list.");
+            }
+            return go(v, "/account/lists");
+        }
+        if (v.path.equals("/account/purchases")) {
+            var id = v.id("request");
+            var decision = v.typed("decision", 10);
+            if (id == null || !("approve".equals(decision) || "reject".equals(decision))) throw Problem.invalid("Choose a purchase and a decision.");
+            purchases.decide(buyers.of(v.customer), id, "approve".equals(decision));
+            return go(v, "/account/purchases");
+        }
         switch (v.path) {
             case "/account" -> {
                 var email = Customers.email(v.request.getParameter("email"));

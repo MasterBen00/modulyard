@@ -59,8 +59,11 @@ class MarketplaceTest extends IntegrationTest {
         var code = everything().sql("SELECT payload->>'subject' FROM platform.job WHERE payload->>'to' = ? AND payload->>'subject' LIKE 'Your code: %' ORDER BY id DESC LIMIT 1").param(email).query(String.class).single().replaceAll("\\D", "");
         pia.post("/api/open/portal/" + company + "/enter", Map.of("email", email, "code", code)).ok();
         act(pia, company, item(pia, company, "Your balance"), "offer", Map.of("name", "Clay cup", "price", "0", "stock", "3")).is(422);
-        act(pia, company, item(pia, company, "Your balance"), "offer", Map.of("name", "Clay cup", "price", "100", "stock", "3", "about", "Made by hand")).ok();
+        act(pia, company, item(pia, company, "Your balance"), "offer", Map.of("name", "Clay cup", "price", "100", "stock", "3", "about", "Made by hand", "photo", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")).ok();
         d.shopper().see("/product/clay-cup").is(404);
+        act(pia, company, item(pia, company, "Clay cup"), "photo", Map.of()).is(422);
+        act(pia, company, item(pia, company, "Clay cup"), "photo", Map.of("photo", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")).ok();
+        assertThat(d.owner.get(API + "/products/" + rows(d, PRODUCT).get(0).get("id").asString()).ok().body().get("pictures")).hasSize(2);
         var product = rows(d, PRODUCT).get(0).get("id").asString();
         d.edit(PRODUCT, product, "online", true).ok();
         d.product(d.work("Our card", 20));
