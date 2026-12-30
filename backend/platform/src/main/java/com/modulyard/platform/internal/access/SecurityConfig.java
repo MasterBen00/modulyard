@@ -22,7 +22,7 @@ class SecurityConfig {
     /** Everything needs a signed-in person unless it is listed here. */
     private static final String[] PUBLIC = {
         "/actuator/health", "/api/system/status",
-        "/api/auth/start", "/api/auth/sign-up", "/api/auth/sign-in", "/api/auth/two-step", "/api/auth/passkey", "/api/auth/passkey/start", "/api/auth/sign-out",
+        "/api/auth/start", "/api/auth/sign-up", "/api/auth/sign-in", "/api/auth/demo", "/api/auth/two-step", "/api/auth/passkey", "/api/auth/passkey/start", "/api/auth/sign-out",
         "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/confirm-email",
         "/api/auth/invitation", "/api/auth/invitation/accept", "/api/open/**", "/api/scim/**",
     };

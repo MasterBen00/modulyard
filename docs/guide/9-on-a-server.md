@@ -47,6 +47,24 @@ Put one back with `bash deploy/server.sh restore deploy/backups/<folder> --yes`.
 
 Bring the new files to the server, then run `bash deploy/server.sh update`. It saves a backup, builds, and starts. The app is away for about a minute. The database changes itself when the app starts, and there is no way back except the backup.
 
+## A public demo
+
+Show the app to anybody, without an account. Visitors come in with one click, as the owner of the sample companies. Use a server of its own, **never one with a real company**.
+
+```bash
+bash deploy/server.sh demo demo.example.com
+```
+
+```bash
+bash deploy/server.sh start
+```
+
+Everybody shares the same companies, so some things are switched off: passwords, members, roles, company settings, connections, automations and uploads. No mail or message leaves the server, and search engines are asked to stay away. Put it back every night with this line in `crontab -e`. The page is away for a few minutes meanwhile, and the dates of the samples are new again:
+
+```
+30 3 * * * cd /srv/demo && bash deploy/server.sh demo-reset --yes >> deploy/demo.log 2>&1
+```
+
 ## Other ways
 
 **A small server.** Build on your own computer and send the result over: `bash deploy/server.sh carry person@server`. Then run `VERSION=carried bash deploy/server.sh update` on the server.

@@ -69,6 +69,8 @@ services:
       MAP_CREDIT: ${MAP_CREDIT:-}
       MODULYARD_SECURE_COOKIES: "true"
       MODULYARD_SIGN_UP_OPEN: ${SIGN_UP_OPEN:-false}
+      MODULYARD_DEMO: ${DEMO:-false}
+      MODULYARD_SAMPLE_PASSWORD: ${SAMPLE_PASSWORD:-}
       MODULYARD_DB_CONNECTIONS: ${DB_CONNECTIONS:-20}
       MODULYARD_OPERATORS: ${OPERATORS:-}
       MODULYARD_LEARNING_PLAY_URL: ${LEARNING_PLAY_URL:-}
@@ -115,6 +117,7 @@ services:
     image: caddy:2.11-alpine
     environment:
       SITE_HOSTS: ${SITE_HOSTS:?missing}
+      ROBOTS: ${ROBOTS:-all}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"

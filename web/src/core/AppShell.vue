@@ -12,7 +12,7 @@ import { webModules } from './modules'
 import { switchOff } from './push'
 import { opened } from './recents'
 import { typesQuery } from './records/types'
-import { can, forgetSession, me } from './session'
+import { can, forgetSession, me, demo } from './session'
 import SideMenu from './SideMenu.vue'
 import { titleOnly } from './ui/dialog'
 import { attempt } from './ui/toast'
@@ -86,6 +86,7 @@ onBeforeUnmount(() => removeEventListener('keydown', key))
           </template>
         </UPopover>
       </header>
+      <p v-if="demo" role="status" class="border-b border-line bg-brand/10 px-4 py-2 text-center text-sm">This is a demo that everybody shares. It is put back every night, so do not type anything private.</p>
       <p v-if="me?.trialOf" role="status" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-line bg-brand/10 px-4 py-2 text-sm"><UIcon name="i-lucide-flask-conical" class="size-4 text-brand" />This is a copy to try things in. Nothing here is sent or changes the real company.<button type="button" class="link" @click="choose(me.trialOf.id, '/settings/what-if')">Back to {{ me.trialOf.name }}</button></p>
       <p v-if="me?.held" role="status" class="border-b border-line bg-warning/10 px-4 py-2 text-center text-sm"><UIcon name="i-lucide-pause" class="mr-1.5 inline-block size-4 align-[-3px] text-warning" />This company is on hold. You can look at everything, but nothing can be changed.<template v-if="held.data.value?.heldText"> {{ held.data.value.heldText }}</template></p>
       <main id="content" class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8"><RouterView :key="me?.companyId ?? ''" /></main>

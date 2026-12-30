@@ -5,6 +5,8 @@
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		# A demo asks search engines to stay away. Anything else is as usual.
+		X-Robots-Tag {$ROBOTS:all}
 		-Server
 	}
 	reverse_proxy web:8080

@@ -37,12 +37,42 @@ setup() {
   echo "Made $ENV. Put your mail service in it (SMTP_HOST and what is below it), then run: deploy/server.sh start"
 }
 
+is_demo() { [ "$(setting DEMO)" = true ]; }
+
+# A public server where anybody tries the sample companies. It sends no mail and has no accounts of its own.
+demo() {
+  setup "$@" > /dev/null
+  sed -i -e 's/^SIGN_UP_OPEN=.*/SIGN_UP_OPEN=false/' -e 's/^SMTP_HOST=.*/SMTP_HOST=no-mail.invalid/' "$ENV"
+  printf '\n# Everybody may come in without a password. Never put a real company on this server.\nDEMO=true\nROBOTS=noindex\nSAMPLE_PASSWORD=%s\n' "$(od -An -N18 -tx1 /dev/urandom | tr -d ' \n')" >> "$ENV"
+  echo "Made $ENV for a demo. Now run: deploy/server.sh start"
+}
+
+samples() { compose run --rm --no-deps -T backend sample-data; }
+
+demo_reset() {
+  ready
+  is_demo || stop "This server is no demo, so nothing was deleted."
+  [ "${1:-}" = --yes ] || stop "This deletes everything visitors did. To go ahead, add --yes"
+  compose stop gate web backend files
+  compose up -d --wait db
+  sql 'DROP DATABASE IF EXISTS modulyard WITH (FORCE)'
+  sql 'CREATE DATABASE modulyard OWNER modulyard_owner'
+  sql 'REVOKE ALL ON DATABASE modulyard FROM PUBLIC'
+  sql 'GRANT CONNECT ON DATABASE modulyard TO modulyard_app'
+  in_files db -c 'find /files -mindepth 1 -delete'
+  compose up -d --wait backend
+  samples
+  compose up -d --wait
+  echo "The demo is as new: $(setting WEB_URL)"
+}
+
 start() {
   ready
   [ -n "$(setting SMTP_HOST)" ] || stop "Put your mail service in $ENV first. Without mail nobody can confirm an account or get a new password."
   # Images that were carried here or come from a registry are used as they are.
   if [ -z "${VERSION:-}" ]; then compose build; fi
   compose up -d --wait --remove-orphans
+  if is_demo; then samples; fi
   echo "$name runs at $(setting WEB_URL)"
 }
 
@@ -110,7 +140,8 @@ carry() {
 }
 
 case "${1:-}" in
-  setup | start | backup | restore | update | carry) "$@" ;;
+  setup | start | backup | restore | update | carry | demo) "$@" ;;
+  demo-reset) shift; demo_reset "$@" ;;
   status) ready; compose ps ;;
   logs) ready; shift; compose logs --tail 200 -f "$@" ;;
   stop) ready; compose down ;;
@@ -121,6 +152,8 @@ deploy/server.sh update                Save a backup, then build and start the n
 deploy/server.sh backup [--tidy]       Save the database and files. --tidy deletes old backups
 deploy/server.sh restore <folder> --yes  Put a backup back
 deploy/server.sh carry <person@server> Build on this computer and send the result to the server
+deploy/server.sh demo <name>           Make deploy/server.env for a public demo with sample companies
+deploy/server.sh demo-reset --yes      Put the demo back as it was at first
 deploy/server.sh status                Show what runs
 deploy/server.sh logs [backend]        Show what it writes
 deploy/server.sh stop                  Stop it and keep the data

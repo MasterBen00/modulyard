@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
@@ -71,7 +72,10 @@ class AccountController {
     private final RateLimit limit;
     private final List<ModuleManifest> modules;
 
-    AccountController(Plans plans, Accounts accounts, Sessions sessions, Companies companies, RateLimit limit, List<ModuleManifest> modules) {
+    private final boolean demo;
+
+    AccountController(Plans plans, Accounts accounts, Sessions sessions, Companies companies, RateLimit limit, List<ModuleManifest> modules, @Value("${modulyard.demo:false}") boolean demo) {
+        this.demo = demo;
         this.accounts = accounts;
         this.plans = plans;
         this.sessions = sessions;
@@ -83,7 +87,7 @@ class AccountController {
     /** The first call from the browser. It also hands out the cross-site protection cookie. */
     @GetMapping("/api/auth/start")
     Map<String, Object> start() {
-        return Actor.find().<Map<String, Object>>map(a -> Map.of("signedIn", true, "me", me())).orElse(Map.of("signedIn", false));
+        return Actor.find().<Map<String, Object>>map(a -> Map.of("signedIn", true, "me", me(), "demo", demo)).orElse(Map.of("signedIn", false, "demo", demo));
     }
 
     @GetMapping("/api/auth/me")

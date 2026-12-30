@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { post } from '../../../core/api'
 import { throughCompany } from '../../../core/choose'
 import { passkeysWork, usePasskey } from '../../../core/passkeys'
-import { loadSession } from '../../../core/session'
+import { demo, loadSession } from '../../../core/session'
 import TextField from '../../../core/ui/TextField.vue'
 import { useForm } from '../../../core/ui/form'
 
@@ -53,6 +53,10 @@ const withPasskey = () => submit(async () => {
   await post('/api/auth/passkey', { answer })
   await enter()
 })
+const tryIt = () => submit(async () => {
+  await post('/api/auth/demo')
+  await enter()
+})
 const finish = () => submit(async () => {
   await post('/api/auth/two-step', { code: code.value })
   await enter()
@@ -60,7 +64,14 @@ const finish = () => submit(async () => {
 </script>
 
 <template>
-  <form v-if="!needsCode" class="space-y-5" novalidate @submit.prevent="signIn">
+  <form v-if="demo" class="space-y-5" novalidate @submit.prevent="tryIt">
+    <h1 class="text-3xl font-semibold tracking-tight">Try it</h1>
+    <p class="text-quiet">You come in as the owner of two made-up companies. Change anything you like: everybody shares them, and they are put back every night.</p>
+    <p v-if="problem" role="alert" class="text-sm text-bad">{{ problem }}</p>
+    <UButton type="submit" size="lg" class="w-full justify-center" :disabled="busy">{{ busy ? 'Opening…' : 'Open the demo' }}</UButton>
+    <p class="text-sm text-quiet">Do not type anything private. No mail is sent, and files cannot be uploaded here.</p>
+  </form>
+  <form v-else-if="!needsCode" class="space-y-5" novalidate @submit.prevent="signIn">
     <h1 class="text-3xl font-semibold tracking-tight">Sign in</h1>
     <p v-if="stopped && !problem" role="alert" class="text-sm text-bad">{{ stopped }}</p>
     <p v-if="problem && !Object.keys(fields).length" role="alert" class="text-sm text-bad">{{ problem }}</p>
