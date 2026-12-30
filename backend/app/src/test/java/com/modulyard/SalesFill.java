@@ -48,5 +48,8 @@ class SalesFill implements Fill {
         Fill.add(owner, "sales.dealer_claim", java.util.Map.of("dealerId", dealer, "kind", "OTHER", "lines", java.util.List.of(java.util.Map.of("description", "Broken box", "quantity", 1, "each", 5))));
         Fill.add(owner, "sales.edi_partner", java.util.Map.of("contactId", s.customer, "format", "UBL", "theirNumber", "4000001000005", "ourNumber", "4000001000012", "zeroTax", "Z", "channel", "SERVER", "invoices", true, "active", true));
         owner.post("/api/sales/edi", java.util.Map.of("name", "a.xml", "content", "PGE+")).ok();
+        owner.put("/api/sales/marketplace", Map.of("contact", s.customer, "since", java.time.LocalDate.now().minusDays(1).toString())).ok();
+        IntegrationTest.everything().sql("INSERT INTO sales.market_order (company_id, number, state, content) VALUES (?, 'P-F', 'FAILED', '{}')").param(owner.companyId()).update();
+        add(owner, "sales.market_item", Map.of("code", "P-F", "itemId", tea));
     }
 }

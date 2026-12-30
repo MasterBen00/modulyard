@@ -61,6 +61,7 @@ class Couriers {
     record Account(List<Open> open, BigDecimal cash, BigDecimal price, BigDecimal toGet) {}
     record Settle(List<UUID> ids) {}
 
+    private final org.springframework.context.ApplicationEventPublisher events;
     private final DSLContext db;
     private final ObjectProvider<Records> records;
     private final Company.Current companies;
@@ -68,7 +69,8 @@ class Couriers {
     private final Messages messages;
     private final Room room;
 
-    Couriers(DSLContext db, ObjectProvider<Records> records, Company.Current companies, JobRules rules, Messages messages, Room room) {
+    Couriers(DSLContext db, ObjectProvider<Records> records, Company.Current companies, JobRules rules, Messages messages, Room room, org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.db = db;
         this.records = records;
         this.companies = companies;
@@ -180,6 +182,12 @@ class Couriers {
         return trip;
     }
 
+    /** Whoever sold what is inside may want to pass the number on. */
+    void announce(UUID job, String courier, String number) {
+        var source = db.fetchSingle("SELECT source_type, source_id FROM delivery.job WHERE id = ?::uuid", job);
+        if (number != null && source.get(1) != null) events.publishEvent(new com.modulyard.catalogue.Goods.Sent(source.get(0, String.class), source.get(1, UUID.class), courier, number));
+    }
+
     void give(UUID id, Give g) {
         var job = free(id);
         if (g.courier() == null) throw Problem.invalidField("courier", "Choose a courier.");
@@ -189,6 +197,7 @@ class Couriers {
         if (price == null) throw Problem.invalidField("price", "Enter what they charge.");
         var number = words(g.number(), "number", 100);
         hand(id, g.courier(), offer.name(), number, price);
+        announce(id, offer.name(), number);
         rules.event(id, null, "OUT", "Given to " + offer.name() + (number == null ? "" : ", number " + number) + ".", Instant.now());
         messages.courier(id, offer.name(), number, trips(id).getFirst().link());
     }
