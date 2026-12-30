@@ -45,6 +45,10 @@
     </dependency>
     <dependency>
       <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-fieldservice</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
       <artifactId>modulyard-learning</artifactId>
     </dependency>
     <dependency>

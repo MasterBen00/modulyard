@@ -26,6 +26,11 @@
     "contacts"
   ],
   "documents": [],
+  "fieldservice": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "gym": [
     "contacts",
     "catalogue",

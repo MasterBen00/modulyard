@@ -128,6 +128,14 @@ Follow [Gym](6-services.md#gym), [Subscriptions](4-sell.md#subscriptions) and [B
 
 Follow [Repair shop](6-services.md#repair-shop) and [Stock](5-stock.md#stock).
 
+## Field Service
+
+1. The **Dispatcher** writes down visits, plans them on the **Planning board** and sends prices.
+2. Each **Technician** opens **My visits** on the phone, says that they are on the way, uses the checklist and finishes with a signature.
+3. The **Service manager** keeps the **Kinds of visits**, **Technicians** and **Service plans**, and looks at the reports. The **Accountant** makes the invoices of visits and plans.
+
+Follow [Field service](6-services.md#field-service) and [Stock](5-stock.md#stock).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -180,3 +188,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | School | [School](6-services.md#school) |
 | Gym | [Gym](6-services.md#gym) |
 | Repair shop | [Repair shop](6-services.md#repair-shop) |
+| Field service | [Field service](6-services.md#field-service) |

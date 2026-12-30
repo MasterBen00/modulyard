@@ -1,0 +1,158 @@
+import { expect, test } from '@playwright/test'
+import { create, inviteIntoKit, kitRequest, noSidewaysScroll, SIGNED_IN, unique } from './help'
+
+test.use({ storageState: SIGNED_IN, actionTimeout: 12_000 })
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+
+test('Asked for online, planned on the board, done on the phone', async ({ page, browser }, info) => {
+  test.setTimeout(180_000)
+  await page.goto('/')
+  const origin = new URL(page.url()).origin
+  const { me: { companyId } } = await kitRequest<{ me: { companyId: string } }>(page, '/api/auth/start')
+  const { values } = await kitRequest<{ values: Record<string, unknown> }>(page, '/api/fieldservice/settings')
+  await kitRequest(page, '/api/fieldservice/settings', 'PUT', { ...values, pageOpen: true, note: 'Warm in winter, cool in summer.', signature: true })
+  const kind = unique('Boiler check')
+  await create(page, 'fieldservice.kind', { name: kind, minutes: 30, price: 80, open: true, checks: [{ text: 'No leaks', must: true }, { text: 'Filter', must: false }] })
+
+  const dispatcher = await inviteIntoKit(page, browser, info.project.use, 'Dispatcher')
+  const technician = await inviteIntoKit(page, browser, info.project.use, 'Technician')
+  const phone = await browser.newPage({ ...info.project.use, storageState: { cookies: [], origins: [] } })
+  try {
+    const { me } = await kitRequest<{ me: { userId: string } }>(technician, '/api/auth/start')
+    const worker = unique('Kim')
+    await create(page, 'fieldservice.worker', { name: worker, personId: me.userId, starts: '00:00', ends: '23:45', days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] })
+
+    // A customer asks on the page of the company.
+    const name = unique('Nora Vale')
+    await phone.goto(`${origin}/service/${companyId}`)
+    await expect(phone.getByText('Warm in winter, cool in summer.')).toBeVisible()
+    await phone.getByRole('radio', { name: new RegExp(kind) }).check()
+    await phone.getByLabel('Tell us more').fill('It drips at night')
+    await phone.getByLabel('Address').fill('12 Lake Road')
+    await phone.getByLabel(/^How do we get in/).fill('Ring twice')
+    await phone.getByLabel(/^Your name/).fill(name)
+    await phone.getByLabel(/^Your email/).fill(`${unique('nora').replace(' ', '-')}@example.test`)
+    await phone.getByLabel(/may keep these details/).check()
+    await noSidewaysScroll(phone)
+    await phone.screenshot({ path: info.outputPath('ask.png'), fullPage: true })
+    await phone.getByRole('button', { name: 'Ask for the visit' }).click()
+    await expect(phone.getByRole('status')).toContainText('has the number FSV')
+    const number = /FSV-[\d-]+\d/.exec((await phone.getByRole('status').textContent())!)![0]
+    await phone.getByRole('link', { name: 'Open the page of your visit' }).click()
+    await expect(phone.getByRole('heading', { name: 'We look for a time' })).toBeVisible()
+
+    // The desk plans it.
+    await dispatcher.goto(`${origin}/fieldservice/board`)
+    await dispatcher.getByRole('button', { name: `Plan ${number}` }).click()
+    const plan = dispatcher.getByRole('dialog')
+    await plan.getByRole('button').filter({ hasText: worker }).first().click()
+    await expect(plan).toBeHidden()
+    await expect(dispatcher.getByRole('button', { name: `Plan ${number}` })).toBeHidden()
+    await noSidewaysScroll(dispatcher)
+    await dispatcher.screenshot({ path: info.outputPath('board.png'), fullPage: true })
+    await dispatcher.getByRole('button', { name: 'Week', exact: true }).click()
+    await expect(dispatcher.getByRole('region', { name: 'The week' })).toBeVisible()
+    await noSidewaysScroll(dispatcher)
+    await dispatcher.screenshot({ path: info.outputPath('week.png'), fullPage: true })
+    await dispatcher.getByRole('button', { name: 'Map', exact: true }).click()
+    await expect(dispatcher.getByRole('region', { name: 'Map' }).first()).toBeVisible()
+    await dispatcher.screenshot({ path: info.outputPath('map.png'), fullPage: true })
+    await dispatcher.getByRole('button', { name: 'Day', exact: true }).click()
+
+    // The technician does it with the phone in the hand.
+    const { rows } = await kitRequest<{ rows: { id: string; values: { startsAt: string } }[] }>(dispatcher, '/api/records/fieldservice.visit/find', 'POST', { filters: [{ field: 'number', operator: 'is', value: number }], size: 1 })
+    const visit = rows[0]!
+    await technician.goto(`${origin}/fieldservice/day`)
+    await technician.getByLabel('Day', { exact: true }).fill(visit.values.startsAt.slice(0, 10))
+    await expect(technician.getByRole('heading', { name: 'My visits' })).toBeVisible()
+    await noSidewaysScroll(technician)
+    await technician.screenshot({ path: info.outputPath('day.png'), fullPage: true })
+    await technician.goto(`${origin}/fieldservice/visit/${visit.id}`)
+    await expect(technician.getByText('Ring twice')).toBeVisible()
+    await technician.getByRole('button', { name: 'I am on my way' }).click()
+    await expect(technician.getByRole('button', { name: 'I am on my way' })).toBeHidden()
+    await phone.reload()
+    await expect(phone.getByRole('heading', { name: 'We are on the way' })).toBeVisible()
+    await technician.getByRole('button', { name: 'I am there' }).click()
+    await technician.getByRole('radiogroup', { name: 'No leaks' }).getByRole('radio', { name: 'Good', exact: true }).click()
+    await expect(technician.getByRole('radiogroup', { name: 'No leaks' }).getByRole('radio', { name: 'Good', exact: true })).toBeChecked()
+    await technician.getByRole('button', { name: 'Used something' }).click()
+    const part = technician.getByRole('dialog')
+    await part.getByLabel('It is not in the catalogue').check()
+    await part.getByLabel('What it is').fill('Rubber ring')
+    await part.getByLabel(/^Price each/).fill('5')
+    await part.getByRole('button', { name: 'Add it' }).click()
+    await expect(technician.getByRole('region', { name: 'Work and parts' })).toContainText('Rubber ring')
+    await technician.locator('input[type=file]').setInputFiles({ name: 'ring.png', mimeType: 'image/png', buffer: PNG })
+    await expect(technician.getByRole('region', { name: 'Photos' }).getByRole('img')).toHaveCount(1)
+    await noSidewaysScroll(technician)
+    await technician.screenshot({ path: info.outputPath('visit.png'), fullPage: true })
+
+    const sign = async () => {
+      const pad = technician.getByRole('dialog').getByRole('img', { name: 'Sign here' })
+      await pad.scrollIntoViewIfNeeded()
+      const box = (await pad.boundingBox())!
+      await technician.mouse.move(box.x + 30, box.y + 40)
+      await technician.mouse.down()
+      await technician.mouse.move(box.x + 150, box.y + 70, { steps: 5 })
+      await technician.mouse.up()
+    }
+    await technician.getByRole('button', { name: 'The customer agrees' }).click()
+    await sign()
+    await technician.getByRole('dialog').getByRole('button', { name: 'I agree' }).click()
+    await expect(technician.getByRole('dialog')).toBeHidden()
+    await technician.getByRole('button', { name: 'Finish the visit' }).click()
+    const end = technician.getByRole('dialog')
+    await end.getByLabel(/^What you found and did/).fill('A new rubber ring. No leaks any more.')
+    await end.getByRole('button', { name: 'Finish' }).click()
+    await expect(end).toContainText('has to sign')
+    await sign()
+    await technician.screenshot({ path: info.outputPath('finish.png') })
+    await end.getByRole('button', { name: 'Finish' }).click()
+    await expect(technician.getByRole('heading', { name: 'My visits' })).toBeVisible()
+
+    // The customer reads the report, and the desk makes the invoice.
+    await phone.reload()
+    await expect(phone.getByRole('heading', { name: 'It is done' })).toBeVisible()
+    await expect(phone.getByRole('region', { name: 'What we found and did' })).toContainText('A new rubber ring')
+    await phone.getByLabel('5 of 5').check({ force: true })
+    await phone.getByRole('region', { name: 'How did we do' }).getByRole('button', { name: 'Send' }).click()
+    await expect(phone.getByRole('heading', { name: 'Thank you for your stars' })).toBeVisible()
+    await noSidewaysScroll(phone)
+    await phone.screenshot({ path: info.outputPath('report.png'), fullPage: true })
+    await dispatcher.goto(`${origin}/r/fieldservice.visit/${visit.id}`)
+    await expect(dispatcher.getByRole('region', { name: 'What comes next' })).toContainText('Done: it is finished')
+    await noSidewaysScroll(dispatcher)
+    await dispatcher.screenshot({ path: info.outputPath('panel.png'), fullPage: true })
+    await dispatcher.getByRole('button', { name: 'Make the invoice' }).click()
+    await expect(dispatcher).toHaveURL(/accounting\.invoice/)
+
+    await kitRequest(technician, '/api/fieldservice/settings', 'GET', undefined, 403)
+    await kitRequest(technician, `/api/fieldservice/visits/${visit.id}/plan`, 'POST', {}, 403)
+    await kitRequest(dispatcher, `/api/fieldservice/visits/${visit.id}/arrive`, 'POST', undefined, 403)
+  } finally {
+    await Promise.all([dispatcher.close(), technician.close(), phone.close()])
+    await kitRequest(page, '/api/fieldservice/settings', 'PUT', values)
+  }
+})
+
+test('The manager sees plans, places and how the technicians do', async ({ page }, info) => {
+  await page.goto('/r/fieldservice.plan')
+  await expect(page.getByRole('table').first()).toContainText('Alder House')
+  const { rows } = await kitRequest<{ rows: { id: string }[] }>(page, '/api/records/fieldservice.site/find', 'POST', { filters: [{ field: 'name', operator: 'is', value: 'Bakery' }], size: 1 })
+  await page.goto(`/r/fieldservice.site/${rows[0]!.id}`)
+  await expect(page.getByRole('region', { name: 'Equipment here' })).toContainText('Cooling room')
+  await expect(page.getByRole('region', { name: 'Visits here' })).toContainText('FSV')
+  await noSidewaysScroll(page)
+  await page.screenshot({ path: info.outputPath('site.png'), fullPage: true })
+  for (const report of ['kinds', 'people', 'plans', 'equipment', 'parts']) {
+    await page.goto(`/reports/fieldservice.${report}?from=2020-01-01&to=2099-12-31`)
+    await expect(page.getByRole('table').first()).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  }
+  await page.goto('/fieldservice/settings')
+  await expect(page.getByRole('heading', { name: 'Field service settings' })).toBeVisible()
+  await noSidewaysScroll(page)
+  await page.screenshot({ path: info.outputPath('settings.png'), fullPage: true })
+})

@@ -57,7 +57,7 @@ What turns Modulyard from a business app into a foundation.
 | **Salon** | 02, 06, 10, 15 | Salons, studios, tutors |
 | **Small factory** | 02, 03, 04, 05, 07, 12, 13 | Garments, food, furniture |
 
-A kit includes suitable roles, menus, dashboard, settings and a realistic sample company. There are fifteen kits, and each one is made, tested and started by `node dev.mjs check-generator`.
+A kit includes suitable roles, menus, dashboard, settings and a realistic sample company. Each kit is made, tested and started by `node dev.mjs check-generator`.
 
 ## Must always be true
 

@@ -229,7 +229,7 @@ A hotel stay, a year at school or a repair collects charges for days before one 
 2. Call `RunningBills.open(type, record, contact, reference, branch)`, then `charge(...)` for each thing. Every charge has a key of its own, so doing it twice charges once. `sync(...)` makes a group of charges equal to what you want now.
 3. Show `RunningBill.vue` in the panel of your record. It has the charges, payments ahead, paying online, refunds and the invoice.
 
-Hotel, school, gym and repair shop all work this way; their code shows how.
+Hotel, school, gym, repair shop and field service all work this way; their code shows how.
 
 ### A website of your own in front of the store
 

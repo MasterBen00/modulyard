@@ -119,6 +119,9 @@ export const modules = [
   module('repairs', 'Repair shop', 'Operations', 'Hammer',
     'Take things in, agree on a price, and repair them.',
     ['Record what came in with photos, a signature, and a label.', 'Let customers accept the price and follow the repair on their phone.', 'Move work across a board and track time for each technician.', 'Take parts from stock and order what is missing.', 'Test before and after, and keep track of warranty.', 'Lend a replacement while the repair runs.']),
+  module('fieldservice', 'Field service', 'Operations', 'MapPinHouse',
+    'Plan visits to customers and finish them on the phone.',
+    ['Plan visits on a board and a map, with free times that fit skills and distance.', 'Give technicians their day, a checklist, and the way there on their phone.', 'Let customers accept the price, follow the visit, and pay online.', 'Take parts from the van and count the hours of work.', 'Run service plans that make their visits and charge by themselves.', 'Keep the equipment and the history of every place.']),
 ];
 
 export const kits = kitsData;
