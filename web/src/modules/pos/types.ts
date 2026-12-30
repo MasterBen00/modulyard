@@ -1,10 +1,10 @@
 export interface Shift { id: string; name: string; tillId: string; cashierId: string; openedAt: string; device: string; next: number }
-export interface Till { id: string; name: string; code: string; branch: string | null; shift: Shift | null; shop: Shop | null }
+export interface Till { id: string; name: string; code: string; branch: string | null; shift: Shift | null; shop: Shop | null; reader?: boolean }
 /** What head office decided for the shop of a till. Null or empty where it is like everywhere. */
 export interface Assortment { id: string; name: string }
 export interface Shop { priceList: string | null; maxDiscount: string | null; returnsByManagers: boolean | null; receiptNote: string | null; buttons: { itemId: string; name: string }[]; methods: string[]; assortment: Assortment | null }
 export interface Cashier { id: string; name: string; manager: boolean; ready: boolean }
-export interface Method { id: string; name: string; kind: 'CASH' | 'CARD' | 'WALLET' | 'ACCOUNT' | 'CREDIT' | 'GIFT' | 'POINTS'; askReference: boolean }
+export interface Method { id: string; name: string; kind: 'CASH' | 'CARD' | 'WALLET' | 'ACCOUNT' | 'CREDIT' | 'GIFT' | 'POINTS'; askReference: boolean; onReader?: boolean }
 export interface Reason { id: string; name: string; way: 'IN' | 'OUT' }
 export interface Settings { taxIncluded: boolean; maxDiscount: string; returnsByManagers: boolean; weighPrefix: string | null; receiptNote: string | null; giftItemId: string | null; giftMonths: number | null; pointsPer: string | null; pointValue: string | null; tips: boolean; pointMonths: number | null; menu: 'OFF' | 'READ' | 'ORDER' }
 export interface Coupon { id: string; code: string; name: string; percent: string; startsOn: string | null; endsOn: string | null; minimum: string | null }
@@ -38,7 +38,10 @@ export interface Line {
 export interface Bill { key: string; lines: Line[]; customer: Customer | null; note: string; included: boolean; approvalId: string | null; assortmentId?: string | null; coupon?: Coupon | null; heldAt?: string; name?: string; order?: TableOrder; layaway?: { id: string; number: string; paid: string } }
 /** @property part some of the order, to be paid apart. The rest stays at the table */
 export interface TableOrder { id: string; version: number; name: string; guests: number; part?: boolean }
-export interface Payment { methodId: string; name: string; kind: Method['kind']; amount: string; received: string | null; reference: string | null }
+/** What the card reader of the till did. */
+export interface CardPayment { id: string; methodId: string; state: 'WAITING' | 'PAID' | 'FAILED' | 'CANCELLED'; amount: string; reference: string | null; problem: string | null }
+/** @property onCard the payment on the card reader, when it was taken there */
+export interface Payment { methodId: string; name: string; kind: Method['kind']; amount: string; received: string | null; reference: string | null; onCard?: string }
 
 /** What was printed. Kept on this device for a while, so it can be printed again. */
 export interface Receipt {

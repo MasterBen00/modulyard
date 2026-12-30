@@ -36,6 +36,8 @@ class PosFill implements Fill {
         owner.post("/api/open/menu/" + code + "/asks", Map.of("id", java.util.UUID.randomUUID(), "kind", "HELP")).ok();
         owner.post("/api/pos/layaways", Map.of("key", java.util.UUID.randomUUID(), "shiftId", p.shift, "cashierId", p.cashier, "contactId", add(owner, "contacts.contact", Map.of("name", "Kept", "kind", "PERSON", "customer", true)), "keepUntil", "2027-12-01",
                 "lines", List.of(line(item, 1, 10)), "deposit", pay(p.card, 4))).ok();
+        PosCardReaderTest.connect(owner, p);
+        owner.post("/api/pos/card-payments", PosCardReaderTest.asked(p, java.util.UUID.randomUUID().toString(), 7)).ok();
         p.close(110).ok();
         var settlement = "/api/pos/shifts/" + p.shift + "/settlement";
         var revision = owner.get(settlement).ok().body().get("revision").asLong();

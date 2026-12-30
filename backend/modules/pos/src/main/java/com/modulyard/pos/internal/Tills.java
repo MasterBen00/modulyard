@@ -64,11 +64,13 @@ class Tills {
     private final Rewards rewards;
     private final Restaurant restaurant;
     private final Layaways layaways;
+    private final CardPayments readers;
     private final org.springframework.context.ApplicationEventPublisher events;
     private final org.springframework.beans.factory.ObjectProvider<com.modulyard.catalogue.SaleGuard> guards;
 
-    Tills(DSLContext db, Records records, Ledger ledger, Settlements settlements, ItemAccounts accounts, ItemLookup items, Prices prices, ContactLookup contacts, Company.Current companies, PosRules rules, Shifts shifts, SaleGoods goods, Rewards rewards, Restaurant restaurant, Layaways layaways, org.springframework.context.ApplicationEventPublisher events, org.springframework.beans.factory.ObjectProvider<com.modulyard.catalogue.SaleGuard> guards) {
+    Tills(DSLContext db, Records records, Ledger ledger, Settlements settlements, ItemAccounts accounts, ItemLookup items, Prices prices, ContactLookup contacts, Company.Current companies, PosRules rules, Shifts shifts, SaleGoods goods, CardPayments readers, Rewards rewards, Restaurant restaurant, Layaways layaways, org.springframework.context.ApplicationEventPublisher events, org.springframework.beans.factory.ObjectProvider<com.modulyard.catalogue.SaleGuard> guards) {
         this.guards = guards;
+        this.readers = readers;
         this.events = events;
         this.restaurant = restaurant;
         this.layaways = layaways;
@@ -276,6 +278,7 @@ class Tills {
         var payments = new ArrayList<Map<String, Object>>();
         var books = new ArrayList<Ledger.Line>();
         BigDecimal paid = BigDecimal.ZERO, onAccount = BigDecimal.ZERO, fromCredit = BigDecimal.ZERO, inPoints = BigDecimal.ZERO;
+        var onReader = new LinkedHashMap<UUID, BigDecimal>();
         var paidByCard = new LinkedHashMap<Rewards.Card, BigDecimal>();
         for (var p : sold.payments() == null ? List.<Paid>of() : sold.payments()) {
             if (p.amount() == null || p.amount().signum() == 0) continue;
@@ -301,7 +304,16 @@ class Tills {
                     inPoints = inPoints.add(p.amount());
                     books.add(Ledger.Line.of(method.link("accountId"), p.amount()));
                 }
-                default -> books.add(Ledger.Line.of(method.link("accountId"), p.amount()).about(p.reference(), null));
+                default -> {
+                    if (method.is("kind", "CARD")) try {
+                        var known = p.amount().signum() > 0 ? readers.forSale(p.reference(), p.amount()) : readers.forReturn(p.reference(), original, p.amount().negate());
+                        if (known != null && onReader.put(known, p.amount()) != null) throw Problem.invalid("The same card payment is there twice.");
+                    } catch (Problem no) {
+                        if (!sold.offline()) throw no;
+                        check.add(no.getMessage());
+                    }
+                    books.add(Ledger.Line.of(method.link("accountId"), p.amount()).about(p.reference(), null));
+                }
             }
             var row = new HashMap<String, Object>(Map.of("methodId", method.id(), "amount", p.amount()));
             row.put("reference", p.reference());
@@ -378,6 +390,10 @@ class Tills {
         if (db.fetchOne("SELECT 1 FROM pos.sale WHERE number = ?", number) != null) throw Problem.conflict("Receipt " + number + " exists already. Close this shift and open the till again.");
         UUID id = Actor.withModuleRights(() -> records.make(SALE, values));
 
+        onReader.forEach((payment, amount) -> {
+            if (amount.signum() > 0) readers.sold(payment, id);
+            else readers.giveBack(payment, amount.negate(), id, shift.id());
+        });
         for (var c : cards) {
             if (c.returnsLine() == null) rewards.sellCard(id, date, c.cardCode(), c.price(), sold.contactId());
             else rewards.takeCardBack(id, date, c.cardCode());

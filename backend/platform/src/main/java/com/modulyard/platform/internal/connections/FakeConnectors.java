@@ -45,6 +45,7 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
             if (kind == Kind.CALENDAR && !call.operation().equals(TEST)) return calendar(call);
             if (kind == Kind.AI && !call.operation().equals(TEST)) return talk(call.data());
             if (kind == Kind.COURIER && List.of("rates", "book", "look", "cancel").contains(call.operation())) return courier(call.operation(), call.data(), call.reference());
+            if (kind == Kind.TERMINAL && List.of("readers", "prepare", "show", "look", "cancel", "refund").contains(call.operation())) return reader(call.operation(), call.data());
             if (kind == Kind.MARKETPLACE && List.of("orders", "stock", "level", "sent").contains(call.operation())) return market(call.operation(), call.data(), "cancels".equals(call.settings().get("account")));
             if (kind == Kind.BANK && List.of("accounts", "lines").contains(call.operation())) return bank(call.operation(), call.data());
             if (kind == Kind.PAYMENT && !call.operation().equals(TEST) && !call.operation().equals("charge")) return pay(call.operation(), call.data(), call.reference());
@@ -73,6 +74,27 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
                 default -> {
                     if (shipment.endsWith("_777")) throw new Refused("The courier has it already.");
                     yield Map.of("status", "asked");
+                }
+            };
+        }
+
+        /** Everybody pays at once. With an amount that ends in .13 the card is refused, with .77 the reader waits until it is cancelled, and .99 cannot be sent back. */
+        private static Map<String, Object> reader(String operation, Map<String, Object> data) {
+            var id = String.valueOf(data.get("id"));
+            var part = id.split("_");
+            return switch (operation) {
+                case "readers" -> Map.of("readers", List.of(Map.of("id", "front", "name", "Practice reader", "online", true), Map.of("id", "back", "name", "Practice reader in the back", "online", false)));
+                case "prepare" -> Map.of("id", "practice_" + data.get("amount") + "_" + data.get("currency") + "_" + UUID.nameUUIDFromBytes(String.valueOf(data.get("reference")).getBytes()));
+                case "show" -> {
+                    if ("back".equals(data.get("reader"))) throw new Refused("The card reader is off or has no internet.");
+                    yield Map.of("status", "shown");
+                }
+                case "look" -> "back".equals(data.get("reader")) || part[1].endsWith(".13") ? Map.of("state", "FAILED", "problem", "Your card was declined.", "amount", "0", "currency", part[2])
+                        : Map.of("state", part[1].endsWith(".77") ? "WAITING" : "PAID", "amount", part[1], "currency", part[2]);
+                case "cancel" -> Map.of("state", "CANCELLED", "amount", "0", "currency", part[2]);
+                default -> {
+                    if (String.valueOf(data.get("payment")).split("_")[1].endsWith(".99")) throw new Refused("The money could not be sent back.");
+                    yield Map.of("id", "refund", "status", "done");
                 }
             };
         }

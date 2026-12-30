@@ -65,7 +65,8 @@ class PosTypes {
     RecordType posTill(DSLContext db, ObjectProvider<Goods> goods) {
         var fields = new ArrayList<>(List.of(NAME, Field.text("code", "Short code").asRequired().searchable(), Field.link("branchId", "Branch", "organisation.branch"),
                 Field.link("accountId", "Its cash account", Accounting.ACCOUNT).choosingFrom("kind=BANK").asRequired(),
-                Field.link("rulesId", "Rules of its shop", SHOP_RULES), Field.of("pricesAt", "Last got its prices", Kind.MOMENT).asReadOnly()));
+                Field.link("rulesId", "Rules of its shop", SHOP_RULES), Field.of("pricesAt", "Last got its prices", Kind.MOMENT).asReadOnly(),
+                Field.text("reader", "Card reader, as the service knows it").asReadOnly().hiddenInList(), Field.text("readerName", "Card reader").asReadOnly().hiddenInList()));
         if (goods.getIfAvailable() != null) fields.add(Field.link("warehouseId", "Goods leave from", goods.getObject().placeType()));
         return RecordType.forSetUp(TILL, "Till", "Tills", "pos.till", "name", fields.toArray(Field[]::new)).beforeSave(d -> {
             if (d.text("code") != null) {
@@ -89,8 +90,10 @@ class PosTypes {
     RecordType posMethod(DSLContext db, ObjectProvider<Ledger> ledger) {
         return RecordType.forSetUp(METHOD, "Way to pay", "Ways to pay", "pos.method", "name", NAME,
                 Field.choice("kind", "Kind", "CASH", "Cash", "CARD", "Card", "WALLET", "Mobile wallet", "ACCOUNT", "On the customer's account", "CREDIT", "Store credit", "GIFT", "Gift card", "POINTS", "Points").asRequired(), BANK,
-                Field.of("askReference", "Ask for the number on the slip", Kind.YES_NO), Field.of("place", "Place in the list", Kind.WHOLE_NUMBER).hiddenInList()).sortedBy("place").beforeSave(d -> {
+                Field.of("askReference", "Ask for the number on the slip", Kind.YES_NO), Field.of("onReader", "Send the amount to the card reader of the till", Kind.YES_NO).hiddenInList(), Field.of("place", "Place in the list", Kind.WHOLE_NUMBER).hiddenInList()).sortedBy("place").beforeSave(d -> {
             d.setIfEmpty("place", 0);
+            d.setIfEmpty("onReader", false);
+            if (Boolean.TRUE.equals(d.get("onReader")) && !"CARD".equals(d.text("kind"))) d.problem("onReader", "Only cards are paid on a card reader.");
             boolean outside = List.of("CARD", "WALLET").contains(d.text("kind"));
             if (outside && d.get("accountId") == null) d.problem("accountId", "Choose the account the money arrives in.");
             // A sold card is a debt until it is used. Points are a cost of selling.
@@ -197,6 +200,20 @@ class PosTypes {
     }
 
     @Bean
+    RecordType posCardPayment(ObjectProvider<CardPayments> cards, ObjectProvider<com.modulyard.platform.records.Records> records) {
+        return new RecordType(CARD_PAYMENT, "Card reader payment", "Card reader payments", "pos.card_payment", "name", Field.text("name", "What").asReadOnly().searchable(), Field.of("askedAt", "When", Kind.MOMENT).asReadOnly(), Field.of("amount", "Amount", Kind.MONEY).asReadOnly(),
+                Field.choice("state", "How it ended", "WAITING", "Waiting", "PAID", "Done", "FAILED", "Did not work", "CANCELLED", "Cancelled").asReadOnly(), Field.text("problem", "Why not").asReadOnly(), Field.link("saleId", "Receipt", SALE).asReadOnly(),
+                Field.link("refundOfId", "Goes back for", CARD_PAYMENT).asReadOnly().hiddenInList(), Field.link("tillId", "Till", TILL).asReadOnly(), Field.link("shiftId", "Shift", SHIFT).asReadOnly().hiddenInList(), Field.link("methodId", "Way to pay", METHOD).asReadOnly().hiddenInList(),
+                Field.text("readerName", "Card reader").asReadOnly().hiddenInList(), Field.text("reader", "Reader's number at the service").asReadOnly().hiddenInList(), Field.text("reference", "Number at the service").asReadOnly().hiddenInList().searchable(), Field.text("currency", "Currency").asReadOnly().hiddenInList(),
+                Field.of("settled", "Dealt with", Kind.YES_NO).asReadOnly().hiddenInList(), Field.text("clientKey", "Till's own key").asReadOnly().hiddenInList(), Field.text("billKey", "Key of the bill").asReadOnly().hiddenInList())
+                .createdBySystem().sortedBy("-askedAt").lockedWhen(r -> Optional.of("The till fills this in.")).beforeArchive(r -> { throw Problem.conflict("Payments are kept."); })
+                .action(new Action("back", "Give it back to the card", CARD_PAYMENT + ".edit", true, r -> r.is("state", "PAID") && r.link("refundOfId") == null && r.link("saleId") == null && !Boolean.TRUE.equals(r.get("settled")), r -> cards.getObject().undo(r.id())))
+                .action(new Action("again", "Try again", CARD_PAYMENT + ".edit", false, r -> r.is("state", "FAILED") && r.link("refundOfId") != null && !Boolean.TRUE.equals(r.get("settled")), r -> cards.getObject().again(r.id())))
+                .action(new Action("settle", "I dealt with this", CARD_PAYMENT + ".edit", true, r -> !Boolean.TRUE.equals(r.get("settled")) && (r.is("state", "PAID") && r.link("refundOfId") == null && r.link("saleId") == null || r.is("state", "FAILED") && r.link("refundOfId") != null),
+                        r -> records.getObject().set(CARD_PAYMENT, r.id(), java.util.Map.of("settled", true), "dealt with")));
+    }
+
+    @Bean
     RecordType posCashMove() {
         return new RecordType(CASH_MOVE, "Cash movement", "Cash movements", "pos.cash_move", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.of("movedAt", "When", Kind.MOMENT).asReadOnly(), Field.link("reasonId", "Reason", REASON).asReadOnly(),
                 Field.choice("way", "Cash went", "IN", "Into the till", "OUT", "Out of the till").asReadOnly(), Field.of("amount", "Amount", Kind.MONEY).asReadOnly(), Field.link("cashierId", "Cashier", CASHIER).asReadOnly(), Field.link("shiftId", "Shift", SHIFT).asReadOnly(),
@@ -239,7 +256,7 @@ class PosTypes {
     }
 
     @Bean
-    ModuleManifest posManifest(RecordType posLoyaltyLevel, RecordType posLoyaltyReward, RecordType posTill, RecordType posShopRules, RecordType posAssortment, RecordType posCashier, RecordType posMethod, RecordType posReason, RecordType posFavourite, RecordType posShift, RecordType posSale, RecordType posCashMove, RecordType posCoupon, RecordType posGiftCard, RecordType posTable, RecordType posStation, RecordType posMenuPart, RecordType posLayaway, RecordType posRecipe) {
+    ModuleManifest posManifest(RecordType posLoyaltyLevel, RecordType posLoyaltyReward, RecordType posTill, RecordType posShopRules, RecordType posAssortment, RecordType posCashier, RecordType posMethod, RecordType posReason, RecordType posFavourite, RecordType posShift, RecordType posSale, RecordType posCashMove, RecordType posCardPayment, RecordType posCoupon, RecordType posGiftCard, RecordType posTable, RecordType posStation, RecordType posMenuPart, RecordType posLayaway, RecordType posRecipe) {
         var all = new ArrayList<Permission>(List.of(new Permission(SELL, "Sell at a till", false), new Permission(KITCHEN, "Use the kitchen screen", false), new Permission(REPORTS, "See till reports", false, Staff.NOTHING), new Permission(MARGIN, "See what till sales earn", false, Staff.NOTHING),
                 new Permission(SETTINGS, "Change till settings and PINs", false, Staff.NOTHING), new Permission(Loyalty.GIVE, "Give loyalty rewards and correct points", false, Staff.NOTHING),
                 new Permission(EXPLAIN_SHIFT, "Explain shift settlement differences", false, Staff.NOTHING),
@@ -247,7 +264,7 @@ class PosTypes {
                 new Permission(Assortments.REVIEW, "Review till assortments", false, Staff.NOTHING),
                 new Permission(Assortments.PUBLISH, "Publish till assortments", false, Staff.NOTHING)));
         for (var type : List.of(posTill, posShopRules, posCashier, posMethod, posReason, posFavourite, posCoupon, posTable, posStation, posMenuPart, posRecipe, posLoyaltyLevel, posLoyaltyReward)) all.addAll(type.permissions());
-        for (var type : List.of(posShift, posSale, posCashMove, posGiftCard, posLayaway)) type.permissions().forEach(p -> all.add(p.key().endsWith(".view") ? p : p.forStaff(Staff.NOTHING)));
+        for (var type : List.of(posShift, posSale, posCashMove, posCardPayment, posGiftCard, posLayaway)) type.permissions().forEach(p -> all.add(p.key().endsWith(".view") ? p : p.forStaff(Staff.NOTHING)));
         posAssortment.permissions().forEach(p -> all.add(p.forStaff(Staff.NOTHING)));
         return new ModuleManifest("pos", "Point of sale", List.of("contacts", "catalogue", "accounting"), all);
     }

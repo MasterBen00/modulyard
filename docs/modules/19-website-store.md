@@ -95,7 +95,7 @@ Your server will differ. What helps a busy store:
 - Search engines get the products in parts of 25,000 at `/sitemap.xml`.
 - One internet address can open 12,000 pages in 10 minutes. That is enough for a large office and stops programs that copy the store.
 
-What a very large business still has to add: a connection to its own couriers (see 21). [Your own connector](../guide/3-extend.md) says how a developer does that.
+What a very large business still has to add: a connection to couriers that EasyPost does not reach (see 21). [Your own connector](../guide/3-extend.md) says how a developer does that.
 
 ## Full
 

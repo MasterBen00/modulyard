@@ -46,6 +46,12 @@ class PosInsights {
                                 """, "s.closed_at DESC, s.id")),
                 new Watch("pos.check", "Till sales somebody should check", Watch.Kind.CHECK, "They were kept because the customer had already left. Open one, read why, and press Checked.", Pos.SALE + ".view", day -> Watch.rows(db, Pos.SALE,
                         "SELECT number || ': ' || to_check, id FROM pos.sale WHERE to_check IS NOT NULL ORDER BY sold_at")),
+                new Watch("pos.card_payment", "Card payments without a receipt", Watch.Kind.CHECK, "A customer paid on the card reader, and the sale was not finished. Give it back to the card, or say that you dealt with it.", Pos.CARD_PAYMENT + ".view", day -> Watch.rows(db, Pos.CARD_PAYMENT, """
+                        SELECT p.name || ', ' || t.name, p.id FROM pos.card_payment p JOIN pos.till t ON t.id = p.till_id
+                         WHERE p.state = 'PAID' AND p.refund_of_id IS NULL AND p.sale_id IS NULL AND NOT p.settled AND p.asked_at < now() - interval '15 minutes'
+                           AND NOT EXISTS (SELECT 1 FROM pos.card_payment b WHERE b.refund_of_id = p.id) ORDER BY p.asked_at""")),
+                new Watch("pos.card_refund", "Money that did not go back to a card", Watch.Kind.CHECK, "Open it, read why, and try again. Or give the money back in another way and say that you dealt with it.", Pos.CARD_PAYMENT + ".view", day -> Watch.rows(db, Pos.CARD_PAYMENT,
+                        "SELECT name || coalesce(': ' || problem, ''), id FROM pos.card_payment WHERE refund_of_id IS NOT NULL AND state = 'FAILED' AND NOT settled ORDER BY asked_at")),
                 new Watch("pos.goods", "Sold goods that are still in stock", Watch.Kind.CHECK, "The stock could not be changed. It is tried again each morning. Correct the stock, then press Take from stock now.", Pos.SALE + ".view", day -> Watch.rows(db, Pos.SALE,
                         "SELECT number || coalesce(': ' || goods_problem, ''), id FROM pos.sale WHERE goods = 'WAITING' AND sold_at < now() - interval '10 minutes' ORDER BY sold_at")),
                 new Watch("pos.layaway", "Kept goods nobody collected", Watch.Kind.LATE, "Call the customer. Keep the goods longer, or cancel at the till and give the deposit back.", Pos.LAYAWAY + ".view", day -> Watch.rows(db, Pos.LAYAWAY,

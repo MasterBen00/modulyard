@@ -34,7 +34,7 @@ Open **Ways of delivery** and add at least one, with its price and where it goes
 
 With the module **Delivery** you can plan your own drivers, or [buy labels from couriers](../modules/20-delivery.md) through EasyPost with your own account there. Another courier service needs a [connector](../guide/3-extend.md#a-connector-for-a-real-service) that your developer makes.
 
-> **Payment, couriers, text messages and other outside services always need your own account.** Stripe, SSLCommerz, EasyPost and Twilio are built in: you only type in your keys. For any other service, a developer writes a small connector. See [which services are ready](../modules/21-connections.md#what-is-ready-and-what-you-bring).
+> **Payment, couriers, text messages and other outside services always need your own account.** Stripe, SSLCommerz, EasyPost, eBay and Twilio are built in: you only type in your keys. For any other service, a developer writes a small connector. See [which services are ready](../modules/21-connections.md#what-is-ready-and-what-you-bring).
 
 ## 5. The rules of your shop
 

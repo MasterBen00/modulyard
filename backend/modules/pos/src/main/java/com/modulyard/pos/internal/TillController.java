@@ -43,9 +43,9 @@ class TillController {
     record CompanyInfo(UUID id, String name, String currency, int decimals, String numberFormat, String dateFormat, String timeZone, String details) {}
     /** @param next the number of the next receipt, as far as the server knows */
     record OpenShift(UUID id, String name, UUID tillId, UUID cashierId, java.time.OffsetDateTime openedAt, String device, int next) {}
-    record TillInfo(UUID id, String name, String code, String branch, OpenShift shift, PosRules.Shop shop) {}
+    record TillInfo(UUID id, String name, String code, String branch, OpenShift shift, PosRules.Shop shop, boolean reader) {}
     record CashierInfo(UUID id, String name, boolean manager, boolean ready) {}
-    record MethodInfo(UUID id, String name, String kind, boolean askReference) {}
+    record MethodInfo(UUID id, String name, String kind, boolean askReference, boolean onReader) {}
     record ReasonInfo(UUID id, String name, String way) {}
     record Favourite(UUID itemId, String name) {}
     record Start(CompanyInfo company, PosRules.Settings settings, BigDecimal roundTo, boolean stock, boolean booksReady, List<TillInfo> tills, List<CashierInfo> cashiers, List<MethodInfo> methods, List<ReasonInfo> reasons, List<Favourite> favourites, List<Rewards.Coupon> coupons, boolean tables, boolean collects) {}
@@ -88,9 +88,11 @@ class TillController {
     private final Rewards rewards;
     private final Layaways layaways;
     private final Collections collections;
+    private final CardPayments readers;
 
     TillController(DSLContext db, TransactionTemplate transaction, PosRules rules, Shifts shifts, Tills tills, SaleGoods saleGoods, ObjectProvider<Goods> goods, Prices prices, ContactLookup contacts, Settlements settlements, Records records, Company.Current companies, Jobs jobs,
-            Throttle throttle, History history, Rewards rewards, Layaways layaways, Collections collections) {
+            Throttle throttle, History history, Rewards rewards, Layaways layaways, Collections collections, CardPayments readers) {
+        this.readers = readers;
         this.collections = collections;
         this.layaways = layaways;
         this.rewards = rewards;
@@ -123,14 +125,15 @@ class TillController {
             var c = companies.get();
             var books = db.fetchOne("SELECT round_to FROM accounting.settings");
             var ready = rules.withPin();
+            boolean withReaders = readers.ready();
             var open = db.resultQuery("SELECT s.id, s.name, s.till_id, s.cashier_id, s.opened_at, s.device, (SELECT count(*) + 1 FROM pos.sale x WHERE x.shift_id = s.id), (SELECT coalesce(max(substring(x.number FROM '[0-9]+$')::integer), 0) + 1 FROM pos.sale x WHERE x.shift_id = s.id) FROM pos.shift s WHERE s.state = 'OPEN'")
                     .fetch(r -> new OpenShift(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, UUID.class), r.get(4, java.time.OffsetDateTime.class), r.get(5, String.class), r.get(7, Integer.class)));
             return new Start(new CompanyInfo(c.id(), c.name(), c.currencyCode(), Company.decimals(c.currencyCode()), c.numberFormat(), c.dateFormat(), c.timeZone().getId(), c.printDetails()), rules.settings(), books == null ? null : books.get(0, BigDecimal.class),
                     goods.getIfAvailable() != null, books != null,
-                    db.resultQuery("SELECT t.id, t.name, t.code, b.name FROM pos.till t LEFT JOIN platform.branch b ON b.id = t.branch_id WHERE t.archived_at IS NULL ORDER BY t.name")
-                            .fetch(r -> new TillInfo(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), open.stream().filter(s -> s.tillId().equals(r.get(0, UUID.class))).findFirst().orElse(null), rules.shop(r.get(0, UUID.class)).orElse(null))),
+                    db.resultQuery("SELECT t.id, t.name, t.code, b.name, t.reader IS NOT NULL FROM pos.till t LEFT JOIN platform.branch b ON b.id = t.branch_id WHERE t.archived_at IS NULL ORDER BY t.name")
+                            .fetch(r -> new TillInfo(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), open.stream().filter(s -> s.tillId().equals(r.get(0, UUID.class))).findFirst().orElse(null), rules.shop(r.get(0, UUID.class)).orElse(null), withReaders && r.get(4, Boolean.class))),
                     db.resultQuery("SELECT id, name, manager FROM pos.cashier WHERE archived_at IS NULL ORDER BY name").fetch(r -> new CashierInfo(r.get(0, UUID.class), r.get(1, String.class), r.get(2, Boolean.class), ready.contains(r.get(0, UUID.class)))),
-                    db.resultQuery("SELECT id, name, kind, ask_reference FROM pos.method WHERE archived_at IS NULL ORDER BY place, name").fetch(r -> new MethodInfo(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, Boolean.class))),
+                    db.resultQuery("SELECT id, name, kind, ask_reference, on_reader FROM pos.method WHERE archived_at IS NULL ORDER BY place, name").fetch(r -> new MethodInfo(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, Boolean.class), r.get(4, Boolean.class))),
                     db.resultQuery("SELECT id, name, way FROM pos.reason WHERE archived_at IS NULL ORDER BY way, name").fetch(r -> new ReasonInfo(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class))),
                     db.resultQuery("SELECT f.item_id, f.name FROM pos.favourite f JOIN catalogue.item i ON i.id = f.item_id WHERE f.archived_at IS NULL AND i.archived_at IS NULL AND i.state = 'ACTIVE' ORDER BY f.place, f.name").fetch(r -> new Favourite(r.get(0, UUID.class), r.get(1, String.class))), rewards.coupons(c.today()),
                     db.fetchOne("SELECT 1 FROM pos.dining_table WHERE archived_at IS NULL LIMIT 1") != null, collections.any());
@@ -422,7 +425,48 @@ class TillController {
         });
     }
 
+    // ---- the card reader
+
+    @PostMapping("/card-payments")
+    public CardPayments.View payOnReader(@RequestBody CardPayments.Ask a) { return atTill(() -> readers.start(a)); }
+
+    @GetMapping("/card-payments/{id}")
+    public CardPayments.View cardPayment(@PathVariable UUID id) { return atTill(() -> readers.look(id)); }
+
+    @PostMapping("/card-payments/{id}/again")
+    public CardPayments.View againOnReader(@PathVariable UUID id) { return atTill(() -> readers.show(id)); }
+
+    @PostMapping("/card-payments/{id}/cancel")
+    public CardPayments.View cancelOnReader(@PathVariable UUID id) { return atTill(() -> readers.cancel(id)); }
+
+    @PostMapping("/card-payments/{id}/undo")
+    public void undoOnReader(@PathVariable UUID id) { atTill(() -> { readers.undo(id); return null; }); }
+
+    @GetMapping("/bills/{key}/card-payments")
+    public List<CardPayments.View> cardPaymentsOf(@PathVariable UUID key) { return atTill(() -> readers.of(key)); }
+
+    @GetMapping("/sale-lines/{line}/card")
+    public java.util.Optional<CardPayments.Back> cardOf(@PathVariable UUID line) { return java.util.Optional.ofNullable(atTill(() -> readers.backFor(line))); }
+
+    /** Like {@link #till}, for work that waits for an outside service and so makes its own transactions. */
+    private static <T> T atTill(Supplier<T> work) {
+        Actor.current().require(PosTypes.SELL);
+        return work.get();
+    }
+
     // ---- settings
+
+    @GetMapping("/settings/readers")
+    public CardPayments.Setup readers() {
+        settingsOnly();
+        return readers.setup();
+    }
+
+    @PutMapping("/settings/readers/{till}")
+    public void chooseReader(@PathVariable UUID till, @RequestBody CardPayments.Choice choice) {
+        settingsOnly();
+        readers.choose(till, choice.reader());
+    }
 
     private void settingsOnly() { Actor.current().require(PosTypes.SETTINGS); }
 

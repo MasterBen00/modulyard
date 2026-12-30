@@ -10,6 +10,7 @@ import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
 import { typed } from './money'
+import ReaderSettings from './ReaderSettings.vue'
 import type { Cashier, Settings } from './types'
 
 interface Setup { settings: Settings; giftItem: string | null; cashiers: Cashier[]; tills: number; methods: number }
@@ -43,7 +44,7 @@ async function setPin() {
 const lists = [
   { to: '/r/pos.till', title: 'Tills', about: 'Each has its own drawer, receipt numbers and place the goods leave from.' },
   { to: '/r/pos.shop_rules', title: 'Rules of shops', about: 'Other prices, buttons, limits or ways to pay for some tills. Choose the rules in each till.' },
-  { to: '/r/pos.method', title: 'Ways to pay', about: 'Cash, card machines, mobile wallets, on account and store credit.' },
+  { to: '/r/pos.method', title: 'Ways to pay', about: 'Cash, card readers and machines, mobile wallets, on account and store credit.' },
   { to: '/r/pos.coupon', title: 'Discount codes', about: 'A code takes some percent off the whole bill, for some days or some times.' },
   { to: '/r/pos.reason', title: 'Cash reasons', about: 'Why cash goes in or out, and the account behind it.' },
   { to: '/r/pos.table', title: 'Tables', about: 'For a restaurant. With at least one, the till shows the room and keeps orders open.' },
@@ -101,6 +102,7 @@ const lists = [
           <li v-if="!data.cashiers.length" class="py-2.5 text-quiet">Nobody yet.</li>
         </ul>
       </section>
+      <ReaderSettings />
       <section class="panel p-5 text-sm"><h2 class="mb-2 font-semibold">Lists</h2><p v-for="l in lists" :key="l.to" class="py-1.5"><RouterLink :to="l.to" class="link">{{ l.title }}</RouterLink><span class="block text-quiet">{{ l.about }}</span></p></section>
     </div>
   </div>
