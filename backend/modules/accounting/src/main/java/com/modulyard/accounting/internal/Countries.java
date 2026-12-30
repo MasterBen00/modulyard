@@ -38,7 +38,7 @@ final class Countries {
             List.of(new Tax("No sales tax", "0", true)),
             "There is no sales tax for the whole country. Add the rates of the places where you must collect it, from the tax office of each state." + UNCHECKED, "2020-01-01",
             List.of(new Withholding("Backup withholding", "24", false)),
-            "IRS, backup withholding: https://www.irs.gov/node/154056." + UNCHECKED, "2026-01-01");
+            "IRS, backup withholding: https://www.irs.gov/businesses/small-businesses-self-employed/backup-withholding." + UNCHECKED, "2026-01-01");
 
     /** Code, name, standard rate and the lower rates. Rates for single regions, such as Madeira, are left out. */
     private static final List<String> EUROPEAN_UNION = List.of(
