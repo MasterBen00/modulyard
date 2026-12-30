@@ -40,12 +40,12 @@ Use it as it is, or generate your own app with only the parts you need.
 | Sell | CRM, sales, point of sale, website and online store, marketing, subscriptions |
 | Stock and supply | Catalogue, inventory, purchasing, manufacturing, delivery |
 | Services | Projects, bookings, rental, property, help desk, assets and maintenance |
-| For one trade | Restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity, car workshop |
+| For one trade | Restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity, car workshop, farm |
 | Money | Accounting, reports, risk and compliance |
 | People | HR, payroll, learning |
 | Work together | Contacts, documents and wiki, team chat, automation, AI helper |
 
-Starter kits choose the modules, roles and sample data for you: wholesale, retail, online shop, agency, salon, courier, factory, rental, property, training, restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity and car workshop.
+Starter kits choose the modules, roles and sample data for you: wholesale, retail, online shop, agency, salon, courier, factory, rental, property, training, restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity, car workshop and farm.
 
 **What is not there yet.** This is a first version. Outside services need your own account. Stripe, SSLCommerz, Twilio, and Google and Microsoft calendars are built in, but were tested with stand-ins and not with live accounts. Couriers, WhatsApp, banks and card terminals need a [connector of your own](docs/modules/21-connections.md#what-is-ready-and-what-you-bring). The phone app has been built for Android only. Have an accountant check the tax and payroll rules for your country before you rely on them. The open points are the unticked lines in [docs/modules/](docs/modules/).
 

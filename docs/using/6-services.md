@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm)
 
 ## Projects
 
@@ -216,5 +216,20 @@ Once a year, send all givers their statement under **Statements and tax**.
 To take bookings online, show the page in the settings and put its address on your website.
 
 [All about car workshop](../modules/37-garage.md).
+
+## Farm
+
+1. In **Farm settings**, choose hectares, acres or square metres, the store of the farm, and what one hour of work costs.
+2. Under **Fields**, add your fields, greenhouses, pastures and barns.
+3. Under **Sprays and medicines**, write down what the labels say: how much, how often, and how long to wait.
+4. Under **Crops**, add each crop with its days, the usual harvest and the usual work.
+5. Under **Plantings**, plan what grows where. Its work appears in the diary by itself.
+6. On **Farm today**, press **Done** when work is done, and **Harvest** when something comes in.
+7. Under **Groups of animals**, add your animals, with a card for each one or only a number.
+8. Print the label of a harvest. Its code shows buyers where it grew.
+
+Sell the harvest as you sell other goods: it is in the stock.
+
+[All about farm](../modules/38-farm.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

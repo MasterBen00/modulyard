@@ -184,7 +184,7 @@ class CompanySeparationTest extends IntegrationTest {
         owner.upload("/api/imports/organisation.branch", "a.csv", "Name\nSecond".getBytes()).ok();
         owner.post("/api/push", PushTest.device("https://push.example.net/fill")).ok();
         owner.post("/api/connections", Map.of("connector", "fake-calendar", "settings", Map.of("account", "a", "key", "k"))).ok();
-        OwnCalendarTest.signIn(owner);
+        Practice.calendar(owner);
         everything().sql("INSERT INTO platform.own_calendar_busy (company_id, calendar_id, starts_at, ends_at) SELECT company_id, id, now(), now() + interval '1 hour' FROM platform.own_calendar WHERE company_id = ?").param(owner.companyId()).update();
         everything().sql("INSERT INTO platform.own_calendar_sent (company_id, calendar_id, source, outside_id, said, ends_at) SELECT company_id, id, 'x', 'x', 'x', now() + interval '1 hour' FROM platform.own_calendar WHERE company_id = ?").param(owner.companyId()).update();
         owner.post("/api/connections/lists-out", Map.of("title", "Teams", "recordType", "organisation.department", "fields", java.util.List.of("name"), "format", "json", "place", "address")).ok();
@@ -199,7 +199,7 @@ class CompanySeparationTest extends IntegrationTest {
         owner.post("/api/connections/syncs/" + sync + "/run").ok();
         ConnectionsTest.send(port, owner.get("/api/connections").ok().body().get("connections").findValuesAsString("incoming").getFirst(), "k", "{\"id\":\"1\",\"operation\":\"x\"}", 0);
         owner.post("/api/connections", Map.of("connector", "fake-ai", "settings", Map.of("account", "a", "key", "k", "monthlyLimit", "5"))).ok();
-        HelperTest.ask(owner, null, "use suggest_change {\"kind\": \"CREATE\", \"type\": \"organisation.department\", \"title\": \"Add\", \"values\": {\"name\": \"New\"}}");
+        Practice.ask(owner, null, "use suggest_change {\"kind\": \"CREATE\", \"type\": \"organisation.department\", \"title\": \"Add\", \"values\": {\"name\": \"New\"}}");
         worker.runWaiting();
         try (var ignored = Actor.enter(Actor.system(owner.companyId()))) {
             transaction.executeWithoutResult(s -> {

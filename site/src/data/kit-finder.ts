@@ -31,6 +31,7 @@ export const kitFinderGroups = [
       { id: 'events', label: 'We sell tickets for events' },
       { id: 'charity', label: 'We collect gifts and help people' },
       { id: 'car-workshop', label: 'We repair cars' },
+      { id: 'farm', label: 'We grow food or keep animals' },
     ],
   },
   {
@@ -174,6 +175,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Lifts and online booking', reason: 'Car workshop plans each lift, and lets customers book only free time.' },
       { label: 'Checks with photos', reason: 'Car workshop shows owners what you found, and puts their yes into the repair.' },
+    ],
+  },
+  'farm': {
+    focuses: [
+      { label: 'Fields and harvests', reason: 'Farm plans each field, keeps the diary, and shows what one kilo cost.' },
+      { label: 'Animals', reason: 'Farm keeps a card for each animal, with medicines, births, milk and eggs.' },
     ],
   },
   courier: {

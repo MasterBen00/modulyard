@@ -112,6 +112,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Garages, tyre shops, van and motorcycle workshops',
     firstTask: 'Open Workshop today, choose the check of the Golf, and open its page as the owner.',
   },
+  'farm': {
+    name: 'Willow Farm', folder: 'willow-farm', flow: 'Sow → Diary → Harvest → Page for buyers',
+    audience: 'Fruit, vegetable and grain farms, greenhouses, dairy, eggs and livestock',
+    firstTask: 'Open Farm today, write down the work that is due, and bring in a harvest.',
+  },
 };
 
 export function getKitExample(id: string) {

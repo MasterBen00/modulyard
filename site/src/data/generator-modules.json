@@ -41,6 +41,12 @@
     "catalogue",
     "accounting"
   ],
+  "farm": [
+    "inventory",
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "fieldservice": [
     "contacts",
     "catalogue",
