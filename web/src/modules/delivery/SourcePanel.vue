@@ -18,9 +18,10 @@ const router = useRouter()
 const refresh = useRefresh()
 const form = useForm()
 const path = computed(() => `/api/delivery/sources/${props.type.key}/${props.record.id}`)
-const { data } = useQuery({ queryKey: computed(() => ['delivery', 'source', props.record.id, props.record.version]), queryFn: () => get<{ id: string; number: string; state: string; date: string; driver: string | null }[]>(path.value), enabled: () => can('delivery.job.view') })
+const { data } = useQuery({ queryKey: computed(() => ['delivery', 'source', props.record.id, props.record.version]), queryFn: () => get<{ id: string; number: string; state: string; date: string; driver: string | null; shipment: string | null; proof: string[] }[]>(path.value), enabled: () => can('delivery.job.view') })
 const states: Record<string, string> = { NEW: 'To plan', PLANNED: 'Planned', OUT: 'On the way', DONE: 'Done', FAILED: 'Did not work', RETURNED: 'Returned', CANCELLED: 'Cancelled' }
-const live = computed(() => data.value?.some((j) => !['CANCELLED', 'RETURNED'].includes(j.state)))
+const proofLabels: Record<string, string> = { PHOTO: 'Photo', SIGNATURE: 'Signature', CODE: 'Customer code', BARCODE: 'Parcel scan' }
+const live = computed(() => data.value?.some((j) => !j.shipment && !['CANCELLED', 'RETURNED'].includes(j.state)))
 const state = computed(() => String(props.record.values.state))
 const collects = computed(() => props.type.key === 'sales.return')
 const may = computed(() => can('delivery.job.create') && !props.record.archived && !live.value && !['CANCELLED', 'DRAFT', 'HELD'].includes(state.value) && props.record.values.kind !== 'SUPPLIER_RETURN')
@@ -43,7 +44,16 @@ async function make() {
 <template>
   <section v-if="data && (data.length || may)" class="panel p-4 text-sm" aria-label="Delivery job">
     <h2 class="font-semibold">{{ collects ? 'Collecting it' : 'Bringing it' }}</h2>
-    <ul v-if="data.length" class="mt-2 divide-y divide-line"><li v-for="j in data" :key="j.id" class="flex justify-between gap-3 py-2"><span class="min-w-0"><RouterLink class="link" :to="`/r/delivery.job/${j.id}`">{{ j.number }}</RouterLink><span class="block text-quiet">{{ formatDate(j.date) }}{{ j.driver ? `, ${j.driver}` : '' }}</span></span><span class="shrink-0 text-quiet">{{ states[j.state] }}</span></li></ul>
+    <ul v-if="data.length" class="mt-2 divide-y divide-line">
+      <li v-for="j in data" :key="j.id" class="flex justify-between gap-3 py-2">
+        <span class="min-w-0">
+          <RouterLink class="link" :to="`/r/delivery.job/${j.id}`">{{ j.number }}</RouterLink>
+          <span class="block text-quiet">{{ formatDate(j.date) }}{{ j.driver ? `, ${j.driver}` : '' }}<template v-if="j.shipment"> · {{ j.shipment === 'Draft' ? 'Stock shipment' : j.shipment }}</template></span>
+          <RouterLink v-if="j.proof.length" class="link" :to="`/r/delivery.job/${j.id}#delivery-proof`">Proof: {{ j.proof.map((kind) => proofLabels[kind] ?? kind).join(', ') }}</RouterLink>
+        </span>
+        <span class="shrink-0 text-quiet">{{ states[j.state] }}</span>
+      </li>
+    </ul>
     <p v-else class="mt-1 text-quiet">{{ collects ? 'A driver can collect it from the customer.' : 'No driver has it yet.' }}</p>
     <UButton v-if="may" class="mt-3" color="neutral" variant="outline" icon="i-lucide-truck" @click="start">{{ collects ? 'Let a driver collect it' : 'Make a delivery job' }}</UButton>
     <ModalDialog v-if="open" :title="collects ? 'Collect this return' : 'Make a delivery job'" @close="open = false">

@@ -23,6 +23,16 @@ class ManufacturingFill implements Fill {
         w.report(order, 1, 2, 1).ok();
         w.add("manufacturing.work_centre", Map.of("name", "Fill oven", "operators", List.of(Map.of("personId", owner.me().get("userId").asString()))));
         w.add("manufacturing.stop", Map.of("centreId", w.saw, "why", "BROKEN"));
+        var tomorrow = java.time.LocalDate.now().plusDays(2);
+        w.add("manufacturing.maintenance_window", Map.of("name", "Saw calibration", "centreId", w.saw, "startsOn", tomorrow, "endsOn", tomorrow));
+        var supply = w.add("inventory.warehouse", Map.of("name", "Material store"));
+        var transfer = w.add("inventory.transfer", Map.of("fromId", w.place(supply), "toId", w.place(w.main),
+                "lines", List.of(Stockroom.line(wood, 1))));
+        IntegrationTest.everything().sql("""
+                INSERT INTO manufacturing.transfer_request
+                    (company_id, request_id, transfer_id, warehouse_id, item_id, from_id, quantity, needed_on, expected_on)
+                VALUES (?, uuidv7(), ?::uuid, ?::uuid, ?::uuid, ?::uuid, 1, ?, ?)
+                """).params(owner.companyId(), transfer, w.main, wood, supply, tomorrow, tomorrow).update();
         owner.post("/api/m/manufacturing/machines/" + w.saw + "/signals", Map.of("signals", List.of(Map.of("counter", 5)))).ok();
         w.add("manufacturing.problem", Map.of("title", "Loose legs", "actions", List.of(Map.of("what", "New glue"))));
         var dust = w.item("Fill dust", 1);

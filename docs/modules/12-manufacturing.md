@@ -22,8 +22,8 @@ Plan production, follow the work and know the true cost.
 
 ## Full
 
-- [x] Material planning across orders, stock and purchases (days, not hours; one warehouse at a time; without limits of capacity)
-- [x] Schedule with limited capacity, drag and drop, and what-if copies
+- [x] Dated material planning with purchases, transfers from other warehouses and visible quality holds
+- [x] Schedule with limited capacity, maintenance windows, drag and drop, and what-if copies
 - [x] By-products, joint products and taking products apart
 - [x] Product variants with rule-based materials
 - [x] Engineering changes with approval and effect list
@@ -48,11 +48,17 @@ Plan production, follow the work and know the true cost.
 
 **The floor.** People choose a work centre, press Start, Pause and Report. One person times one job at a time; starting another pauses the first. A step can only pass on what the step before it finished. When nobody pressed Start, the planned minutes count, unless you turn that off.
 
-**Quality.** A quality plan asks its questions when goods arrive, after a step or at the end. Goods that wait stand in the hold place of the warehouse: they are counted and have value, but cannot be sold or used. The decision splits them into accept, rework and throw away. Rework makes its own order.
+**Quality.** A quality plan asks its questions when goods arrive, after a step or at the end. Goods that wait stand in the hold place of the warehouse: they are counted and have value, but cannot be sold or used. The decision splits them into accept, rework, throw away and, for goods a supplier brought, back to the supplier. Those leave at once, and the purchase order they came on starts the credit note. Rework makes its own order.
 
 **Cost.** Materials are taken at their stock cost, time at the rate of the work centre, and overhead as a percentage of both kinds of work. All of it goes to the account for unfinished work. Output leaves that account at the planned cost first, and "Finish order" corrects it to the real cost, also for what was sold in between. What goes wrong is booked as scrap. The cost panel opens to every material and minute.
 
-**Limits.** The planned quantity cannot change after release. Goods on hold from a supplier have to be accepted before they can be returned.
+**More or fewer after all.** "Change quantity" on a released order changes how many to make, also while people work on it. Materials, planned time and planned cost change along, and what the order needs no more goes to the orders that wait. It cannot be fewer than the pieces that were begun, cut into bundles or sent to another company, nor more than one batch holds. A repair order keeps its number of pieces.
+
+### Recover missing materials
+
+Open **Material planning** and select the warehouse that will make the goods. The plan shows purchase suggestions and offers transfer drafts from warehouses with eligible surplus. Source reservations, open local requirements, queued outbound transfers and reorder minimums reduce the suggested quantity. A draft stays linked to the plan and does not reserve physical stock.
+
+The Store keeper sends the transfer and can update its expected arrival while it is on the way. The schedule uses the dated supply after dispatch. Arrival makes the goods available to waiting production orders. The material plan and production order show quality holds, expired stock and open supply separately.
 
 ## Must always be true
 
@@ -85,15 +91,16 @@ Good to know: lost pieces are not charged to the supplier by themselves. If the 
 
 ### How the schedule goes
 
-**Manufacturing → Schedule** puts all open production orders in one line and gives each step the hours that its work centre still has. The hours a day are set on the work centre, the free days in the production settings.
+**Manufacturing → Schedule** puts all open production orders in one line and gives each step the hours that its work centre still has. The hours a day are set on the work centre and the free days in the production settings. A maintenance window takes away the specified hours on each covered day. Leave the hours empty to close that work centre for the whole day.
 
 - Drag an order, or use its arrows, to give it the hours first. Change the hours of a work centre to see what overtime does. Try an order that does not exist yet. All of this only shows what would happen.
 - **Use this line** keeps the new line for everybody. **Keep a copy** saves a try under a name, to compare or to come back to.
-- An order waits for its materials: first from stock, then from expected receipts and from other production orders. "Nobody ordered" means the date is only a hope.
+- An order waits for usable stock, expected receipts, dispatched transfers or other production orders. The schedule leaves the completion date open when there is no usable supply for a required material.
+- Choose **Use forecast start** to save a date from the current schedule on an order that has yet to start. The floor displays this scheduled date alongside the original due date.
 - For outside work, enter "Days it takes there" on the material list. When pieces are sent, the day they should be back counts.
 - **Customer orders** shows which open deliveries will be late and by how many days. The same list is in the alerts.
 
-Good to know: the whole order finishes a step before the next step starts. Machines that stand still, public holidays and how many people are there are not counted. The schedule looks a little over a year ahead, for up to 500 open orders.
+The whole order finishes a step before the next step starts. Set weekly days off in production settings and enter machine closures as maintenance windows. The schedule uses work-centre hours and looks a little over a year ahead, for up to 500 open orders.
 
 ### How material lists for variants go
 
@@ -133,7 +140,9 @@ Good to know: this is a draft for the person who is responsible for the label, n
 
 **Piece pay.** Enter "Pay for each good piece" on a step of the material list. That pay is then the labour cost of the step, also when pieces are reported without a bundle. Minutes on the clock cost nothing on top. The report **Piece pay** says what each person earned with bundles, and people see their own sum on the Bundles page.
 
-Good to know: piece pay does not get on a payslip by itself; enter it there as an extra. Laws on minimum wages and overtime count for piece pay too, and the app does not check them.
+**On the payslip.** With the payroll module, set **Pay for pieces made from** in the payroll settings. Each month or week run then adds what a person earned with bundles since that day and was not paid yet. Work reported late is paid in the next run, and nothing is paid twice. The person needs an employee record with their login. Leave the day empty to enter piece pay by hand.
+
+Good to know: only bundles count here, not pieces reported without a ticket. Laws on minimum wages and overtime count for piece pay too, and the app does not check them.
 
 **Machines that speak for themselves.** Make an API key under Settings, API keys, with a role that may add machine stops. A machine, or a small gateway beside it, then sends `POST /api/m/manufacturing/machines/{number of the work centre}/signals` with `{"signals": [{"state": "RUNNING", "counter": 1200}]}`. The number is in the address of the work centre's page.
 

@@ -3,6 +3,7 @@ package com.modulyard.delivery.internal;
 import static com.modulyard.delivery.Delivery.*;
 
 import com.modulyard.contacts.Contacts;
+import com.modulyard.accounting.Accounting;
 import com.modulyard.platform.ModuleManifest;
 import com.modulyard.platform.ModuleManifest.Permission;
 import com.modulyard.platform.ModuleManifest.Staff;
@@ -46,7 +47,7 @@ class DeliveryTypes {
     }
 
     @Bean
-    static ModuleTables deliveryTables() { return new ModuleTables("delivery", List.of("contacts")); }
+    static ModuleTables deliveryTables() { return new ModuleTables("delivery", List.of("contacts", "accounting")); }
 
     @Bean NumberSeries deliveryJobNumbers() { return new NumberSeries("DRP", "Delivery jobs"); }
     @Bean NumberSeries deliveryClaimNumbers() { return new NumberSeries("DMG", "Claims about deliveries"); }
@@ -190,16 +191,18 @@ class DeliveryTypes {
     @Bean
     RecordType deliveryHandover(Cash cash) {
         return new RecordType(HANDOVER, "Cash handover", "Cash handovers", "delivery.handover", "number", Field.text("number", "Number").asReadOnly().searchable(), Field.of("date", "Date", Kind.DATE).asReadOnly(), Field.link("driverId", "Driver", DRIVER).asReadOnly(),
-                Field.choice("state", "State", "DONE", "Received", "CANCELLED", "Cancelled").asReadOnly(), Field.of("heldBefore", "Driver had", Kind.MONEY).asReadOnly(), Field.of("amount", "Handed over", Kind.MONEY).asReadOnly(), Field.of("stillHeld", "Still with the driver", Kind.MONEY).asReadOnly(), NOTE.asReadOnly())
-                .createdBySystem().sortedBy("-date").printed(r -> "Cash receipt", r -> null, "state").lockedWhen(r -> Optional.of("A receipt stays as it is. Cancel it when it is wrong."))
+                Field.choice("state", "State", "DONE", "Received", "CANCELLED", "Cancelled").asReadOnly(), Field.of("heldBefore", "Driver had", Kind.MONEY).asReadOnly(), Field.of("amount", "Handed over", Kind.MONEY).asReadOnly(), Field.of("stillHeld", "Still with the driver", Kind.MONEY).asReadOnly(), NOTE.asReadOnly(),
+                Field.link("entryId", "Bank deposit entry", Accounting.ENTRY).asReadOnly().hiddenInList(), Field.of("bookedOn", "In the books since", Kind.DATE).asReadOnly().hiddenInList())
+                .createdBySystem().sortedBy("-date").printed(r -> "Cash receipt", r -> null, "state", "entryId", "bookedOn").lockedWhen(r -> Optional.of("A receipt stays as it is. Cancel it when it is wrong."))
                 .beforeArchive(r -> { throw Problem.conflict("Money papers stay in the list. Cancel it when it is wrong."); })
-                .action(new Action("cancel", "Cancel handover", CASH, true, r -> r.is("state", "DONE"), cash::undo));
+                .action(new Action("cancel", "Cancel handover", CASH, true, r -> r.is("state", "DONE") && r.link("entryId") == null && r.get("bookedOn") == null, cash::undo));
     }
 
     @Bean
     ModuleManifest deliveryManifest(List<RecordType> types) {
         var all = new ArrayList<Permission>(List.of(new Permission(DRIVE, "Drive: see and finish your own stops", false, Staff.OWN), new Permission(Hubs.WORK, "Scan and sort parcels at a hub", false, Staff.NOTHING), new Permission(PLAN, "Plan routes and give jobs to drivers", false, Staff.NOTHING), new Permission(CASH, "Take cash from drivers, and correct it", false, Staff.NOTHING),
-                new Permission(REPORTS, "See delivery reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change delivery settings", false, Staff.NOTHING), new Permission(DriverPay.PAY, "See what drivers earn", false, Staff.SECRET)));
+                new Permission(REPORTS, "See delivery reports", false, Staff.NOTHING), new Permission(SETTINGS, "Change delivery settings", false, Staff.NOTHING), new Permission(DriverPay.PAY, "See what drivers earn", false, Staff.SECRET),
+                new Permission(CourierAccounts.POST, "Post courier deposits, payouts and claims", false, Staff.SECRET)));
         for (var key : List.of(JOB, ROUTE, MERCHANT, PAYOUT, CLAIM, PAY_RATE, HANDOVER, CHECK, HUB_TRIP, BAG, HUB, AREA, VEHICLE, DRIVER, COURIER, REASON)) types.stream().filter(t -> t.key().equals(key)).flatMap(t -> t.permissions().stream())
                 .forEach(p -> all.add(p.forStaff(List.of(JOB + ".view", ROUTE + ".view").contains(p.key()) ? Staff.OWN : key.equals(PAY_RATE) ? Staff.SECRET : Staff.NOTHING)));
         return new ModuleManifest("delivery", "Delivery", List.of("contacts"), all);

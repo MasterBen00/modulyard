@@ -129,6 +129,8 @@ class Cash {
         var driver = row.get(0, UUID.class);
         lock(driver);
         var r = records.getObject().lock(JOB, job);
+        var banked = db.fetchSingle("SELECT coalesce(sum(amount), 0) FROM delivery.deposit_allocation WHERE job_id = ?::uuid", job).get(0, BigDecimal.class);
+        if (right.compareTo(banked) < 0) throw Problem.conflict("This correction would reduce cash below the amount already posted to the bank.");
         var more = right.subtract(r.number("cashCollected"));
         if (more.signum() == 0) throw Problem.invalidField("amount", "This is the amount that is there already.");
         var purse = of(driver);

@@ -43,7 +43,7 @@ import org.springframework.stereotype.Component;
 
 /** Purchase orders, from a draft to everything received and billed. */
 @Component
-class Orders {
+class Orders implements com.modulyard.catalogue.SupplierReturns {
 
     static final int AFTER_LINKS = OrderLinks.FIRST + 10;
     private static final BigDecimal ZERO = BigDecimal.ZERO;
@@ -402,6 +402,39 @@ class Orders {
         if (lines.isEmpty()) throw Problem.conflict("There is nothing here to send back.");
         move(order, order.text("number"), Goods.Way.SUPPLIER_RETURN, OrderLinks.BACK, lines, kept);
         records.getObject().set(ORDER, order.id(), Map.of(), "return started");
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public boolean sendBack(UUID receipt, UUID warehouse, UUID item, BigDecimal quantity, List<String> lots, String reference) {
+        var came = links.getObject().ofDocument(receipt).stream().filter(l -> l.orderType().equals(ORDER) && l.way().equals(OrderLinks.MOVED) && l.state().equals("DONE")).toList();
+        for (var id : came.stream().map(OrderLinks.Link::order).distinct().toList()) {
+            var order = Actor.withModuleRights(() -> records.getObject().lock(ORDER, id));
+            var sums = sums(order);
+            var back = new ArrayList<Goods.Line>();
+            var from = new ArrayList<UUID>();
+            var left = quantity;
+            var numbers = new ArrayList<>(lots);
+            boolean each = lots.size() > 1;
+            for (var line : order.lines("lines")) {
+                if (left.signum() == 0 || !item.equals(line.get("itemId")) || came.stream().noneMatch(l -> line.get("id").equals(l.line()))) continue;
+                var sum = sums.get(line.get("id"));
+                var some = sum.kept().subtract(sum.goingBack()).multiply(links.getObject().size(line)).setScale(6, java.math.RoundingMode.HALF_UP).stripTrailingZeros().min(left);
+                if (some.signum() <= 0) continue;
+                var mine = each ? List.copyOf(numbers.subList(0, some.intValueExact())) : lots;
+                if (each) numbers.subList(0, mine.size()).clear();
+                back.add(new Goods.Line(item, null, some, null, mine));
+                from.add((UUID) line.get("id"));
+                left = left.subtract(some);
+            }
+            if (left.signum() > 0) continue;
+            var started = goods.getObject().start(new Goods.Order(Goods.Way.SUPPLIER_RETURN, order.link("contactId"), companies.get().today(), warehouse, order.text("number"), reference, null, false, back));
+            // The link counts in the item's own unit, which is what a line without a pack has.
+            for (int i = 0; i < back.size(); i++) links.getObject().add(ORDER, id, Map.of("id", from.get(i), "itemId", item), OrderLinks.BACK, started.type(), started.id(), started.lines().get(i), back.get(i).quantity());
+            goods.getObject().finish(started.type(), started.id());
+            return true;
+        }
+        return false;
     }
 
     /** The supplier owes us a credit for what was billed but sent back. A draft waits for their number. */

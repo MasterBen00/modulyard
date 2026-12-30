@@ -52,8 +52,11 @@ class PurchasingTest extends IntegrationTest {
         p.edit(BILL, bill, Map.of("reference", "S-1"), Map.of(0, Map.of("quantity", 100))).ok();
         assertThat(message(p.act(BILL, bill, "post"))).contains("Billed 100, received 90, difference 10 at 250.00");
         assertThat(owner.get("/api/purchasing/match/" + bill).ok().body().get("held").asString()).contains("difference 10");
+        var queue = "/api/morning/focus?keys=purchasing.held_bills";
+        assertThat(owner.get(queue).ok().body().toString()).contains(bill, "Quantity difference");
         owner.post("/api/purchasing/match/" + bill + "/accept", Map.of("note", "")).is(422);
         owner.post("/api/purchasing/match/" + bill + "/accept", Map.of("note", "The rest is on its way")).ok();
+        assertThat(owner.get(queue).ok().body().get(0).get("count").asInt()).isZero();
         p.act(BILL, bill, "post").ok();
         assertThat(waiting(books)).isEqualByComparingTo("-2500");
         p.act(RECEIPT, receipt(p), "receive").ok();
@@ -114,6 +117,10 @@ class PurchasingTest extends IntegrationTest {
         var bill = p.bill();
         p.edit(BILL, bill, Map.of("reference", "S-1"), Map.of()).ok();
         p.act(BILL, bill, "post").ok();
+        String paymentType = "accounting.supplier_payment";
+        var payment = Fill.add(owner, paymentType, Map.of("contactId", p.supplier, "accountId", books.account("1010"), "amount", 85,
+                "lines", List.of(Map.of("documentId", bill, "amount", 85))));
+        p.act(paymentType, payment, "post").ok();
         p.act(ORDER, order, "return").ok();
         var back = p.find("inventory.delivery", "state", "READY").size() == 1 ? p.find("inventory.delivery", "state", "READY") : p.find("inventory.delivery", "state", "WAITING");
         var id = back.get(0).get("id").asString();
@@ -123,8 +130,28 @@ class PurchasingTest extends IntegrationTest {
         var credit = p.bill();
         assertThat(p.text(BILL, credit, "kind")).isEqualTo("CREDIT");
         same(p.get(BILL, credit).get("values").get("total"), 40);
-        p.edit(BILL, credit, Map.of("reference", "C-1"), Map.of()).ok();
+        var expected = "/api/morning/focus?keys=purchasing.awaiting_credit";
+        var unused = "/api/morning/focus?keys=purchasing.unused_credit";
+        assertThat(owner.get(expected).ok().body().toString()).contains(order);
+        p.edit(BILL, credit, Map.of("reference", "C-1"), Map.of(0, Map.of("quantity", 2))).ok();
         p.act(BILL, credit, "post").ok();
+        assertThat(owner.get(expected).ok().body().toString()).contains(order);
+        assertThat(owner.get(unused).ok().body().toString()).contains(credit, "5 ");
+        p.act(BILL, bill, "credit").ok();
+        var remainder = p.bill();
+        p.edit(BILL, remainder, Map.of("reference", "C-2"), Map.of(0, Map.of("quantity", 2))).ok();
+        p.act(BILL, remainder, "post").ok();
+        assertThat(owner.get(expected).ok().body().get(0).get("count").asInt()).isZero();
+
+        var next = books.post(BILL, Map.of("contactId", p.supplier, "reference", "S-2", "lines", List.of(Map.of("description", "New goods", "price", 25))));
+        var owed = owner.get("/api/accounting/open/" + BILL + "/" + next).ok().body().get("item").get("id").asString();
+        var paid = owner.get("/api/accounting/open/" + BILL + "/" + credit).ok().body().get("item").get("id").asString();
+        owner.post("/api/accounting/settle", Map.of("owed", owed, "paid", paid, "amount", 2)).ok();
+        assertThat(owner.get(unused).ok().body().toString()).contains(credit, "3 ");
+        owner.post("/api/accounting/settle", Map.of("owed", owed, "paid", paid, "amount", 3)).ok();
+        var paidRemainder = owner.get("/api/accounting/open/" + BILL + "/" + remainder).ok().body().get("item").get("id").asString();
+        owner.post("/api/accounting/settle", Map.of("owed", owed, "paid", paidRemainder, "amount", 20)).ok();
+        assertThat(owner.get(unused).ok().body().get(0).get("count").asInt()).isZero();
         assertThat(waiting(books)).isEqualByComparingTo("0");
         same(s.stock(item).get("level").get("onHand"), 6);
         assertThat(s.value()).isEqualByComparingTo("60");

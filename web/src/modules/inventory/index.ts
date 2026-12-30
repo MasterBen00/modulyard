@@ -16,6 +16,7 @@ export default {
     'catalogue.item': defineAsyncComponent(() => import('./StockPanel.vue')),
     'inventory.lot': defineAsyncComponent(() => import('./LotPanel.vue')),
     'inventory.receipt': defineAsyncComponent(() => import('./ReceiptPanel.vue')), 'inventory.delivery': defineAsyncComponent(() => import('./DeliveryPanel.vue')), 'inventory.stock_count': defineAsyncComponent(() => import('./WorkPanel.vue')),
+    'inventory.transfer': defineAsyncComponent(() => import('./TransferPanel.vue')),
   },
   links: [
     { to: '/warehouse', title: 'Warehouse on a phone', icon: 'i-lucide-smartphone', permission: 'inventory.stock.view' },

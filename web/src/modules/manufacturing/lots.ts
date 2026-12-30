@@ -1,4 +1,4 @@
-export interface Material { id: string; item: string; name: string; unit: string; tracking: string; quantity: string; used: string; reserved: string; free: string; missing: string; step: number; taken: string; lots: string[] }
+export interface Material { id: string; item: string; name: string; unit: string; tracking: string; quantity: string; used: string; reserved: string; free: string; missing: string; step: number; taken: string; lots: string[]; held: string; expired: string; incoming: string }
 
 /** Numbers that somebody typed or scanned, one on each line or with commas between them. */
 export const readLots = (text: string) => [...new Set(text.split(/[\n,;]+/).map((l) => l.trim()).filter(Boolean))]

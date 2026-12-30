@@ -5,7 +5,7 @@ import { get } from '../../core/api'
 import { formatDate, formatNumber } from '../../core/format'
 import PageHeader from '../../core/ui/PageHeader.vue'
 
-interface Row { id: string; order: string; number: string; product: string; step: string; centre: string | null; state: string; left: string; unit: string; dueOn: string; late: boolean; urgent: boolean; people: string[]; mine: boolean }
+interface Row { id: string; order: string; number: string; product: string; step: string; centre: string | null; state: string; left: string; unit: string; dueOn: string; scheduledOn: string | null; late: boolean; urgent: boolean; people: string[]; mine: boolean }
 interface Floor { centres: { id: string; name: string }[]; work: Row[]; running: { id: string; name: string } | null }
 const centre = ref(localStorage.getItem('modulyard.floor') ?? '')
 watch(centre, (c) => localStorage.setItem('modulyard.floor', c))
@@ -30,6 +30,7 @@ const titles: Record<string, string> = { READY: 'Ready', DOING: 'Being done', PA
           <span class="break-words">{{ w.product }}</span>
           <span class="mt-2 text-2xl font-semibold tabular-nums">{{ formatNumber(w.left) }} <span class="text-sm font-normal text-quiet">{{ w.unit }}</span></span>
           <span class="mt-auto flex flex-wrap gap-x-3 pt-2 text-sm text-quiet"><span>{{ w.number }}</span><span :class="w.late && 'font-medium text-bad'">{{ w.late ? 'late, ' : '' }}due {{ formatDate(w.dueOn) }}</span><span v-if="w.urgent" class="font-medium text-bad">urgent</span><span v-if="w.people.length">{{ w.people.join(', ') }}</span></span>
+          <span v-if="w.scheduledOn" class="text-sm text-quiet">Scheduled for {{ formatDate(w.scheduledOn) }}</span>
         </RouterLink>
       </li>
     </ul>

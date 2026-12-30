@@ -16,8 +16,17 @@ export function span(from: string, to: string, first: string, many: number) {
   return b <= 0 || a >= many ? undefined : { left: `${(a / many) * 100}%`, width: `${((b - a) / many) * 100}%` }
 }
 
+export interface Maintenance { id: string; name: string; from: string; to: string; hoursPerDay: string | null }
+export function remainingHours(centre: { hours: string; maintenance?: Maintenance[] }, day: string) {
+  const hours = Number(centre.hours)
+  const lost = (centre.maintenance ?? []).filter((window) => window.from <= day && day <= window.to)
+    .reduce((sum, window) => sum + (window.hoursPerDay === null ? hours : Number(window.hoursPerDay)), 0)
+  return Math.max(0, hours - lost)
+}
+
 /** How full a work centre is on one day, from 0 to 1. */
-export function share(centre: { hours: string; load: { day: string; minutes: string }[] }, day: string) {
+export function share(centre: { hours: string; load: { day: string; minutes: string }[]; maintenance?: Maintenance[] }, day: string) {
   const minutes = Number(centre.load.find((l) => l.day === day)?.minutes ?? 0)
-  return Number(centre.hours) ? Math.min(minutes / (Number(centre.hours) * 60), 1) : 0
+  const hours = remainingHours(centre, day)
+  return hours ? Math.min(minutes / (hours * 60), 1) : 0
 }

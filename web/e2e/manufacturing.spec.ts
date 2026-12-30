@@ -31,6 +31,26 @@ async function workshop(page: Page) {
   return { names, wood, stool, store, list }
 }
 
+test('a released order can be made larger and smaller', async ({ page }) => {
+  const { stool, store, list } = await workshop(page)
+  await act(page, 'manufacturing.material_list', list, 'Take into use')
+  await expect(page.getByRole('link', { name: 'Make some' })).toBeVisible()
+  const order = await create(page, 'manufacturing.order', { itemId: stool, quantity: 5, warehouseId: store })
+  await act(page, 'manufacturing.order', order, 'Release')
+  await expect(page.getByLabel('Materials in stock')).toContainText('of 20')
+  await page.getByRole('button', { name: 'Change quantity' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Make, in pc').fill('0')
+  await dialog.getByRole('button', { name: 'Change', exact: true }).click()
+  await expect(dialog).toContainText('Enter an amount above zero.')
+  await dialog.getByLabel('Make, in pc').fill('7')
+  await noSidewaysScroll(page)
+  await dialog.getByRole('button', { name: 'Change', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByLabel('Materials in stock')).toContainText('of 28')
+  await expect(page.getByLabel('Progress')).toContainText('of 7')
+})
+
 test('from a material list to finished goods, on the floor', async ({ page }, info) => {
   test.setTimeout(120_000)
   const { names, stool, store, list } = await workshop(page)

@@ -2,7 +2,7 @@
 
 Run your own drivers, or choose the best courier for each parcel.
 
-**Used by:** dispatchers, drivers, customers. **Needs:** 01.
+**Used by:** dispatchers, drivers, customers, accountants. **Needs:** Contacts and Accounting.
 
 ## V1
 
@@ -36,7 +36,7 @@ Run your own drivers, or choose the best courier for each parcel.
 
 **Proof.** Each job says what is needed: a photo, a signature, the code the customer got, a scan of every parcel, any of these, or nothing. Only people who may see the job can open the pictures. The office can finish a stop for a driver without a proof, and the timeline says so.
 
-**When it does not work.** The driver chooses a reason. At the end of the route the parcel is at the depot again, and the board offers "Try again" or "Give back", with advice from the reason and the number of tries.
+**When it does not work.** The driver chooses a reason. Dispatch exceptions show failed attempts and overdue jobs the dispatcher can see. After the route returns to the depot, the dispatcher can choose "Try again" or "Give back" on the job.
 
 **Cash.** The job for an online order with cash on delivery knows what the customer still has to pay; the first parcel brings the money for the whole order. What a driver collects is added to their cash and never changed. A mistake is corrected with a second line and a reason. The office counts the money and writes down a handover. Collected is always handed over plus still held.
 
@@ -46,8 +46,7 @@ Run your own drivers, or choose the best courier for each parcel.
 
 **Limits.**
 
-- Handing over cash books nothing in accounting. Record the customer's payment on the invoice as usual.
-- "Plan the day" and "Find a short order" give a good order, not one that is proven to be the best. Distances are straight lines, so set the usual speed and the slow hours with care.
+- "Plan the day" and "Find a short order" suggest an order using straight-line distances. After the order is chosen, configure `DELIVERY_ROUTING_URL` with the base URL of your OSRM service to estimate distances and arrivals along roads. The route still uses straight-line estimates when routing is unavailable or a stop has no exact position.
 - A driver without working hours counts for eight hours a day when the board says how much there is time for.
 - How a courier did is typed in by the office. Nothing is asked from the courier's own system.
 - A browser cannot follow a phone with its screen off, so the distance of the phone can be too short. The kilometre reading of the vehicle comes first in the reports, and the plan counts when there is neither.
@@ -58,16 +57,16 @@ Run your own drivers, or choose the best courier for each parcel.
 
 ## Full
 
-- [x] Best route using time windows, load, skills and slow hours. Distances are straight lines; live traffic needs a map service
+- [x] Route suggestions using time windows, load, skills and slow hours, with optional road ETAs for ordered stops
 - [x] Re-planning when an order or driver changes: "Plan again" on the board proposes a better way from here on, and a person decides
 - [x] Courier comparison by price, speed and past results, with the cash they still owe
 - [x] Hubs, sorting, bags and transfers for courier companies: a scan says where a parcel goes next
-- [x] Merchant portal, bulk parcel upload and payouts. Payouts book nothing in the accounts
+- [x] Merchant portal, bulk parcel upload, bank-reconciled cash deposits and ledger-backed payouts
 - [x] Driver pay by stop, failed stop, km, route or hour, with rates from a date. It works out the amounts and pays nothing
 - [x] Cold chain: how warm goods may get, readings from the driver or a sensor, a warning at once and the list on the job; special handling shown to the driver
 - [x] Customer chooses a new time or safe place
 - [x] Pickup and delivery in one route, with the load on board worked out stop by stop. What goes from one customer to another passes the depot
-- [x] Damage and loss claims, with the decision mailed to the customer. It books nothing in the accounts
+- [x] Damage and loss claims with decision emails and linked merchant compensation payments
 - [x] Vehicle check before departure
 - [x] Delivery promise based on real capacity: the hours of the drivers, how long a stop took before, what the vehicles carry and the room in the area. The online store can name the first day
 
@@ -78,7 +77,19 @@ Run your own drivers, or choose the best courier for each parcel.
 - A parcel that is moving, missing or in a bag cannot leave with a driver or courier.
 - A **merchant** is a contact that sends parcels with you, with its own charges, a part of the cash you keep, and a part of the charge for parcels that come back. In the customer portal they add parcels one by one, or paste up to 500 rows from a spreadsheet, and see where each one is.
 - A **payout** takes every parcel that ended and was not settled yet: the cash collected less your charges. It can start by itself every so many days, always as a draft. Below zero, the merchant owes you.
-- Cash that is corrected after its parcel was paid out is not settled again by itself, and a payout does not wait until the driver has handed the cash in.
+
+### Cash for your own sales
+
+Open the handover as Accountant and choose **Post to Accounting**. Say where the money is now, the cash box or a bank account. Each job then books a payment of its customer: it pays the invoice of the order, or marks the web order as paid. What comes before the invoice stays as money paid ahead. When somebody wrote the payment on the invoice already, nothing is booked again. A job without a customer cannot be booked, so choose one on the job.
+
+### Settle merchant cash in Accounting
+
+1. Enable **Reconcile deposits and post payouts in Accounting** when setting up a merchant. Existing merchants with an established payout history keep their original settlement method.
+2. At the Cash desk, count the driver's merchant cash as a separate handover. Open the completed handover as Accountant and choose **Post to Accounting** after depositing the cash. Check the parcel allocation and select the bank account in the company currency.
+3. Import the bank statement and match the deposit to the entry from the handover. Start the payout and review its cash, fees and balance. Use **Post merchant payout** after arranging any bank payment. A negative payout posts the amount owed by the merchant to receivables.
+4. Open **Merchant statement** to trace deposits, payouts and approved claim payments to the accounting entries. An approved merchant claim has a separate **Post claim payment** action.
+
+An increase after payout appears on a later payout as a cash correction using the original cash fee rate. A reduction below already deposited cash is blocked so Accounting can review the original posting. The posting actions record bank activity. Arrange any transfers with the bank.
 
 ## How another day and the vehicle check work
 

@@ -213,6 +213,8 @@ class InventoryTypes {
     RecordType stockTransfer(StockDocuments documents) {
         return new RecordType(TRANSFER, "Stock transfer", "Stock transfers", "inventory.transfer", "number", NUMBER,
                 Field.choice("state", "State", "WAITING", "Not sent yet", "SENT", "On the way", "DONE", "Arrived", "CANCELLED", "Cancelled").asReadOnly(), DATE,
+                Field.of("expectedOn", "Expected arrival", Kind.DATE),
+                Field.of("usableOnly", "Only unheld stock that is usable on arrival", Kind.YES_NO).startingWith("false").hiddenInList(),
                 Field.link("fromId", "From", LOCATION).choosingFrom("kind=STORAGE").asRequired(), Field.link("toId", "To", LOCATION).choosingFrom("kind=STORAGE").asRequired(), Field.text("reference", "Reference").hiddenInList(),
                 Field.lines("lines", "Goods", "inventory.transfer_line", LINE_ITEM, LINE_UNIT, LINE_QUANTITY, LINE_LOTS), NOTE)
                 .sortedBy("-date").beforeSave(documents::checkTransfer).lockedWhen(InventoryTypes::closed)

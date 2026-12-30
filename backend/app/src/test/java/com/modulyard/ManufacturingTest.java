@@ -124,6 +124,51 @@ class ManufacturingTest extends IntegrationTest {
     }
 
     @Test
+    void anOrderCanGrowAndShrinkWhilePeopleWorkOnIt() {
+        var owner = signUp("Resized");
+        new Books(owner);
+        var w = new Workshop(owner);
+        owner.put("/api/manufacturing/settings", Map.of("overhead", 0, "plannedTime", true)).ok();
+        var wood = w.item("Wood", 5);
+        var chair = w.item("Chair", 0);
+        w.receive(line(wood, 100, "cost", 5));
+        w.list(chair, List.of(line(wood, 4, "step", 1)), List.of(step("Cut", w.saw, 10, 5), step("Paint", w.saw, 0, 6)));
+        var order = w.order(chair, 10);
+        var waits = w.order(chair, 20);
+        same(w.view(waits).get("materials").get(0).get("reserved"), 60);
+        var path = "/api/manufacturing/orders/" + order + "/quantity";
+
+        w.report(order, 1, 6, 0).ok();
+        assertThat(owner.post(path, Map.of("quantity", 5)).is(422).body().toString()).contains("6 were made or begun already");
+        owner.post(path, Map.of("quantity", 10)).is(422);
+        // Fewer: the wood it needs no more goes to the order that waits.
+        owner.post(path, Map.of("quantity", 6)).ok();
+        same(w.view(order).get("materials").get(0).get("quantity"), 24);
+        same(w.view(waits).get("materials").get(0).get("reserved"), 76);
+        assertThat(w.view(order).get("steps").get(0).get("state").asString()).isEqualTo("DONE");
+        // Setting up 10 minutes and 6 pieces of 5 minutes, at 30 an hour.
+        same(w.cost(order).get("labour"), 20);
+        nothingGetsLost(w);
+
+        // More: the step that was done goes on, and the time of its new pieces is added once.
+        w.receive(line(wood, 50, "cost", 5));
+        owner.post(path, Map.of("quantity", 8)).ok();
+        assertThat(w.view(order).get("steps").get(0).get("state").asString()).isEqualTo("READY");
+        same(w.view(order).get("materials").get(0).get("quantity"), 32);
+        w.report(order, 1, 2, 0).ok();
+        same(w.cost(order).get("labour"), 25);
+        w.report(order, 2, 8, 0).ok();
+        w.act(ORDER, order, "finish").ok();
+        // 32 wood at 5, 50 and 48 minutes of a person at 30 and a machine at 12 an hour.
+        same(w.cost(order).get("finished"), new BigDecimal("160").add(new BigDecimal("49.00")).add(new BigDecimal("19.60")));
+        same(w.stock(chair).get("level").get("onHand"), 8);
+        nothingGetsLost(w);
+        owner.post(path, Map.of("quantity", 9)).is(409);
+        // Changing it is for those who run production.
+        addMember(owner, "Staff").post("/api/manufacturing/orders/" + waits + "/quantity", Map.of("quantity", 9)).is(403);
+    }
+
+    @Test
     void productsThatWereSoldBeforeTheOrderWasFinishedGetTheirRealCostToo() {
         for (var method : List.of("AVERAGE", "FIFO")) {
             var owner = signUp("Early " + method);
@@ -235,6 +280,48 @@ class ManufacturingTest extends IntegrationTest {
         same(w.stock(milk).get("level").get("onHand"), 8);
         same(w.stock(milk).get("level").get("reserved"), 8);
         nothingGetsLost(w);
+    }
+
+    @Test
+    void goodsThatFailTheCheckGoBackToTheSupplier() {
+        var owner = signUp("Back");
+        var books = new Books(owner);
+        var w = new Workshop(owner);
+        var desk = new PurchasingDesk(owner);
+        var bolt = w.item("Bolt", 2);
+        w.rule(bolt, "BATCH");
+        w.add(PLAN, Map.of("name", "Bolts", "itemId", bolt, "moment", "RECEIPT", "questions", List.of(Map.of("question", "Straight?"))));
+        // The same item twice on one order: what goes back is taken from both lines.
+        var order = desk.order(Map.of("itemId", bolt, "quantity", 6, "price", 2), Map.of("itemId", bolt, "quantity", 4, "price", 2));
+        var receipt = desk.find("inventory.receipt", "state", "WAITING").get(0);
+        var full = w.get("inventory.receipt", receipt.get("id").asString());
+        var lines = new ArrayList<Map<String, Object>>();
+        for (var l : full.get("values").get("lines")) lines.add(Map.of("id", l.get("id").asString(), "itemId", bolt, "quantity", l.get("quantity"), "lots", List.of("B1")));
+        owner.put("/api/records/inventory.receipt/" + receipt.get("id").asString(), Map.of("version", full.get("version").asInt(), "values", Map.of("lines", lines))).ok();
+        w.act("inventory.receipt", receipt.get("id").asString(), "receive").ok();
+
+        for (var check : w.waiting(bolt)) {
+            var id = check.get("id").asString();
+            var bad = List.of(Map.of("id", w.get(CHECK, id).get("values").get("answers").get(0).get("id").asString(), "ok", false));
+            var all = Books.number(check.get("values").get("quantity"));
+            assertThat(w.decide(id, Map.of("answers", bad, "back", all)).body().toString()).contains("Say what is wrong");
+            w.decide(id, Map.of("answers", bad, "back", all.subtract(BigDecimal.ONE), "accept", 1, "reason", w.reason)).ok();
+        }
+        assertThat(w.waiting(bolt)).isEmpty();
+        var sent = desk.find("inventory.delivery", "kind", "SUPPLIER_RETURN");
+        assertThat(sent.size()).isPositive();
+        for (var s : sent) assertThat(s.get("values").get("state").asString()).isEqualTo("DONE");
+        var left = Books.number(w.stock(bolt).get("level").get("onHand"));
+        assertThat(left).isBetween(BigDecimal.ONE, BigDecimal.TWO);
+        var kept = BigDecimal.ZERO;
+        for (var l : desk.get(PurchasingDesk.ORDER, order).get("values").get("lines")) kept = kept.add(Books.number(l.get("received"))).subtract(l.path("returned").isNumber() || l.path("returned").isString() ? Books.number(l.get("returned")) : BigDecimal.ZERO);
+        assertThat(kept).isEqualByComparingTo(left);
+        nothingGetsLost(w);
+        books.check();
+
+        // Goods somebody put aside by hand came from nobody in particular.
+        var id = w.add(CHECK, Map.of("itemId", bolt, "warehouseId", full.get("values").get("warehouseId").asString(), "quantity", 1));
+        assertThat(w.decide(id, Map.of("back", 1, "reason", w.reason)).body().toString()).contains("Only goods that a supplier brought");
     }
 
     @Test

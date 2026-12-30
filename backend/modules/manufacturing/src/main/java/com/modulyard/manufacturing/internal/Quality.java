@@ -33,8 +33,8 @@ class Quality {
 
     /** @param ok for questions without a number; with limits the number decides */
     record Answer(UUID id, BigDecimal measured, Boolean ok, String note) {}
-    /** @param accept, rework, scrap amounts that make up the whole; @param reworkLots and scrapLots which ones, when there is more than one number */
-    record Decision(List<Answer> answers, BigDecimal accept, BigDecimal rework, BigDecimal scrap, List<String> reworkLots, List<String> scrapLots, UUID reason, String note, Integer bad) {}
+    /** @param accept, rework, scrap, back amounts that make up the whole; @param reworkLots, scrapLots and backLots which ones, when there is more than one number */
+    record Decision(List<Answer> answers, BigDecimal accept, BigDecimal rework, BigDecimal scrap, BigDecimal back, List<String> reworkLots, List<String> scrapLots, List<String> backLots, UUID reason, String note, Integer bad) {}
 
     private final DSLContext db;
     private final ObjectProvider<Records> records;
@@ -43,8 +43,12 @@ class Quality {
     private final Workshop workshop;
     private final Numbers numbers;
     private final Company.Current companies;
+    private final ObjectProvider<Goods> goods;
+    private final ObjectProvider<com.modulyard.catalogue.SupplierReturns> returns;
 
-    Quality(DSLContext db, ObjectProvider<Records> records, Production production, MaterialLists lists, Workshop workshop, Numbers numbers, Company.Current companies) {
+    Quality(DSLContext db, ObjectProvider<Records> records, Production production, MaterialLists lists, Workshop workshop, Numbers numbers, Company.Current companies, ObjectProvider<Goods> goods, ObjectProvider<com.modulyard.catalogue.SupplierReturns> returns) {
+        this.goods = goods;
+        this.returns = returns;
         this.db = db;
         this.records = records;
         this.production = production;
@@ -120,14 +124,30 @@ class Quality {
         var receipt = db.fetchOne("SELECT warehouse_id, kind, contact_id FROM inventory.receipt WHERE id = ?::uuid", done.id());
         if (receipt == null || receipt.get(1, String.class).equals("OPENING")) return;
         var warehouse = receipt.get(0, UUID.class);
+        var supplier = receipt.get(1, String.class).equals("SUPPLIER") && receipt.get(2) != null ? done.id() : null;
         var came = done.lines().stream().filter(l -> l.quantity().signum() > 0).map(Goods.DoneLine::item).distinct().toList();
         for (var item : came) {
             var plan = db.fetchOne("SELECT id FROM manufacturing.quality_plan WHERE item_id = ?::uuid AND moment = 'RECEIPT' AND archived_at IS NULL ORDER BY id LIMIT 1", item);
             if (plan == null) continue;
             var held = workshop.holdReceived(new Doc(done.type(), done.id(), done.number(), done.date()), item);
-            if (workshop.tracking(item).equals("BATCH")) for (var h : held) production.askForCheck("RECEIPT", plan.get(0, UUID.class), item, warehouse, h.quantity(), h.lotNumber() == null ? List.of() : List.of(h.lotNumber()), done.number(), null, null);
-            else if (!held.isEmpty()) production.askForCheck("RECEIPT", plan.get(0, UUID.class), item, warehouse, held.stream().map(Workshop.Moved::quantity).reduce(BigDecimal.ZERO, BigDecimal::add), held.stream().map(Workshop.Moved::lotNumber).filter(java.util.Objects::nonNull).toList(), done.number(), null, null);
+            if (workshop.tracking(item).equals("BATCH")) for (var h : held) from(supplier, production.askForCheck("RECEIPT", plan.get(0, UUID.class), item, warehouse, h.quantity(), h.lotNumber() == null ? List.of() : List.of(h.lotNumber()), done.number(), null, null));
+            else if (!held.isEmpty()) from(supplier, production.askForCheck("RECEIPT", plan.get(0, UUID.class), item, warehouse, held.stream().map(Workshop.Moved::quantity).reduce(BigDecimal.ZERO, BigDecimal::add), held.stream().map(Workshop.Moved::lotNumber).filter(java.util.Objects::nonNull).toList(), done.number(), null, null));
         }
+    }
+
+    private void from(UUID receipt, UUID check) {
+        if (receipt != null) db.execute("UPDATE manufacturing.quality_check SET receipt_id = ?::uuid WHERE id = ?::uuid", receipt, check);
+    }
+
+    /** Leaves with a delivery of its own. Goods from a purchase order go back on that order, which then asks for the credit. */
+    private void sendBack(Rec check, UUID warehouse, UUID item, BigDecimal quantity, List<String> lots) {
+        var receipt = check.link("receiptId");
+        workshop.accept(doc(check), warehouse, item, quantity, lots);
+        var bought = returns.getIfAvailable();
+        if (bought != null && bought.sendBack(receipt, warehouse, item, quantity, lots, check.text("number"))) return;
+        var supplier = db.fetchSingle("SELECT contact_id FROM inventory.receipt WHERE id = ?::uuid", receipt).get(0, UUID.class);
+        var started = goods.getObject().start(new Goods.Order(Goods.Way.SUPPLIER_RETURN, supplier, companies.get().today(), warehouse, null, check.text("number"), null, false, List.of(new Goods.Line(item, null, quantity, null, lots))));
+        goods.getObject().finish(started.type(), started.id());
     }
 
     private static BigDecimal amount(String field, BigDecimal n) {
@@ -142,10 +162,12 @@ class Quality {
         var accept = amount("accept", d.accept());
         var rework = amount("rework", d.rework());
         var scrap = amount("scrap", d.scrap());
+        var back = amount("back", d.back());
+        if (back.signum() > 0 && check.get("receiptId") == null) throw Problem.invalidField("back", "Only goods that a supplier brought can go back to them.");
         var all = check.number("quantity");
-        if (accept.add(rework).add(scrap).compareTo(all) != 0) throw Problem.invalidField("accept", "Together this has to be " + companies.get().number(all) + ".");
-        for (var n : List.of(accept, rework, scrap)) if (n.signum() > 0) lists.wrongAmount(check.link("itemId"), n).ifPresent(p -> { throw Problem.invalidField("accept", p); });
-        if (rework.add(scrap).signum() > 0 && d.reason() == null && (d.note() == null || d.note().isBlank())) throw Problem.invalidField("reason", "Say what is wrong.");
+        if (accept.add(rework).add(scrap).add(back).compareTo(all) != 0) throw Problem.invalidField("accept", "Together this has to be " + companies.get().number(all) + ".");
+        for (var n : List.of(accept, rework, scrap, back)) if (n.signum() > 0) lists.wrongAmount(check.link("itemId"), n).ifPresent(p -> { throw Problem.invalidField("accept", p); });
+        if (rework.add(scrap).add(back).signum() > 0 && d.reason() == null && (d.note() == null || d.note().isBlank())) throw Problem.invalidField("reason", "Say what is wrong.");
         if (check.get("sampleSize") instanceof Number size) {
             if (d.bad() == null || d.bad() < 0 || d.bad() > size.intValue()) throw Problem.invalidField("bad", "Enter how many of the " + size + " were bad.");
             // The rest was never looked at, so a bad sample speaks against all of them.
@@ -159,7 +181,7 @@ class Quality {
             var job = production.jobs(order.id()).stream().filter(j -> j.id().equals(check.link("workOrderId"))).findFirst().orElseThrow(Problem::notFound);
             // The check has to count as decided before the steps are worked out again.
             db.execute("UPDATE manufacturing.work_order SET good = good - ?, scrapped = scrapped + ? WHERE id = ?::uuid", rework.add(scrap), scrap, job.id());
-            close(check, d, accept, rework, scrap, null);
+            close(check, d, accept, rework, scrap, back, null);
             if (scrap.signum() > 0) production.scrap(order, job, scrap, job.share(), d.reason(), d.note(), List.of());
             production.refresh(order);
             return null;
@@ -167,20 +189,22 @@ class Quality {
         var lots = lots(check);
         var reworkLots = chosen(check, lots, d.reworkLots(), rework, "reworkLots");
         var scrapLots = chosen(check, lots, d.scrapLots(), scrap, "scrapLots");
+        var backLots = chosen(check, lots, d.backLots(), back, "backLots");
         var warehouse = check.link("warehouseId");
         var item = check.link("itemId");
         var acceptLots = lots;
         if (workshop.tracking(item).equals("SERIAL")) {
-            if (reworkLots.stream().anyMatch(scrapLots::contains)) throw Problem.invalidField("scrapLots", "A number can only go one way.");
-            acceptLots = lots.stream().filter(l -> !reworkLots.contains(l) && !scrapLots.contains(l)).toList();
+            if (reworkLots.size() + scrapLots.size() + backLots.size() != java.util.stream.Stream.of(reworkLots, scrapLots, backLots).flatMap(List::stream).distinct().count()) throw Problem.invalidField("scrapLots", "A number can only go one way.");
+            acceptLots = lots.stream().filter(l -> !reworkLots.contains(l) && !scrapLots.contains(l) && !backLots.contains(l)).toList();
         }
         if (scrap.signum() > 0) workshop.scrap(doc(check), warehouse, item, scrap, scrapLots);
+        if (back.signum() > 0) sendBack(check, warehouse, item, back, backLots);
         if (rework.signum() > 0) made = production.rework(check, rework, reworkLots, d.note());
         if (accept.signum() > 0) {
             workshop.accept(doc(check), warehouse, item, accept, acceptLots);
             production.reserveWaiting(warehouse, List.of(item));
         }
-        close(check, d, accept, rework, scrap, made);
+        close(check, d, accept, rework, scrap, back, made);
         return made;
     }
 
@@ -214,8 +238,8 @@ class Quality {
         }
     }
 
-    private void close(Rec check, Decision d, BigDecimal accept, BigDecimal rework, BigDecimal scrap, UUID made) {
-        var values = new HashMap<String, Object>(Map.of("state", "DONE", "accepted", accept, "reworked", rework, "scrapped", scrap, "decidedById", Actor.current().userId(), "decidedOn", companies.get().today()));
+    private void close(Rec check, Decision d, BigDecimal accept, BigDecimal rework, BigDecimal scrap, BigDecimal back, UUID made) {
+        var values = new HashMap<String, Object>(Map.of("state", "DONE", "accepted", accept, "reworked", rework, "scrapped", scrap, "returned", back, "decidedById", Actor.current().userId(), "decidedOn", companies.get().today()));
         if (check.get("sampleSize") != null) values.put("foundBad", d.bad());
         values.put("reasonId", d.reason());
         if (d.note() != null && !d.note().isBlank()) values.put("note", d.note());
