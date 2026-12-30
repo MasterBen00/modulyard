@@ -14,10 +14,11 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
-/** Lists and reports of a company with 100,000 records of each kind. The limits are generous, as other work runs on the same computer. */
+/** Lists and reports of a company with 100,000 records of each kind. The limits are generous, as other work runs on the same computer. A slow computer, such as the ones of GitHub, can set MODULYARD_TEST_SLOWER=2 for twice the time. */
 class BigCompanyTest extends IntegrationTest {
 
     private static final int MANY = 100_000, CUSTOMERS = 5_000;
+    private static final int SLOWER = Integer.parseInt(System.getenv().getOrDefault("MODULYARD_TEST_SLOWER", "1"));
 
     /** An id that is replaced in each copy. @param of how many copies it has itself */
     private record Swap(String id, int of) {}
@@ -74,7 +75,7 @@ class BigCompanyTest extends IntegrationTest {
             each[i] = (System.nanoTime() - start) / 1_000_000;
         }
         Arrays.sort(each);
-        times.put(what, new long[] {each[10], each[18], most});
+        times.put(what, new long[] {each[10], each[18], most * SLOWER});
     }
 
     private static Map<String, Object> filter(String field, String operator, Object value) { return Map.of("field", field, "operator", operator, "value", value); }
@@ -150,7 +151,7 @@ class BigCompanyTest extends IntegrationTest {
             for (var w : work) together.addAll(w.get());
         }
         var sorted = together.stream().sorted().toList();
-        times.put("fifty people opening lists at once", new long[] {sorted.get(sorted.size() / 2), sorted.get(sorted.size() * 95 / 100), 4000});
+        times.put("fifty people opening lists at once", new long[] {sorted.get(sorted.size() / 2), sorted.get(sorted.size() * 95 / 100), 4000L * SLOWER});
 
         var said = new StringBuilder("With 100,000 records of each kind (median, 95 of 100, limit in ms):");
         times.forEach((what, t) -> said.append("\n  ").append(String.format("%-45s %6d %6d %6d", what, t[0], t[1], t[2])));

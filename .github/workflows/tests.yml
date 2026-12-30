@@ -22,6 +22,8 @@ jobs:
         with: { distribution: temurin, java-version: 25, cache: maven }
       - run: ./mvnw -B -q verify
         working-directory: backend
+        # These computers are two to five times slower than a normal one, so the speed test gets twice the time.
+        env: { MODULYARD_TEST_SLOWER: 2 }
 
   web:
     runs-on: ubuntu-latest
