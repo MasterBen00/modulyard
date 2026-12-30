@@ -27,6 +27,7 @@ export const kitFinderGroups = [
       { id: 'repair-shop', label: 'They bring things for us to repair' },
       { id: 'field-service', label: 'We go to them, to install, repair, or clean' },
       { id: 'construction', label: 'We build or renovate for them' },
+      { id: 'pharmacy', label: 'We hand out medicines' },
     ],
   },
   {
@@ -146,6 +147,12 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Price work and win it', reason: 'Construction builds a price from your price book and lets the client accept it on their phone.' },
       { label: 'Run the site and watch the cost', reason: 'Construction has day sheets, drawings, defects, and inspections, and shows where the cost of each project will end.' },
+    ],
+  },
+  'pharmacy': {
+    focuses: [
+      { label: 'Prescriptions with checks and labels', reason: 'Pharmacy compares each prescription with your own list and prints the labels.' },
+      { label: 'Controlled medicines, insurers and fridges', reason: 'Pharmacy keeps the book of controlled medicines, claims, and temperatures next to your stock and till.' },
     ],
   },
   courier: {

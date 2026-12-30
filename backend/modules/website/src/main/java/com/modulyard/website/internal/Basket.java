@@ -2,6 +2,7 @@ package com.modulyard.website.internal;
 
 import com.modulyard.accounting.Sums;
 import com.modulyard.catalogue.ItemLookup;
+import com.modulyard.catalogue.SaleGuard;
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.Problem;
@@ -50,8 +51,11 @@ class Basket {
 
     private final Extras extras;
     private final PickUp pickUp;
+    private final org.springframework.beans.factory.ObjectProvider<SaleGuard> guards;
 
-    Basket(PickUp pickUp, Extras extras, DSLContext db, Shop shop, ItemLookup items, Company.Current companies, org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.DeliveryPromise> promises) {
+    Basket(PickUp pickUp, Extras extras, DSLContext db, Shop shop, ItemLookup items, Company.Current companies, org.springframework.beans.factory.ObjectProvider<com.modulyard.platform.DeliveryPromise> promises,
+            org.springframework.beans.factory.ObjectProvider<SaleGuard> guards) {
+        this.guards = guards;
         this.pickUp = pickUp;
         this.extras = extras;
         this.promises = promises;
@@ -113,7 +117,8 @@ class Basket {
         if (sold == null) throw Problem.invalid("This is not for sale any more.");
         if (count(cart) >= MOST_LINES) throw Problem.invalid("Your basket is full. Please order this first.");
         var now = db.fetchOne("SELECT quantity FROM website.cart_line WHERE cart_id = ?::uuid AND item_id = ?::uuid", cart.id(), item);
-        quantity(sold, now == null ? quantity : quantity(sold, quantity).add(now.get(0, BigDecimal.class)));
+        var all = quantity(sold, now == null ? quantity : quantity(sold, quantity).add(now.get(0, BigDecimal.class)));
+        for (var why : SaleGuard.ask(guards, java.util.Map.of(item, all), SaleGuard.Where.STORE).values()) throw Problem.conflict(why);
         db.execute("INSERT INTO website.cart_line (company_id, cart_id, item_id, quantity) VALUES (?::uuid, ?::uuid, ?::uuid, ?) ON CONFLICT (company_id, cart_id, item_id) DO UPDATE SET quantity = cart_line.quantity + excluded.quantity",
                 Actor.current().requireCompany(), cart.id(), item, quantity);
         touch(cart);
@@ -247,6 +252,7 @@ class Basket {
             parcel |= !gift && !file;
             files |= file;
             var stock = shop.stock(site, item, sold.withoutStock(), quantity);
+            var refused = SaleGuard.ask(guards, java.util.Map.of(item, quantity), SaleGuard.Where.STORE).get(item);
             var group = items.get(item).taxGroup();
             var percent = group == null ? null : items.taxPercent(group, today).orElse(null);
             var full = quantity.multiply(price.amount()).setScale(decimals, RoundingMode.HALF_UP);
@@ -254,7 +260,7 @@ class Basket {
             if (gift) cards = cards.add(full);
             how.add(company.number(quantity) + " x " + sold.name() + " at " + shop.money(price.amount()) + " is " + shop.money(full) + ". " + String.join(". ", price.why()) + ".");
             raw.add(new Raw(sold, item, quantity, price.amount(), full, group, percent, stock.later(),
-                    stock.can() ? null : stock.left().signum() == 0 ? "This is sold out. Please take it out." : "Only " + company.number(stock.left()) + " left. Please lower the number.", gift));
+                    refused != null ? refused : stock.can() ? null : stock.left().signum() == 0 ? "This is sold out. Please take it out." : "Only " + company.number(stock.left()) + " left. Please lower the number.", gift));
         }
         // Money for money: a coupon does not make a gift card cheaper.
         final var discounted = cards;

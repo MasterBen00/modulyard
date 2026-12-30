@@ -144,6 +144,14 @@ Follow [Field service](6-services.md#field-service) and [Stock](5-stock.md#stock
 
 Follow [Construction](6-services.md#construction), [Projects](6-services.md#projects) and [Purchasing](5-stock.md#purchasing).
 
+## Pharmacy
+
+1. The **Pharmacy assistant** writes down prescriptions, makes them ready at the **Counter** and prints the labels.
+2. The **Pharmacist** keeps the medicines and what does not go together, answers what the checks found, and hands out controlled medicines.
+3. The **Accountant** makes claims under **Insurers** and follows their invoices.
+
+Follow [Pharmacy](6-services.md#pharmacy), [Stock and Purchasing](5-stock.md) and [Point of sale](4-sell.md).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -198,3 +206,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Repair shop | [Repair shop](6-services.md#repair-shop) |
 | Field service | [Field service](6-services.md#field-service) |
 | Construction | [Construction](6-services.md#construction) |
+| Pharmacy | [Pharmacy](6-services.md#pharmacy) |

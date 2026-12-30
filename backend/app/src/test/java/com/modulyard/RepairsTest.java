@@ -1,6 +1,6 @@
 package com.modulyard;
 
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 import static com.modulyard.RepairsDesk.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,15 +19,15 @@ class RepairsTest extends IntegrationTest {
         var r = new RepairsDesk(signUp("Counter"));
         r.tryTake("problem", " ").is(422);
         r.tryTake().is(422);
-        var job = r.take("111", "code", "2580", "things", List.of("Charger"), "checks", List.of(look("Touch", "BAD")), "signature", RentalDesk.PNG, "most", 50, "shelf", "A1");
+        var job = r.take("111", "code", "2580", "things", List.of("Charger"), "checks", List.of(look("Touch", "BAD")), "signature", Fill.PNG, "most", 50, "shelf", "A1");
         var v = r.values(JOB, job);
         assertThat(v.get("number").asString()).startsWith("JOB");
         assertThat(v.get("state").asString()).isEqualTo("RECEIVED");
         assertThat(v.get("total").asDecimal()).as("work and screen").isEqualByComparingTo("100");
         assertThat(texts(v.get("checks"), "text")).containsExactly("Touch", "Calls");
         assertThat(v.get("checks").get(0).get("before").asString()).isEqualTo("BAD");
-        assertThat(v.toString()).as("the code is on no list and in no history").doesNotContain("2580");
-        assertThat(r.owner.get("/api/records/" + JOB + "/" + job + "/history").body().toString()).doesNotContain("2580");
+        assertThat(said(v)).as("the code is on no list and in no history").doesNotContain("2580");
+        assertThat(said(r.owner.get("/api/records/" + JOB + "/" + job + "/history").body())).doesNotContain("2580");
         var about = r.about(job);
         assertThat(about.get("code").asString()).isEqualTo("2580");
         assertThat(about.get("needsYes").asBoolean()).isTrue();
@@ -179,7 +179,7 @@ class RepairsTest extends IntegrationTest {
         assertThat(mails(r.email, "Please collect your")).isEqualTo(1);
         assertThat(r.post(job, "return", "to", "Ada", "invoice", false).is(409).body().toString()).contains("to pay first");
         r.pay(job, 100).ok();
-        var invoice = r.post(job, "return", "to", "Ada", "invoice", true, "serviced", true, "signature", RentalDesk.PNG).ok().body().get("invoice").asString();
+        var invoice = r.post(job, "return", "to", "Ada", "invoice", true, "serviced", true, "signature", Fill.PNG).ok().body().get("invoice").asString();
         assertThat(r.values("accounting.invoice", invoice).get("total").asDecimal()).isEqualByComparingTo("100");
         var v = r.values(JOB, job);
         assertThat(v.get("state").asString()).isEqualTo("RETURNED");
@@ -254,7 +254,7 @@ class RepairsTest extends IntegrationTest {
         phone.post(url + "/find", with("number", asked.get("number").asString().toLowerCase(), "contact", "+880 170 555 1234")).ok();
         var page = r.page(job);
         phone.post(page + "/say", with("text", "Can I bring it at nine?")).ok();
-        phone.upload(page + "/photos", "glass.png", Base64.getDecoder().decode(RentalDesk.PNG)).ok();
+        phone.upload(page + "/photos", "glass.png", Base64.getDecoder().decode(Fill.PNG)).ok();
         phone.upload(page + "/photos", "notes.txt", "x".getBytes()).is(422);
         assertThat(r.about(job).get("unseen").asInt()).isEqualTo(2);
         r.post(job, "say", "text", "Yes, please", "open", true).ok();
@@ -267,7 +267,7 @@ class RepairsTest extends IntegrationTest {
         assertThat(r.state(job)).isEqualTo("RECEIVED");
 
         // A photo of ours is shown only when we say so, and a new address closes the old one.
-        var file = r.owner.upload("/api/files/of/" + JOB + "/" + job, "inside.png", Base64.getDecoder().decode(RentalDesk.PNG)).ok().body().get("id").asString();
+        var file = r.owner.upload("/api/files/of/" + JOB + "/" + job, "inside.png", Base64.getDecoder().decode(Fill.PNG)).ok().body().get("id").asString();
         r.post(job, "photos", "file", file, "moment", "BEFORE", "open", false).ok();
         assertThat(phone.get(page).ok().body().get("photos")).hasSize(1);
         var hidden = r.about(job).get("photos").valueStream().filter(p -> !p.get("open").asBoolean()).findFirst().orElseThrow().get("id").asString();

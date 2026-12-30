@@ -1,0 +1,72 @@
+{
+  "title": "Pharmacy",
+  "about": "Prescriptions with safety checks from your own list, labels, batches and expiry dates, the book of controlled medicines, claims to insurers, fridges, reminders and a page for each patient, next to a till and a store that refuse what needs a prescription.",
+  "modules": ["accounting", "pharmacy", "inventory", "purchasing", "pos", "website", "hr", "reports"],
+  "samples": ["Bright Studio"],
+  "roles": [
+    {
+      "name": "Pharmacist",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "contacts.contact.archive": "NONE",
+        "catalogue.*.view": "ALL",
+        "pharmacy.*": "ALL",
+        "pharmacy.settings.*": "NONE",
+        "inventory.*": "ALL",
+        "inventory.settings.*": "NONE",
+        "purchasing.*": "ALL",
+        "purchasing.settings.*": "NONE",
+        "pos.*": "ALL",
+        "pos.settings.*": "NONE",
+        "accounting.payment.*": "ALL",
+        "accounting.payment.archive": "NONE"
+      }
+    },
+    {
+      "name": "Pharmacy assistant",
+      "permissions": {
+        "contacts.contact.view": "ALL",
+        "contacts.contact.create": "ALL",
+        "contacts.contact.edit": "ALL",
+        "catalogue.*.view": "ALL",
+        "pharmacy.*.view": "ALL",
+        "pharmacy.patient.create": "ALL",
+        "pharmacy.patient.edit": "ALL",
+        "pharmacy.prescriber.create": "ALL",
+        "pharmacy.prescription.create": "ALL",
+        "pharmacy.prescription.edit": "ALL",
+        "pharmacy.fill.edit": "ALL",
+        "pharmacy.fill.give": "ALL",
+        "pharmacy.money.change": "ALL",
+        "pharmacy.request.edit": "ALL",
+        "accounting.payment.view": "ALL",
+        "inventory.*.view": "ALL",
+        "inventory.receipt.*": "ALL",
+        "pos.*": "ALL",
+        "pos.settings.*": "NONE"
+      }
+    },
+    {
+      "name": "Accountant",
+      "permissions": {
+        "contacts.contact.*": "ALL",
+        "catalogue.*.view": "ALL",
+        "accounting.*": "ALL",
+        "pharmacy.plan.view": "ALL",
+        "pharmacy.claim.*": "ALL",
+        "pharmacy.reports.see": "ALL",
+        "purchasing.*.view": "ALL",
+        "inventory.*.view": "ALL",
+        "pos.*.view": "ALL"
+      }
+    }
+  ],
+  "shortcuts": [
+    { "to": "/pharmacy/counter", "title": "Counter", "icon": "i-lucide-store", "permission": "pharmacy.fill.view" },
+    { "to": "/r/pharmacy.prescription", "title": "Prescriptions", "icon": "i-lucide-scroll-text", "permission": "pharmacy.prescription.view" },
+    { "to": "/r/pharmacy.patient", "title": "Patients", "icon": "i-lucide-user-round", "permission": "pharmacy.patient.view" },
+    { "to": "/r/pharmacy.medicine", "title": "Medicines", "icon": "i-lucide-pill", "permission": "pharmacy.medicine.view" },
+    { "to": "/r/pharmacy.claim", "title": "Claims", "icon": "i-lucide-file-stack", "permission": "pharmacy.claim.view" },
+    { "to": "/pharmacy/fridges", "title": "Temperatures", "icon": "i-lucide-thermometer-snowflake", "permission": "pharmacy.fridge.view" }
+  ]
+}

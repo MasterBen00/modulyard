@@ -1,7 +1,7 @@
 package com.modulyard;
 
 import static com.modulyard.Fill.add;
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 import static com.modulyard.RepairsDesk.*;
 
 import java.util.List;
@@ -13,7 +13,7 @@ class RepairsFill implements Fill {
     @Override
     public void fill(IntegrationTest.Browser owner) {
         var r = new RepairsDesk(owner);
-        var job = r.take("111", "code", "1234", "signature", RentalDesk.PNG, "checks", List.of(look("Touch", "BAD")));
+        var job = r.take("111", "code", "1234", "signature", Fill.PNG, "checks", List.of(look("Touch", "BAD")));
         r.post(job, "yes", "by", "Ada").ok();
         r.post(job, "parts").ok();
         r.post(job, "start").ok();

@@ -1,6 +1,6 @@
 package com.modulyard;
 
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -44,9 +44,5 @@ class RestaurantDesk {
         var all = new java.util.ArrayList<String>();
         for (var t : values(RESERVATION, reservation).get("tables")) all.add(t.get("tableId").asString());
         return all;
-    }
-    static String account(IntegrationTest.Browser owner) {
-        owner.post("/api/accounting/setup", Map.of("template", "bangladesh"));
-        return owner.post("/api/records/accounting.account/find", Map.of("filters", List.of(Map.of("field", "code", "operator", "is", "value", "1000")))).ok().body().get("rows").get(0).get("id").asString();
     }
 }

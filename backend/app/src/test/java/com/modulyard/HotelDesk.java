@@ -1,6 +1,6 @@
 package com.modulyard;
 
-import static com.modulyard.RentalDesk.with;
+import static com.modulyard.Fill.with;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -51,7 +51,7 @@ class HotelDesk {
     }
     JsonNode bill(String type, String id) { return owner.get("/api/accounting/running/" + type + "/" + id).ok().body(); }
     BigDecimal charged(String type, String id) { return new BigDecimal(bill(type, id).get("charged").asString()); }
-    void pay(String id, Object amount) { owner.post("/api/accounting/running/" + STAY + "/" + id + "/payments", with("amount", amount, "accountId", RestaurantDesk.account(owner), "method", "CASH")).ok(); }
+    void pay(String id, Object amount) { owner.post("/api/accounting/running/" + STAY + "/" + id + "/payments", with("amount", amount, "accountId", Fill.account(owner), "method", "CASH")).ok(); }
     /** Moves a stay into the past, as if some nights had gone by. */
     void past(String id, int days) {
         IntegrationTest.everything().sql("UPDATE hotel.taken SET during = daterange(lower(during) - " + days + ", upper(during) - " + days + ") WHERE reservation_id = ?::uuid").param(id).update();

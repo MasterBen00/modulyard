@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy)
 
 ## Projects
 
@@ -158,5 +158,20 @@ Orders and bills are at the [till](4-sell.md#point-of-sale). [All about the rest
 Subcontractors, money that clients hold back, and tasks are in [Projects](#projects).
 
 [All about construction](../modules/33-construction.md).
+
+## Pharmacy
+
+**Before you begin.** The app knows nothing about medicines by itself. It compares only what your pharmacist wrote down under **Substances**, **Medicines** and **Not together**, and never takes the place of a pharmacist.
+
+1. In **Medicines**, choose an item, who may get it, and what works in it.
+2. Add a **Patient** with the day of birth and the answer about allergies.
+3. Write down the **Prescription** and press **Make it ready**. It opens at the **Counter**.
+4. The pharmacist answers what the checks found and presses **Everything is right**. The goods leave the shelf, and the patient gets an email that names no medicine.
+5. Print the labels. When the patient comes, press **Hand it out**.
+6. For an insurer, open it under **Insurers** and press **Make a claim**. Send the claim, and an invoice is started.
+
+Count controlled medicines under **Controlled medicines**, and write down fridges under **Temperatures**. Patients see their own page after their day of birth; you find its address beside the patient.
+
+[All about pharmacy](../modules/34-pharmacy.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

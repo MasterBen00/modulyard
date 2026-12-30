@@ -53,6 +53,10 @@
     </dependency>
     <dependency>
       <groupId>com.modulyard</groupId>
+      <artifactId>modulyard-pharmacy</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modulyard</groupId>
       <artifactId>modulyard-learning</artifactId>
     </dependency>
     <dependency>

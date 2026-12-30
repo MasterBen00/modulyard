@@ -92,6 +92,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Builders, contractors, and renovation companies',
     firstTask: 'Open Building sites, choose the two houses, and look at the drawing with its defects and at Budget and cost.',
   },
+  'pharmacy': {
+    name: 'Corner Pharmacy', folder: 'corner-pharmacy', flow: 'Prescription → Check → Label → Hand out',
+    audience: 'Pharmacies and dispensaries',
+    firstTask: 'Open Counter, choose Nora Fields, and look at what the checks found.',
+  },
 };
 
 export function getKitExample(id: string) {
