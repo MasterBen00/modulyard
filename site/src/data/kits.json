@@ -464,5 +464,82 @@
       "Accountant"
     ],
     "icon": "Car"
+  },
+  {
+    "id": "farm",
+    "title": "Farm",
+    "description": "Fields and what grows on them through the year, a work diary that takes seed and sprays from the stock, waiting times before a harvest, harvests as batches with their cost and a page for buyers, and animals with their family, weight, medicines, milk and eggs, next to stock, sales and accounting.",
+    "modules": [
+      "accounting",
+      "farm",
+      "inventory",
+      "purchasing",
+      "sales",
+      "assets",
+      "hr",
+      "website",
+      "reports"
+    ],
+    "roles": [
+      "Farm worker",
+      "Animal keeper",
+      "Farm manager",
+      "Accountant"
+    ],
+    "icon": "Tractor"
+  },
+  {
+    "id": "law-office",
+    "title": "Law office",
+    "description": "Open matters with a conflict check, keep court dates, record time and expenses, issue bills, and hold client money apart from office money. Clients get a link to sign an engagement letter and see shared files and dates.",
+    "modules": [
+      "accounting",
+      "law",
+      "reports"
+    ],
+    "roles": [
+      "Lawyer",
+      "Assistant",
+      "Office manager",
+      "Accountant"
+    ],
+    "icon": "Scale"
+  },
+  {
+    "id": "laundry",
+    "title": "Laundry",
+    "description": "A fast counter, numbered garment tags, machine loads, collection and delivery rounds, prepaid packages, claims and monthly linen bills.",
+    "modules": [
+      "contacts",
+      "catalogue",
+      "accounting",
+      "laundry",
+      "reports"
+    ],
+    "roles": [
+      "Counter",
+      "Laundry worker",
+      "Driver",
+      "Laundry manager",
+      "Accountant"
+    ],
+    "icon": "WashingMachine"
+  },
+  {
+    "id": "storage-rooms",
+    "title": "Storage",
+    "description": "A plan of all rooms, contracts signed online, rent that bills itself, deposits, access codes for the gate, late payers one step at a time, and boxes that you keep for others.",
+    "modules": [
+      "accounting",
+      "storerooms",
+      "reports"
+    ],
+    "roles": [
+      "Front desk",
+      "Caretaker",
+      "Store manager",
+      "Accountant"
+    ],
+    "icon": "Warehouse"
   }
 ]

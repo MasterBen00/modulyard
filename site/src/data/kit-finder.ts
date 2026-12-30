@@ -31,6 +31,10 @@ export const kitFinderGroups = [
       { id: 'events', label: 'We sell tickets for events' },
       { id: 'charity', label: 'We collect gifts and help people' },
       { id: 'car-workshop', label: 'We repair cars' },
+      { id: 'farm', label: 'We grow food or keep animals' },
+      { id: 'law-office', label: 'We are a law office' },
+      { id: 'laundry', label: 'We run a laundry or dry cleaner' },
+      { id: 'storage-rooms', label: 'We rent out storage rooms' },
     ],
   },
   {
@@ -174,6 +178,30 @@ export const kitFinderProfiles: Record<FinderKit, FinderProfile> = {
     focuses: [
       { label: 'Lifts and online booking', reason: 'Car workshop plans each lift, and lets customers book only free time.' },
       { label: 'Checks with photos', reason: 'Car workshop shows owners what you found, and puts their yes into the repair.' },
+    ],
+  },
+  'farm': {
+    focuses: [
+      { label: 'Fields and harvests', reason: 'Farm plans each field, keeps the diary, and shows what one kilo cost.' },
+      { label: 'Animals', reason: 'Farm keeps a card for each animal, with medicines, births, milk and eggs.' },
+    ],
+  },
+  'law-office': {
+    focuses: [
+      { label: 'Matters and court dates', reason: 'Law office checks for conflicts, counts deadlines and shows the court week.' },
+      { label: 'Time, bills and client money', reason: 'Law office turns time into bills, and keeps client money apart from yours.' },
+    ],
+  },
+  'laundry': {
+    focuses: [
+      { label: 'Counter and tags', reason: 'Laundry takes orders, prints a tag for each piece and shows where it is.' },
+      { label: 'Rounds and hotel linen', reason: 'Laundry plans collection rounds, and counts and bills linen for hotels and restaurants.' },
+    ],
+  },
+  'storage-rooms': {
+    focuses: [
+      { label: 'Rooms and contracts', reason: 'Storage shows the plan of the rooms, and lets people rent and sign online.' },
+      { label: 'Goods kept for others', reason: 'Storage counts pallets and boxes, and sends them back or destroys them when asked.' },
     ],
   },
   courier: {

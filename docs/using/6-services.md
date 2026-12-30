@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets) · [Charity](#charity) · [Car workshop](#car-workshop) · [Farm](#farm) · [Law office](#law-office) · [Laundry](#laundry) · [Storage for others](#storage-for-others)
 
 ## Projects
 
@@ -216,5 +216,66 @@ Once a year, send all givers their statement under **Statements and tax**.
 To take bookings online, show the page in the settings and put its address on your website.
 
 [All about car workshop](../modules/37-garage.md).
+
+## Farm
+
+1. In **Farm settings**, choose hectares, acres or square metres, the store of the farm, and what one hour of work costs.
+2. Under **Fields**, add your fields, greenhouses, pastures and barns.
+3. Under **Sprays and medicines**, write down what the labels say: how much, how often, and how long to wait.
+4. Under **Crops**, add each crop with its days, the usual harvest and the usual work.
+5. Under **Plantings**, plan what grows where. Its work appears in the diary by itself.
+6. On **Farm today**, press **Done** when work is done, and **Harvest** when something comes in.
+7. Under **Groups of animals**, add your animals, with a card for each one or only a number.
+8. Print the label of a harvest. Its code shows buyers where it grew.
+
+Sell the harvest as you sell other goods: it is in the stock.
+
+[All about farm](../modules/38-farm.md).
+
+## Law office
+
+1. In **Law office settings**, choose working days, holidays, how minutes are rounded, and the usual hourly rate.
+2. Add **Deadline rules** and **Letter templates**.
+3. Add a **Matter** with the client and the other side, and press **Check for conflicts**.
+4. Tick the opening checklist and move the matter to **Open**.
+5. Make the engagement letter and press **Send for signature**. The client signs it on their own page.
+6. Add hearings and deadlines. They appear in the **Court week**.
+7. Start the timer when you work on the matter, or add time by hand.
+8. Under **Bills**, make a draft from the time and expenses, and issue the invoice.
+9. Under **Client money**, write down what came in. A second person approves what goes out.
+10. At the end of each month, open **Compare client money** and enter the balance of the bank.
+
+Keep client money in a bank account of its own.
+
+[All about law office](../modules/39-law.md).
+
+## Laundry
+
+1. In **Laundry prices**, add what a shirt, a dress or a kilo costs.
+2. In **Laundry settings**, choose the open days, how many pieces you finish in a day, and the steps of the work.
+3. Open **Take an order**, choose the customer and add the pieces. Print the ticket and the tags.
+4. In **Scan laundry**, scan a tag to bring a piece to its next step.
+5. Under **Machine loads**, choose a program and scan the pieces that go in.
+6. Put a finished piece on a rail. The customer gets a message when all of the order is ready.
+7. At the counter, take the money and scan the pieces that leave.
+8. An order taken by mistake: open it and choose **Cancel order**, as long as no work began.
+9. For collection at home, add **Collection windows** and put the visits on a round.
+10. For a hotel, add a **Linen contract**, count what comes and goes, and post the bill of the month.
+
+[All about laundry](../modules/40-laundry.md).
+
+## Storage for others
+
+1. Under **Houses**, add your house with its address, hours, terms, and the days for reminders and blocking.
+2. Add the **Floors** and **Rooms**, each room with its size, price and deposit.
+3. Open **Plan of the rooms**, click a free room and rent it to a customer.
+4. Open the contract. The first bill, the code for the door and the address of the customer's own page are there.
+5. Turn on **Offer rooms online** in the house to let people rent and sign by themselves.
+6. Rent is billed by itself on the first of the month.
+7. Look at **Storage today** every morning for who comes, who leaves and who is late.
+8. When somebody leaves, choose **Check the room and end** on the contract. What is owed comes out of the deposit.
+9. For boxes that you keep, add **Kept goods** and print the labels. Customers ask for them back on their own page.
+
+[All about storage for others](../modules/41-storerooms.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

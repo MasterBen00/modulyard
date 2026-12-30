@@ -19,6 +19,9 @@ class CatalogueFill implements Fill {
         add(owner, "catalogue.item", Map.of("name", "Set", "kind", "BUNDLE", "state", "ACTIVE", "unitId", piece, "parts", List.of(Map.of("itemId", part, "quantity", 2))));
         add(owner, "catalogue.tax_group", Map.of("name", "Tax", "rates", List.of(Map.of("startsOn", "2026-01-01", "percent", 5))));
         add(owner, "catalogue.price_list", Map.of("name", "List", "customers", List.of(Map.of("contactId", customer)), "rules", List.of(Map.of("itemId", part, "price", 5))));
+        // Only the website asks to hear about changes. Without it both tables would stay empty.
+        IntegrationTest.everything().sql("INSERT INTO catalogue.follow VALUES (?) ON CONFLICT DO NOTHING").param(owner.companyId()).update();
+        IntegrationTest.everything().sql("INSERT INTO catalogue.change (company_id, item_id) VALUES (?, ?::uuid)").params(owner.companyId(), part).update();
     }
 
     private static Map<String, Object> with(Object... pairs) {
