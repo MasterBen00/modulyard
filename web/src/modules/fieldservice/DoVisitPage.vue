@@ -43,7 +43,7 @@ const number = (s: string) => (s.trim() ? s.trim().replace(',', '.') : null)
 async function use() { if (await form.submit(() => post(`${path}/used`, { itemId: part.other ? null : part.item, text: part.text, quantity: number(part.quantity), price: part.other ? number(part.price) ?? 0 : null, lots: part.lots.split(',').map((x) => x.trim()).filter(Boolean) }))) { dialog.value = ''; await refresh() } }
 const moment = ref('BEFORE')
 watch(state, (s) => { if (s === 'WORKING') moment.value = 'AFTER' })
-const photos = (files: File[]) => act(async () => { for (const f of files) { const body = new FormData(); body.append('file', f); const file = (await post<{ id: string }>(`/api/files/of/fieldservice.visit/${id}`, body)).id; await post(`${path}/photos`, { file, moment: moment.value, open: true }) } }, 'Saved')
+const photos = (files: File[]) => act(async () => { for (const f of files) { const body = new FormData(); body.append('file', f); body.append('moment', moment.value); body.append('open', 'true'); await post(`${path}/photos`, body) } }, 'Saved')
 const by = ref('')
 const signature = ref<string | null>(null)
 function agree() { by.value = a.value?.person || a.value?.contact || ''; signature.value = null; show('yes') }

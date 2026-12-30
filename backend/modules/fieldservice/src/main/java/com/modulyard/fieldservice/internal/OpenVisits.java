@@ -12,7 +12,6 @@ import com.modulyard.platform.FileContents;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.Throttle;
 import com.modulyard.platform.records.Rec;
-import com.modulyard.platform.records.RecordFiles;
 import com.modulyard.platform.records.Records;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
@@ -69,10 +68,9 @@ class OpenVisits {
     private final FieldController inside;
     private final RunningBills bills;
     private final Visitors visitors;
-    private final RecordFiles recordFiles;
     private final FileContents files;
 
-    OpenVisits(DSLContext db, TransactionTemplate transaction, Company.Current companies, Records records, Settings settings, Throttle throttle, Visits visits, FieldController inside, RunningBills bills, Visitors visitors, RecordFiles recordFiles, FileContents files) {
+    OpenVisits(DSLContext db, TransactionTemplate transaction, Company.Current companies, Records records, Settings settings, Throttle throttle, Visits visits, FieldController inside, RunningBills bills, Visitors visitors, FileContents files) {
         this.db = db;
         this.transaction = transaction;
         this.companies = companies;
@@ -83,7 +81,6 @@ class OpenVisits {
         this.inside = inside;
         this.bills = bills;
         this.visitors = visitors;
-        this.recordFiles = recordFiles;
         this.files = files;
     }
 
@@ -216,15 +213,8 @@ class OpenVisits {
         throttle.use("visit photo", request.getRemoteAddr(), 30);
         act(company, key, request, v -> {
             if (!Visits.OPEN.contains(v.text("state"))) throw Problem.conflict("This visit is over.");
-            if (file.getSize() > 15_000_000) throw Problem.invalidField("file", "Use a photo of at most 15 MB.");
             if (db.fetchSingle("SELECT count(*) FROM fieldservice.photo WHERE visit_id = ?::uuid AND moment = 'CUSTOMER'", v.id()).get(0, Integer.class) >= 10) throw Problem.conflict("You sent ten photos already.");
-            var name = String.valueOf(file.getOriginalFilename());
-            if (!name.toLowerCase().matches(".*\\.(jpg|jpeg|png|webp|gif)")) throw Problem.invalidField("file", "Choose a photo.");
-            try {
-                inside.photo(v.id(), recordFiles.add(VISIT, v.id(), name, file.getBytes()), "CUSTOMER", true);
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
+            inside.photo(v.id(), inside.picture(v.id(), file), "CUSTOMER", true);
             visits.event(v.id(), "FROM", "Sent a photo", true);
         });
     }

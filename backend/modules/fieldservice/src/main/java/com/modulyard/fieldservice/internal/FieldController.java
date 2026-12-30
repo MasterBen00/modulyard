@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** What the screens of field service need besides the usual lists and forms. */
 @RestController
@@ -50,7 +51,6 @@ class FieldController {
     record Say(String text, boolean open) {}
     record Id(UUID id) {}
     record Check(String result, String note) {}
-    record NewPhoto(UUID file, String moment, boolean open) {}
     record Show(boolean open) {}
     record Used(UUID itemId, String text, BigDecimal quantity, BigDecimal price, List<String> lots) {}
     record Event(UUID id, OffsetDateTime at, String kind, String text, String who, boolean open, boolean fresh) {}
@@ -265,12 +265,22 @@ class FieldController {
     @PostMapping("/visits/{id}/say") void say(@PathVariable UUID id, @RequestBody Say s) { either(); visits.say(visit(id), s.text(), s.open()); }
     @PostMapping("/visits/{id}/seen") void seen(@PathVariable UUID id) { either(); visits.seen(visit(id).id()); }
     @PostMapping("/visits/{id}/photos")
-    void addPhoto(@PathVariable UUID id, @RequestBody NewPhoto p) {
+    void addPhoto(@PathVariable UUID id, @RequestParam MultipartFile file, @RequestParam String moment, @RequestParam(defaultValue = "false") boolean open) {
         either();
         visit(id);
-        if (p.moment() == null || !p.moment().matches("BEFORE|WORK|AFTER")) throw Problem.invalidField("moment", "Choose when.");
-        if (db.fetchOne("SELECT 1 FROM platform.stored_file WHERE id = ?::uuid AND record_type = ? AND record_id = ?::uuid AND content_type LIKE 'image/%'", p.file(), VISIT, id) == null) throw Problem.notFound();
-        photo(id, p.file(), p.moment(), p.open());
+        if (!moment.matches("BEFORE|WORK|AFTER")) throw Problem.invalidField("moment", "Choose when.");
+        photo(id, picture(id, file), moment, open);
+    }
+    /** Whoever is there may add photos without the right to change the visit. */
+    UUID picture(UUID visit, MultipartFile file) {
+        if (file.getSize() > 15_000_000) throw Problem.invalidField("file", "Use a photo of at most 15 MB.");
+        var name = String.valueOf(file.getOriginalFilename());
+        if (!name.toLowerCase().matches(".*\\.(jpg|jpeg|png|webp|gif)")) throw Problem.invalidField("file", "Choose a photo.");
+        try {
+            return files.add(VISIT, visit, name, file.getBytes());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
     void photo(UUID visit, UUID file, String moment, boolean open) { db.execute("INSERT INTO fieldservice.photo (company_id, visit_id, file_id, moment, open) VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), visit, file, moment, open); }
     private void sign(UUID visit, String picture) {

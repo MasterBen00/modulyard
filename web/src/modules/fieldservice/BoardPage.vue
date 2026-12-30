@@ -113,7 +113,7 @@ const picked = ref<Card[]>([])
             </td></tr></tbody></table>
       </div>
 
-      <div v-else class="panel overflow-x-auto" tabindex="0" role="region" aria-label="The day"><div class="min-w-[48rem]">
+      <div v-else class="panel overflow-x-auto" tabindex="0" role="region" aria-label="The day"><div :style="{ minWidth: `${Math.max(48, 9 + marks.length * 3.5)}rem` }">
         <div class="flex border-b border-line text-xs text-quiet"><span class="w-36 shrink-0 p-2">{{ formatDate(first) }}</span><div class="relative h-8 flex-1"><span v-for="m in marks" :key="m" class="absolute top-2 pl-1" :style="{ left: place(m, m).left }">{{ clockOf(m) }}</span></div></div>
         <div v-for="l in lanes" :key="l.w.id" class="flex border-b border-line last:border-0"><div class="w-36 shrink-0 p-2"><p class="font-medium">{{ l.w.name }}</p><p class="text-xs text-quiet">{{ l.works ? time(l.minutes) : 'Does not work' }}{{ l.w.area ? `, ${l.w.area}` : '' }}</p></div>
           <div class="relative flex-1 transition-colors" :class="[!l.works && 'bg-canvas', over === l.w.id && 'bg-brand/10']" :style="{ height: `${l.rows * 64 + 8}px` }" :aria-label="`Day of ${l.w.name}`" role="group" @dragover="dragged && ($event.preventDefault(), (over = l.w.id))" @dragleave="over === l.w.id && (over = '')" @drop.prevent="dropDay(l.w, $event)">

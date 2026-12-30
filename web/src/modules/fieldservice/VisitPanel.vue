@@ -40,7 +40,7 @@ const secret = ref(false)
 async function say() { if (await act(() => post(`${path}/say`, { text: words.value, open: !secret.value }), secret.value ? 'Written down' : a.value?.email ? 'Sent' : 'Shown on the page of the visit')) words.value = '' }
 const moment = ref('BEFORE')
 const shown = ref(true)
-const photos = (files: File[]) => act(async () => { for (const f of files) { const body = new FormData(); body.append('file', f); const file = (await post<{ id: string }>(`/api/files/of/fieldservice.visit/${props.record.id}`, body)).id; await post(`${path}/photos`, { file, moment: moment.value, open: shown.value }) } })
+const photos = (files: File[]) => act(async () => { for (const f of files) { const body = new FormData(); body.append('file', f); body.append('moment', moment.value); body.append('open', String(shown.value)); await post(`${path}/photos`, body) } })
 const toggle = (p: Photo) => act(() => put(`${path}/photos/${p.id}`, { open: !p.open }), p.open ? 'Hidden from the customer' : 'The customer sees it')
 const copy = () => attempt(() => navigator.clipboard.writeText(a.value!.page!), 'Copied')
 const renew = () => act(() => post(`${path}/new-page`), 'The old address does not work any more')
