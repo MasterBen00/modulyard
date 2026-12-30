@@ -339,6 +339,62 @@ jobs:
           node dev.mjs full
           node dev.mjs e2e car-workshop-kit.spec.ts --workers=1
 
+  farm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Farm kit and rehearse a season
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-farm" --name "Farm Release Check" --kit farm
+          cd "$RUNNER_TEMP/modulyard-farm"
+          node dev.mjs full
+          node dev.mjs e2e farm-kit.spec.ts --workers=1
+
+  law-office:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Law office kit and rehearse a week
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-law-office" --name "Law Release Check" --kit law-office
+          cd "$RUNNER_TEMP/modulyard-law-office"
+          node dev.mjs full
+          node dev.mjs e2e law-office-kit.spec.ts --workers=1
+
+  laundry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Laundry kit and rehearse a day
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-laundry" --name "Laundry Release Check" --kit laundry
+          cd "$RUNNER_TEMP/modulyard-laundry"
+          node dev.mjs full
+          node dev.mjs e2e laundry-kit.spec.ts --workers=1
+
+  storage-rooms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - name: Build the Storage kit and rehearse a month
+        run: |
+          node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-storage-rooms" --name "Storage Release Check" --kit storage-rooms
+          cd "$RUNNER_TEMP/modulyard-storage-rooms"
+          node dev.mjs full
+          node dev.mjs e2e storage-rooms-kit.spec.ts --workers=1
+
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 15

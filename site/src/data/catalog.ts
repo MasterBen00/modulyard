@@ -137,6 +137,18 @@ export const modules = [
   module('garage', 'Car workshop', 'Operations', 'Car',
     'Plan your lifts, check cars with photos, and keep tyres and courtesy cars in order.',
     ['Give each car a lift and an hour, never two at once.', 'Let customers book online, only when a lift is free for long enough.', 'Check a car on a phone with photos, and let the owner say yes, later or no.', 'Keep what was put off, and ask again at the right time.', 'Know where each set of tyres stands, and when an inspection is due.', 'Lend courtesy cars with a signed agreement, and charge what is missing.']),
+  module('farm', 'Farm', 'Operations', 'Tractor',
+    'Plan your fields, keep a work diary, and follow each harvest and each animal.',
+    ['See each field through the year, and what is free.', 'Let a crop bring its own tasks, with seed and sprays from the stock.', 'Know when you may harvest, go into the field, or use the milk again.', 'Bring a harvest into the stock as a batch, with what it cost.', 'Show buyers where it grew, with a code on the box.', 'Keep a card for each animal: family, weight, medicines and births.']),
+  module('law', 'Law office', 'Operations', 'Scale',
+    'Open matters after a conflict check, never miss a court date, and keep client money apart.',
+    ['Check each new client against everybody the office ever met.', 'Keep a confidential matter for its own team, also in search and reports.', 'Count deadlines in working days, and let a second person confirm the critical ones.', 'Record time with a timer, and turn it into one bill.', 'Hold client money apart, with two people for every payment.', 'Let clients sign, read shared papers and send files on their own page.']),
+  module('laundry', 'Laundry', 'Operations', 'WashingMachine',
+    'Tag every piece, know where it hangs, and hand it out only when it is ready and paid.',
+    ['Take an order in seconds, priced per piece or per kilo.', 'Print a numbered tag for every piece and follow it by scanning.', 'Fill machines by program, and stop a piece that cannot take the heat.', 'Promise only days that still have room.', 'Sell prepaid packages, and handle claims with a decision on record.', 'Collect and deliver in rounds, and count linen for hotels every month.']),
+  module('storerooms', 'Storage for others', 'Operations', 'Warehouse',
+    'Rent out rooms by the month, let people in with their own code, and bill them all at once.',
+    ['See on a plan which rooms are free, rented or late with paying.', 'Let people rent, sign and pay on your website in one go.', 'Give each person a code for the door, and block it when a bill stays open.', 'Bill every contract of the month with one button.', 'Hold deposits apart and use them only for what is owed.', 'Keep pallets and boxes for others, with labels and orders to send them back.']),
 ];
 
 export const kits = kitsData;

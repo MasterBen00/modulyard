@@ -41,6 +41,12 @@
     "catalogue",
     "accounting"
   ],
+  "farm": [
+    "inventory",
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
   "fieldservice": [
     "contacts",
     "catalogue",
@@ -75,6 +81,15 @@
   "inventory": [
     "contacts",
     "catalogue",
+    "accounting"
+  ],
+  "laundry": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "law": [
+    "contacts",
     "accounting"
   ],
   "learning": [
@@ -145,6 +160,11 @@
     "accounting"
   ],
   "school": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "storerooms": [
     "contacts",
     "catalogue",
     "accounting"

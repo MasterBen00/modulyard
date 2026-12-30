@@ -4,8 +4,11 @@ import static com.modulyard.FieldDesk.*;
 import static com.modulyard.Fill.add;
 import static com.modulyard.Fill.with;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+/** Comes first: it takes parts from the store that a company gets first. */
+@Order(1)
 @Component
 class FieldFill implements Fill {
 

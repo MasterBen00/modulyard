@@ -20,11 +20,6 @@ class OwnCalendarTest extends IntegrationTest {
 
     private void connect(Browser owner) { owner.post("/api/connections", Map.of("connector", "fake-calendar", "settings", Map.of("account", "a", "key", "k"))).ok(); }
 
-    static void signIn(Browser who) {
-        var state = who.post("/api/own-calendar/sign-in").ok().body().get("url").asString().replaceAll(".*state=([^&]+).*", "$1");
-        who.post("/api/own-calendar/signed-in", Map.of("state", state, "code", "practice")).ok();
-    }
-
     private void look(Browser who) {
         who.post("/api/own-calendar/now").ok();
         worker.runWaiting();
@@ -53,7 +48,7 @@ class OwnCalendarTest extends IntegrationTest {
         var ten = day.atTime(10, 0).atZone(zone).toOffsetDateTime();
         var dentist = practice("put", Map.of("from", ten.toString(), "to", ten.plusHours(1).toString()), "dentist " + owner.companyId()).get("id");
 
-        signIn(owner);
+        Practice.calendar(owner);
         worker.runWaiting();
         var mine = owner.get("/api/own-calendar").ok().body();
         assertThat(mine.get("service").asString()).contains("Practice");

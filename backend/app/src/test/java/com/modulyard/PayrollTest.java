@@ -802,12 +802,12 @@ class PayrollTest extends IntegrationTest {
     void theHelperNeverReadsWages() {
         var owner = signUp("Private wages");
         owner.post("/api/connections", Map.of("connector", "fake-ai", "settings", Map.of("account", "a", "key", "k", "monthlyLimit", "5"))).ok();
-        assertThat(HelperTest.ask(owner, null, "use find {\"type\": \"payroll.payslip\"}").toString()).contains("This is private");
-        assertThat(HelperTest.ask(owner, null, "use report {\"key\": \"payroll.register\"}").toString()).contains("This is private");
-        assertThat(HelperTest.ask(owner, null, "use list_reports {}").toString()).contains("accounting.").doesNotContain("payroll.");
-        var one = HelperTest.ask(owner, null, "use list_reports {\"search\": \"Trial balance\"}").toString();
+        assertThat(Practice.ask(owner, null, "use find {\"type\": \"payroll.payslip\"}").toString()).contains("This is private");
+        assertThat(Practice.ask(owner, null, "use report {\"key\": \"payroll.register\"}").toString()).contains("This is private");
+        assertThat(Practice.ask(owner, null, "use list_reports {}").toString()).contains("accounting.").doesNotContain("payroll.");
+        var one = Practice.ask(owner, null, "use list_reports {\"search\": \"Trial balance\"}").toString();
         assertThat(one).contains("questions").doesNotContain("payroll.").doesNotContain("This answer was cut");
-        assertThat(HelperTest.ask(owner, null, "use list_reports {}").toString()).doesNotContain("This answer was cut");
+        assertThat(Practice.ask(owner, null, "use list_reports {}").toString()).doesNotContain("This answer was cut");
     }
 
     @Test

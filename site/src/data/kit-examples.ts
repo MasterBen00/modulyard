@@ -112,6 +112,26 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Garages, tyre shops, van and motorcycle workshops',
     firstTask: 'Open Workshop today, choose the check of the Golf, and open its page as the owner.',
   },
+  'farm': {
+    name: 'Willow Farm', folder: 'willow-farm', flow: 'Sow → Diary → Harvest → Page for buyers',
+    audience: 'Fruit, vegetable and grain farms, greenhouses, dairy, eggs and livestock',
+    firstTask: 'Open Farm today, write down the work that is due, and bring in a harvest.',
+  },
+  'law-office': {
+    name: 'Hill Street Law', folder: 'hill-street-law', flow: 'Conflict check → Letter signed → Dates and time → Bill',
+    audience: 'Law firms and solo lawyers, notaries, patent offices and legal clinics',
+    firstTask: 'Open a matter with a conflict check, send the engagement letter, and add a hearing to the court week.',
+  },
+  'laundry': {
+    name: 'Corner Laundry', folder: 'corner-laundry', flow: 'Order → Tags → Machine → Ready → Handed out',
+    audience: 'Laundries, dry cleaners, ironing and alteration shops, and linen services for hotels',
+    firstTask: 'Take an order with three pieces, print the tags, and bring them through the steps to the counter.',
+  },
+  'storage-rooms': {
+    name: 'Safe Corner Storage', folder: 'safe-corner-storage', flow: 'Plan → Rent and sign → Door code → Monthly bill',
+    audience: 'Self storage houses, container yards and companies that keep goods for others',
+    firstTask: 'Draw a floor with rooms, rent one out with a deposit, and see the code that opens the door.',
+  },
 };
 
 export function getKitExample(id: string) {
