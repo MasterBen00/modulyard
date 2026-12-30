@@ -78,6 +78,7 @@ We do not compete on module count. We compete on these five points:
 | 32 | [Field service](docs/modules/32-field-service.md) | 01, 02 | 03, 04, 07, 15 |
 | 33 | [Construction](docs/modules/33-construction.md) | 01, 02, 08 | 03, 04, 07 |
 | 34 | [Pharmacy](docs/modules/34-pharmacy.md) | 01, 02 | 03, 04, 11, 19 |
+| 35 | [Events and tickets](docs/modules/35-events.md) | 01, 02 | 19 |
 
 Modules 16, 17, 18, 21 and 24 connect to every module, so they are not repeated in each row.
 

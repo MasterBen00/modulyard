@@ -339,6 +339,25 @@ public class RunningBills implements OnlineSubject {
         return new OnlinePayments.Ask(key(), row.get(0, UUID.class), row.get(1, UUID.class), amount, type(type).title() + " " + row.get(2), row.get(3, String.class), back, 60, false);
     }
     public String start(OnlinePayments.Ask ask) { return online.getObject().start(ask); }
+    /** Whether somebody may be paying on the page of the payment service right now, so what they pay for has to be kept. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public boolean paying(String type, UUID record) {
+        var bill = find(type, record);
+        return bill != null && online.getObject().state(key(), bill) != OnlinePayments.State.NONE;
+    }
+    /** Gives back what was paid online and is no longer owed, to the same card. @return how much was not paid online, or was used by an invoice, so a person has to give it back */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public BigDecimal giveBackOnline(String type, Rec r) {
+        var rest = paid(type, r.id()).subtract(worth(type(type), r));
+        if (rest.signum() <= 0) return BigDecimal.ZERO;
+        var bill = lock(type, r.id());
+        for (var receipt : db.fetch("SELECT p.receipt_id FROM accounting.running_payment p JOIN accounting.receipt r ON r.id = p.receipt_id WHERE p.bill_id = ?::uuid AND r.state = 'POSTED' AND r.kind = 'PAYMENT' AND r.unused > 0 ORDER BY r.date DESC, r.id DESC", bill).getValues(0, UUID.class)) {
+            var part = rest.min(settlements.getObject().of(receipt).balance());
+            if (part.signum() > 0 && online.getObject().refund(receipt, part, type(type).title())) rest = rest.subtract(part);
+        }
+        return rest;
+    }
+
 
     @Override public String key() { return "running_bill"; }
     @Override

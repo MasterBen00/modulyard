@@ -97,6 +97,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Pharmacies and dispensaries',
     firstTask: 'Open Counter, choose Nora Fields, and look at what the checks found.',
   },
+  'events': {
+    name: 'Old Mill Theatre', folder: 'old-mill-theatre', flow: 'Plan → Sell → Door → Result',
+    audience: 'Theatres, conferences, clubs and organisers',
+    firstTask: 'Open What is on, choose the River Lights concert, and open its page as a guest.',
+  },
 };
 
 export function getKitExample(id: string) {

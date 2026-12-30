@@ -1,6 +1,6 @@
 # Services
 
-[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy)
+[Projects](#projects) · [Bookings](#bookings) · [Rental](#rental) · [Property](#property) · [Assets](#assets) · [Help desk](#help-desk) · [Restaurant](#restaurant) · [Hotel](#hotel) · [School](#school) · [Gym](#gym) · [Repair shop](#repair-shop) · [Field service](#field-service) · [Construction](#construction) · [Pharmacy](#pharmacy) · [Events and tickets](#events-and-tickets)
 
 ## Projects
 
@@ -173,5 +173,19 @@ Subcontractors, money that clients hold back, and tasks are in [Projects](#proje
 Count controlled medicines under **Controlled medicines**, and write down fridges under **Temperatures**. Patients see their own page after their day of birth; you find its address beside the patient.
 
 [All about pharmacy](../modules/34-pharmacy.md).
+
+## Events and tickets
+
+1. Under **Halls**, write down the areas: how many rows, and how many seats in a row. Skip this without fixed places.
+2. Under **Events**, enter when it is and what a ticket costs, and press **Put it on sale**.
+3. Send the address of its page to your guests. It is shown beside the event. In **Event settings** you can also open a page with all events.
+4. To take cards, connect a payment service under **Connections**. Without one, let people reserve, and write down how to pay.
+5. Sell tickets yourself under **What is on**, with **Sell tickets**.
+6. On the day, press **Door** on a phone and scan the codes. It goes on without a connection.
+7. After the event, press **Put the sales in the books** beside the event.
+
+When all places are gone, guests can join the waiting list. Whoever is first gets the next free places for some hours.
+
+[All about events and tickets](../modules/35-events.md).
 
 Next: [People](7-people.md) · [All guides](README.md)

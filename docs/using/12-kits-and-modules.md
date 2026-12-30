@@ -152,6 +152,15 @@ Follow [Construction](6-services.md#construction), [Projects](6-services.md#proj
 
 Follow [Pharmacy](6-services.md#pharmacy), [Stock and Purchasing](5-stock.md) and [Point of sale](4-sell.md).
 
+## Events and tickets
+
+1. The **Event manager** draws the hall, plans the events, and writes to guests.
+2. The **Box office** sells tickets under **What is on**, takes payments and changes names and seats.
+3. The **Door** scans tickets on a phone.
+4. The **Accountant** follows payments and puts the sales in the books.
+
+Follow [Events and tickets](6-services.md#events-and-tickets) and [Sell](4-sell.md).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -207,3 +216,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Field service | [Field service](6-services.md#field-service) |
 | Construction | [Construction](6-services.md#construction) |
 | Pharmacy | [Pharmacy](6-services.md#pharmacy) |
+| Events and tickets | [Events and tickets](6-services.md#events-and-tickets) |
