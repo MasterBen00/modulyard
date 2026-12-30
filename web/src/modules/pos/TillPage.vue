@@ -117,7 +117,13 @@ async function byNumber(number: string): Promise<boolean> {
   await saveBill()
   return true
 }
+/** Right after opening, a scan can be quicker than the first list of items. */
+const itemsCame = () => new Promise<void>((done) => {
+  if (items.value.length || !loadingItems.value) return done()
+  const stop = watch(loadingItems, (busy) => { if (!busy) { stop(); done() } })
+})
 async function enter() {
+  await itemsCame()
   const times = words.value ? money.typed(words.value[1]!) : null
   const find = (words.value ? words.value[2]! : text.value).trim()
   if (!find) return

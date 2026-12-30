@@ -10,8 +10,10 @@ interface Setup {
 }
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['pos-readers'], queryFn: () => get<Setup>('/api/pos/settings/readers') })
-async function choose(till: string, reader: string) {
-  await attempt(() => put(`/api/pos/settings/readers/${till}`, { reader: reader || null }), 'Saved')
+async function choose(till: string, before: string | null, list: HTMLSelectElement) {
+  const reader = list.value || null
+  // Refused, for example because another till has it: the list shows again what is true.
+  if (!(await attempt(() => put(`/api/pos/settings/readers/${till}`, { reader }), 'Saved'))) list.value = before ?? ''
   await client.invalidateQueries({ queryKey: ['pos-readers'] })
 }
 </script>
@@ -26,7 +28,7 @@ async function choose(till: string, reader: string) {
       <p class="text-quiet">Choose the reader that stands beside each till.</p>
       <p v-if="data.problem" role="alert" class="text-bad">{{ data.problem }}</p>
       <FormField v-for="t in data.tills" :key="t.id" v-slot="f" :label="t.name">
-        <select :id="f.id" class="input" :value="t.reader ?? ''" @change="choose(t.id, ($event.target as HTMLSelectElement).value)">
+        <select :id="f.id" class="input" :value="t.reader ?? ''" @change="choose(t.id, t.reader, $event.target as HTMLSelectElement)">
           <option value="">No reader</option>
           <option v-if="t.reader && !data.readers.some((r) => r.id === t.reader)" :value="t.reader">{{ t.readerName ?? t.reader }}</option>
           <option v-for="r in data.readers" :key="r.id" :value="r.id">{{ r.name }}{{ r.online ? '' : ' (not online)' }}</option>
