@@ -355,8 +355,8 @@ class BookingsTest extends IntegrationTest {
         var hold = visitor.post(page + "/hold", with("service", lesson, "date", day(4), "time", "15:00")).ok().body().get("hold").asString();
         var wrong = visitor.post(page + "/book", with("hold", hold, "name", " ", "email", "not-an-address", "phone", "call me")).is(422).body().get("fields");
         assertThat(wrong.has("name") && wrong.has("email") && wrong.has("phone")).isTrue();
-        visitor.post(page + "/book", with("hold", hold, "name", "Robot", "email", "robot@example.test", "website", "http://spam.test")).ok();
-        assertThat(mails("robot@example.test")).isZero();
+        visitor.post(page + "/book", with("hold", hold, "name", "Robot", "email", "robot-visitor@example.test", "website", "http://spam.test")).ok();
+        assertThat(mails("robot-visitor@example.test")).isZero();
         var email = newEmail();
         var made = visitor.post(page + "/book", with("hold", hold, "name", "Nora New", "email", email, "phone", "+880 1700 000000", "note", "<b>First time</b>")).ok().body();
         assertThat(made.get("number").asString()).startsWith("BKG-");
