@@ -9,7 +9,7 @@ const ALWAYS = ['platform', 'connections', 'developer-kit']
 const SHARED = { catalogue: 'contacts', payroll: 'hr' }
 /** Pages whose file does not start with the name of the module. */
 const MODULE_NAMES = new Set(['accounting', 'inventory', 'purchasing', 'sales', 'crm', 'hr', 'projects', 'helpdesk', 'bookings', 'pos', 'manufacturing', 'assets', 'subscriptions', 'marketing', 'documents', 'reports', 'website', 'delivery', 'rental', 'restaurant', 'hotel', 'school', 'gym', 'repairs', 'property', 'chat', 'learning', 'risk', 'contacts', 'platform', 'connections', 'developer-kit'])
-const NAMES = { point: 'pos', team: 'chat', developer: 'developer-kit' }
+const NAMES = { field: 'fieldservice', point: 'pos', team: 'chat', developer: 'developer-kit' }
 export const pageOf = (module) => SHARED[module] ?? module
 
 /** From the feature list of Modulyard, with what is still open, to a page for people who use it. */
