@@ -26,7 +26,7 @@ You do not need to know bookkeeping for daily work. When you post an invoice, a 
 
 ![Invoices, with what is still open](images/invoices.webp)
 
-**Every week.** Download the statement from your bank as a file. Open **Bank matching**, choose **Import a statement**, and click the match for each line.
+**Every week.** Download the statement from your bank as a file. Open **Bank matching**, choose **Import a statement**, and click the match for each line. At many European banks, the lines can [come in by themselves](../modules/02-accounting.md).
 
 **Every month**
 

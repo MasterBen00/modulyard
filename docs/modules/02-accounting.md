@@ -29,6 +29,16 @@ A true double-entry ledger, with invoices, bills, payments, tax and reports.
 
 In **Bank matching**, select the account and choose **Import a statement**. Review the file's transaction count, dates, money in and money out before confirming. The preview leaves the queue untouched. The totals describe the file in the selected account's currency, and confirmation skips transactions already imported for that account. Use the resulting queue to match each new line to a posted entry or record it in the appropriate account.
 
+These files work: **CAMT.053**, 052 and 054 (XML), **MT940**, **OFX** and QFX, and tables as CSV or Excel. Waiting payments that the bank has not booked are left out. A file must hold one account.
+
+**Lines that come in by themselves.** With a connected bank, **Bank matching** shows **Choose the bank account**:
+
+1. Make an account at Enable Banking, which reaches most banks in Europe. Register an application there and give it the web address that Modulyard shows under **Settings**, **Connections**. For your own accounts you add them to the application at Enable Banking.
+2. Add **Enable Banking** under **Connections** with the application ID, its private key, the name of your bank and its country. Choose **Sign in** and say yes on the page of your bank.
+3. In **Bank matching**, choose the account at the bank and the first day to bring in. Take the day after your last imported statement, so nothing comes twice.
+
+New lines come each morning, or at once with **Read now**. They wait to be matched like lines from a file. Modulyard can only read: it cannot pay from your account. The bank asks you to say yes again after some months, usually three to six. Until then you see the reason in **Bank matching**, and importing a file still works.
+
 In **Close months**, choose **Close** to review all drafts and unmatched bank lines dated through the closing date. The review also lists the required steps still open for the selected month. Clear drafts and complete those steps before confirming. Review unmatched bank lines in **Bank matching**. They stay on the review even when closing is otherwise allowed.
 - [x] Bank, cash and mobile wallet accounts, transfers and petty cash
 - [x] Statement import, suggested matches and reconciliation

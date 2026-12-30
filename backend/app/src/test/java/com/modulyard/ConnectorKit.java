@@ -70,11 +70,14 @@ abstract class ConnectorKit extends IntegrationTest {
     /** What only addresses that start with this say, while all is well. */
     protected final void answersAt(String path, String body) { pages.put(path, body); }
 
+    /** Where the stand-in is, for a sign-in. */
+    protected final String address() { return "http://127.0.0.1:" + standIn.getAddress().getPort(); }
+
     protected final Connector it() { return connectors.stream().filter(c -> c.key().equals(connector())).findFirst().orElseThrow(() -> new AssertionError("No connector has the key " + connector())); }
 
     protected final Map<String, Object> ask(String operation, Map<String, Object> data, String reference) throws Exception {
         var settings = new HashMap<>(settings());
-        settings.put(Connector.STAND_IN, "http://127.0.0.1:" + standIn.getAddress().getPort());
+        settings.put(Connector.STAND_IN, address());
         return it().call(new Connector.Call(operation, data, settings, false, reference));
     }
 

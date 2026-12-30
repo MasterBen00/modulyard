@@ -44,7 +44,6 @@ class BankController {
     record View(String currency, BigDecimal books, BigDecimal statement, List<BankLine> lines, long waiting, List<BookEntry> entries, List<BankLine> done) {}
     record Imported(int added, int known) {}
     record Preview(String currency, int transactions, LocalDate from, LocalDate to, BigDecimal inflow, BigDecimal outflow) {}
-    private record StatementLine(LocalDate date, String description, String reference, BigDecimal amount, int repeat) {}
     record Match(String type, UUID id) {}
     record Record(UUID accountId, String description, UUID taxGroupId) {}
 
@@ -67,7 +66,7 @@ class BankController {
         this.companies = companies;
     }
 
-    private void bank(UUID account) {
+    static void bank(DSLContext db, UUID account) {
         Actor.current().require(AccountingTypes.BANK);
         var kind = db.fetchOne("SELECT kind FROM accounting.account WHERE id = ?::uuid", account);
         if (kind == null) throw Problem.notFound();
@@ -77,7 +76,7 @@ class BankController {
     @GetMapping("/{account}")
     @Transactional(readOnly = true)
     public View view(@PathVariable UUID account) {
-        bank(account);
+        bank(db, account);
         var books = db.fetchSingle("SELECT coalesce(sum(CASE WHEN a.currency IS NULL THEN coalesce(l.debit, 0) - coalesce(l.credit, 0) ELSE coalesce(l.foreign_amount, 0) END), 0) FROM accounting.entry_line l JOIN accounting.account a ON a.id = l.account_id JOIN accounting.entry e ON e.id = l.parent_id WHERE e.state = 'POSTED' AND l.account_id = ?::uuid", account).get(0, BigDecimal.class);
         var free = db.fetchSingle("SELECT coalesce(sum(amount), 0) FROM (" + FREE_ENTRIES + ") f", account).get(0, BigDecimal.class);
         var waiting = db.fetchSingle("SELECT count(*), coalesce(sum(amount), 0) FROM accounting.bank_line WHERE account_id = ?::uuid AND state = 'NEW'", account);
@@ -136,21 +135,29 @@ class BankController {
     @PostMapping("/{account}/import")
     @Transactional
     public Imported read(@PathVariable UUID account, @RequestParam("file") MultipartFile file) throws IOException {
-        bank(account);
-        var company = Actor.current().requireCompany();
+        bank(db, account);
         var lines = statementLines(file);
+        int added = keep(db, account, lines);
+        return new Imported(added, lines.size() - added);
+    }
+
+    /** Adds what is not here yet. Two payments that look the same on one day are counted, so both come in and neither comes twice. */
+    static int keep(DSLContext db, UUID account, List<BankFiles.Line> lines) {
+        var company = Actor.current().requireCompany();
+        var seen = new HashMap<List<Object>, Integer>();
         int added = 0;
         for (var line : lines) {
+            int repeat = seen.merge(java.util.Arrays.<Object>asList(line.date(), line.amount().stripTrailingZeros(), line.description(), line.reference()), 1, Integer::sum);
             added += db.execute("INSERT INTO accounting.bank_line (company_id, account_id, date, description, reference, amount, repeat) VALUES (?::uuid, ?::uuid, ?::date, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
-                    company, account, line.date(), line.description(), line.reference(), line.amount(), line.repeat());
+                    company, account, line.date(), line.description(), line.reference(), line.amount(), repeat);
         }
-        return new Imported(added, lines.size() - added);
+        return added;
     }
 
     @PostMapping("/{account}/preview")
     @Transactional(readOnly = true)
     public Preview preview(@PathVariable UUID account, @RequestParam("file") MultipartFile file) throws IOException {
-        bank(account);
+        bank(db, account);
         var lines = statementLines(file);
         LocalDate from = lines.getFirst().date();
         LocalDate to = from;
@@ -166,7 +173,10 @@ class BankController {
         return new Preview(currency == null ? companies.get().currencyCode() : currency, lines.size(), from, to, inflow, outflow);
     }
 
-    private List<StatementLine> statementLines(MultipartFile file) throws IOException {
+    private List<BankFiles.Line> statementLines(MultipartFile file) throws IOException {
+        var known = BankFiles.read(file.getBytes());
+        if (known != null && known.isEmpty()) throw Problem.invalidField("file", "No payments were found in this file.");
+        if (known != null) return known;
         var rows = Spreadsheet.read(file.getOriginalFilename(), file.getBytes());
         // Banks often put a few lines about the account above the table.
         int top = 0;
@@ -181,8 +191,7 @@ class BankController {
         int out = find(head, "money out", "withdrawal", "withdrawals", "debit", "paid out");
         if (text < 0) throw Problem.invalidField("file", "No column called Description was found.");
         if (amount < 0 && (in < 0 || out < 0)) throw Problem.invalidField("file", "The file needs an Amount column, or both Money in and Money out.");
-        var seen = new HashMap<List<Object>, Integer>();
-        var lines = new ArrayList<StatementLine>();
+        var lines = new ArrayList<BankFiles.Line>();
         for (int i = top + 1; i < rows.size(); i++) {
             var row = rows.get(i);
             if (cell(row, date) == null) continue;
@@ -190,10 +199,7 @@ class BankController {
             var money = amount >= 0 ? money(cell(row, amount), i + 1) : money(cell(row, in), i + 1).abs().subtract(money(cell(row, out), i + 1).abs());
             if (money.signum() == 0) continue;
             var description = cell(row, text) == null ? "No description" : cell(row, text);
-            var ref = cell(row, reference);
-            var key = java.util.Arrays.<Object>asList(day, money.stripTrailingZeros(), description, ref);
-            int repeat = seen.merge(key, 1, Integer::sum);
-            lines.add(new StatementLine(day, description, ref, money, repeat));
+            lines.add(new BankFiles.Line(day, description, cell(row, reference), money));
         }
         if (lines.isEmpty()) throw Problem.invalidField("file", "No payments were found in this file.");
         return lines;

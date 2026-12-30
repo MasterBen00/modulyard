@@ -15,7 +15,8 @@ Modulyard is free and has no service of its own behind it. Money, parcels, text 
 | Email | any mail server (SMTP), see [Send real email](../guide/11-email.md) | |
 | Calendars | Google Calendar, Microsoft 365 | your own connector |
 | Couriers | EasyPost, which reaches many couriers, see [Delivery](20-delivery.md) | your own connector |
-| Banks, card terminals, booking sites, door locks, tax offices | nothing | your own connector |
+| Banks | Enable Banking, which reads accounts at most European banks, see [Accounting](02-accounting.md). Everywhere else, import the file of your bank | your own connector |
+| Card terminals, booking sites, door locks, tax offices | nothing | your own connector |
 
 The built-in ones were made after the guides of each service and are tested with a stand-in that answers like it. We had no live accounts, so try yours with test keys first.
 
@@ -61,7 +62,8 @@ A connector is one Java class. A developer makes it with one command and fills i
 - [x] Text messages: Twilio, or any service that takes them at a web address
 - [x] WhatsApp through Meta's Cloud API, in both directions. See [help desk](09-helpdesk.md)
 - [x] Couriers through EasyPost: prices, labels, cancelling and tracking
-- [ ] Bank and map connectors, chosen by demand
+- [x] Bank lines through Enable Banking, read only
+- [ ] Map connectors, chosen by demand
 - [ ] Online marketplace stock, price and order sync
 - [x] Google and Microsoft calendar, for each person (checked against a stand-in)
 - [ ] Google and Microsoft contacts and files

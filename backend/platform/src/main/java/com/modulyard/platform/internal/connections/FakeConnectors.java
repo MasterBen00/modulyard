@@ -45,6 +45,7 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
             if (kind == Kind.CALENDAR && !call.operation().equals(TEST)) return calendar(call);
             if (kind == Kind.AI && !call.operation().equals(TEST)) return talk(call.data());
             if (kind == Kind.COURIER && List.of("rates", "book", "look", "cancel").contains(call.operation())) return courier(call.operation(), call.data(), call.reference());
+            if (kind == Kind.BANK && List.of("accounts", "lines").contains(call.operation())) return bank(call.operation(), call.data());
             if (kind == Kind.PAYMENT && !call.operation().equals(TEST) && !call.operation().equals("charge")) return pay(call.operation(), call.data(), call.reference());
             if (kind == Kind.WHATSAPP && call.operation().equals("file")) return Map.of("content", java.util.Base64.getEncoder().encodeToString("%PDF-1.4 practice".getBytes()));
             var to = String.valueOf(call.data().get("to"));
@@ -77,6 +78,16 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
 
         /** The smallest picture there is. */
         private static final String LABEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+        /** Three payments on the first day that is asked for. The account "closed" is no longer shared. */
+        private static Map<String, Object> bank(String operation, Map<String, Object> data) {
+            if (operation.equals("accounts")) return Map.of("accounts", List.of(Map.of("id", "practice-main", "name", "Practice account", "number", "PRACTICE 0001", "currency", ""), Map.of("id", "closed", "name", "Closed account", "number", "PRACTICE 0002", "currency", "XTS")));
+            if ("closed".equals(data.get("account"))) throw new Refused("The bank no longer shares this account.");
+            var day = String.valueOf(data.get("from"));
+            var currency = String.valueOf(data.get("currency"));
+            return Map.of("lines", List.of(Map.of("date", day, "description", "Practice customer pays", "reference", "INV-1", "amount", "120.50", "currency", currency), Map.of("date", day, "description", "Coffee", "reference", "", "amount", "-3.20", "currency", currency),
+                    Map.of("date", day, "description", "Coffee", "reference", "", "amount", "-3.20", "currency", currency)));
+        }
 
         /** One calendar for everybody: a lunch of an hour at noon UTC tomorrow, and whatever was written into it. */
         private static final Map<String, Map<String, Object>> CALENDAR = new java.util.concurrent.ConcurrentHashMap<>();
