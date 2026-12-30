@@ -99,7 +99,7 @@ input.addEventListener('keydown', (event) => {
 dialog.querySelector('[data-quick-close]')!.addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
 for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-quick-search]')) {
-  if (/Mac|iPhone|iPad/.test(navigator.userAgent)) { const key = link.querySelector('kbd'); if (key) key.textContent = '⌘ K'; }
+  if (/Mac|iPhone|iPad/.test(navigator.userAgent)) { const key = link.querySelector('kbd'); if (key) key.dataset.key = '⌘ K'; }
   link.addEventListener('click', (event) => {
     // A phone gets the page for searching, which has more room.
     if (event.ctrlKey || event.metaKey || event.shiftKey || (window.innerWidth < 640 && !link.dataset.quickSearch)) return;

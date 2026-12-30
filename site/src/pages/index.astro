@@ -9,12 +9,28 @@ import ScreenshotViewer from '../components/ScreenshotViewer.astro';
 import { categories, kits, modules } from '../data/catalog';
 import needs from '../data/generator-modules.json';
 import { publicAccess } from '../data/release';
+import { releases } from '../data/whats-new';
 
 const tour = [
   { image: 'deals', module: 'crm', title: 'Win the work', text: 'See every deal by stage, what it is worth, and which ones have no next step.', alt: 'The Deals board with four stages from New to Agreeing, the value of each deal, and its next step.' },
   { image: 'tasks', module: 'projects', title: 'Plan it and get it done', text: 'Follow tasks across projects with owners, due dates, and planned hours.', alt: 'The Tasks list showing tasks from several projects with their state, priority, and due date.' },
   { image: 'dispatch', module: 'delivery', title: 'Bring it to the customer', text: 'Give jobs to drivers, order the stops, and see what is late.', alt: 'The Dispatch board with jobs to plan and a map of two drivers’ routes.' },
   { image: 'rental', module: 'rental', title: 'Know what is free and when', text: 'See reservations, cleaning time, and repairs for each item in one calendar.', alt: 'The Rental calendar showing cameras and tripods with reservations and a yearly service.' },
+];
+const fresh = [
+  { image: 'first-steps', title: 'It shows you where to begin', text: 'A list of first steps for each part of the app. A step ticks itself when you have done it.', href: '/docs/your-first-day/', link: 'Your first day', alt: 'The First steps page, with ticked steps for the company, contacts, and CRM.' },
+  { image: 'cash-forecast', title: 'It warns you early', text: 'Reports for each part of the business, with a warning when something needs you. Or ask the AI helper for a report, with your own AI key.', href: '/modules/reports/', link: 'Reports', alt: 'The Cash forecast report with a warning that the money runs out in the week from 24 February 2027.' },
+  { image: 'phone-app', title: 'It goes with you', text: 'Approvals, working time, stock counts, deliveries, and your customers in a phone app. You build it yourself from the code.', href: '/docs/run-locally/', link: 'Run the phone app', alt: 'Three phones with the Work, Deliveries, and Approvals screens of the phone app.' },
+];
+const services = [
+  { what: 'Card payments', names: 'Stripe, SSLCommerz' },
+  { what: 'Card readers at the till', names: 'Stripe Terminal' },
+  { what: 'Couriers', names: 'EasyPost' },
+  { what: 'Banks in Europe', names: 'Enable Banking' },
+  { what: 'Marketplaces', names: 'eBay' },
+  { what: 'Messages', names: 'Twilio, WhatsApp' },
+  { what: 'Calendars', names: 'Google, Microsoft 365' },
+  { what: 'Email', names: 'Any mail service' },
 ];
 const steps = [
   { title: 'Choose a kit', text: 'Pick the one closest to your business. Add or leave out modules.' },
@@ -30,6 +46,7 @@ const reasons = [
   { title: 'Bring your old data', text: 'Import spreadsheets, or move over from other business software.' },
 ];
 const access = publicAccess();
+const tryStart = `curl -fLO ${new URL('/try.yaml', Astro.site ?? 'https://modulyard.baniamin.com')}\ndocker compose -f try.yaml up -d --wait`;
 ---
 <Site>
   <section class="hero" aria-labelledby="hero-heading">
@@ -43,6 +60,7 @@ const access = publicAccess();
           {access && <a class="text-link" href={access.href}>{access.label} <ArrowRight size={17} aria-hidden="true" /></a>}
         </div>
         <CodeBlock command="npx create-modulyard@latest" label="Or make one now" />
+        <a class="text-link hero-news" href="/whats-new/">New in {releases[0].version}: see what changed <ArrowRight size={16} aria-hidden="true" /></a>
       </div>
       <figure class="hero-product">
         <div class="hero-window">
@@ -65,7 +83,7 @@ const access = publicAccess();
     </div>
     <div class="home-modules">
       {categories.map((category) => (
-        <div class="home-module-group">
+        <div class:list={['home-module-group', { 'home-module-trades': category === 'Kinds of business' }]}>
           <h3>{category}</h3>
           <ul>
             {modules.filter((item) => item.category === category).map((item) => (
@@ -98,7 +116,23 @@ const access = publicAccess();
     </div>
   </section>
 
-  <section class="section shell" aria-labelledby="kits-heading">
+  <section class="section shell" aria-labelledby="fresh-heading">
+    <div class="section-heading"><div><h2 id="fresh-heading">Help from the first day</h2></div></div>
+    <div class="home-fresh">
+      {fresh.map(({ image, title, text, href, link, alt }) => (
+        <article>
+          <a class="home-tour-image" href={`/images/tour/${image}.webp`} target="_blank" rel="noopener" data-screenshot-open={title} aria-label={`View screenshot: ${title}`}>
+            <Shot src={`/images/tour/${image}.webp`} width={1200} height={744} alt={alt} />
+          </a>
+          <h3>{title}</h3>
+          <p>{text}</p>
+          <a class="text-link" href={href}>{link} <ArrowRight size={16} aria-hidden="true" /></a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section shell home-after" aria-labelledby="kits-heading">
     <div class="section-heading">
       <div><h2 id="kits-heading">Start with your kind of work</h2><p>{kits.length} starter kits. Each one has the right modules, staff roles, and sample records.</p></div>
       <a class="text-link" href="/kits/">Compare the starter kits <ArrowRight size={17} aria-hidden="true" /></a>
@@ -113,7 +147,33 @@ const access = publicAccess();
     </div>
   </section>
 
-  <section class="section shell home-steps-section" aria-labelledby="steps-heading">
+  <section class="section shell home-after" aria-labelledby="connects-heading">
+    <div class="section-heading">
+      <div><h2 id="connects-heading">Connects with the services you use</h2><p>Each one needs your own account there. They were tested with practice services, not with live accounts, so start with test keys.</p></div>
+      <a class="text-link" href="/docs/modules/connections/">See all connections <ArrowRight size={17} aria-hidden="true" /></a>
+    </div>
+    <dl class="home-services">
+      {services.map(({ what, names }) => <div><dt>{what}</dt><dd>{names}</dd></div>)}
+    </dl>
+    <p class="home-country">Taxes and leave rules for Bangladesh, India, the United Kingdom, the United States, and the European Union are there to start with. <a class="inline-link" href="/your-country/">See what is ready for your country</a></p>
+  </section>
+
+  <section class="home-tour" aria-labelledby="try-heading">
+    <div class="section shell home-try">
+      <div>
+        <h2 id="try-heading">Look around on your own computer</h2>
+        <p>You need only <a class="inline-link" href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener">Docker Desktop</a>, running. This starts the complete app with sample companies.</p>
+        <p>Then open <strong>localhost:8099</strong> and sign in as <strong>owner@modulyard.test</strong> with the password <strong>try-modulyard</strong>.</p>
+        <p>It is only for a look, because everybody knows this password. For real work, make your own app.</p>
+      </div>
+      <div class="home-try-commands">
+        <CodeBlock command={tryStart} label="Start it" />
+        <CodeBlock command="docker compose -f try.yaml down -v" label="Delete it again" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section shell" aria-labelledby="steps-heading">
     <div class="section-heading">
       <div><h2 id="steps-heading">From kit to your own app</h2></div>
       <a class="text-link" href="/how-it-works/">Open the starter guide <ArrowRight size={17} aria-hidden="true" /></a>
@@ -157,23 +217,40 @@ const access = publicAccess();
   .home-module-group a { display: flex; align-items: center; gap: .6rem; min-height: 38px; color: var(--color-copy); font-size: .92rem; font-weight: 500; line-height: 1.3; }
   .home-module-group a:hover { color: var(--color-ink); }
   .home-module-group a :global(svg) { flex: none; color: var(--color-brand); }
+  .home-module-trades { grid-column: 1 / -1; }
+  .home-module-trades ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0 1.5rem; }
   .home-tour { border-block: 1px solid var(--color-rule); background: var(--color-soft); }
   .home-tour-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1.4rem; }
   .home-tour-image { display: block; overflow: hidden; margin-bottom: .8rem; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-panel); }
   .home-tour-image:hover { border-color: var(--color-brand); }
   .home-tour-image :global(img) { display: block; width: 100%; height: auto; }
   .home-tour p, .home-steps p, .home-reasons p { margin-top: .2rem; color: var(--color-copy); }
-  .home-steps-section, .home-reasons-section { padding-top: 0; }
+  .hero-news { justify-self: start; }
+  .home-fresh { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8rem 1.4rem; }
+  .home-fresh p { margin-top: .2rem; color: var(--color-copy); }
+  .home-after, .home-reasons-section { padding-top: 0; }
+  .home-services { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+  .home-services > div { padding: .9rem 1.1rem; border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-panel); }
+  .home-services dt { color: var(--color-copy); font-size: .88rem; }
+  .home-services dd { margin-top: .15rem; color: var(--color-ink); font-weight: 600; }
+  .home-country { margin-top: 1.4rem; }
+  .home-try { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem clamp(1.5rem, 5vw, 4rem); align-items: start; }
+  .home-try h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 650; line-height: 1.2; letter-spacing: -.025em; }
+  .home-try p { margin-top: .7rem; }
+  .home-try strong { color: var(--color-ink); font-weight: 600; }
+  .home-try-commands { display: grid; gap: .8rem; min-width: 0; }
+  .home-try-commands :global(.code-block) { margin: 0; background: var(--color-panel); }
   .home-steps, .home-reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem 1.6rem; }
   .home-steps li, .home-reasons li { display: flex; align-items: flex-start; gap: .75rem; }
   .home-steps li > span { display: grid; flex: none; place-items: center; width: 1.8rem; height: 1.8rem; font-size: .85rem; border-radius: 50%; background: var(--color-fill); color: #fff; font-weight: 600; }
   .home-reasons li > svg { flex: none; margin-top: .15rem; color: var(--color-brand); }
   .home-own-kit { grid-column: span 2; background: var(--color-ice); }
   @media (max-width: 1050px) { .home-modules { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 620px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1rem; } }
+  @media (max-width: 620px) { .home-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1rem; } .home-module-trades ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; } }
   @media (max-width: 800px) {
     .home-own-kit { grid-column: auto; }
-    .home-tour-grid, .home-steps, .home-reasons { grid-template-columns: minmax(0, 1fr); }
+    .home-tour-grid, .home-fresh, .home-try, .home-steps, .home-reasons { grid-template-columns: minmax(0, 1fr); }
+    .home-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hero-copy { grid-template-columns: minmax(0, 1fr); align-items: start; }
   }
 </style>
