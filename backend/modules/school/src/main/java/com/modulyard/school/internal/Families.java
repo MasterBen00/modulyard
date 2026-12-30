@@ -66,7 +66,12 @@ class Families {
         mail(n, false);
         records.getObject().set(NOTICE, n.id(), Students.with("state", "SENT", "sentAt", OffsetDateTime.now()), "sent");
     }
-    void remind(Rec n) { if (mail(n, true) == 0) throw Problem.conflict("Everybody answered, or nobody who is missing has an email address."); }
+    void remind(Rec n) {
+        var today = companies.get().today();
+        if (today.equals(n.get("remindedOn"))) throw Problem.conflict("They got a reminder today already. Try again tomorrow.");
+        if (mail(n, true) == 0) throw Problem.conflict("Everybody answered, or nobody who is missing has an email address.");
+        records.getObject().set(NOTICE, n.id(), Students.with("remindedOn", today), "reminded");
+    }
 
     List<Reply> replies(Rec n) {
         var values = new ArrayList<Object>(List.of(whom(n)[0], whom(n)[1]));

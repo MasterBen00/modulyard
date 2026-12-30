@@ -254,7 +254,7 @@ class SchoolTypes {
     @Bean
     RecordType schoolNotice(Families rules, Access access) {
         return new RecordType(NOTICE, "Notice to families", "Notices to families", "school.notice", "name", Field.text("name", "Title").asRequired().searchable(), date("date", "Day").startingWith("TODAY"), Field.of("text", "Text", Kind.LONG_TEXT).asRequired().hiddenInList(), file("file", "File"), Field.link("levelId", "Only this level", LEVEL), Field.link("classId", "Only this class", CLASS),
-                Field.text("question", "Question to answer with yes or no, such as May your child come with us?").hiddenInList(), date("answerBy", "Answer until").hiddenInList(), Field.choice("state", "State", "DRAFT", "Draft", "SENT", "Sent").asReadOnly(), Field.of("sentAt", "Sent at", Kind.MOMENT).asReadOnly().hiddenInList())
+                Field.text("question", "Question to answer with yes or no, such as May your child come with us?").hiddenInList(), date("answerBy", "Answer until").hiddenInList(), Field.choice("state", "State", "DRAFT", "Draft", "SENT", "Sent").asReadOnly(), Field.of("sentAt", "Sent at", Kind.MOMENT).asReadOnly().hiddenInList(), date("remindedOn", "Last reminder").asReadOnly().hiddenInList())
                 .sortedBy("-date").beforeSave(rules::checkNotice).lockedWhen(r -> r.is("state", "SENT") ? java.util.Optional.of("Families got this. Send another notice to correct it.") : java.util.Optional.empty())
                 .action(step(NOTICE, "send", "Send to the families", true, access, r -> r.is("state", "DRAFT"), rules::send)).action(step(NOTICE, "remind", "Remind who did not answer", true, access, r -> r.is("state", "SENT") && r.text("question") != null, rules::remind));
     }
