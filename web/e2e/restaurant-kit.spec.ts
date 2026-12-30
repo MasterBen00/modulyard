@@ -15,7 +15,8 @@ test('An evening in the restaurant: book, seat, cook, check and ask how it was',
   const tables: string[] = []
   const names = [unique('T'), unique('T'), unique('T')]
   for (const name of names) tables.push(await create(page, 'pos.table', { name, area, seats: 4, place: 1 }))
-  const fridge = await create(page, 'restaurant.safety_point', { name: unique('Fridge'), kind: 'TEMPERATURE', low: 0, high: 5, times: 1, everyDays: 1, whatToDo: 'Move the food.' })
+  const fridgeName = unique('Fridge')
+  const fridge = await create(page, 'restaurant.safety_point', { name: fridgeName, kind: 'TEMPERATURE', low: 0, high: 5, times: 1, everyDays: 1, whatToDo: 'Move the food.' })
   const unit = await create(page, 'catalogue.unit', { name: unique('Plate'), symbol: 'pl', decimals: 0 })
   const dish = unique('Peanut curry')
   const item = await create(page, 'catalogue.item', { name: dish, kind: 'SERVICE', state: 'ACTIVE', unitId: unit, salesPrice: 480 })
@@ -80,7 +81,7 @@ test('An evening in the restaurant: book, seat, cook, check and ask how it was',
     await cook.getByRole('button', { name: 'Made it all' }).click()
     await cook.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     await expect(cook.getByRole('button', { name: `${prep}: ready` })).toBeVisible()
-    const check = cook.getByRole('region', { name: 'Food safety' }).getByRole('listitem').filter({ hasText: 'Fridge' }).filter({ hasText: '0 to 5' }).last()
+    const check = cook.getByRole('region', { name: 'Food safety' }).getByRole('listitem').filter({ hasText: fridgeName })
     await check.getByRole('button').click()
     await cook.getByLabel(/^Temperature/).fill('9')
     await expect(cook.getByRole('dialog')).toContainText('Move the food.')
