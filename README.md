@@ -6,7 +6,7 @@
 
 **The open source business suite you can turn into your own app.**
 
-Sales, stock, accounting, projects, staff and 22 more modules that work together.<br>
+Sales, stock, accounting, projects, staff and 26 more modules that work together.<br>
 Use it as it is, or generate your own app with only the parts you need.
 
 [Website](https://modulyard.baniamin.com) · [Try a sale in the browser](https://modulyard.baniamin.com/demo/) · [New here? Start with this](docs/using/README.md) · [All modules](https://modulyard.baniamin.com/modules/)

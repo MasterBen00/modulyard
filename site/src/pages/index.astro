@@ -7,6 +7,7 @@ import ModuleIcon from '../components/ModuleIcon.astro';
 import Shot from '../components/Shot.astro';
 import ScreenshotViewer from '../components/ScreenshotViewer.astro';
 import { categories, kits, modules } from '../data/catalog';
+import needs from '../data/generator-modules.json';
 import { publicAccess } from '../data/release';
 
 const tour = [
@@ -59,7 +60,7 @@ const access = publicAccess();
 
   <section class="section shell" aria-labelledby="modules-heading">
     <div class="section-heading">
-      <div><h2 id="modules-heading">One app for the whole business</h2><p>{modules.length} modules that work together. Use the ones you need and add others later.</p></div>
+      <div><h2 id="modules-heading">One app for the whole business</h2><p>{Object.keys(needs).length} modules that work together. Use the ones you need and add others later.</p></div>
       <a class="text-link" href="/modules/">See all modules <ArrowRight size={17} aria-hidden="true" /></a>
     </div>
     <div class="home-modules">

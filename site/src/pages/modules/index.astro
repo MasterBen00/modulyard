@@ -27,7 +27,7 @@ const filters = ['All modules', ...categories];
         </div>
       </div>
       <div class="catalog-summary">
-        <p class="result-count" role="status" aria-live="polite" data-count>{modules.length} modules</p>
+        <p class="result-count" role="status" aria-live="polite" data-count>{modules.length} results</p>
         <a class="text-link" href="/how-it-works/#choose-a-kit">How to choose modules <ArrowRight size={16} aria-hidden="true" /></a>
       </div>
       <div class="catalog-grid grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -63,7 +63,7 @@ const filters = ['All modules', ...categories];
         if (!card.hidden) visible += 1;
       }
       for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.category === category));
-      count.textContent = `${visible} ${visible === 1 ? 'module' : 'modules'}`;
+      count.textContent = `${visible} ${visible === 1 ? 'result' : 'results'}`;
       clear.hidden = !search.value;
       empty.hidden = visible !== 0;
     };
