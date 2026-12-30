@@ -107,6 +107,11 @@ const kitExamples: Record<string, KitExample> = {
     audience: 'Charities, food banks, clubs and places of worship',
     firstTask: 'Open Charity today, choose the kitchen appeal, and open its page as a giver.',
   },
+  'car-workshop': {
+    name: 'Northgate Garage', folder: 'northgate-garage', flow: 'Booking → Lift → Check → Yes',
+    audience: 'Garages, tyre shops, van and motorcycle workshops',
+    firstTask: 'Open Workshop today, choose the check of the Golf, and open its page as the owner.',
+  },
 };
 
 export function getKitExample(id: string) {

@@ -171,6 +171,15 @@ Follow [Events and tickets](6-services.md#events-and-tickets) and [Sell](4-sell.
 
 Follow [Charity](6-services.md#charity) and [Sell](4-sell.md).
 
+## Car workshop
+
+1. The **Service desk** plans the lifts, talks to owners and hands out courtesy cars.
+2. The **Mechanic** checks cars, repairs them and changes tyres.
+3. The **Workshop manager** keeps prices, sheets, lifts and parts.
+4. The **Accountant** takes care of bills and payments.
+
+Follow [Car workshop](6-services.md#car-workshop) and [Repair shop](6-services.md#repair-shop).
+
 ## Optional provider connections
 
 You can run the workflows above with the supported local options. If your business wants a live provider connection, arrange the provider account and test access for your own organisation. Your administrator can work with the implementation team to configure and validate it.
@@ -228,3 +237,4 @@ Open the guide for the work you need to do. The README in a generated app also l
 | Pharmacy | [Pharmacy](6-services.md#pharmacy) |
 | Events and tickets | [Events and tickets](6-services.md#events-and-tickets) |
 | Charity | [Charity](6-services.md#charity) |
+| Car workshop | [Car workshop](6-services.md#car-workshop) |

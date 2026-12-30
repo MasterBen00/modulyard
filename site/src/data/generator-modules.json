@@ -18,7 +18,6 @@
   ],
   "charity": [
     "contacts",
-    "catalogue",
     "accounting"
   ],
   "chat": [],
@@ -43,6 +42,12 @@
     "accounting"
   ],
   "fieldservice": [
+    "contacts",
+    "catalogue",
+    "accounting"
+  ],
+  "garage": [
+    "repairs",
     "contacts",
     "catalogue",
     "accounting"

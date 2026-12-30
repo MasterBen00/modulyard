@@ -134,6 +134,9 @@ export const modules = [
   module('charity', 'Charity', 'Operations', 'HeartHandshake',
     'Collect gifts, keep each fund for its purpose, help people and plan volunteers.',
     ['Open a page for each appeal, with a goal, news and amounts that say what they buy.', 'Take gifts once or regularly, by card or by bank, with a receipt and a thank you.', 'Count money for one purpose apart, and never pay out more than is in it.', 'Give each giver a page with a statement of the year.', 'Decide about requests for help with two people.', 'Let volunteers choose when they come, and count their hours.']),
+  module('garage', 'Car workshop', 'Operations', 'Car',
+    'Plan your lifts, check cars with photos, and keep tyres and courtesy cars in order.',
+    ['Give each car a lift and an hour, never two at once.', 'Let customers book online, only when a lift is free for long enough.', 'Check a car on a phone with photos, and let the owner say yes, later or no.', 'Keep what was put off, and ask again at the right time.', 'Know where each set of tyres stands, and when an inspection is due.', 'Lend courtesy cars with a signed agreement, and charge what is missing.']),
 ];
 
 export const kits = kitsData;
