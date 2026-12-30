@@ -114,7 +114,7 @@ class WorkingTogetherTest extends IntegrationTest {
         var owner = signUp("Large import");
         int rows = 5000;
         var csv = new StringBuilder("Name,Kind,Email\n");
-        for (int i = 0; i < rows; i++) csv.append(i % 1000 == 7 ? "" : "Contact " + i).append(",Person,person").append(i).append("@example.test\n");
+        for (int i = 0; i < rows; i++) csv.append(i % 1000 == 7 ? "" : "Contact " + i).append(",Person,imported").append(i).append("@example.test\n");
         var uploaded = owner.upload("/api/imports/contacts.contact", "contacts.csv", csv.toString().getBytes(StandardCharsets.UTF_8)).ok().body();
         var run = "/api/imports/run/" + uploaded.get("id").asString();
         owner.post(run + "/start", Map.of("mapping", uploaded.get("suggested"))).ok();
@@ -134,7 +134,7 @@ class WorkingTogetherTest extends IntegrationTest {
         assertThat(status.get("status").asString()).isEqualTo("done");
         assertThat(status.get("added").asInt()).as(status.toString().substring(0, Math.min(600, status.toString().length()))).isEqualTo(rows - 5);
         // Nobody twice, and nobody forgotten.
-        var kept = everything().sql("SELECT count(*)::int || ' ' || count(DISTINCT email)::int FROM contacts.contact WHERE company_id = ?::uuid AND email LIKE 'person%'").param(owner.companyId().toString()).query(String.class).single();
+        var kept = everything().sql("SELECT count(*)::int || ' ' || count(DISTINCT email)::int FROM contacts.contact WHERE company_id = ?::uuid AND email LIKE 'imported%'").param(owner.companyId().toString()).query(String.class).single();
         assertThat(kept).isEqualTo((rows - 5) + " " + (rows - 5));
     }
 
