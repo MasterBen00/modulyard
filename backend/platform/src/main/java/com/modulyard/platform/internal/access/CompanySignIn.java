@@ -97,8 +97,13 @@ class CompanySignIn {
     private final String webUrl;
     private final boolean secureCookies;
 
+    /** Of one address in ten minutes. A whole office often shares one address, and each person needs two or three. */
+    private final int mostAsks;
+
     CompanySignIn(DSLContext db, TransactionTemplate transaction, Secrets secrets, Sessions sessions, Accounts accounts, Companies companies, PlanRoom room, History history, RateLimit limit, OutsideWeb web, JsonMapper json,
-            PasswordEncoder passwords, @Value("${modulyard.web-url}") String webUrl, @Value("${modulyard.secure-cookies}") boolean secureCookies) {
+            PasswordEncoder passwords, @Value("${modulyard.web-url}") String webUrl, @Value("${modulyard.secure-cookies}") boolean secureCookies,
+            @Value("${modulyard.company-sign-in-requests-per-10-minutes:600}") int mostAsks) {
+        this.mostAsks = mostAsks;
         this.db = db;
         this.transaction = transaction;
         this.secrets = secrets;
@@ -265,7 +270,7 @@ class CompanySignIn {
 
     @GetMapping("/api/open/sso/{company}")
     ResponseEntity<Void> start(@PathVariable UUID company, @RequestParam(required = false) String next, HttpServletRequest request) {
-        limit.use("sso", request.getRemoteAddr(), 60, 600_000);
+        limit.use("sso", request.getRemoteAddr(), mostAsks, 600_000);
         // Only follow addresses inside this app.
         var to = next != null && next.length() <= 500 && next.matches("/(?![/\\\\])[^\\s\\\\]*") ? next : "/";
         var state = company + "." + secrets.token();
@@ -299,7 +304,7 @@ class CompanySignIn {
      */
     @PostMapping(value = "/api/open/sso/{company}/back", consumes = "application/x-www-form-urlencoded")
     ResponseEntity<String> samlBack(@PathVariable UUID company, @RequestParam("SAMLResponse") String answer, @RequestParam(name = "RelayState", required = false) String state, HttpServletRequest request) {
-        limit.use("sso", request.getRemoteAddr(), 60, 600_000);
+        limit.use("sso", request.getRemoteAddr(), mostAsks, 600_000);
         try (var ignored = Actor.enter(Actor.system(company))) {
             var s = stored();
             if (s == null || !s.active() || !s.saml()) return onwards("/sign-in?stopped=off");
@@ -336,7 +341,7 @@ class CompanySignIn {
 
     @GetMapping("/api/open/sso/back")
     ResponseEntity<Void> back(@RequestParam(required = false) String code, @RequestParam(required = false) String state, HttpServletRequest request, HttpServletResponse response) {
-        limit.use("sso", request.getRemoteAddr(), 60, 600_000);
+        limit.use("sso", request.getRemoteAddr(), mostAsks, 600_000);
         var cookie = WebUtils.getCookie(request, COOKIE);
         // The browser that comes back must be the one that left, or somebody could be signed in as another person without knowing it.
         if (state == null || cookie == null || !MessageDigest.isEqual(state.getBytes(StandardCharsets.UTF_8), cookie.getValue().getBytes(StandardCharsets.UTF_8))) return stop("late", null);
