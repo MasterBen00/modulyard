@@ -45,6 +45,7 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
             if (kind == Kind.CALENDAR && !call.operation().equals(TEST)) return calendar(call);
             if (kind == Kind.AI && !call.operation().equals(TEST)) return talk(call.data());
             if (kind == Kind.COURIER && List.of("rates", "book", "look", "cancel").contains(call.operation())) return courier(call.operation(), call.data(), call.reference());
+            if (kind == Kind.MARKETPLACE && List.of("orders", "stock", "level", "sent").contains(call.operation())) return market(call.operation(), call.data());
             if (kind == Kind.BANK && List.of("accounts", "lines").contains(call.operation())) return bank(call.operation(), call.data());
             if (kind == Kind.PAYMENT && !call.operation().equals(TEST) && !call.operation().equals("charge")) return pay(call.operation(), call.data(), call.reference());
             if (kind == Kind.WHATSAPP && call.operation().equals("file")) return Map.of("content", java.util.Base64.getEncoder().encodeToString("%PDF-1.4 practice".getBytes()));
@@ -78,6 +79,25 @@ class FakeConnectors implements BeanDefinitionRegistryPostProcessor {
 
         /** The smallest picture there is. */
         private static final String LABEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+        /** Two orders: one of the item with the code DEMO-1, one of something nobody knows here. The number 000 is not taken. */
+        private static Map<String, Object> market(String operation, Map<String, Object> data) {
+            return switch (operation) {
+                case "orders" -> Map.of("orders", List.of(sold("P-1001", "DEMO-1", 2, "19.80", "4.90"), sold("P-1002", "UNKNOWN-9", 1, "7.00", "0")));
+                case "stock" -> Map.of("items", List.of(Map.of("code", "DEMO-1", "title", "Practice item", "quantity", 3), Map.of("code", "UNKNOWN-9", "title", "Something else", "quantity", 1)));
+                case "sent" -> {
+                    if ("000".equals(data.get("number"))) throw new Refused("This number is not of a parcel.");
+                    yield Map.of("status", "told");
+                }
+                default -> Map.of("status", "set");
+            };
+        }
+        private static Map<String, Object> sold(String id, String code, int quantity, String amount, String postage) {
+            var o = new java.util.HashMap<String, Object>(Map.of("id", id, "at", "2026-01-05T10:00:00Z", "buyer", "practice_buyer", "address", "Ann Bell, 1 Main Street, Dhaka", "note", "", "currency", "BDT", "postage", postage,
+                    "total", new java.math.BigDecimal(amount).add(new java.math.BigDecimal(postage)).toPlainString()));
+            o.putAll(Map.of("lines", List.of(Map.of("line", id + "-1", "code", code, "title", "Practice item", "quantity", quantity, "amount", amount)), "taxDone", false, "paid", true, "sent", false, "cancelled", false));
+            return o;
+        }
 
         /** Three payments on the first day that is asked for. The account "closed" is no longer shared. */
         private static Map<String, Object> bank(String operation, Map<String, Object> data) {

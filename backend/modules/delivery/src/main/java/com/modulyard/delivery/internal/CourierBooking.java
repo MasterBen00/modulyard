@@ -236,7 +236,9 @@ class CourierBooking implements Connections.Receiver, Connections.Listener {
         db.execute("UPDATE delivery.consignment SET booked = 'BOOKED', number = ?, link = ?, label = ?::bytea WHERE id = ?::uuid", number, link != null && link.startsWith("https://") ? link : null, label, trip.id());
         if (companies.get().currencyCode().equals(text(said.get("currency"))) && text(said.get("price")) != null) db.execute("UPDATE delivery.consignment SET price = ?::numeric WHERE id = ?::uuid", new BigDecimal(text(said.get("price"))), trip.id());
         rules.event(trip.job(), null, "OUT", trip.courier() + " takes it" + (number == null ? "" : ", number " + number) + "." + (label == null ? " The label could not be fetched. Print it on the page of the service." : " The label is ready."), Instant.now());
-        if (trip.state().equals("OUT")) messages.courier(trip.job(), trip.courier(), number, link);
+        if (!trip.state().equals("OUT")) return;
+        couriers.announce(trip.job(), trip.courier(), number);
+        messages.courier(trip.job(), trip.courier(), number, link);
     }
 
     private void cancelled(Trip trip, Connections.Result result) {

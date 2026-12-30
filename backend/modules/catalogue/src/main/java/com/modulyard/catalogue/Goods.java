@@ -93,6 +93,12 @@ public interface Goods {
     /** @param quantity in the item's own unit; @param value what these goods cost; @param restLine the line for what is left, or null */
     record DoneLine(UUID line, UUID item, BigDecimal quantity, BigDecimal value, UUID restLine) {}
 
+    /**
+     * Published when a courier has a parcel and its number is known, inside the same transaction.
+     * @param type and id of the delivery or the order that is inside
+     */
+    record Sent(String type, UUID id, String courier, String number) {}
+
     /** A second, still-open delivery is being created inside the same transaction. */
     record Split(String type, UUID original, UUID shipment, List<SplitLine> lines) {}
     /** @param quantity how many moved to the new line, in stock units; @param remaining what stays on the original line */
