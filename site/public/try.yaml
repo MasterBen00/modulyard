@@ -1,0 +1,126 @@
+# Modulyard to look around in, with sample companies. It needs only Docker, and builds nothing.
+#
+#   docker compose -f try.yaml up -d --wait      start it, then open http://localhost:8099
+#   docker compose -f try.yaml down -v           stop it and delete everything in it
+#
+# Sign in as owner@modulyard.test with the password try-modulyard.
+# The passwords here are known to everybody, so only this computer can reach it. For real work make your own app:
+# https://modulyard.baniamin.com/docs/
+name: modulyard-try
+
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_PASSWORD: try-modulyard
+      MODULYARD_OWNER_PASSWORD: try-modulyard-owner
+      MODULYARD_APP_PASSWORD: try-modulyard-app
+    volumes: ["db-data:/var/lib/postgresql"]
+    configs:
+      - source: first-start
+        target: /docker-entrypoint-initdb.d/init.sh
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "modulyard"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  files:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_ACCESS_KEY: try-modulyard
+      RUSTFS_SECRET_KEY: try-modulyard-files
+    volumes: ["files-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Every email the app sends lands here: http://localhost:8098
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:${MAIL_PORT:-8098}:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  pdf:
+    image: gotenberg/gotenberg:9.16.0
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  backend:
+    image: ${IMAGES:-ghcr.io/masterben00/modulyard}-backend:${VERSION:-latest}
+    environment: &app
+      MODULYARD_DB_URL: jdbc:postgresql://db:5432/modulyard
+      MODULYARD_OWNER_PASSWORD: try-modulyard-owner
+      MODULYARD_APP_PASSWORD: try-modulyard-app
+      MODULYARD_SECRET_KEY: 7472792d6d6f64756c796172642d6f6e2d796f75722d6f776e2d636f6d707574
+      MODULYARD_SAMPLE_PASSWORD: try-modulyard
+      MODULYARD_WEB_URL: http://localhost:${WEB_PORT:-8099}
+      MODULYARD_LEARNING_PLAY_URL: http://127.0.0.1:${WEB_PORT:-8099}
+      MODULYARD_FAKE_CONNECTORS: "true"
+      MODULYARD_SMTP_HOST: mail
+      MODULYARD_SMTP_PORT: 1025
+      MODULYARD_FILES_URL: http://files:9000
+      MODULYARD_FILES_ACCESS_KEY: try-modulyard
+      MODULYARD_FILES_SECRET_KEY: try-modulyard-files
+      MODULYARD_PDF_URL: http://pdf:3000
+    depends_on: &services
+      db: { condition: service_healthy }
+      files: { condition: service_healthy }
+      mail: { condition: service_healthy }
+      pdf: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      start_period: 180s
+      start_interval: 1s
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # Adds the sample companies once, and stops.
+  samples:
+    image: ${IMAGES:-ghcr.io/masterben00/modulyard}-backend:${VERSION:-latest}
+    command: sample-data
+    environment: *app
+    depends_on:
+      backend: { condition: service_healthy }
+
+  web:
+    image: ${IMAGES:-ghcr.io/masterben00/modulyard}-web:${VERSION:-latest}
+    ports: ["127.0.0.1:${WEB_PORT:-8099}:8080"]
+    depends_on:
+      backend: { condition: service_healthy }
+      samples: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+volumes:
+  db-data:
+  files-data:
+
+# The same as docker/db/init.sh.
+configs:
+  first-start:
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      psql -v ON_ERROR_STOP=1 --username "$$POSTGRES_USER" --dbname postgres \
+        -v owner_password="$$MODULYARD_OWNER_PASSWORD" \
+        -v app_password="$$MODULYARD_APP_PASSWORD" <<'SQL'
+      CREATE ROLE modulyard_owner LOGIN PASSWORD :'owner_password' NOSUPERUSER NOBYPASSRLS;
+      CREATE ROLE modulyard_app LOGIN PASSWORD :'app_password' NOSUPERUSER NOBYPASSRLS;
+      CREATE DATABASE modulyard OWNER modulyard_owner;
+      REVOKE ALL ON DATABASE modulyard FROM PUBLIC;
+      GRANT CONNECT ON DATABASE modulyard TO modulyard_app;
+      SQL

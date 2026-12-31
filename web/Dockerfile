@@ -1,4 +1,5 @@
-FROM node:24-alpine AS build
+# The result is the same for every kind of computer, so it is built on this one.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

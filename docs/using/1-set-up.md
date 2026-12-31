@@ -4,6 +4,8 @@ You need a computer with Windows, macOS or Linux, about 15 GB of free disk space
 
 **Do you already have the folder of your app?** Do step 1 if you have not yet, then go on with [step 4](#4-start-it).
 
+**Do you only want to look around?** Install Docker Desktop, then get [try.yaml](https://modulyard.baniamin.com/try.yaml) and run `docker compose -f try.yaml up -d --wait` in the folder where it is. Open <http://localhost:8099> and sign in as `owner@modulyard.test` with the password `try-modulyard`. Nothing is built, and `docker compose -f try.yaml down -v` deletes it all again.
+
 ## 1. Install two free programs
 
 | Program | What it is for | Get it |
@@ -251,8 +253,10 @@ Run the same command with `--apply` at the end to do it, and start the app again
 |---|---|
 | `node`, `npx`, `git` or `docker` "is not recognized" or "not found" | Install it, then close the terminal and open a new one |
 | "running scripts is disabled on this system" | Type `npx.cmd` instead of `npx` |
-| "Cannot connect to the Docker daemon", or something about `docker_engine` | Open Docker Desktop and wait until it is running |
-| "port is already allocated" | Another program uses that number. Open `.env`, change the port, such as `WEB_PORT=8090`, and start again |
+| "Docker is not running", "Cannot connect to the Docker daemon", or something about `docker_engine` | Open Docker Desktop and wait until it is running |
+| "Another program uses this port", or "port is already allocated" | Stop that program. Or open `.env`, change the port, such as `WEB_PORT=8090`, and start again |
+| "This part did not start" | The lines above it say why. Often the last one that starts with "Caused by" names the reason |
+| An error with "429" or "timeout" | A download server is busy. Wait some minutes and run the same command again. What is done already is kept |
 | It stops halfway through the first start | Check the internet connection and the free disk space, then run the same command again |
 | The password is not accepted | Copy it from the `.env` in the folder of **this** app, without a space at the end |
 | Anything else | Run `node cli/modulyard.mjs doctor`, or see [Windows help](https://modulyard.baniamin.com/how-it-works/windows/) |

@@ -7,7 +7,7 @@ import { after, test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { filesOf } from './change.mjs'
-import { unpackDownload } from './download.mjs'
+import { newestRelease, unpackDownload } from './download.mjs'
 import { modulePages } from './guides.mjs'
 import { makeDirectory } from './packages.mjs'
 import { addModule, createApp, createConnector, createModule, createRecord, directory, installModule, kits, needs, packModule, readFields, resolveModules, takeOutModule, upgradeApp } from './modulyard.mjs'
@@ -286,6 +286,13 @@ test('an app made empty says so in its guides', () => {
   }
   assert.equal(JSON.parse(text(empty, 'modulyard.json')).samples, false)
   assert.ok(!('samples' in JSON.parse(text(full, 'modulyard.json'))))
+})
+
+test('without a commit the newest release is taken, never unfinished work', async () => {
+  const answers = (location) => async () => ({ headers: new Headers(location ? { location } : {}) })
+  assert.equal(await newestRelease(answers('https://github.com/MasterBen00/modulyard/releases/tag/0.3.0')), '0.3.0')
+  await assert.rejects(newestRelease(answers('https://github.com/MasterBen00/modulyard/releases')), /which version/)
+  await assert.rejects(newestRelease(async () => { throw new TypeError('fetch failed') }), /internet connection/)
 })
 
 test('a download from GitHub is unpacked, remembers its commit, and stays in its folder', () => {

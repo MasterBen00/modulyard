@@ -63,6 +63,20 @@ jobs:
         with: { node-version: 24 }
       - run: node --test cli/modulyard.test.mjs
 
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start the app to look around in, and find the sample companies
+        env: { IMAGES: try-local }
+        run: |
+          docker build -q -t try-local-backend:latest backend
+          docker build -q -t try-local-web:latest web
+          docker compose -f site/public/try.yaml up -d --wait
+          docker compose -f site/public/try.yaml logs samples | grep "Sample companies added"
+          curl -fsS http://localhost:8099/ > /dev/null
+
   wholesale:
     runs-on: ubuntu-latest
     timeout-minutes: 30
