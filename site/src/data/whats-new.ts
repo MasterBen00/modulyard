@@ -14,6 +14,26 @@ export type Release = {
 /** Newest first. `npm run check` fails when the version of the app has no entry here. */
 export const releases: Release[] = [
   {
+    version: '0.3.2',
+    date: '2026-12-31',
+    summary: 'Easier to move in, quick with millions of rows, and steady when the power fails.',
+    added: [
+      { title: 'Check an import first', text: 'See every problem before anything is saved, and download the rows to fix.', href: '/docs/around-the-app/' },
+      { title: 'Move in with your books', text: 'Bring opening balances, unpaid invoices and bills, fixed assets, employees, and open deals.', href: '/docs/modules/accounting/' },
+      { title: 'Quick with much data', text: 'With 4.2 million rows in one company, Home opens in one second instead of 26.' },
+      { title: 'Steady on a bad day', text: 'A test stops the database, fills the disk, cuts the power, and restores a backup while people sell. No confirmed sale is lost.', href: '/docs/on-a-server/' },
+      { title: 'A guide for each kit', text: 'Follow a working day in each of the 25 kits, with pictures.', href: '/docs/kits-and-modules/' },
+      { title: 'Easier to read', text: 'Every screen was checked in light and dark, on a computer and a phone.' },
+    ],
+    fixed: [
+      'Buttons follow your rights: nobody is offered a step that would be refused.',
+      'Goods sold at a till leave the stock also when the server stops in the middle of the sale.',
+      'A damaged backup changes nothing when you try to restore it.',
+      'A full disk or a database that is away is explained in plain words.',
+    ],
+    note: 'Speed was measured on one computer with made-up data.',
+  },
+  {
     version: '0.3.1',
     date: '2026-12-31',
     summary: 'Look around in Modulyard with one command, and a clearer first start.',
