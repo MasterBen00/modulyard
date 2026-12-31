@@ -388,13 +388,17 @@ class TillController {
 
     @PostMapping("/sales")
     public Tills.Saved sell(@RequestBody Tills.Sold sold) {
-        var saved = till(() -> tills.sell(sold));
+        var saved = till(() -> {
+            var made = tills.sell(sold);
+            if (!made.again()) saleGoods.later(made.id());
+            return made;
+        });
         // The sale is safe by now. Moving the goods may fail, and then it waits for somebody.
         if (!saved.again()) Actor.withModuleRights(() -> {
             try {
                 saleGoods.move(saved.id());
             } catch (RuntimeException later) {
-                LOG.error("The goods of sale {} were not moved. It is tried again tomorrow.", saved.id(), later);
+                LOG.error("The goods of sale {} were not moved. It is tried again in two minutes.", saved.id(), later);
             }
             return null;
         });

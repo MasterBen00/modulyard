@@ -119,7 +119,7 @@ const mainClass = (app) => join(app, 'backend', 'app', 'src', 'main', 'java', 'c
 // ---- new app -------------------------------------------------------------
 
 const LEAVE_OUT = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report', '.git', '.idea', '.vscode', '.env', 'server.env', '.commit', '.modulyard', 'backups', '.dart_tool', '.gradle', '.kotlin', '.flutter-plugins-dependencies', 'local.properties', 'ephemeral', 'Pods'])
-const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'ENTERPRISE-PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', '.github', 'site', 'create', 'kits', join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('docs', 'contribute'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs'), join('cli', 'update-check.mjs')])
+const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'ENTERPRISE-PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'create', 'kits', join('cli', 'bad-day.mjs'), join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs'), 'CODE_OF_CONDUCT.md', join('docs', 'contribute'), join('cli', 'update-check.mjs')])
 
 /** Which commit of Modulyard a download is, or nothing for a folder that somebody works in. */
 const commitOf = (source) => (existsSync(join(source, '.commit')) ? read(source, '.commit').trim() : undefined)

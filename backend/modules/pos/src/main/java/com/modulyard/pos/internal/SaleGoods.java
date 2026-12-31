@@ -40,8 +40,10 @@ class SaleGoods {
     private final Recipes recipes;
     private final TransactionTemplate transaction;
     private final com.modulyard.platform.Company.Current companies;
+    private final Jobs jobs;
 
-    SaleGoods(DSLContext db, ObjectProvider<Records> records, ObjectProvider<Goods> goods, ItemLookup items, PosRules rules, Recipes recipes, TransactionTemplate transaction, com.modulyard.platform.Company.Current companies) {
+    SaleGoods(DSLContext db, ObjectProvider<Records> records, ObjectProvider<Goods> goods, ItemLookup items, PosRules rules, Recipes recipes, TransactionTemplate transaction, com.modulyard.platform.Company.Current companies, Jobs jobs) {
+        this.jobs = jobs;
         this.companies = companies;
         this.db = db;
         this.records = records;
@@ -213,6 +215,14 @@ class SaleGoods {
 
     record Waiting(UUID sale) {}
 
+    /** Belongs to the sale itself: the server may stop before the goods are moved, and then this does it. Usually nothing is left to do by then. */
+    void later(UUID sale) {
+        Actor.withModuleRights(() -> {
+            if (db.fetchOne("SELECT 1 FROM pos.sale WHERE id = ?::uuid AND goods = 'WAITING' LIMIT 1", sale) != null) jobs.addAt(Again.KIND, new Waiting(sale), java.time.OffsetDateTime.now().plusMinutes(2));
+            return null;
+        });
+    }
+
     /**
      * Goods may have arrived since. Each sale is tried on its own, so one in trouble keeps nobody waiting. One whose goods are still not there is only
      * tried on Mondays, in case something else changed.
@@ -241,6 +251,6 @@ class SaleGoods {
         Again(SaleGoods goods) { this.goods = goods; }
         @Override public String kind() { return KIND; }
         @Override public Class<Waiting> payloadType() { return Waiting.class; }
-        @Override public void run(Waiting job) { goods.move(job.sale()); }
+        @Override public void run(Waiting job) { Actor.withModuleRights(() -> { goods.move(job.sale()); return null; }); }
     }
 }

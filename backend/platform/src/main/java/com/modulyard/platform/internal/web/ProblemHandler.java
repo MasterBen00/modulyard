@@ -44,6 +44,11 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
             LoggerFactory.getLogger(ProblemHandler.class).warn("The database refused a value: {}", sql.getMessage());
             return known(Problem.invalid(said));
         }
+        var outage = Outage.said(e);
+        if (outage != null) {
+            Outage.log(outage, e);
+            return known(Problem.unavailable(outage));
+        }
         LoggerFactory.getLogger(ProblemHandler.class).error("Unexpected problem", e);
         return ResponseEntity.internalServerError().body(ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Nothing was saved."));

@@ -131,6 +131,7 @@ The ports and the random passwords are in `.env`. Everything can be reached from
 | `node dev.mjs sample-data` | Adds the sample companies. Safe to repeat. Needs `up` and Java |
 | `node dev.mjs test` | Runs the backend, web, generator and phone app tests. Needs Docker and Java |
 | `node dev.mjs e2e` | Runs the browser tests against `full`. Add a file name to run only that one |
+| `node cli/bad-day.mjs` | Makes an app, sells without a pause, and stops the database and the server, fills the disk, cuts the power and puts a backup back. Then every sale, the books and the stock must agree. Takes 5 minutes |
 | `node dev.mjs check-generator` | Makes new apps from the kits, tests, starts and removes them. Takes long |
 | `node dev.mjs check-update 0.3.0` | Makes an app from that release, fills it, updates it and compares all data. Add a kit's name to take only its modules |
 | `node dev.mjs types` | Writes the TypeScript names of all records and fields again |

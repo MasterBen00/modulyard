@@ -173,6 +173,21 @@ class PosTest extends IntegrationTest {
         s.books.check();
     }
 
+    /** The server may stop after the sale is saved and before the goods are moved. */
+    @Test
+    void whatWasLeftUndoneIsDoneMinutesLater() {
+        var s = shop("Power cut");
+        var p = s.till.open(100);
+        var sale = p.send(p.sale(2500, List.of(line(s.item, 25, 100)), List.of(pay(p.cash, 2500)), "offline", true)).ok().body().get("id").asString();
+        assertThat(p.record(SALE, sale).get("goods").asString()).isEqualTo("WAITING");
+        s.stock.receive(Stockroom.line(s.item, 10, "cost", 60));
+        assertThat(everything().sql("UPDATE platform.job SET run_at = now() WHERE company_id = ? AND kind = 'long.pos-goods' AND status = 'waiting'").param(s.owner.companyId()).update()).isEqualTo(1);
+        worker.runWaiting();
+        assertThat(p.record(SALE, sale).get("goods").asString()).isEqualTo("DONE");
+        same(level(s), 5);
+        s.books.check();
+    }
+
     @Test
     void theMorningTriesEverySaleOnItsOwn() {
         var s = shop("Next morning");
