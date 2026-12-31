@@ -1,8 +1,12 @@
 package com.modulyard.platform;
 
+import com.modulyard.platform.records.Rec;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * A step of moving a company over from other software. A module gives a bean for each kind of record it can take over. A step
@@ -10,7 +14,11 @@ import java.util.Set;
  *
  * @param order lower ones come first, because later ones refer to them
  */
-public record MoveIn(String type, int order, String title, String about, String to, List<From> from) {
+public record MoveIn(String type, int order, String title, String about, String to, List<From> from, Extra extra) {
+
+    public MoveIn(String type, int order, String title, String about, String to, List<From> from) {
+        this(type, order, title, about, to, from, null);
+    }
 
     public static MoveIn of(String type, int order, String title, String about, From... from) {
         return new MoveIn(type, order, title, about, null, List.of(from));
@@ -18,6 +26,17 @@ public record MoveIn(String type, int order, String title, String about, String 
 
     public static MoveIn page(String to, String module, int order, String title, String about) {
         return new MoveIn(module, order, title, about, to, List.of());
+    }
+
+    /**
+     * Existing fields set by a module's own operation after creating the record.
+     *
+     * @param undo takes that operation back when the import is undone. Not called for records that were changed since
+     */
+    public record Extra(Set<String> fields, BiConsumer<UUID, Map<String, Object>> save, Consumer<Rec> undo) {}
+
+    public MoveIn also(Set<String> fields, BiConsumer<UUID, Map<String, Object>> save, Consumer<Rec> undo) {
+        return new MoveIn(type, order, title, about, to, from, new Extra(Set.copyOf(fields), save, undo));
     }
 
     /**

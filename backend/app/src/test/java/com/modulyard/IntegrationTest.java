@@ -139,6 +139,8 @@ abstract class IntegrationTest {
         }
     }
 
+    record Upload(String name, byte[] content) {}
+
     /** One browser with its own cookies. */
     class Browser {
         final CookieManager cookies = new CookieManager();
@@ -180,12 +182,19 @@ abstract class IntegrationTest {
         }
 
         Answer upload(String path, String name, byte[] content) {
+            return upload(path, Map.of("file", new Upload(name, content)));
+        }
+
+        Answer upload(String path, Map<String, Upload> files) {
             try {
                 var edge = "edge" + UUID.randomUUID();
                 var out = new java.io.ByteArrayOutputStream();
-                out.writeBytes(("--" + edge + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name + "\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes());
-                out.writeBytes(content);
-                out.writeBytes(("\r\n--" + edge + "--\r\n").getBytes());
+                files.forEach((field, file) -> {
+                    out.writeBytes(("--" + edge + "\r\nContent-Disposition: form-data; name=\"" + field + "\"; filename=\"" + file.name() + "\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes());
+                    out.writeBytes(file.content());
+                    out.writeBytes("\r\n".getBytes());
+                });
+                out.writeBytes(("--" + edge + "--\r\n").getBytes());
                 var response = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                         .header("Content-Type", "multipart/form-data; boundary=" + edge).header("X-XSRF-TOKEN", token())
                         .POST(BodyPublishers.ofByteArray(out.toByteArray())).build(), BodyHandlers.ofString());

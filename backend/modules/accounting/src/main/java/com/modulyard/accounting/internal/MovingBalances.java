@@ -10,6 +10,6 @@ class MovingBalances {
     @Bean
     MoveIn balancesMoveIn() {
         return MoveIn.page("/accounting/settings", "accounting", 40, "Account balances and unpaid invoices",
-                "Take the trial balance of the last day in the old software. Write what each customer owes and what you owe each supplier on a line of its own, with the invoice number and the due date. Leave the value of stock out if you brought the goods in above.");
+                "Bring your trial balance and a list of unpaid invoices and bills. If you brought in goods above, put their value on the Opening balances account in the trial balance.");
     }
 }

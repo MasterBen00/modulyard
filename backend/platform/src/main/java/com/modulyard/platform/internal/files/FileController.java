@@ -6,6 +6,7 @@ import com.modulyard.platform.Jobs;
 import com.modulyard.platform.PlanRoom;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.Scope;
+import com.modulyard.platform.internal.transfer.ImportCheck;
 import com.modulyard.platform.records.RecordScope;
 import com.modulyard.platform.records.Records;
 import java.io.IOException;
@@ -138,7 +139,7 @@ class FileController implements com.modulyard.platform.records.RecordFiles {
         if (!looksRight(ending, content)) throw Problem.invalidField("file", "The contents do not match the file name ending ." + ending + ".");
         room.oneFileMore(content.length);
         var fileId = db.fetchSingle("SELECT uuidv7()").get(0, UUID.class);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        if (!ImportCheck.active()) TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCompletion(int status) { if (status != STATUS_COMMITTED) store.delete(actor.companyId(), fileId); }
         });
         store.save(actor.companyId(), fileId, content, contentType);
