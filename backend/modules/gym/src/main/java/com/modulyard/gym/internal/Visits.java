@@ -95,7 +95,9 @@ class Visits {
     }
     void leave(UUID visit) {
         Actor.current().require(DESK);
-        if (db.execute("UPDATE gym.visit SET left_at = now() WHERE id = ?::uuid AND left_at IS NULL", visit) == 0) throw Problem.notFound();
+        if (db.execute("UPDATE gym.visit SET left_at = now() WHERE id = ?::uuid AND left_at IS NULL", visit) == 0
+                // Somebody at another desk, or the door, was faster.
+                && db.fetchOne("SELECT 1 FROM gym.visit WHERE id = ?::uuid", visit) == null) throw Problem.notFound();
     }
     /** For a visit written down by mistake, on the same day only. */
     void remove(UUID visit) {

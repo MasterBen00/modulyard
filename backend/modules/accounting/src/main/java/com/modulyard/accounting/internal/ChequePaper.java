@@ -124,7 +124,7 @@ class ChequePaper {
 
         @GetMapping("/api/accounting/cheques/{id}/print")
         ResponseEntity<byte[]> print(@PathVariable UUID id) {
-            Actor.current().require(CHEQUE_OUT + ".post");
+            records.need(CHEQUE_OUT, id, ".post");
             var made = pdf(transaction.execute(s -> {
                 var cheque = records.get(CHEQUE_OUT, id);
                 if (!cheque.is("state", "DRAFT") && !cheque.is("state", "WAITING")) throw Problem.conflict("Only a cheque that is not paid, bounced or cancelled can be printed.");

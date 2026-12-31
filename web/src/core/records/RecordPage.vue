@@ -56,7 +56,9 @@ function fillFrom(text: string) {
 watch(data, (one) => reset(one), { immediate: true })
 
 const record = computed(() => data.value?.record)
-const editable = computed(() => (props.id ? props.type.canEdit && !!record.value && !record.value.archived && !data.value?.lockReason : props.type.canCreate))
+// What the person may do with this record, which can be less than with others of its kind.
+const own = computed<RecordType>(() => (data.value ? { ...props.type, canEdit: props.type.canEdit && data.value.canEdit, canArchive: props.type.canArchive && data.value.canArchive } : props.type))
+const editable = computed(() => (props.id ? own.value.canEdit && !!record.value && !record.value.archived && !data.value?.lockReason : props.type.canCreate))
 const dirty = computed(() => editable.value && clean(values.value) !== (props.id ? original.value : opened.value))
 const isEmpty = (v: unknown) => !v || (Array.isArray(v) && !v.length)
 const shown = computed(() => rows(props.type.fields.filter((f) => counts(f, values.value) && !((f.readOnly || data.value?.lockReason) && isEmpty(record.value?.values[f.name])) && !['createdAt', 'updatedAt'].includes(f.name)
@@ -139,7 +141,7 @@ onBeforeUnmount(() => { removeEventListener('beforeunload', warn); removeEventLi
         <UButton color="neutral" variant="outline" v-for="a in buttons" :key="a.key" :disabled="dirty" :title="dirty ? 'Save your changes first' : undefined" @click="a.confirm ? (confirming = a) : act(a)">{{ a.title }}</UButton>
         <UDropdownMenu v-if="rest.length" :items="rest"><UButton color="neutral" variant="outline" trailing-icon="i-lucide-chevron-down" :disabled="dirty" :title="dirty ? 'Save your changes first' : undefined">More</UButton></UDropdownMenu>
         <UButton color="neutral" variant="outline" icon="i-lucide-printer" external v-if="id" :to="`${path}/print`" target="_blank">Print</UButton>
-        <UButton color="neutral" variant="outline" v-if="id && type.canArchive" :disabled="dirty" @click="archive">{{ record?.archived ? 'Restore' : 'Archive' }}</UButton>
+        <UButton color="neutral" variant="outline" v-if="id && own.canArchive" :disabled="dirty" @click="archive">{{ record?.archived ? 'Restore' : 'Archive' }}</UButton>
         <span ref="top" class="w-0 self-stretch" aria-hidden="true" />
         <UButton v-if="editable" type="submit" :class="away && dirty && 'fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 min-h-11 px-6 shadow-lg sm:right-8'" form="record-form" :disabled="form.busy.value || (!!id && !dirty)">{{ form.busy.value ? 'Saving…' : 'Save' }}</UButton>
     </PageHeader>
@@ -170,7 +172,7 @@ onBeforeUnmount(() => { removeEventListener('beforeunload', warn); removeEventLi
         </template>
         <div v-if="starting.size" class="sm:col-span-2"><UButton color="neutral" variant="ghost" class="-ml-2.5" :icon="waiting.size ? 'i-lucide-chevron-down' : 'i-lucide-chevron-up'" @click="showAllFields(!!waiting.size)">{{ waiting.size ? `Show ${waiting.size} more fields` : 'Show only what matters first' }}</UButton></div>
       </form>
-      <div v-if="id && record" :key="id" class="min-w-0 space-y-6"><MorePanel :type :record @changed="refresh" /><component :is="panel" v-for="(panel, i) in panelsFor(type.key)" :key="i" :type :record /><SyncedFrom :type="type.key" :id :version="record.version" /><RecordSide :type :id /></div>
+      <div v-if="id && record" :key="id" class="min-w-0 space-y-6"><MorePanel :type="own" :record @changed="refresh" /><component :is="panel" v-for="(panel, i) in panelsFor(type.key)" :key="i" :type="own" :record /><SyncedFrom :type="type.key" :id :version="record.version" /><RecordSide :type="own" :id /></div>
     </div>
     <ModalDialog v-if="confirming" :title="`${confirming.title}?`" @close="confirming = null">
       <p class="mb-4 text-sm">This takes effect at once. A mistake is corrected with a new, linked record.</p>

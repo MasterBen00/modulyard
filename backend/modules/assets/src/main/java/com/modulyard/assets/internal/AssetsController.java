@@ -231,7 +231,7 @@ class AssetsController {
     // ---- audits
 
     private Rec counting(UUID id) {
-        Actor.current().require(AUDIT + ".edit");
+        records.need(AUDIT, id, ".edit");
         var audit = records.lock(AUDIT, id);
         access.edit(AUDIT, audit);
         return audit;

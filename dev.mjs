@@ -180,6 +180,8 @@ async function test() {
     ...(existsSync(join(root, 'cli', 'modulyard.test.mjs')) ? [run('node', ['--test', join('cli', 'modulyard.test.mjs')])] : []),
     ...(hasFlutter() ? [testPhone()] : []),
   ])
+  // Needs what the backend tests wrote down.
+  if (results[0].status === 'fulfilled' && existsSync(join(webDir, 'check-answers.mjs'))) results.push(...await Promise.allSettled([run('node', ['check-answers.mjs'], { cwd: webDir })]))
   const failed = results.filter((r) => r.status === 'rejected')
   if (failed.length) throw new Error(failed.map((r) => r.reason.message).join('\n'))
   console.log('\nAll tests passed.')

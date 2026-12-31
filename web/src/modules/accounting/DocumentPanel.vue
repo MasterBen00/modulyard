@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { get, post, remove } from '../../core/api'
 import { formatDate, formatMoney } from '../../core/format'
 import { newWith, typesQuery, type Rec, type RecordType } from '../../core/records/types'
+import { can } from '../../core/session'
 import { attempt } from '../../core/ui/toast'
 
 /** What is still open on an invoice, bill or payment, and what settled it. */
@@ -62,7 +63,7 @@ const match = (other: Item) => {
       <ul class="space-y-1.5">
         <li v-for="s in data.settled" :key="s.id" class="flex items-baseline justify-between gap-3">
           <span class="min-w-0"><RouterLink v-if="s.type" :to="`/r/${s.type}/${s.sourceId}`" class="link">{{ s.number }}</RouterLink><template v-else>{{ s.number }}</template> <span class="text-quiet">{{ formatDate(s.date) }}</span></span>
-          <span class="shrink-0 tabular-nums">{{ money(s.amount) }} <button type="button" class="link ml-1" :disabled="busy" :aria-label="`Undo the match with ${s.number}`" @click="doing(() => remove(`/api/accounting/settle/${s.id}`), 'Match undone')">Undo</button></span>
+          <span class="shrink-0 tabular-nums">{{ money(s.amount) }} <button v-if="can('accounting.settle')" type="button" class="link ml-1" :disabled="busy" :aria-label="`Undo the match with ${s.number}`" @click="doing(() => remove(`/api/accounting/settle/${s.id}`), 'Match undone')">Undo</button></span>
         </li>
       </ul>
     </template>

@@ -50,7 +50,7 @@
     {
       "name": "Accountant",
       "permissions": {
-        "contacts.contact.view": "ALL",
+        "contacts.contact.*": "ALL",
         "catalogue.*.view": "ALL",
         "accounting.*": "ALL",
         "laundry.*.view": "ALL",

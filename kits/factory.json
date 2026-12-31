@@ -40,6 +40,7 @@
       "name": "Operator",
       "permissions": {
         "manufacturing.floor.create": "ALL",
+        "manufacturing.material_list.view": "ALL",
         "manufacturing.work_order.view": "ALL",
         "manufacturing.order.view": "ALL",
         "manufacturing.scrap_reason.view": "ALL",

@@ -42,7 +42,7 @@ const ready = computed(() => supplier.value && sheet.value && column.price !== n
 async function compare() {
   busy.value = true
   await attempt(async () => {
-    const answer = await post<{ rows: Match[]; missing: typeof missing.value }>('/api/purchasing/supplier-list/compare', { contactId: supplier.value, startsOn: startsOn.value, rows: sheet.value!.rows.map((_, i) => Object.fromEntries((Object.keys(COLUMNS) as Column[]).map((k) => [k, cell(i, k)]))) })
+    const answer = await post<{ rows: Omit<Match, 'chosen'>[]; missing: typeof missing.value }>('/api/purchasing/supplier-list/compare', { contactId: supplier.value, startsOn: startsOn.value, rows: sheet.value!.rows.map((_, i) => Object.fromEntries((Object.keys(COLUMNS) as Column[]).map((k) => [k, cell(i, k)]))) })
     rows.value = answer.rows.map((r) => ({ ...r, chosen: !!r.item && !r.problem && Number(r.was) !== Number(r.price) }))
     missing.value = answer.missing
     endMissing.value = false

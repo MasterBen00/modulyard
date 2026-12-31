@@ -117,7 +117,7 @@ class Tenders {
 
     /** Sending it again before the closing time takes the place of the first one. */
     void bid(UUID id, NewBid wish) {
-        Actor.current().require(TENDER + ".edit");
+        records.getObject().need(TENDER, id, ".edit");
         if (wish.supplierId() == null) throw Problem.invalidField("supplierId", "Choose a supplier.");
         if (wish.amount() == null || wish.amount().signum() <= 0) throw Problem.invalidField("amount", "Enter the price.");
         if (wish.terms() != null && wish.terms().length() > 5000) throw Problem.invalidField("terms", "Use at most 5,000 characters.");

@@ -32,7 +32,7 @@ class RecordPage extends StatelessWidget {
                   Text(nameOf(type, record, format), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                   if (record['archived'] == true) Text('Archived', style: context.quiet),
                   if (locked != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(locked, style: context.quiet)),
-                  if (type['canEdit'] == true && locked == null && record['archived'] != true)
+                  if (type['canEdit'] == true && one['canEdit'] != false && locked == null && record['archived'] != true)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: OutlinedButton.icon(

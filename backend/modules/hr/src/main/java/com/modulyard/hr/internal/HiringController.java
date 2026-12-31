@@ -78,7 +78,7 @@ class HiringController {
     @PostMapping("/api/hr/applicants/{id}/files")
     @Transactional
     public void addFile(@PathVariable UUID id, @RequestParam MultipartFile file) throws IOException {
-        Actor.current().require(APPLICANT + ".edit");
+        records.need(APPLICANT, id, ".edit");
         records.lock(APPLICANT, id);
         hiring.keep(id, Hiring.file(file.getOriginalFilename(), file.getBytes()));
     }
@@ -86,7 +86,7 @@ class HiringController {
     @DeleteMapping("/api/hr/applicants/{id}/files/{file}")
     @Transactional
     public void removeFile(@PathVariable UUID id, @PathVariable UUID file) {
-        Actor.current().require(APPLICANT + ".edit");
+        records.need(APPLICANT, id, ".edit");
         records.lock(APPLICANT, id);
         hiring.removeFile(id, file);
     }

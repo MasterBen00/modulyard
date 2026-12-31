@@ -93,7 +93,7 @@ class Concerns {
     }
 
     void answer(UUID id, String text) {
-        Actor.current().require(CONCERN + ".edit");
+        records.getObject().need(CONCERN, id, ".edit");
         var c = records.getObject().lock(CONCERN, id);
         if (c.is("state", "CLOSED")) throw Problem.conflict("This report is closed.");
         db.execute("INSERT INTO risk.concern_message (company_id, concern_id, user_id, text) VALUES (platform.current_company(), ?::uuid, ?::uuid, ?)", id, Actor.current().userId(), text(text));

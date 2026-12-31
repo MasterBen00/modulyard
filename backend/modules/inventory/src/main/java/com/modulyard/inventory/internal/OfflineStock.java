@@ -104,7 +104,7 @@ class OfflineStock {
     @Transactional
     public void did(@PathVariable String type, @PathVariable UUID id, @RequestBody Work work) {
         if (!type.equals(RECEIPT) && !type.equals(DELIVERY)) throw Problem.notFound();
-        Actor.current().require(type + ".edit");
+        records.need(type, id, ".edit");
         records.get(type, id);
         var doc = records.lock(type, id);
         boolean finish = Boolean.TRUE.equals(work.finish());

@@ -7,7 +7,7 @@ import type { Rec, RecordType } from '../../core/records/types'
 
 /** How far a shipment is, and the dates that must not be missed. */
 const props = defineProps<{ type: RecordType; record: Rec }>()
-interface View { warnings: { text: string; on: string; late: boolean }[]; papersHere: number; papers: number; planned: number; real: number; received: number; orders: number }
+interface View { warnings: { text: string; on: string; late: boolean }[]; papersHere: number; papers: number; planned: string; real: string; received: number; orders: number }
 const { data } = useQuery({ queryKey: computed(() => ['records', 'shipment', props.record.id, props.record.version]), queryFn: () => get<View>(`/api/purchasing/shipments/${props.record.id}`) })
 const v = computed(() => props.record.values as Record<string, string | null>)
 const order = ['PLANNED', 'SHIPPED', 'ARRIVED', 'CLEARED', 'DONE']

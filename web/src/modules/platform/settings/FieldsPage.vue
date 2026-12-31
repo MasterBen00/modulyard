@@ -37,7 +37,8 @@ if (route.query.type) form.recordType = String(route.query.type)
 const custom = computed(() => data.value?.map((t) => ({ type: t, fields: t.fields.filter((f) => f.custom) })).filter((x) => x.fields.length) ?? [])
 const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['types'] }), client.invalidateQueries({ queryKey: ['record'] })])
 async function add() {
-  if (!(await submit(() => post('/api/custom-fields', { ...form, required: form.required && form.kind !== 'FILE' && !(number.value && form.formula), formula: number.value ? form.formula : '', only: form.onlyField ? { field: form.onlyField, values: form.onlyValues } : null, choices: form.choices.split('\n') })))) return
+  const { onlyField, onlyValues, ...field } = form
+  if (!(await submit(() => post('/api/custom-fields', { ...field, required: form.required && form.kind !== 'FILE' && !(number.value && form.formula), formula: number.value ? form.formula : '', only: onlyField ? { field: onlyField, values: onlyValues } : null, choices: form.choices.split('\n') })))) return
   adding.value = false
   Object.assign(form, { ...empty, recordType: form.recordType, onlyValues: [] })
   toast('Field added')
