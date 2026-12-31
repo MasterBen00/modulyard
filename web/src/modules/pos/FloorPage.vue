@@ -65,7 +65,7 @@ async function save() {
   <p v-if="data && !data.tables.length" class="panel p-8 text-center text-quiet">There are no tables yet. <RouterLink class="link" to="/r/pos.table/new">Add a table</RouterLink></p>
   <div v-else class="space-y-4">
     <div v-if="areas.length > 1" class="flex flex-wrap gap-2" role="group" aria-label="Rooms"><UButton v-for="a in areas" :key="a" size="sm" :color="a === area ? 'primary' : 'neutral'" :variant="a === area ? 'solid' : 'outline'" :aria-pressed="a === area" @click="chosen = a">{{ a || 'Without a room' }}</UButton></div>
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tables in the room">
       <div ref="floor" class="relative aspect-[16/10] w-full min-w-[34rem] rounded-xl border border-line bg-panel bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] bg-[size:24px_24px]" role="group" :aria-label="`Drawing of ${area || 'the room'}`">
         <button v-for="s in here.filter((x) => x.left !== null)" :key="s.id" type="button" class="absolute flex -translate-x-(--x) -translate-y-(--y) cursor-grab touch-none flex-col items-center justify-center border border-brand/50 bg-brand/10 text-sm select-none" :class="[shapes[s.shape], moving === s.id && 'z-10 cursor-grabbing shadow-lg']" :style="{ left: `${s.left}%`, top: `${s.top}%`, '--x': `${s.left}%`, '--y': `${s.top}%` }" :aria-label="`${s.name}. Move it with the arrow keys, take it out with Delete`" @pointerdown="grab(s, $event)" @keydown="key(s, $event)">
           <span class="max-w-full truncate px-1 font-semibold">{{ s.name }}</span><span v-if="s.seats" class="text-xs text-quiet">{{ s.seats }} seats</span>

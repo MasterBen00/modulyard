@@ -67,7 +67,7 @@ onBeforeRouteLeave(mayLeave)
       <p class="whitespace-pre-wrap break-words" :class="data.canWrite && 'hidden print:block'">{{ form.summary || 'No summary was written.' }}</p>
       <p v-if="data.hidden" class="mt-2 text-sm text-quiet">{{ data.hidden === 1 ? 'One figure is' : `${data.hidden} figures are` }} left out, as your role does not include {{ data.hidden === 1 ? 'it' : 'them' }}. The summary is hidden too.</p>
     </section>
-    <section v-for="(p, i) in form.parts" :key="p.figure" class="break-inside-avoid" :aria-label="figure(p.figure)?.title">
+    <section v-for="(p, i) in form.parts" :key="p.figure" class="break-inside-avoid">
       <div class="grid gap-4 md:grid-cols-[17rem_minmax(0,1fr)] print:grid-cols-[14rem_minmax(0,1fr)]">
         <WidgetCard :widget="widget('NUMBER', p.figure)" :days="thisMonth" />
         <div class="h-56"><WidgetCard :widget="widget('TREND', p.figure)" :days="year" /></div>

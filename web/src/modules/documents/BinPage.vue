@@ -31,7 +31,7 @@ async function deleteNow() {
 
 <template>
   <PageHeader title="Recycle bin" note="Archived documents and folders stay here until somebody restores them or deletes them for good." :back="{ to: '/r/documents.folder', title: 'Folders' }" />
-  <UFieldGroup class="mb-4"><UButton v-for="k in [{ key: 'documents.document', title: 'Documents' }, { key: 'documents.folder', title: 'Folders' }] as const" :key="k.key" color="neutral" :variant="kind === k.key ? 'solid' : 'outline'" :aria-pressed="kind === k.key" @click="kind = k.key">{{ k.title }}</UButton></UFieldGroup>
+  <UFieldGroup class="mb-4"><UButton v-for="k in [{ key: 'documents.document', title: 'Documents' }, { key: 'documents.folder', title: 'Folders' }] as const" :key="k.key" :color="kind === k.key ? 'primary' : 'neutral'" :variant="kind === k.key ? 'subtle' : 'outline'" :aria-pressed="kind === k.key" @click="kind = k.key">{{ k.title }}</UButton></UFieldGroup>
   <p v-if="error" role="alert" class="panel p-5 text-bad">{{ error.message }}</p>
   <div v-else class="panel overflow-hidden">
     <div v-if="!data" class="space-y-4 p-4" aria-label="Loading"><USkeleton v-for="i in 5" :key="i" class="h-6" /></div>

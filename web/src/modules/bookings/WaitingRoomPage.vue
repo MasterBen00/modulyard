@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageTitle } from '../../core/ui/title'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { get } from '../../core/api'
@@ -17,6 +18,7 @@ let awake: WakeLockSentinel | null = null
 const keepOn = async () => { if (document.visibilityState === 'visible') awake = await navigator.wakeLock?.request('screen').catch(() => null) ?? null }
 onMounted(() => { clock = window.setInterval(() => (now.value = new Date()), 5000); void keepOn(); document.addEventListener('visibilitychange', keepOn) })
 onBeforeUnmount(() => { window.clearInterval(clock); document.removeEventListener('visibilitychange', keepOn); void awake?.release() })
+usePageTitle(() => 'Waiting room')
 </script>
 
 <template>

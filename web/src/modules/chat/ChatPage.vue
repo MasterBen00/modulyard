@@ -7,6 +7,7 @@ import { useRoute } from 'vue-router'
 import { get, post } from '../../core/api'
 import NotFound from '../../core/NotFound.vue'
 import { can, me } from '../../core/session'
+import { usePageTitle } from '../../core/ui/title'
 import BrowseDialog from './BrowseDialog.vue'
 import CatchUp from './CatchUp.vue'
 import { api, homeQuery, icons, linkTo, quietRow, shortWhen, titleOf, type Hit, type Place, type Row } from './chat'
@@ -21,6 +22,10 @@ const home = useQuery({ ...homeQuery, enabled: allowed })
 const id = computed(() => (route.params.id as string) || '')
 const view = computed(() => (id.value ? null : (route.query.view as 'threads' | 'saved' | 'catch-up' | undefined) ?? null))
 const viewTitle = computed(() => (view.value === 'threads' ? 'Threads' : view.value === 'saved' ? 'Saved' : 'Catch up'))
+usePageTitle(() => {
+  const room = home.data.value?.channels.find((r) => r.id === id.value)
+  return room ? titleOf(room) : view.value ? viewTitle.value : 'Team chat'
+})
 const dialog = ref<'MESSAGE' | 'CHANNEL' | 'browse' | 'quiet' | null>(null)
 
 const search = ref('')
@@ -85,7 +90,7 @@ void askTranslate()
           <p v-if="home.error.value" role="alert" class="p-2.5 text-sm text-bad">{{ home.error.value.message }}</p>
           <div v-else-if="!home.data.value" class="space-y-2 p-2.5" aria-label="Loading"><USkeleton v-for="n in 6" :key="n" class="h-6" /></div>
           <section v-for="g in groups" :key="g.title" class="mt-4" :aria-label="g.title">
-            <h3 class="px-2.5 pb-1 text-xs font-medium text-quiet">{{ g.title }}</h3>
+            <h2 class="px-2.5 pb-1 text-xs font-medium text-quiet">{{ g.title }}</h2>
             <RouterLink v-for="r in g.rows" :key="r.id" :to="`/chat/${r.id}`" :aria-label="label(r)" :aria-current="r.id === id ? 'page' : undefined" :class="[item, r.id === id ? 'bg-raised' : 'hover:bg-raised/60', r.unread && !quietRow(r) ? 'font-semibold' : r.id === id ? 'font-medium' : quietRow(r) && 'text-quiet']">
               <UAvatar v-if="r.kind === 'DIRECT'" :alt="r.with[0] ?? me?.name" size="3xs" /><UIcon v-else :name="icons[r.kind]" class="size-4 shrink-0 text-quiet" />
               <span class="min-w-0 flex-1 truncate">{{ titleOf(r) }}</span>

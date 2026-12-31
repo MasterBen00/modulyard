@@ -45,7 +45,7 @@ test('a supplier confirms an order by email, and a bill for too much is held', a
 
   await page.goto(`/r/purchasing.order/${order}`)
   await page.getByRole('button', { name: 'Start a bill' }).click()
-  await page.getByLabel('Documents').getByRole('link', { name: /Bill/ }).click()
+  await page.getByLabel('Made from this').getByRole('link', { name: /Bill/ }).click()
   await page.getByLabel('Quantity').fill('10')
   await page.getByLabel("Supplier's number").fill('B-1')
   await page.getByRole('button', { name: 'Save', exact: true }).click()

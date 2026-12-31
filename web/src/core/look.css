@@ -15,10 +15,10 @@
 
 :root {
   --ui-radius: 0.25rem;
-  --button-from: #3a86ff;
-  --button-to: #066dff;
-  --button-over: #0560e6;
-  --button-edge: #045ede;
+  --button-from: #1a6ff2;
+  --button-to: #0761e8;
+  --button-over: #0555cc;
+  --button-edge: #0453c4;
   --page: #fbfbfb;
   --panel: #ffffff;
 }

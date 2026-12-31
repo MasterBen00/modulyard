@@ -32,6 +32,10 @@ node check-answers.mjs
 
 `node dev.mjs test` does both.
 
+## Check that everybody can read a page
+
+`web/e2e/readable.spec.ts` opens a page of each sort in light and dark and looks for pale text, fields without a name and small links. Add the address of your page to its list. A page of your own with `PageHeader` names itself in the browser tab; any other page calls `usePageTitle(() => 'My page')`.
+
 ## Run all backend tests
 
 In the `backend` folder, on Windows:

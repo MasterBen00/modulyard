@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { contrast, file, hexOf, seen, variables } from './look'
 
@@ -24,4 +25,9 @@ test('the file has every shade once', () => {
   const text = file({ color: '#0b6cff', corners: 0.5, flat: false, grey: 'plain' })
   expect(text.match(/--color-yard-\d+: #[0-9a-f]{6};/g)).toHaveLength(11)
   expect(text).toContain('--ui-radius: 0.5rem;')
+})
+
+test('white text can be read on the buttons of the look that is used', () => {
+  const css = readFileSync('src/core/look.css', 'utf8')
+  for (const name of ['--button-from', '--button-to', '--button-over', '--color-yard-600']) expect(contrast(new RegExp(`${name}: (#[0-9a-f]{6})`).exec(css)![1]!, '#ffffff'), name).toBeGreaterThanOrEqual(4.5)
 })
