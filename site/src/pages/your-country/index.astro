@@ -1,0 +1,71 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import '../../styles/docs.css';
+
+const countries = [
+  { name: 'Bangladesh', tax: 'VAT and tax at source, with forms and certificates', staff: 'The working week, leave, overtime, and bonuses of the Labour Act' },
+  { name: 'India', tax: 'GST 5%, 18%, and 40%, inside a state and to another one. TDS for contracts, services, commission, and rent', staff: '1 day of leave for every 20 days worked' },
+  { name: 'United Kingdom', tax: 'VAT 20%, 5%, and zero. The Construction Industry Scheme at 20% and 30%', staff: '5.6 weeks of leave a year, at most 28 days' },
+  { name: 'United States', tax: 'Backup withholding of 24%. No sales tax, because each state and town has its own: add yours', staff: 'Only a working week, because no national law gives paid leave' },
+  { name: 'European Union, all 27 countries', tax: 'The standard and lower VAT rates of your country', staff: '4 weeks of leave a year, the least the law allows. Many countries give more' },
+];
+---
+<Site title="Ready for your country" description="Modulyard starts a new company with the accounts, tax rates, and leave rules of its country. See what is ready for which country, and what to check.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <h1>Ready for your country</h1>
+      <p>A new company can start with the accounts, tax rates, and leave rules of its country, so nobody has to type them in. You can change all of it afterwards.</p>
+    </header>
+    <div>
+      <h2 class="sr-only" id="ready-title">What is ready</h2>
+      <div class="doc-table country-table">
+        <table role="table">
+          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Country</th><th role="columnheader" scope="col">Taxes</th><th role="columnheader" scope="col">Staff</th></tr></thead>
+          <tbody role="rowgroup">{countries.map(({ name, tax, staff }) => <tr role="row"><th role="rowheader" scope="row">{name}</th><td role="cell" data-label="Taxes">{tax}</td><td role="cell" data-label="Staff">{staff}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+    <section class="guide-callout" aria-labelledby="check-title">
+      <div>
+        <h2 id="check-title">Ask your accountant before you use it</h2>
+        <p>No accountant or lawyer has checked these rules. They were read in December 2026 on the pages of governments and tax advisers, and each rate in the app says where it comes from. Rules change, so check them for your own business.</p>
+      </div>
+    </section>
+    <div class="workflow-grid">
+      <section class="workflow-card" aria-labelledby="start-title">
+        <h2 id="start-title">How to start</h2>
+        <ol>
+          <li>Choose the country when you make the company.</li>
+          <li>Open <strong>Accounting</strong>, then <strong>Accounting settings</strong>. Your country is offered first.</li>
+          <li>Open <strong>HR</strong>, then <strong>HR settings</strong>, for the working week and the leave.</li>
+        </ol>
+        <a class="text-link" href="/docs/modules/accounting/">Read more about Accounting <ArrowRight size={16} aria-hidden="true" /></a>
+      </section>
+      <section class="workflow-card" aria-labelledby="other-title">
+        <h2 id="other-title">Another country?</h2>
+        <p>Modulyard works there too. Add your own tax rates, working week, and kinds of leave once. Invoices, reports, and payslips then use them.</p>
+        <p>Not included for any country: sending tax returns or invoices to a government. Payroll taxes are ready for Bangladesh only.</p>
+      </section>
+    </div>
+  </div>
+</Site>
+
+<style>
+  .page-stack > * { min-width: 0; }
+  .country-table { border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-panel); }
+  .country-table :is(th, td) { padding: .8rem 1.1rem; }
+  .country-table tbody tr:last-child > * { border-bottom: 0; }
+  /* On a phone each country is a block, as three columns do not fit. The roles keep it a table for screen readers. */
+  @media (max-width: 620px) {
+    .country-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .country-table :is(table, tbody, tr, th, td) { display: block; }
+    .country-table tbody :is(th, td) { padding: 0 1rem; border: 0; }
+    .country-table tbody tr { display: grid; gap: .5rem; padding-block: 1rem; }
+    .country-table tbody tr + tr { border-top: 1px solid var(--color-rule); }
+    .country-table td::before { content: attr(data-label); display: block; color: var(--color-ink); font-size: .82rem; font-weight: 600; }
+  }
+  .workflow-card { display: grid; align-content: start; gap: .5rem; }
+  .workflow-card h2 { font-size: 1.15rem; font-weight: 650; }
+  .workflow-card strong { color: var(--color-ink); font-weight: 600; }
+</style>

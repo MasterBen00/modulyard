@@ -21,6 +21,10 @@ if (!existsSync(generator)) {
     })),
     'generator-modules': Object.fromEntries(Object.entries(needs()).sort(([a], [b]) => a.localeCompare(b))),
   };
+  const { foundation } = JSON.parse(readFileSync(new URL('../../modulyard.json', import.meta.url), 'utf8'));
+  if (!readFileSync(new URL('../src/data/whats-new.ts', import.meta.url), 'utf8').includes(`version: '${foundation}'`)) {
+    throw new Error(`Write what is new in version ${foundation} in src/data/whats-new.ts.`);
+  }
   for (const [name, value] of Object.entries(fresh)) {
     if (JSON.stringify(JSON.parse(read(name))) === JSON.stringify(value)) continue;
     if (process.argv.includes('--check')) {
