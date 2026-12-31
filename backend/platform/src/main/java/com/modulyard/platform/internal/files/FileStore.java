@@ -1,5 +1,6 @@
 package com.modulyard.platform.internal.files;
 
+import com.modulyard.platform.internal.transfer.ImportCheck;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.UUID;
@@ -34,6 +35,7 @@ public class FileStore implements com.modulyard.platform.FileContents {
 
     @Override
     public void save(UUID company, UUID file, byte[] content, String type) {
+        if (ImportCheck.active()) return;
         try {
             put(company, file, content, type);
         } catch (S3Exception firstUse) {
@@ -55,6 +57,7 @@ public class FileStore implements com.modulyard.platform.FileContents {
 
     @Override
     public void delete(UUID company, UUID file) {
+        if (ImportCheck.active()) return;
         s3.deleteObject(b -> b.bucket(bucket).key(key(company, file)));
     }
 
@@ -72,6 +75,7 @@ public class FileStore implements com.modulyard.platform.FileContents {
     }
 
     public void copy(UUID company, UUID file, UUID toCompany, UUID toFile) {
+        if (ImportCheck.active()) return;
         s3.copyObject(b -> b.sourceBucket(bucket).sourceKey(key(company, file)).destinationBucket(bucket).destinationKey(key(toCompany, toFile)));
     }
 }

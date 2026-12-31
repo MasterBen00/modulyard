@@ -157,7 +157,8 @@ class Debts {
         var owed = db.fetchSingle("""
                 SELECT coalesce(sum(open) FILTER (WHERE late <= 0), 0), coalesce(sum(open) FILTER (WHERE late BETWEEN 1 AND 30), 0), coalesce(sum(open) FILTER (WHERE late BETWEEN 31 AND 60), 0), coalesce(sum(open) FILTER (WHERE late BETWEEN 61 AND 90), 0), coalesce(sum(open) FILTER (WHERE late > 90), 0)
                   FROM (SELECT d.day - o.due_on AS late, o.amount - coalesce((SELECT sum(s.amount) FROM accounting.settlement s WHERE s.undone_at IS NULL AND s.date <= d.day AND s.owed_id = o.id), 0) AS open
-                          FROM accounting.open_item o, (SELECT ?::date AS day) d WHERE o.side = 'CUSTOMER' AND o.owed AND o.date <= d.day) x""", day);
+                          FROM accounting.open_item o JOIN accounting.entry e ON e.id = o.entry_id CROSS JOIN (SELECT ?::date AS day) d
+                         WHERE o.side = 'CUSTOMER' AND o.owed AND greatest(o.date, e.date) <= d.day) x""", day);
         var lines = new ArrayList<Map<String, Object>>();
         var total = ZERO;
         for (int i = 0; i < AGES.size(); i++) {

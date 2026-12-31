@@ -1,6 +1,8 @@
 package com.modulyard.platform.connections;
 
+import com.modulyard.platform.Problem;
 import com.modulyard.platform.Trial;
+import com.modulyard.platform.internal.transfer.ImportCheck;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -71,7 +73,10 @@ public class OutsideWeb implements AutoCloseable {
 
     public record Answer(String type, byte[] body) {}
 
-    private void real() { if (trial.here()) throw new Connector.Refused("This is a copy to try things in. It never contacts anything outside."); }
+    private void real() {
+        if (ImportCheck.active()) throw Problem.invalid("This record needs to contact an outside service and cannot be checked.");
+        if (trial.here()) throw new Connector.Refused("This is a copy to try things in. It never contacts anything outside.");
+    }
 
     /** @param most bytes; a longer answer is refused */
     public Answer get(String address, Map<String, String> headers, int most) throws IOException {

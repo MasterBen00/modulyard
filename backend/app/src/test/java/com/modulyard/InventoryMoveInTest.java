@@ -20,7 +20,15 @@ class InventoryMoveInTest extends IntegrationTest {
         var desk = new MoveDesk(owner, worker);
         var file = desk.upload("inventory.receipt", "Item,Item Name,Warehouse,Balance Qty,Valuation Rate\nTea,Tea,Stores - A,\"1,000\",2.5\nCups,Cups,Stores - A,20,1\n");
         assertThat(file.get("source").asString()).isEqualTo("SUITE.balance");
-        var done = desk.bring(file, Map.of("warehouseId", room.main));
+        var stock = room.stock(tea);
+        var checked = desk.check(file, Map.of("warehouseId", room.main));
+        assertThat(checked.get("right").asInt()).isEqualTo(2);
+        assertThat(checked.get("added").asInt()).isZero();
+        assertThat(room.stock(tea)).isEqualTo(stock);
+        assertThat(owner.post("/api/records/inventory.receipt/find", Map.of()).ok().body().get("rows")).isEmpty();
+        owner.post(MoveDesk.path(file) + "/import-right").ok();
+        worker.runLong();
+        var done = owner.get(MoveDesk.path(file)).ok().body();
         assertThat(done.get("problems").toString()).isEqualTo("[]");
         assertThat(done.get("added").asInt()).isEqualTo(1);
         var receipt = owner.post("/api/records/inventory.receipt/find", Map.of()).ok().body().get("rows").get(0).get("id").asString();

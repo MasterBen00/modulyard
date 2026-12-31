@@ -2,8 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { get, post, put } from '../../core/api'
-import { formatDate, formatMoney, today } from '../../core/format'
-import FileButton from '../../core/ui/FileButton.vue'
+import OpeningBalances from './OpeningBalances.vue'
 import FormField from '../../core/ui/FormField.vue'
 import TaxForms from './TaxForms.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
@@ -13,7 +12,6 @@ import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 
 interface Settings { ready: boolean; templates: { key: string; title: string; accounts: number; taxSource: string | null }[]; suggested: string; lockedUntil: string | null; roundTo: string | null; paymentDays: number; reminderDays: number[]; lateFeePercent: string | null; lateFeeDays: number; lateFeePost: boolean; taxByPayment: boolean; payOnline: boolean; payoutAccount: string | null }
-interface Opening { lines: { row: number; account: string; contact: string | null; reference: string | null; debit: string; credit: string; problem: string | null }[]; debit: string; credit: string; problem: string | null; entryId: string | null }
 const client = useQueryClient()
 const { data, error } = useQuery({ queryKey: ['accounting-settings'], queryFn: () => get<Settings>('/api/accounting/settings') })
 const refresh = () => client.invalidateQueries()
@@ -56,26 +54,6 @@ async function save() {
   await client.invalidateQueries({ queryKey: ['accounting-settings'] })
 }
 
-const opening = useForm()
-const day = ref(`${today().slice(0, 7)}-01`)
-const file = ref<File | null>(null)
-const preview = ref<Opening | null>(null)
-const send = (saving: boolean) => opening.submit(async () => {
-  const body = new FormData()
-  body.append('file', file.value!)
-  const answer = await post<Opening>(`/api/accounting/opening?date=${day.value}&save=${saving}`, body)
-  if (!saving) return void (preview.value = answer)
-  preview.value = null
-  toast('Opening balances saved')
-  await refresh()
-})
-function choose(event: Event) {
-  const input = event.target as HTMLInputElement
-  file.value = input.files?.[0] ?? null
-  input.value = ''
-  preview.value = null
-  if (file.value) void send(false)
-}
 </script>
 
 <template>
@@ -106,27 +84,7 @@ function choose(event: Event) {
       <p v-if="form.problem.value" role="alert" class="text-sm text-bad sm:col-span-full">{{ form.problem.value }}</p>
       <div class="sm:col-span-full"><UButton type="submit" :loading="form.busy.value">Save</UButton></div>
     </form>
-    <section class="panel mt-6 max-w-4xl p-5 sm:p-6" aria-label="Opening balances">
-      <h2 class="font-semibold">Opening balances</h2>
-      <p class="mt-1 text-sm text-quiet">Moving from other software? Use a CSV or Excel file with the columns Account code, Debit and Credit. For each customer and supplier, also give Contact, Reference and Due date. You see everything before it is saved.</p>
-      <div class="mt-4 flex flex-wrap items-end gap-3">
-        <FormField v-slot="x" label="Balances on"><input :id="x.id" v-model="day" type="date" class="input" @change="preview = null" /></FormField>
-        <FileButton label="Choose a file" accept=".csv,.xlsx" :busy="opening.busy.value" @change="choose" />
-      </div>
-      <p v-if="opening.problem.value" role="alert" class="mt-3 text-sm text-bad">{{ opening.fields.value.file ?? opening.problem.value }}</p>
-      <template v-if="preview">
-        <div class="mt-4 max-h-96 overflow-auto rounded-lg border border-line">
-          <table class="table">
-            <thead><tr><th>Row</th><th>Account</th><th>Contact</th><th class="text-right">Debit</th><th class="text-right">Credit</th></tr></thead>
-            <tbody><tr v-for="l in preview.lines" :key="l.row" class="align-top"><td>{{ l.row }}</td><td>{{ l.account }}<span v-if="l.problem" class="block text-bad">{{ l.problem }}</span></td><td>{{ l.contact }}<span v-if="l.reference" class="block text-quiet">{{ l.reference }}</span></td>
-              <td class="text-right tabular-nums">{{ Number(l.debit) ? formatMoney(l.debit) : '' }}</td><td class="text-right tabular-nums">{{ Number(l.credit) ? formatMoney(l.credit) : '' }}</td></tr></tbody>
-          </table>
-        </div>
-        <p class="mt-3 text-sm">Debits {{ formatMoney(preview.debit) }}, credits {{ formatMoney(preview.credit) }}.</p>
-        <p v-if="preview.problem" class="mt-1 text-sm text-bad">{{ preview.problem }}</p>
-        <UButton v-else class="mt-3" :loading="opening.busy.value" @click="send(true)">Save balances for {{ formatDate(day) }}</UButton>
-      </template>
-    </section>
+    <OpeningBalances />
     <TaxForms />
   </template>
 </template>

@@ -114,8 +114,9 @@ class AccountingInsights {
                         new Figure("accounting.overdue", "Overdue from customers", "The unpaid part of customers' documents whose day to pay had passed.", AccountingTypes.REPORTS, Kind.MONEY, Better.LESS, true, "/reports/accounting.open_documents?side=CUSTOMER&on={to}", on(db, """
                                 SELECT sum(o.amount - coalesce(u.used, 0))
                                   FROM (SELECT ?::date AS day) d CROSS JOIN accounting.open_item o
+                                  JOIN accounting.entry e ON e.id = o.entry_id
                                   LEFT JOIN LATERAL (SELECT s.owed_id AS item, sum(s.amount) AS used FROM accounting.settlement s WHERE s.undone_at IS NULL AND s.date <= d.day GROUP BY s.owed_id) u ON u.item = o.id
-                                 WHERE o.side = 'CUSTOMER' AND o.owed AND o.date <= d.day AND o.due_on < d.day"""))),
+                                 WHERE o.side = 'CUSTOMER' AND o.owed AND greatest(o.date, e.date) <= d.day AND o.due_on < d.day"""))),
                 List.of(
                         new Undo(Accounting.ENTRY, r -> r.is("state", "DRAFT") ? null : r.get("sourceId") != null ? Step.never("It was made by another document. Undo that one, and this follows.") : Step.by("reverse", "A second entry with the opposite amounts is posted, linked to this one.", "The books")),
                         new Undo(Accounting.INVOICE, r -> r.is("state", "DRAFT") || r.is("kind", "CREDIT") ? null : Step.by("credit", "A credit note with the same lines is started. Check it and post it.", "What the customer owes", "Sales and tax")),

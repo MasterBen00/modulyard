@@ -28,12 +28,14 @@ public class Ledger {
      * @param amount above zero is a debit, below zero a credit; @param dueOn only for customer and supplier accounts
      * @param currency when the money was in another currency, with foreign saying how much, with the same sign as amount
      */
-    public record Line(UUID account, BigDecimal amount, UUID contact, UUID costCentre, String description, LocalDate dueOn, String currency, BigDecimal foreign) {
+    public record Line(UUID account, BigDecimal amount, UUID contact, UUID costCentre, String description, LocalDate dueOn, String currency, BigDecimal foreign, LocalDate documentDate) {
         public Line(UUID account, BigDecimal amount, UUID contact, UUID costCentre, String description, LocalDate dueOn) { this(account, amount, contact, costCentre, description, dueOn, null, null); }
-        public Line in(String currency, BigDecimal foreign) { return new Line(account, amount, contact, costCentre, description, dueOn, currency, foreign); }
+        public Line(UUID account, BigDecimal amount, UUID contact, UUID costCentre, String description, LocalDate dueOn, String currency, BigDecimal foreign) { this(account, amount, contact, costCentre, description, dueOn, currency, foreign, null); }
+        public Line in(String currency, BigDecimal foreign) { return new Line(account, amount, contact, costCentre, description, dueOn, currency, foreign, documentDate); }
         public static Line of(UUID account, BigDecimal amount) { return new Line(account, amount, null, null, null, null); }
-        public Line contact(UUID contact, LocalDate dueOn) { return new Line(account, amount, contact, costCentre, description, dueOn, currency, foreign); }
-        public Line about(String description, UUID costCentre) { return new Line(account, amount, contact, costCentre, description, dueOn, currency, foreign); }
+        public Line contact(UUID contact, LocalDate dueOn) { return new Line(account, amount, contact, costCentre, description, dueOn, currency, foreign, documentDate); }
+        public Line about(String description, UUID costCentre) { return new Line(account, amount, contact, costCentre, description, dueOn, currency, foreign, documentDate); }
+        public Line dated(LocalDate date) { return new Line(account, amount, contact, costCentre, description, dueOn, currency, foreign, date); }
     }
     /** @param base before tax; both are below zero for a credit note */
     public record Tax(String side, UUID group, BigDecimal percent, BigDecimal base, BigDecimal tax, boolean claimable) {}
@@ -142,7 +144,7 @@ public class Ledger {
                     """, Actor.current().companyId(), customer ? "CUSTOMER" : "SUPPLIER", customer == line.amount().signum() > 0, line.contact(), entry,
                     p.source() == null ? null : p.source().type(), p.source() == null ? null : p.source().id(),
                     p.source() == null ? line.description() == null ? number : line.description() : p.source().number(),
-                    p.date(), line.dueOn() == null ? p.date() : line.dueOn(), line.amount().abs(), line.amount().abs(),
+                    line.documentDate() == null ? p.date() : line.documentDate(), line.dueOn() == null ? p.date() : line.dueOn(), line.amount().abs(), line.amount().abs(),
                     line.currency(), line.currency() == null ? null : line.foreign().abs(), line.currency() == null ? null : line.foreign().abs());
         }
     }
