@@ -1,12 +1,41 @@
 name: Something does not work
-description: Tell us about a problem
+description: Report a problem we can repeat.
 labels: [bug]
 body:
-  - type: textarea
-    attributes: { label: What did you do, description: The steps, so we can do the same. }
-    validations: { required: true }
-  - type: textarea
-    attributes: { label: What happened, description: And what did you expect? Pictures help. Use sample data, never details of real customers. }
-    validations: { required: true }
+  - type: markdown
+    attributes:
+      value: |
+        Use sample data in screenshots and logs. Leave out customer details, passwords and keys.
+        [Report security problems privately](https://github.com/MasterBen00/modulyard/security/advisories/new).
   - type: input
-    attributes: { label: Where, description: Such as Windows 11 and Chrome, or an Ubuntu server. }
+    id: area
+    attributes:
+      label: Where did it happen?
+      description: Name the module, screen or command and the kit if you used one.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and setup
+      description: Give the version or commit if known. Include your operating system and, if relevant, your browser.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      description: Start with the sample data or settings someone else needs, then give the steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Include the exact error or a screenshot if it helps.
+    validations:
+      required: true

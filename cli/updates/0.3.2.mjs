@@ -18,5 +18,9 @@ export default {
     'If you wrote a RecordType.Action that starts a new record from an old one, such as "Order again", add .asNew() to it so that seeing the old record stays enough.',
     'The update adds indexes to the lines of receipts, deliveries and the books, and to contacts. With millions of rows that takes a minute or two, once.',
     'The address /api/system/status now answers 503 when the files are away or the disk has less than 1 GB left, so a service that watches it can warn you in time.',
+    'Check a whole import before saving. Download the rows to fix, then import the rows that passed.',
+    'Bring in a trial balance and unpaid invoices and bills. Preview the dates, accounts, contacts and amounts before saving.',
+    'Move in takes fixed assets with their opening cost, date and depreciation to date. Undoing that import takes their value out of the books again.',
+    'Move in also takes employees and open deals.',
   ],
 }

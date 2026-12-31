@@ -15,7 +15,7 @@ const steps = computed(() => (data.value ?? []).map((s) => ({ ...s, from: s.from
 </script>
 
 <template>
-  <PageHeader title="Move in" note="Bring what you have in other software. You see every file before anything is added, and each import can be undone." />
+  <PageHeader title="Move in" note="Bring what you have in other software. Use Check first to find rows to fix before importing." />
   <fieldset class="mb-6">
     <legend class="mb-2 text-sm font-medium">What do you use now?</legend>
     <div class="grid gap-3 sm:grid-cols-2">

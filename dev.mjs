@@ -25,6 +25,7 @@ const commands = {
   test: ['Run backend, web and generator tests', test],
   e2e: ['Run browser tests, all or those of one file (needs `full`)', e2e],
   ...(existsSync(join(root, 'cli', 'check.mjs')) && { 'check-generator': ['Make new apps from the kits, test them, start them and remove them', () => run('node', [join('cli', 'check.mjs'), ...process.argv.slice(3)])] }),
+  ...(existsSync(join(root, 'cli', 'update-check.mjs')) && { 'check-update': ['Make an app from an older release, update it, and compare all its data: check-update <release> [kit]', () => run('node', [join('cli', 'update-check.mjs'), ...process.argv.slice(3)])] }),
   types: ['Write the TypeScript names of all records and fields again', types],
   backup: ['Save the database and files in a folder (needs `up` or `full`)', backup],
   restore: ['Put a backup back: restore <folder> --yes', restore],

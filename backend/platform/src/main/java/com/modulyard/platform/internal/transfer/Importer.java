@@ -6,8 +6,10 @@ import com.modulyard.platform.MoveIn;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.internal.records.RecordFields;
 import com.modulyard.platform.records.Field;
+import com.modulyard.platform.records.Rec;
 import com.modulyard.platform.records.Records;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +32,7 @@ class Importer implements Jobs.Handler<Importer.Payload> {
     static final String SAME = "#same";
 
     record Payload(UUID runId) {}
-    record Run(String type, String status, List<List<String>> rows, Map<Integer, String> mapping, int nextRow, MoveIn.From from, Map<String, String> fixed, boolean together) {}
+    record Run(String type, String status, List<List<String>> rows, Map<Integer, String> mapping, int nextRow, MoveIn.From from, Map<String, String> fixed, boolean together, int columns) {}
 
     private final DSLContext db;
     private final TransactionTemplate transaction;
@@ -54,41 +56,68 @@ class Importer implements Jobs.Handler<Importer.Payload> {
     @Override public Class<Payload> payloadType() { return Payload.class; }
 
     Run lock(UUID id) {
-        var run = db.resultQuery("SELECT record_type, status, rows::text, mapping::text, next_row, source, fixed::text, together FROM platform.import_run WHERE id = ?::uuid AND user_id = ?::uuid FOR UPDATE",
+        var run = db.resultQuery("SELECT record_type, status, rows::text, mapping::text, next_row, source, fixed::text, together, cardinality(headers) FROM platform.import_run WHERE id = ?::uuid AND user_id = ?::uuid FOR UPDATE",
                 id, Actor.current().userId()).fetchOne(r -> new Run(r.get(0, String.class), r.get(1, String.class),
                         json.readValue(r.get(2, String.class), new TypeReference<>() {}), json.readValue(r.get(3, String.class), new TypeReference<>() {}), r.get(4, Integer.class),
-                        r.get(5, String.class) == null ? null : moves.from(r.get(0, String.class), r.get(5, String.class)).orElse(null), json.readValue(r.get(6, String.class), new TypeReference<>() {}), r.get(7, Boolean.class)));
+                        r.get(5, String.class) == null ? null : moves.from(r.get(0, String.class), r.get(5, String.class)).orElse(null), json.readValue(r.get(6, String.class), new TypeReference<>() {}), r.get(7, Boolean.class), r.get(8, Integer.class)));
         if (run == null) throw Problem.notFound();
         return run;
     }
 
     @Override
     public void run(Payload payload) {
-        var run = transaction.execute(s -> lock(payload.runId()));
+        var skipped = new BitSet();
+        var run = transaction.execute(s -> {
+            var waiting = lock(payload.runId());
+            var problems = db.fetchSingle("SELECT problems::text FROM platform.import_run WHERE id = ?::uuid", payload.runId()).get(0, String.class);
+            for (var problem : json.readTree(problems)) skipped.set(problem.get("row").asInt());
+            return waiting;
+        });
         if (!run.status().equals("running")) return;
-        var kinds = new LinkedHashMap<String, Field>();
-        fields.visible(run.type()).forEach(f -> kinds.put(f.name(), f));
+        var kinds = kinds(run.type());
+        var groups = groups(run);
         for (int i = run.nextRow(); i < run.rows().size(); i++) {
             int number = i;
-            var rows = together(run, i);
-            if (rows.getFirst() < i) {
-                // Its first row already brought this one along.
+            var rows = groups.get(i);
+            if (rows == null || skipped.get(i)) {
                 transaction.executeWithoutResult(s -> finishRow(payload.runId(), number, "created_ids = created_ids || ?::uuid[]", new UUID[0]));
                 continue;
             }
             try {
                 transaction.executeWithoutResult(s -> {
-                    var created = records.create(run.type(), values(run, rows, kinds));
+                    var created = create(run, rows, kinds);
                     finishRow(payload.runId(), number, "created_ids = created_ids || ?::uuid", created);
                 });
             } catch (Problem problem) {
-                var reasons = problem.fields().isEmpty() ? problem.getMessage() : problem.fields().entrySet().stream()
-                        .map(e -> title(e.getKey(), kinds) + ": " + e.getValue()).distinct().sorted().reduce((a, b) -> a + " " + b).orElse("");
                 transaction.executeWithoutResult(s -> finishRow(payload.runId(), number, "problems = problems || ?::jsonb",
-                        json.writeValueAsString(rows.stream().map(r -> Map.of("row", r, "message", reasons)).toList())));
+                        json.writeValueAsString(problems(rows, problem, kinds))));
             }
         }
         transaction.executeWithoutResult(s -> db.execute("UPDATE platform.import_run SET status = 'done' WHERE id = ?::uuid", payload.runId()));
+    }
+
+    Map<String, Field> kinds(String type) {
+        var kinds = new LinkedHashMap<String, Field>();
+        fields.visible(type).forEach(f -> kinds.put(f.name(), f));
+        return kinds;
+    }
+
+    UUID create(Run run, List<Integer> rows, Map<String, Field> kinds) {
+        var input = values(run, rows, kinds);
+        var extra = moves.extra(run.type()).orElse(null);
+        var more = new LinkedHashMap<String, Object>();
+        if (extra != null) for (var field : extra.fields()) {
+            if (input.containsKey(field)) more.put(field, input.remove(field));
+        }
+        var created = records.create(run.type(), input);
+        if (!more.isEmpty()) extra.save().accept(created, more);
+        return created;
+    }
+
+    static List<Map<String, Object>> problems(List<Integer> rows, Problem problem, Map<String, Field> kinds) {
+        var reasons = problem.fields().isEmpty() ? problem.getMessage() : problem.fields().entrySet().stream()
+                .map(e -> title(e.getKey(), kinds) + ": " + e.getValue()).distinct().sorted().reduce((a, b) -> a + " " + b).orElse("");
+        return rows.stream().map(r -> Map.<String, Object>of("row", r, "message", reasons)).toList();
     }
 
     private void finishRow(UUID run, int number, String change, Object value) {
@@ -102,13 +131,26 @@ class Importer implements Jobs.Handler<Importer.Payload> {
         return column < cells.size() ? cells.get(column).strip() : "";
     }
 
-    /** Every row of the record this row belongs to, itself included, in the order of the file. */
-    private static List<Integer> together(Run run, int row) {
-        if (run.together()) return java.util.stream.IntStream.range(0, run.rows().size()).boxed().toList();
+    /** One entry per record, keyed by its first row. */
+    static Map<Integer, List<Integer>> groups(Run run) {
+        if (run.together()) return Map.of(0, java.util.stream.IntStream.range(0, run.rows().size()).boxed().toList());
         var column = run.mapping().entrySet().stream().filter(e -> e.getValue().equals(SAME)).map(Map.Entry::getKey).findFirst().orElse(null);
-        if (column == null || cell(run, row, column).isEmpty()) return List.of(row);
-        var wanted = cell(run, row, column);
-        return java.util.stream.IntStream.range(0, run.rows().size()).filter(i -> cell(run, i, column).equals(wanted)).boxed().toList();
+        var groups = new LinkedHashMap<Integer, List<Integer>>();
+        var same = new java.util.HashMap<String, List<Integer>>();
+        for (int row = 0; row < run.rows().size(); row++) {
+            var key = column == null ? "" : cell(run, row, column);
+            if (key.isEmpty()) groups.put(row, List.of(row));
+            else {
+                var group = same.get(key);
+                if (group == null) {
+                    group = new ArrayList<>();
+                    same.put(key, group);
+                    groups.put(row, group);
+                }
+                group.add(row);
+            }
+        }
+        return groups;
     }
 
     /** Turns "lines.2.itemId" into "Item". */
@@ -125,6 +167,7 @@ class Importer implements Jobs.Handler<Importer.Payload> {
         for (int row : rows) {
             var texts = new LinkedHashMap<String, String>();
             run.mapping().forEach((column, name) -> {
+                if (!name.equals(SAME) && !permitted(name, kinds)) throw Problem.invalid("You cannot import one of these fields.");
                 var text = MoveIns.ours(run.from(), name, cell(run, row, column));
                 if (!text.isEmpty() && !name.equals(SAME)) texts.put(name, tidy(field(name, kinds), text));
             });
@@ -133,6 +176,7 @@ class Importer implements Jobs.Handler<Importer.Payload> {
             });
             // What is the same for every row does not make a line of its own.
             run.fixed().forEach((name, text) -> {
+                if (!permitted(name, kinds)) throw Problem.invalid("You cannot import one of these fields.");
                 int dot = dot(name, kinds);
                 if (!text.isBlank() && (dot < 0 || texts.keySet().stream().anyMatch(n -> n.startsWith(name.substring(0, dot + 1))))) texts.putIfAbsent(name, text.strip());
             });
@@ -149,6 +193,14 @@ class Importer implements Jobs.Handler<Importer.Payload> {
             });
         }
         return values;
+    }
+
+    private static boolean permitted(String name, Map<String, Field> kinds) {
+        int dot = dot(name, kinds);
+        if (dot < 0) return kinds.containsKey(name);
+        var list = kinds.get(name.substring(0, dot));
+        return list != null && list.lines().stream().anyMatch(f -> f.name().equals(name.substring(dot + 1))
+                && (f.viewPermission() == null || Actor.current().can(f.viewPermission())));
     }
 
     /** Where the name of the list ends, or -1 for a field of the record itself. Custom fields have a dot in their name too. */
@@ -182,6 +234,7 @@ class Importer implements Jobs.Handler<Importer.Payload> {
         try {
             return names.link(field, text, path);
         } catch (Problem notThere) {
+            if (ImportCheck.brought(field.linkTo(), text)) return null;
             var makes = run.from() == null ? null : run.from().makes().get(name);
             if (makes == null || !notThere.fields().getOrDefault(path, "").endsWith("was not found.")) throw notThere;
             var made = new LinkedHashMap<String, Object>();
@@ -209,15 +262,24 @@ class Importer implements Jobs.Handler<Importer.Payload> {
         });
     }
 
+    /** Whether nothing happened to it after the transaction that made it, in which a module may have changed it too. */
+    private boolean untouched(String type, Rec record) {
+        return record.version() == 1 || db.fetchSingle("SELECT updated_at = created_at FROM " + fields.type(type).table() + " WHERE id = ?::uuid", record.id()).get(0, Boolean.class);
+    }
+
     /** Archives what the import added. Records changed since then are kept. */
     int undo(UUID id) {
         return transaction.execute(s -> {
             var run = lock(id);
             if (!run.status().equals("done")) throw Problem.conflict("Only a finished import can be undone, and only once.");
             int kept = 0;
+            var extra = moves.extra(run.type()).orElse(null);
             for (var created : db.fetchSingle("SELECT created_ids FROM platform.import_run WHERE id = ?::uuid", id).get(0, UUID[].class)) {
                 var record = records.lock(run.type(), created);
-                if (record.version() == 1 && !record.archived()) records.archive(run.type(), created, true);
+                if (!record.archived() && untouched(run.type(), record)) {
+                    if (extra != null) extra.undo().accept(record);
+                    records.archive(run.type(), created, true);
+                }
                 else kept++;
             }
             db.execute("UPDATE platform.import_run SET status = 'undone' WHERE id = ?::uuid", id);

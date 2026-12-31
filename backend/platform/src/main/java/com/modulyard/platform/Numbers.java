@@ -1,5 +1,6 @@
 package com.modulyard.platform;
 
+import com.modulyard.platform.internal.transfer.ImportCheck;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.jooq.DSLContext;
@@ -49,10 +50,12 @@ public class Numbers {
             int firstMonth = db.fetchSingle("SELECT financial_year_month FROM platform.company WHERE id = ?::uuid", company).get(0, Integer.class);
             year = date.getMonthValue() >= firstMonth ? date.getYear() : date.getYear() - 1;
         }
+        var sequence = new ImportCheck.Series(company, series, year);
         long number = db.fetchSingle("""
-                INSERT INTO platform.number_sequence VALUES (?::uuid, ?, ?, 1)
-                ON CONFLICT (company_id, kind, year) DO UPDATE SET last_number = platform.number_sequence.last_number + 1
-                RETURNING last_number""", company, series, year).get(0, Long.class);
+                INSERT INTO platform.number_sequence VALUES (?::uuid, ?, ?, ?)
+                ON CONFLICT (company_id, kind, year) DO UPDATE SET last_number = greatest(platform.number_sequence.last_number + 1, excluded.last_number)
+                RETURNING last_number""", company, series, year, ImportCheck.previous(sequence) + 1).get(0, Long.class);
+        ImportCheck.took(sequence, number);
         return prefix + (yearly ? "-" + year : "") + "-" + ("%0" + digits + "d").formatted(number);
     }
 }

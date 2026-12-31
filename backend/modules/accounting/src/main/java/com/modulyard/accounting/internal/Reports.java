@@ -304,10 +304,11 @@ class Reports {
     private static final String OPEN = """
             SELECT o.*, o.amount - coalesce(u.used, 0) AS open, d.day
               FROM (SELECT ?::date AS day) d CROSS JOIN accounting.open_item o
+              JOIN accounting.entry e ON e.id = o.entry_id
               LEFT JOIN LATERAL (SELECT x.item, sum(x.used) AS used FROM (
                     SELECT s.owed_id AS item, s.amount AS used FROM accounting.settlement s WHERE s.undone_at IS NULL AND s.date <= d.day
                     UNION ALL SELECT s.paid_id, coalesce(s.paid_amount, s.amount) FROM accounting.settlement s WHERE s.undone_at IS NULL AND s.date <= d.day) x GROUP BY x.item) u ON u.item = o.id
-             WHERE o.side = ? AND o.date <= d.day""";
+             WHERE o.side = ? AND greatest(o.date, e.date) <= d.day""";
 
     private static String who(Answers a) {
         return a.text("side") == null ? "CUSTOMER" : a.text("side");
@@ -396,11 +397,12 @@ class Reports {
             boolean customer = who(a).equals("CUSTOMER");
             var contact = a.link("contact");
             var where = " FROM accounting.open_item o JOIN accounting.entry e ON e.id = o.entry_id WHERE o.side = ? AND o.contact_id = ?::uuid AND ";
-            var balance = db.fetchSingle("SELECT coalesce(sum(CASE WHEN o.owed THEN o.amount ELSE -o.amount END), 0)" + where + "o.date < ?::date", who(a), contact, a.date("from")).get(0, BigDecimal.class);
+            var balance = db.fetchSingle("SELECT coalesce(sum(CASE WHEN o.owed THEN o.amount ELSE -o.amount END), 0)" + where + "greatest(o.date, e.date) < ?::date", who(a), contact, a.date("from")).get(0, BigDecimal.class);
             var sheet = sheet(date("Date"), text("Document"), text("Description"), date("Due"), money(customer ? "Charged" : "Billed"), money("Paid or credited"), money("Balance"));
             sheet.row(0, null, a.date("from"), null, "Balance before", null, null, null, balance);
             BigDecimal charged = ZERO, paid = ZERO;
-            for (var r : db.fetch("SELECT o.date, o.number, e.description, o.due_on, o.owed, o.amount, o.source_type, o.source_id, e.id" + where + "o.date BETWEEN ?::date AND ?::date ORDER BY o.date, o.id", who(a), contact, a.date("from"), a.date("to"))) {
+            for (var r : db.fetch("SELECT o.date, o.number, e.description, o.due_on, o.owed, o.amount, o.source_type, o.source_id, e.id" + where
+                    + "greatest(o.date, e.date) BETWEEN ?::date AND ?::date ORDER BY greatest(o.date, e.date), o.date, o.id", who(a), contact, a.date("from"), a.date("to"))) {
                 boolean owed = r.get(4, Boolean.class);
                 var amount = r.get(5, BigDecimal.class);
                 balance = owed ? balance.add(amount) : balance.subtract(amount);

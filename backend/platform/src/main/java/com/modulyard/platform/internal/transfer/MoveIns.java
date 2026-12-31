@@ -35,6 +35,10 @@ class MoveIns {
         return all.stream().filter(m -> m.type().equals(type)).flatMap(m -> m.from().stream()).filter(f -> f.key().equals(key)).findFirst();
     }
 
+    Optional<MoveIn.Extra> extra(String type) {
+        return all.stream().filter(m -> m.type().equals(type)).map(MoveIn::extra).filter(java.util.Objects::nonNull).findFirst();
+    }
+
     /** The program whose headings fit best, if they fit better than our own. */
     Optional<MoveIn.From> guess(String type, List<String> headers, Set<String> fields, int ours) {
         return all.stream().filter(m -> m.type().equals(type)).flatMap(m -> m.from().stream())
