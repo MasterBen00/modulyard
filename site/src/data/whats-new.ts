@@ -14,6 +14,20 @@ export type Release = {
 /** Newest first. `npm run check` fails when the version of the app has no entry here. */
 export const releases: Release[] = [
   {
+    version: '0.3.3',
+    date: '2026-12-31',
+    summary: 'Stripe payments, tried with a real test space, and two problems fixed.',
+    added: [
+      { title: 'Try Stripe on your own computer', text: 'The guide shows how, also without an account at Stripe.', href: '/docs/money/' },
+      { title: 'A video of every kit', text: 'See a kit at work on its page before you install it.', href: '/kits/' },
+    ],
+    fixed: [
+      'Stripe keys with fewer rights are accepted, also those of a test space without an account.',
+      'Money given back at Stripe is noticed, also after you gave back a part in Modulyard.',
+    ],
+    note: 'Payouts, fees, disputes and card readers of Stripe were not part of that test.',
+  },
+  {
     version: '0.3.2',
     date: '2026-12-31',
     summary: 'Easier to move in, quick with millions of rows, and steady when the power fails.',
