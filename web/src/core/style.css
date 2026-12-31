@@ -18,10 +18,17 @@
   --color-quiet: var(--ui-text-muted);
   --color-brand: var(--ui-primary);
   --color-bad: var(--ui-error);
+  /* Words need a darker green and orange than fills and lines do. */
+  --text-color-success: var(--good-text);
+  --text-color-warning: var(--warn-text);
 }
 
-:root { --ui-primary: var(--ui-color-primary-600); --ui-error: var(--ui-color-error-700); --ui-warning: var(--ui-color-warning-800); --ui-success: var(--ui-color-success-800); --ui-text-muted: #666; color-scheme: light; }
-.dark { --ui-primary: var(--ui-color-primary-400); --ui-error: var(--ui-color-error-400); --ui-warning: var(--ui-color-warning-400); --ui-success: var(--ui-color-success-400); --ui-text-muted: var(--ui-color-neutral-400); color-scheme: dark; }
+:root { --ui-primary: var(--ui-color-primary-600); --ui-error: var(--ui-color-error-700); --warn-text: var(--ui-color-warning-800); --good-text: var(--ui-color-success-800); --ui-text-muted: #666; color-scheme: light; }
+.dark { --ui-primary: var(--ui-color-primary-400); --ui-error: var(--ui-color-error-400); --ui-warning: var(--ui-color-warning-400); --ui-success: var(--ui-color-success-400); --warn-text: var(--ui-warning); --good-text: var(--ui-success); --ui-text-muted: var(--ui-color-neutral-400); color-scheme: dark; }
+
+/* White words on a full green or orange button. */
+:root:not(.dark) :is(.bg-success, .bg-warning).text-inverted { background-color: var(--good-text); }
+:root:not(.dark) .bg-warning.text-inverted { background-color: var(--warn-text); }
 
 @layer base {
   /* Dialogs and menus, drawn beside the app, always sit above it. */
