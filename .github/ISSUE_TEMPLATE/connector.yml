@@ -1,0 +1,30 @@
+name: Connector
+description: Suggest a new connection or a missing operation in an existing one.
+body:
+  - type: markdown
+    attributes:
+      value: Keep keys, tokens, account details and live customer data out of this issue.
+  - type: input
+    id: service
+    attributes:
+      label: Service and country
+      description: Name the provider and the country if it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: work
+    attributes:
+      label: What should the connection do?
+      description: Describe who uses it, the module it belongs with, and which operations are needed.
+    validations:
+      required: true
+  - type: textarea
+    id: docs
+    attributes:
+      label: Provider docs and test access
+      description: Link to the public API docs if available. Say whether there is a sandbox and what it supports.
+  - type: textarea
+    id: example
+    attributes:
+      label: Example and expected result
+      description: Use made-up values. Include a refusal or retry to check if it matters to the workflow.

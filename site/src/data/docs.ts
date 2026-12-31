@@ -42,6 +42,11 @@ export const groups: { title: string; text: string; pages: Listed[] }[] = [
     { file: 'ARCHITECTURE.md', slug: 'architecture', summary: 'The parts, the tools, and how they work together.' },
     { file: 'guide/5-decisions.md', slug: 'decisions', short: 'Design decisions', summary: 'The reasons behind the main choices.' },
   ] },
+  { title: 'Help build Modulyard', text: 'Change the suite itself, for everybody.', pages: [
+    { file: 'contribute/starter-tasks.md', slug: 'starter-tasks', summary: 'Small real tasks for a first change, with the files and the test.' },
+    { file: 'contribute/first-module.md', slug: 'first-built-in-module', short: 'A built-in module', summary: 'Add a small module to the suite, from an empty folder to its kit.' },
+    { file: 'contribute/map.md', slug: 'code-map', short: 'Code map', summary: 'What you want to change, and where to look.' },
+  ] },
   { title: 'Put it online', text: 'Let your team and customers use it.', pages: [
     { file: 'guide/9-on-a-server.md', slug: 'on-a-server', short: 'On a server with Docker', summary: 'One server with Docker, https, backups, and updates.' },
     { file: 'guide/10-without-docker.md', slug: 'without-docker', short: 'Without Docker', summary: 'AWS, Hostinger, and others, without Docker.' },
