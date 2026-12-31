@@ -20,7 +20,7 @@ Modulyard is free and has no service of its own behind it. Money, parcels, text 
 | Card readers at the till | Stripe Terminal, see [Point of sale](11-point-of-sale.md#a-card-reader-beside-the-till). Any other card machine works too: type the amount on it yourself | your own connector |
 | Booking sites, door locks, tax offices | nothing | your own connector |
 
-The built-in ones were made after the guides of each service and are tested with a stand-in that answers like it. We had no live accounts, so try yours with test keys first.
+The built-in ones were made after the guides of each service and are tested with a stand-in that answers like it. Stripe payments were also tried with a real test space, see [what was tried](02-accounting.md#getting-paid-online). We had no live accounts, so try yours with test keys first.
 
 A connector is one Java class. A developer makes it with one command and fills in the addresses from the guide of the service: [A connector for a real service](../guide/3-extend.md#a-connector-for-a-real-service). It then appears under Settings, Connections, and the store, invoices and bookings use it like a built-in one.
 

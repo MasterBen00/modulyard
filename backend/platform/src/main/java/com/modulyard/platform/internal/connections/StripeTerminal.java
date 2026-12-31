@@ -41,7 +41,7 @@ class StripeTerminal implements Connector {
 
     @Override
     public Map<String, String> wrongSettings(Map<String, String> settings) {
-        return settings.get(KEY).matches("(sk|rk)_(test|live)_\\S+") ? Map.of() : Map.of(KEY, "This starts with sk_test_ or sk_live_. The key that starts with pk_ is another one.");
+        return settings.get(KEY).matches(Stripe.KEYS) ? Map.of() : Map.of(KEY, "This starts with sk_test_ or sk_live_. The key that starts with pk_ is another one.");
     }
 
     @Override public String wrongKeys(Map<String, String> settings, boolean live) { return stripe.wrongKeys(settings, live); }

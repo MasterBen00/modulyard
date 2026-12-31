@@ -139,4 +139,8 @@ Connect a payment service under Settings, Connections. From then on these pages 
 | Payouts and fees booked by themselves | Yes | No. Enter them from your bank statement: bank and bank charges against account 1040 |
 | Unanswered refund | Tried again, and done once | Stopped. Look in their panel first |
 
-**Limits.** Both were built after the guides of the services and are tested with a stand-in that answers like them, not with a live account. Try your own test keys and one small real payment before you open. One payment service at a time. Payments are in the currency of the company.
+**Given back at Stripe instead?** The payment then waits under **Needs a look**, so you can book it here too. It is better to give money back here, then both sides agree by themselves.
+
+**What was tried.** Stripe was tried with a real test space: a paid invoice, a refused card, a customer who turns back or closes the page, one who pays in another currency, a store order, a saved card for a subscription, and money given back in part and in full. Its payouts, fees and disputes, and all of SSLCommerz, are tested with a stand-in that answers like the services. No real money was moved. Try your own test keys and one small real payment before you open.
+
+**Limits.** One payment service at a time. Payments are in the currency of the company.

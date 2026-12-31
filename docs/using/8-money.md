@@ -49,7 +49,22 @@ Customers then pay invoices, orders, bookings and subscriptions by themselves, a
 3. In Modulyard, open **Settings**, **Connections**, choose **Stripe** and enter the key. Copy the address for messages that appears.
 4. At Stripe, open **Developers**, **Webhooks**, add an endpoint with that address, and choose the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payout.paid`, `charge.refunded` and `charge.dispute.created`. Copy the signing secret, which starts with `whsec_`, into the connection.
 5. Send yourself an invoice and pay it with the test card `4242 4242 4242 4242`, any later date and any three digits.
-6. When all is well, do the same with the live key and tick **These are live keys**. Pay one small real invoice and give it back.
+6. Try a refused card too: `4000 0000 0000 0002`. The customer is told, nothing is booked, and they can try another card.
+7. When all is well, do the same with the live key and tick **These are live keys**. Pay one small real invoice and give it back.
+
+**Try it on your own computer.** Stripe cannot reach an app that runs on `localhost`, so its messages do not arrive. The [Stripe CLI](https://docs.stripe.com/stripe-cli) passes them on. Leave this running, with the address for messages from step 3:
+
+```
+stripe listen --forward-to "http://localhost:8088/api/open/incoming/..."
+```
+
+It shows a secret that starts with `whsec_`. Enter that one in the connection instead of the one from step 4. Without it payments still work: the app asks Stripe when the customer comes back, and again after 5 and 20 minutes.
+
+**No account at Stripe yet?** `stripe sandbox create --email you@example.com` makes a test space that ends after some days, with a key that starts with `rkcs_test_`. Payments, saved cards and refunds work with it. Payouts, fees and card readers do not, because that key may not read them.
+
+**A key with fewer rights** (it starts with `rk_`) works too. Let it write checkout sessions, payment intents and refunds. Let it also read payouts and balance transactions, or payouts and fees are not booked.
+
+**Customers may pay in their own currency.** Stripe can offer that on its page. Your invoice, your books and a refund stay in the currency of your company.
 
 **With SSLCommerz, in Bangladesh.** Make a sandbox store at [developer.sslcommerz.com](https://developer.sslcommerz.com). Enter its store ID and password as a connection. In their panel, enter the address for messages as the IPN address. For real payments use your live store ID and password, and tick **These are live keys**.
 

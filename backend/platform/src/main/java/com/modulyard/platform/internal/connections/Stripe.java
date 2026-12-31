@@ -30,6 +30,8 @@ class Stripe implements Connector {
 
     private static final String KEY = "secretKey", SIGNING = "webhookSecret", ADDRESS = "https://api.stripe.com";
     private static final int MOST = 5_000_000;
+    /** Secret keys, and keys that may do only some things. Stripe adds kinds, such as rkcs_ for a test space without an account, so only the public key is kept out. */
+    static final String KEYS = "(?!pk_)[a-z]+_(test|live)_\\S+";
     /** These have no smaller unit. Everything else goes in hundredths, also ISK and UGX, except for the ones below. */
     private static final Set<String> WHOLE = Set.of("BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "VND", "VUV", "XAF", "XOF", "XPF");
     private static final Set<String> THOUSANDTHS = Set.of("BHD", "JOD", "KWD", "OMR", "TND");
@@ -59,7 +61,7 @@ class Stripe implements Connector {
     @Override
     public Map<String, String> wrongSettings(Map<String, String> settings) {
         var wrong = new LinkedHashMap<String, String>();
-        if (!settings.get(KEY).matches("(sk|rk)_(test|live)_\\S+")) wrong.put(KEY, "This starts with sk_test_ or sk_live_. The key that starts with pk_ is another one.");
+        if (!settings.get(KEY).matches(KEYS)) wrong.put(KEY, "This starts with sk_test_ or sk_live_. The key that starts with pk_ is another one.");
         if (settings.get(SIGNING) != null && !settings.get(SIGNING).startsWith("whsec_")) wrong.put(SIGNING, "This starts with whsec_.");
         return wrong;
     }
@@ -75,7 +77,8 @@ class Stripe implements Connector {
         var data = call.data();
         return switch (call.operation()) {
             case TEST -> {
-                get(call, "/v1/balance", Map.of());
+                // What we need most. A key with few rights may do this, and often not see the balance.
+                get(call, "/v1/checkout/sessions", Map.of("limit", "1"));
                 yield Map.of("status", "ready");
             }
             case "page" -> page(call);
@@ -252,6 +255,7 @@ class Stripe implements Connector {
             operation = type.equals("charge.refunded") ? "refunded" : "dispute";
             data.put("payment", string(about, "payment_intent"));
             data.put("reason", string(about, "reason"));
+            if (operation.equals("refunded") && string(about, "currency") != null) data.put("refunded", amount(about.path("amount_refunded").asLong(), string(about, "currency").toUpperCase(Locale.ROOT)));
         }
         return new Message(need(event, "id"), operation, data, null);
     }

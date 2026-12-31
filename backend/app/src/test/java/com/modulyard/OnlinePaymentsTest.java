@@ -57,15 +57,17 @@ class OnlinePaymentsTest extends IntegrationTest {
                 public boolean listens() { return true; }
                 public Message read(Incoming incoming) {
                     var said = json.readTree(incoming.body());
-                    return new Message(said.get("event").asString(), said.get("about").asString(), Map.of("id", said.get("id").asString(), "payment", said.path("payment").asString("none")), null);
+                    return new Message(said.get("event").asString(), said.get("about").asString(), said.has("refunded") ? Map.of("id", said.get("id").asString(), "payment", said.path("payment").asString("none"), "refunded", said.get("refunded").asString()) : Map.of("id", said.get("id").asString(), "payment", said.path("payment").asString("none")), null);
                 }
             };
         }
     }
 
-    private void message(Browser owner, String event, String about, String id, String payment) {
+    private void message(Browser owner, String event, String about, String id, String payment) { message(owner, Map.of("event", event, "about", about, "id", id, "payment", payment)); }
+
+    private void message(Browser owner, Map<String, String> message) {
         var address = owner.get("/api/connections").ok().body().get("connections").get(0).get("incoming").asString();
-        assertThat(new Browser().send("POST", java.net.URI.create(address).getPath(), Map.of("event", event, "about", about, "id", id, "payment", payment)).status()).isEqualTo(200);
+        assertThat(new Browser().send("POST", java.net.URI.create(address).getPath(), message).status()).isEqualTo(200);
         // The message, what it asks the service, and what follows from the answer.
         for (int i = 0; i < 3; i++) worker.runWaiting();
     }
@@ -157,6 +159,13 @@ class OnlinePaymentsTest extends IntegrationTest {
         assertThat(balance(owner, b.account("1020"))).isEqualByComparingTo("0");
         assertThat(balance(owner, clearing)).isEqualByComparingTo("800");
         b.check();
+
+        // The service says how much went back in all. The 200 are ours, and anything above was done over there and is not booked here.
+        message(owner, Map.of("event", "e6", "about", "refunded", "id", "ch_1", "payment", "pi_" + key, "refunded", "200.00"));
+        assertThat(b.get("accounting.online_payment", payment).get("state").asString()).isEqualTo("PAID");
+        message(owner, Map.of("event", "e7", "about", "refunded", "id", "ch_1", "payment", "pi_" + key, "refunded", "300.00"));
+        assertThat(b.get("accounting.online_payment", payment).get("state").asString()).isEqualTo("REVIEW");
+        assertThat(b.get("accounting.online_payment", payment).get("problem").asString()).contains("given back at the payment service");
     }
 
     @Test
