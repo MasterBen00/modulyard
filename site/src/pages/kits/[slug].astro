@@ -43,6 +43,7 @@ const example = getKitExample(kit.id);
       <h2 id="workflow-heading">What to try first</h2>
       <p class="kit-detail-flow">{example.flow}</p>
       <p>{example.firstTask}</p>
+      <a class="text-link" href={`/docs/kits/${kit.id}/`}>Read the illustrated kit guide <ArrowRight size={18} aria-hidden="true" /></a>
       {kit.id === 'wholesale' && <div class="feature-actions">
         <a class="text-link" href="/demo/wholesale-sandbox/">Try a sale in the sandbox <ArrowRight size={18} aria-hidden="true" /></a>
         <a class="text-link" href="/demo/#order-to-payment">Walk through the Wholesale demo <ArrowRight size={18} aria-hidden="true" /></a>

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { createSatteriMarkdownProcessor } from '@astrojs/markdown-satteri';
 import { forPeople } from '../../../cli/guides.mjs';
+import kits from './kits.json';
 import { sourceUrl } from './release';
 
 /** The app is next to the site. The build runs in the folder of the site. */
@@ -10,6 +11,10 @@ export const docsFolder = resolve(process.cwd(), '../docs');
 
 /** `short` is the name in the menu, when the title is long. */
 type Listed = { file: string; slug: string; title?: string; short?: string; summary: string };
+const kitPages = kits.map(({ id, title }) => ({
+  file: `kits/${id}.md`, slug: `kits/${id}`, short: title,
+  summary: `Staff roles, a working day, and month-end work for the ${title} kit.`,
+}));
 export const groups: { title: string; text: string; pages: Listed[] }[] = [
   { title: 'Start here', text: 'Install it, sign in, and find your way.', pages: [
     { file: 'using/README.md', slug: 'start-here', title: 'New here?', summary: 'What Modulyard is, and which guide to open for what you want.' },
@@ -29,6 +34,7 @@ export const groups: { title: string; text: string; pages: Listed[] }[] = [
     { file: 'using/8-money.md', slug: 'money', short: 'Money', summary: 'Invoices, payments, the books, reports, and compliance.' },
     { file: 'using/9-work-together.md', slug: 'work-together', summary: 'Contacts, documents, team chat, automation, and connections.' },
   ] },
+  { title: 'Kits', text: 'Follow a working day with your kit.', pages: kitPages },
   { title: 'Build your own app', text: 'Work on the code, and stay up to date.', pages: [
     { file: 'guide/1-start.md', slug: 'start-in-ten-minutes', short: 'Quick start', summary: 'Make an app, run it, and know which folder to work in.' },
     { file: 'RUN-LOCALLY.md', slug: 'run-locally', short: 'Run it locally', summary: 'All in Docker, or each part apart while you change code.' },
@@ -121,8 +127,10 @@ async function page(file: string, slug: string, given?: Partial<Listed>) {
     .replace(/<a href="https?:\/\/localhost[^"]*">([\s\S]*?)<\/a>/g, '<code>$1</code>')
     .replace(/<a href="([^"]+)"/g, (_, href) => `<a ${link(href, file)}`)
     .replace(/<h([23]) id="([^"]+)">([\s\S]*?)<\/h\1>/g, (_, level, id, inside) => `<h${level} id="${id}">${inside}<a class="docs-anchor" href="#${id}" aria-label="Link to this part">#</a></h${level}>`)
-    // Each picture has a dark twin, for the dark site.
+    // The kit captures have one fixed size and come in light theme.
     .replace(/<img[^>]*src="\/docs\/images\/([^"]+)"[^>]*>/g, (img, name) => {
+      if (file.startsWith('kits/')) return img.replace('<img', '<img loading="lazy" width="1280" height="800"');
+      // Each picture in using/ has a dark twin, for the dark site.
       const sized = img.replace('<img', `<img loading="lazy" ${sizeOf(name)}`);
       return sized.replace('<img', '<img class="shot-light"') + sized.replace('<img', '<img class="shot-dark"').replace('.webp', '-dark.webp');
     })
