@@ -10,4 +10,5 @@ export default {
     'Rules for the same kind of record work in the order they were made.',
     'A module that makes several receipts and deliveries at once should call hold(items) of Goods first, so that two of them never wait for each other.',
   ],
+  moved: { 'charity.gift.key': 'receipt_key' },
 }
