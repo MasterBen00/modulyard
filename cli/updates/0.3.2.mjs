@@ -6,6 +6,8 @@ export default {
     'A form that is sent without its customer names the empty field.',
     'Accountants in the laundry, law office and storage kits can add and change contacts, as in every other kit. This is for new companies; change the role under Settings, Roles in yours.',
     'A test compares what the screens expect with what the server answers. Run "node dev.mjs test".',
+    'Every screen was checked in light and dark, on a computer and a phone: text is easier to read, the keyboard shows where you are, and each browser tab says which page it holds.',
+    'On a sales or purchase order, the list of what was made from it is now called "Made from this", so it is not mistaken for the files of the record.',
   ],
   warnings: [
     'Look at your own roles once. If people act on each other\'s quotes, orders or requests, their role needs that right for the team, the branch or everything, and not only for their own records.',

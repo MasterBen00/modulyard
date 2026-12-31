@@ -1,5 +1,8 @@
 <script setup lang="ts">
-defineProps<{ title: string; note?: string; back?: { to: string; title: string } }>()
+import { usePageTitle } from './title'
+
+const props = defineProps<{ title: string; note?: string; back?: { to: string; title: string } }>()
+usePageTitle(() => props.title)
 </script>
 
 <template>

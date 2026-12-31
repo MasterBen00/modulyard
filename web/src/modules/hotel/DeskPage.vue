@@ -89,7 +89,7 @@ async function close() { if (await form.submit(() => post('/api/hotel/closing', 
       </div>
       <p v-if="!shown.length" class="mt-4 text-quiet">{{ search ? 'Nobody fits.' : tab === 'arrivals' ? 'Nobody arrives on this day.' : tab === 'departures' ? 'Nobody leaves on this day.' : 'Nobody stays this night.' }}</p>
       <ul v-else class="mt-3 divide-y divide-line">
-        <li v-for="g in shown" :key="g.id" class="flex flex-wrap items-start gap-x-4 gap-y-2 py-3" :class="!open[tab](g) && 'opacity-60'">
+        <li v-for="g in shown" :key="g.id" class="flex flex-wrap items-start gap-x-4 gap-y-2 py-3">
           <span class="w-14 shrink-0"><span class="block text-base font-semibold tabular-nums">{{ g.roomName ?? '–' }}</span><span v-if="g.roomName && tab === 'arrivals' && g.state !== 'IN_HOUSE'" class="block text-xs" :class="g.clean === 'DIRTY' ? 'text-warning' : 'text-success'">{{ CLEAN[g.clean ?? 'DIRTY'] }}</span></span>
           <span class="min-w-0 flex-1 basis-60">
             <RouterLink :to="`/r/hotel.reservation/${g.id}`" class="link font-medium">{{ g.guest }}</RouterLink><span v-if="g.group" class="text-quiet">, {{ g.group }}</span>

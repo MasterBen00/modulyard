@@ -139,7 +139,7 @@ const step = computed(() => (week.value ? 7 : 1))
       <button v-for="(c, i) in columns" :key="c.key" type="button" role="tab" :aria-selected="column === i" class="-mb-px flex-1 border-b-2 py-2 text-center text-xs" :class="column === i ? 'border-brand font-medium text-brand' : 'border-transparent text-quiet'" @click="column = i"><span class="block">{{ dayText(c.date, { weekday: 'short' }) }}</span><span class="block text-sm" :class="c.date === data.today && 'font-semibold underline underline-offset-4'">{{ Number(c.date.slice(8)) }}</span><span class="mx-auto mt-0.5 block size-1 rounded-full" :class="c.blocks.length ? 'bg-brand' : 'bg-transparent'" /></button>
     </div>
     <div v-else-if="columns.length > 1" class="border-b border-line p-3 lg:hidden"><select v-model.number="column" class="input" aria-label="Column"><option v-for="(c, i) in columns" :key="c.key" :value="i">{{ c.title }}{{ c.blocks.length ? ` (${c.blocks.length})` : '' }}</option></select></div>
-    <div class="max-h-[calc(100dvh-15rem)] min-h-96 overflow-auto">
+    <div tabindex="0" role="region" aria-label="Times of the day" class="max-h-[calc(100dvh-15rem)] min-h-96 overflow-auto">
       <div class="flex min-w-full" :class="!week && 'lg:w-max'">
         <div class="sticky left-0 z-20 w-14 shrink-0 border-r border-line bg-panel" aria-hidden="true">
           <div class="sticky top-0 z-10 hidden h-13 border-b border-line bg-panel lg:block" />
