@@ -252,6 +252,11 @@ class RecordStore implements Records {
         return one(type, id, ".view", false, visible(types.fields(type)));
     }
 
+    // On its own it needs a transaction as well: without one the database shows no rows of any company.
+    @Override
+    @Transactional(readOnly = true)
+    public void need(String type, UUID id, String right) { Records.super.need(type, id, right); }
+
     @Override
     @Transactional(readOnly = true)
     public boolean reaches(String typeKey, UUID id, String right) {
