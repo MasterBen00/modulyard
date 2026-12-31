@@ -57,10 +57,11 @@ class ClosingController {
                     SELECT generate_series(greatest(date_trunc('month', earliest.first), ?::date), ?::date, interval '1 month')::date AS first FROM earliest
                 )
                 SELECT m.first, coalesce((SELECT locked_until FROM accounting.settings) >= (m.first + interval '1 month - 1 day')::date, false),
-                       (SELECT count(*) FROM accounting.entry WHERE state = 'POSTED' AND date >= m.first AND date < m.first + interval '1 month'),
-                       (SELECT count(*) FROM (%s) d WHERE d.date >= m.first AND d.date < m.first + interval '1 month'),
-                       (SELECT count(*) FROM accounting.bank_line WHERE state = 'NEW' AND date >= m.first AND date < m.first + interval '1 month')
-                  FROM m ORDER BY 1 DESC""".formatted(DRAFTS, DRAFTS), last.atDay(1), last.minusMonths(35).atDay(1), last.atDay(1))
+                       coalesce(e.n, 0), coalesce(d.n, 0), coalesce(b.n, 0)
+                  FROM m LEFT JOIN (SELECT date_trunc('month', date)::date AS first, count(*) AS n FROM accounting.entry WHERE state = 'POSTED' GROUP BY 1) e ON e.first = m.first
+                       LEFT JOIN (SELECT date_trunc('month', x.date)::date AS first, count(*) AS n FROM (%s) x GROUP BY 1) d ON d.first = m.first
+                       LEFT JOIN (SELECT date_trunc('month', date)::date AS first, count(*) AS n FROM accounting.bank_line WHERE state = 'NEW' GROUP BY 1) b ON b.first = m.first
+                 ORDER BY 1 DESC""".formatted(DRAFTS, DRAFTS), last.atDay(1), last.minusMonths(35).atDay(1), last.atDay(1))
                 .fetch(r -> new Month(YearMonth.from(r.get(0, LocalDate.class)), r.get(1, Boolean.class), r.get(2, Long.class), r.get(3, Long.class), r.get(4, Long.class)));
     }
 

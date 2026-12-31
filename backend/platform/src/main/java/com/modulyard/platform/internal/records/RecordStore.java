@@ -131,6 +131,29 @@ class RecordStore implements Records {
         return new Page(db.fetch(sql.text.toString(), sql.values.toArray()).map(r -> record(shown, r)), total);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public void each(String typeKey, Query query, java.util.function.Consumer<Rec> what) {
+        groupsOf(typeKey, query, groups -> groups.forEachRemaining(g -> g.forEach(what)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void groupsOf(String typeKey, Query query, java.util.function.Consumer<java.util.Iterator<List<Rec>>> what) {
+        var type = types.get(typeKey);
+        var scope = Actor.current().require(type.key() + ".view");
+        var fields = withLinked(visible(types.fields(type)), names(query));
+        var where = where(type, fields, scope, query);
+        var shown = fields.stream().filter(f -> f.kind() != Kind.LINES).toList();
+        var sql = select(type, shown).add(where.text.toString(), where.values.toArray()).add(orderBy(type, fields, query.sort()));
+        try (var rows = db.resultQuery(sql.text.toString(), sql.values.toArray()).fetchSize(500).fetchLazy()) {
+            what.accept(new java.util.Iterator<>() {
+                @Override public boolean hasNext() { return rows.hasNext(); }
+                @Override public List<Rec> next() { return rows.fetchNext(500).map(r -> record(shown, r)); }
+            });
+        }
+    }
+
     /** The first few with these words, for the search over every list. Only their names, and nothing is counted. */
     @Transactional(readOnly = true)
     public List<Rec> named(RecordType type, String text, int most) {

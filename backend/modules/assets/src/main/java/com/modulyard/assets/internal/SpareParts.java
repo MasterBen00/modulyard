@@ -44,7 +44,7 @@ class SpareParts {
             var stock = goods.getIfAvailable();
             var sheet = sheet(text("Part"), text("Unit"), number("Open orders"), number("Planned maintenance"), number("Repairs, estimate"), number("Needed"), number("In stock"), number("On the way"), number("Missing"));
             // A plan that comes round several times in these days needs its parts each time. While its order is open, that order counts instead.
-            for (var r : db.fetch("""
+            var needs = db.fetch("""
                     WITH need AS (
                       SELECT p.item_id, p.quantity AS opened, 0::numeric AS planned, 0::numeric AS repairs FROM assets.work_part p JOIN assets.work_order w ON w.id = p.parent_id WHERE w.state IN ('OPEN', 'STARTED') AND w.archived_at IS NULL
                       UNION ALL
@@ -55,9 +55,11 @@ class SpareParts {
                       SELECT p.item_id, 0, 0, sum(p.quantity) * ? / 365 FROM assets.work_part p JOIN assets.work_order w ON w.id = p.parent_id WHERE w.kind = 'REPAIR' AND w.state = 'DONE' AND w.archived_at IS NULL AND w.finished_on > ?::date - 365 GROUP BY p.item_id)
                     SELECT i.id, i.name, u.symbol, sum(n.opened), sum(n.planned), ceil(sum(n.repairs) * power(10, coalesce(u.decimals, 0))) / power(10, coalesce(u.decimals, 0)), i.kind = 'GOODS'
                       FROM need n JOIN catalogue.item i ON i.id = n.item_id JOIN catalogue.unit u ON u.id = i.unit_id GROUP BY i.id, i.name, u.symbol, u.decimals, i.kind HAVING sum(n.opened + n.planned + n.repairs) > 0 ORDER BY i.name, i.id LIMIT 2000""",
-                    today, today.plusDays(days), today, days, today)) {
+                    today, today.plusDays(days), today, days, today);
+            var levels = stock == null ? Map.<UUID, com.modulyard.catalogue.Goods.Level>of() : stock.levels(needs.getValues(0, UUID.class), null);
+            for (var r : needs) {
                 var needed = r.get(3, BigDecimal.class).add(r.get(4, BigDecimal.class)).add(r.get(5, BigDecimal.class));
-                var level = stock != null && r.get(6, Boolean.class) ? stock.level(r.get(0, UUID.class), null) : null;
+                var level = r.get(6, Boolean.class) ? levels.get(r.get(0, UUID.class)) : null;
                 sheet.row(0, "/r/" + Catalogue.ITEM + "/" + r.get(0), r.get(1), r.get(2), r.get(3), r.get(4), r.get(5, BigDecimal.class).stripTrailingZeros(), needed, level == null ? null : level.available(), level == null ? null : level.incoming(),
                         level == null ? null : needed.subtract(level.available()).subtract(level.incoming() == null ? BigDecimal.ZERO : level.incoming()).max(BigDecimal.ZERO));
             }

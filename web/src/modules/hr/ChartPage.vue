@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { get } from '../../core/api'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 import ChartNode, { type Person } from './ChartNode.vue'
 
 const { data, error } = useQuery({ queryKey: ['hr', 'chart'], queryFn: () => get<Person[]>('/api/hr/chart') })
@@ -17,7 +19,10 @@ const shown = computed(() => {
   return keep
 })
 const people = computed(() => (data.value ?? []).filter((p) => shown.value.has(p.id)))
-const top = computed(() => people.value.filter((p) => !p.managerId || !people.value.some((m) => m.id === p.managerId)))
+// Who works under whom, worked out once and not again for each person.
+const under = computed(() => Map.groupBy(people.value, (p) => p.managerId ?? ''))
+const top = computed(() => people.value.filter((p) => !p.managerId || !shown.value.has(p.managerId)))
+const { shown: first, left, more } = useFirst(top, 50, search)
 </script>
 
 <template>
@@ -25,5 +30,5 @@ const top = computed(() => people.value.filter((p) => !p.managerId || !people.va
   <p v-if="error" role="alert" class="panel p-5 text-bad">{{ error.message }}</p>
   <USkeleton v-else-if="!data" class="h-72 rounded-xl" aria-label="Loading" />
   <UEmpty v-else-if="!people.length" class="panel py-14" variant="naked" icon="i-lucide-network" title="Nobody found" :description="data.length ? 'Try another word.' : 'Employees appear here under their managers.'" />
-  <ul v-else class="space-y-2" aria-label="People"><ChartNode v-for="p in top" :key="p.id" :person="p" :people /></ul>
+  <template v-else><ul class="space-y-2" aria-label="People"><ChartNode v-for="p in first" :key="p.id" :person="p" :under :all="people.length <= 300" :depth="0" /></ul><ShowMore :left @more="more" /></template>
 </template>

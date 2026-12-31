@@ -130,7 +130,14 @@ class BigCompanyTest extends IntegrationTest {
         quick("profit and loss", 3000, () -> owner.get("/api/reports/accounting.profit_and_loss?" + year));
         quick("who owes us", 3000, () -> owner.get("/api/reports/accounting.ageing?side=CUSTOMER&on=" + today));
         quick("sales report", 3000, () -> owner.get("/api/reports/sales.sales?" + year));
+        quick("the morning on Home", 3000, () -> owner.get("/api/morning"));
+        quick("health check", 5000, () -> owner.get("/api/health-check"));
+        quick("months to close", 2000, () -> owner.get("/api/accounting/months"));
         quick("one customer's order", 1000, () -> owner.get("/api/records/sales.order/" + order));
+
+        long export = System.nanoTime();
+        assertThat(new String(owner.download("POST", "/api/records/contacts.contact/export", Map.of("excel", false)).body(), java.nio.charset.StandardCharsets.UTF_8).lines().count()).isGreaterThan(MANY);
+        times.put("all contacts as a file", new long[] {(System.nanoTime() - export) / 1_000_000, (System.nanoTime() - export) / 1_000_000, 20_000L * SLOWER});
 
         // Fifty people at once, each opening one list after the other without a pause.
         var together = new ArrayList<Long>();

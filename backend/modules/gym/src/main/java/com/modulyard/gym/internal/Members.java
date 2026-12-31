@@ -296,7 +296,7 @@ class Members {
         if (s.autoCharge()) chargeLockers(today);
         for (var g : db.fetch("SELECT id, member_id FROM gym.goal WHERE state = 'OPEN' AND archived_at IS NULL AND kind = 'VISITS'")) goals(g.get(1, UUID.class));
         for (var g : db.fetch("SELECT id FROM gym.goal WHERE state = 'OPEN' AND archived_at IS NULL AND until < ?::date", today).getValues(0, UUID.class)) set(GOAL, g, with("state", "MISSED"), "the time is over");
-        if (s.missMail()) for (var r : db.fetch("SELECT c.id, c.name, p.email, c.last FROM " + Visits.CARE + " c JOIN gym.member m ON m.id = c.id JOIN contacts.contact p ON p.id = c.contact_id WHERE m.news AND p.email IS NOT NULL AND c.last < ?::date - ?::int AND c.last > ?::date - 90 AND (m.missed_on IS NULL OR m.missed_on <= c.last)", today, today, today, today, today, today, s.riskDays(), today)) {
+        if (s.missMail()) for (var r : db.fetch("SELECT c.id, c.name, p.email, c.last FROM " + Visits.CARE + " c JOIN gym.member m ON m.id = c.id JOIN contacts.contact p ON p.id = c.contact_id WHERE m.news AND p.email IS NOT NULL AND c.last < ?::date - ?::int AND c.last > ?::date - 90 AND (m.missed_on IS NULL OR m.missed_on <= c.last)", today, today, s.riskDays(), today)) {
             mail(r.get(2, String.class), "We miss you", "Hello " + r.get(1) + ",\n\nwe have not seen you since " + companies.get().date(r.get(3, LocalDate.class)) + ". Is everything all right? A short visit is a good start, and we are happy to change your plan if it does not fit any more:\n" + page(r.get(0, UUID.class)));
             db.execute("UPDATE gym.member SET missed_on = ?::date WHERE id = ?::uuid", today, r.get(0));
         }

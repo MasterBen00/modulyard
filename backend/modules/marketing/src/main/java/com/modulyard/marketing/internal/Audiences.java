@@ -98,12 +98,14 @@ class Audiences {
 
     private List<Person> matching(List<Filter> filters, int most) {
         var found = new ArrayList<Person>();
-        for (int page = 0; found.size() < most; page++) {
-            var rows = records.getObject().find(CONTACT, query(filters, page, PAGE)).rows();
-            for (Rec r : rows) found.add(new Person(r.id(), r.text("name"), Texts.email(r.text("email")), r.text("phone"), false));
-            if (rows.size() < PAGE) break;
-        }
-        return found.size() > most ? found.subList(0, most) : found;
+        // A few are read as one page, everybody in one go.
+        if (most <= PAGE) for (Rec r : records.getObject().find(CONTACT, query(filters, 0, most)).rows()) found.add(person(r));
+        else records.getObject().each(CONTACT, query(filters, 0, PAGE), r -> { if (found.size() < most) found.add(person(r)); });
+        return found;
+    }
+
+    private static Person person(Rec r) {
+        return new Person(r.id(), r.text("name"), Texts.email(r.text("email")), r.text("phone"), false);
     }
 
     private List<Person> members(One audience, int most) {

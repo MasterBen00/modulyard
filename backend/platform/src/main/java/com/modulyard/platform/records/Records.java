@@ -34,6 +34,12 @@ public interface Records {
      */
     Page find(String type, Query query, List<String> also);
 
+    /** Every record that the query finds, in its order and one after the other, without a count. For whole lists: reading them page by page takes longer with each page. */
+    void each(String type, Query query, java.util.function.Consumer<Rec> what);
+
+    /** The same in groups of some hundred, for code that asks for the next group itself, such as a file that is written. The groups end with this call. */
+    void groupsOf(String type, Query query, java.util.function.Consumer<java.util.Iterator<List<Rec>>> what);
+
     /** The fields of a kind of record, with the linked ones that are named. */
     List<Field> fields(String type, java.util.Collection<String> also);
 

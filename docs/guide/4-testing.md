@@ -36,6 +36,16 @@ node check-answers.mjs
 
 `web/e2e/readable.spec.ts` opens a page of each sort in light and dark and looks for pale text, fields without a name and small links. Add the address of your page to its list. A page of your own with `PageHeader` names itself in the browser tab; any other page calls `usePageTitle(() => 'My page')`.
 
+## Keep it quick with much data
+
+`BigCompanyTest` makes a company with 100,000 contacts, items, orders, invoices, tickets and tasks, and gives every list, some reports and Home a time limit. Add a line there for a list or report of your own that can grow large. Three habits keep most code quick:
+
+- Ask the database once for all rows, not once for each row. `Stock.levels` and `Goods.levels` answer for many items at a time.
+- Read a whole list with `records.each(...)`. Page after page takes longer with each page.
+- Add an index that starts with `company_id` for every column you search or add up by.
+
+In the web app, `useFirst` with `ShowMore.vue` draws the first rows of a long list and more on request.
+
 ## Run all backend tests
 
 In the `backend` folder, on Windows:
