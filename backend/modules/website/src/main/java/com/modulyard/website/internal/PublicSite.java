@@ -218,7 +218,7 @@ class PublicSite {
         try (var ignored = Actor.enter(Actor.system(found.company())); var here = sites.at(found.other())) {
             boolean open = Boolean.TRUE.equals(transaction.execute(s -> {
                 var site = sites.get();
-                return site != null && site.online() && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'website' = ANY(modules_off)") != null;
+                return site != null && site.online() && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'website' = ANY(modules_off) LIMIT 1") != null;
             }));
             return open ? work.get() : plain(HttpStatus.NOT_FOUND, "This website is not open now");
         }
@@ -337,8 +337,8 @@ class PublicSite {
             if (v.parts.length != 4 || !v.part(0).equals("order") || !v.part(2).equals("paper")) return null;
             var id = uuid(v.part(3));
             // Only a paper of this very order.
-            var order = db.fetchOne("SELECT 1 FROM website.store_order WHERE code = ?", v.part(1)) == null ? null : orders.find(v.part(1));
-            return order == null || orders.invoices(order).stream().noneMatch(i -> i.id().equals(id)) ? null : paper.record(Accounting.INVOICE, id);
+            var order = db.fetchOne("SELECT 1 FROM website.store_order WHERE code = ? LIMIT 1", v.part(1)) == null ? null : orders.find(v.part(1));
+            return order == null || !customers.theirs(v.customer, order) || orders.invoices(order).stream().noneMatch(i -> i.id().equals(id)) ? null : paper.record(Accounting.INVOICE, id);
         });
         if (page == null) return ResponseEntity.notFound().build();
         throttle.use("website paper", request.getRemoteAddr(), 60);
@@ -413,7 +413,7 @@ class PublicSite {
 
     /** What other modules let customers start by themselves. Empty when that module is not there, or its page is off. */
     private List<com.modulyard.platform.SiteOffers.Offer> offers(String kind) {
-        return offers.stream().filter(o -> o.kind().equals(kind) && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT ? = ANY(modules_off)", o.module()) != null).findFirst().map(com.modulyard.platform.SiteOffers::offers).orElse(List.of());
+        return offers.stream().filter(o -> o.kind().equals(kind) && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT ? = ANY(modules_off) LIMIT 1", o.module()) != null).findFirst().map(com.modulyard.platform.SiteOffers::offers).orElse(List.of());
     }
 
     private ResponseEntity<byte[]> written(Visit v, String kind, String address) {
@@ -567,7 +567,7 @@ class PublicSite {
         var order = orders.find(v.part(1));
         var word = good != null ? good : v.request.getParameter("new") != null ? "Thank you for your order." : v.request.getParameter("back") != null ? "Thank you. We know that you want to send something back." : null;
         var lines = desk.lines(order.link("orderId"));
-        return own(v, status, "Order " + order.text("number"), views.order(v.site, market.shown(order.id()), order, lines, orders.invoices(order), orders.canReturn(order, v.site), orders.waitingReturn(order) != null, wrong, word, extras.given(order, lines)));
+        return own(v, status, "Order " + order.text("number"), views.order(v.site, market.shown(order.id()), order, lines, orders.invoices(order), customers.theirs(v.customer, order), orders.canReturn(order, v.site), orders.waitingReturn(order) != null, wrong, word, extras.given(order, lines)));
     }
 
     private ResponseEntity<byte[]> account(Visit v) {

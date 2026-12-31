@@ -114,14 +114,14 @@ class Visits {
         if (d.link("siteId") != null) {
             var site = db.fetchSingle("SELECT contact_id FROM fieldservice.site WHERE id = ?::uuid", d.link("siteId"));
             d.setIfEmpty("contactId", site.get(0));
-            if (d.link("equipmentId") != null && db.fetchOne("SELECT 1 FROM fieldservice.equipment WHERE id = ?::uuid AND site_id = ?::uuid", d.link("equipmentId"), d.link("siteId")) == null) d.problem("equipmentId", "This stands at another place.");
+            if (d.link("equipmentId") != null && db.fetchOne("SELECT 1 FROM fieldservice.equipment WHERE id = ?::uuid AND site_id = ?::uuid LIMIT 1", d.link("equipmentId"), d.link("siteId")) == null) d.problem("equipmentId", "This stands at another place.");
             // A plan that pays for other visits too is found by itself.
             if (d.isNew() && d.link("planId") == null && "CUSTOMER".equals(d.text("pays"))) {
                 var plan = db.fetchOne("SELECT id FROM fieldservice.plan WHERE site_id = ?::uuid AND state = 'ACTIVE' AND calls_free AND archived_at IS NULL AND (equipment_id IS NULL OR equipment_id = ?::uuid) ORDER BY number LIMIT 1", d.link("siteId"), d.link("equipmentId"));
                 if (plan != null) { d.set("planId", plan.get(0)); d.set("pays", "PLAN"); }
             }
         }
-        if (d.link("planId") != null && d.link("siteId") != null && db.fetchOne("SELECT 1 FROM fieldservice.plan WHERE id = ?::uuid AND site_id = ?::uuid", d.link("planId"), d.link("siteId")) == null) d.problem("planId", "This plan is for another place.");
+        if (d.link("planId") != null && d.link("siteId") != null && db.fetchOne("SELECT 1 FROM fieldservice.plan WHERE id = ?::uuid AND site_id = ?::uuid LIMIT 1", d.link("planId"), d.link("siteId")) == null) d.problem("planId", "This plan is for another place.");
         if ("PLAN".equals(d.text("pays")) && d.link("planId") == null) d.problem("planId", "Choose the plan that pays for it.");
         if (d.link("kindId") != null) {
             var k = db.fetchSingle("SELECT name, minutes, price, item_id, tax_group_id FROM fieldservice.kind WHERE id = ?::uuid", d.link("kindId"));
@@ -259,7 +259,7 @@ class Visits {
     /** Only whoever goes there, or the desk. */
     private void mine(Rec visit) {
         if (visit.link("workerId") == null) throw Problem.conflict("Plan the visit first.");
-        if (!Actor.current().can(DESK) && db.fetchOne("SELECT 1 FROM fieldservice.worker WHERE id = ?::uuid AND person_id = ?::uuid", visit.link("workerId"), Actor.current().userId()) == null) throw Problem.notAllowed("Somebody else goes there.");
+        if (!Actor.current().can(DESK) && db.fetchOne("SELECT 1 FROM fieldservice.worker WHERE id = ?::uuid AND person_id = ?::uuid LIMIT 1", visit.link("workerId"), Actor.current().userId()) == null) throw Problem.notAllowed("Somebody else goes there.");
     }
     void way(Rec visit, Integer minutes) {
         mine(visit);

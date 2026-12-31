@@ -86,7 +86,7 @@ class Settings {
 
     /** Whether the company switched the module off. Nothing is sent then. */
     boolean off() {
-        return db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'marketing' = ANY(modules_off)") == null;
+        return db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'marketing' = ANY(modules_off) LIMIT 1") == null;
     }
 
     String fromName() {

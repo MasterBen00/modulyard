@@ -114,11 +114,11 @@ class Bench {
         if (d.link("deviceId") != null && d.link("contactId") != null) {
             var device = db.fetchSingle("SELECT contact_id, kind_id FROM repairs.device WHERE id = ?::uuid", d.link("deviceId"));
             if (!device.get(0).equals(d.link("contactId"))) d.problem("deviceId", "This belongs to somebody else. Change the owner on it first.");
-            var open = db.fetchOne("SELECT number FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("deviceId"), id);
+            var open = db.fetchOne("SELECT number FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("deviceId"), id);
             if (open != null) d.problem("deviceId", "This is here already, with repair " + open.get(0) + ".");
             if (d.isNew() && d.lines("checks").isEmpty()) d.set("checks", new ArrayList<>(db.fetch("SELECT text FROM repairs.kind_check WHERE parent_id = ?::uuid ORDER BY position", device.get(1)).map(r -> with("text", r.get(0)))));
         }
-        if (d.link("againId") != null && d.link("deviceId") != null && db.fetchOne("SELECT 1 FROM repairs.job WHERE id = ?::uuid AND device_id = ?::uuid AND id IS DISTINCT FROM ?::uuid", d.link("againId"), d.link("deviceId"), id) == null) d.problem("againId", "Choose an earlier repair of the same thing.");
+        if (d.link("againId") != null && d.link("deviceId") != null && db.fetchOne("SELECT 1 FROM repairs.job WHERE id = ?::uuid AND device_id = ?::uuid AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("againId"), d.link("deviceId"), id) == null) d.problem("againId", "Choose an earlier repair of the same thing.");
         if (d.get("meter") instanceof Integer n && n < 0) d.problem("meter", "Use 0 or more.");
         if (d.get("warrantyDays") instanceof Integer n && (n < 0 || n > 3650)) d.problem("warrantyDays", "Use 0 to 3650.");
         if (d.get("most") != null && d.number("most").signum() < 0) d.problem("most", "Use 0 or more.");
@@ -303,7 +303,7 @@ class Bench {
     /** @return the invoice that was started, or null */
     UUID giveBack(Rec job, Back b) {
         only(job, "Say first that it is ready.", "READY");
-        var loan = db.fetchOne("SELECT l.name FROM repairs.loan n JOIN repairs.loaner l ON l.id = n.loaner_id WHERE n.job_id = ?::uuid AND n.state = 'OUT' AND n.archived_at IS NULL", job.id());
+        var loan = db.fetchOne("SELECT l.name FROM repairs.loan n JOIN repairs.loaner l ON l.id = n.loaner_id WHERE n.job_id = ?::uuid AND n.state = 'OUT' AND n.archived_at IS NULL LIMIT 1", job.id());
         if (loan != null) throw Problem.conflict("Take " + loan.get(0) + " back first. The customer still has it.");
         var left = bills.charged(JOB, job.id()).subtract(bills.paid(JOB, job.id()));
         if (left.signum() > 0 && settings.get().payFirst() && !b.unpaid()) throw Problem.conflict("There are " + money(left) + " to pay first.");
@@ -409,7 +409,7 @@ class Bench {
         }
         if (from != null && to == null && d.get("minutes") instanceof Integer n && n > 0) d.set("endedAt", from.plusMinutes(n));
         if (d.get("minutes") instanceof Integer n && n < 0) d.problem("minutes", "Use 0 or more.");
-        if (d.get("endedAt") == null && d.link("personId") != null && db.fetchOne("SELECT 1 FROM repairs.work WHERE person_id = ?::uuid AND ended_at IS NULL AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("personId"), d.isNew() ? null : d.before().id()) != null) d.problem("endedAt", "Another clock of this person is running.");
+        if (d.get("endedAt") == null && d.link("personId") != null && db.fetchOne("SELECT 1 FROM repairs.work WHERE person_id = ?::uuid AND ended_at IS NULL AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("personId"), d.isNew() ? null : d.before().id()) != null) d.problem("endedAt", "Another clock of this person is running.");
     }
 
     // ---- words between the shop and the customer

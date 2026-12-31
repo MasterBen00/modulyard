@@ -201,7 +201,7 @@ class Leads {
     /** Checks a won or lost reason, for leads and deals. */
     Map<String, Object> reason(UUID reason, String kind, boolean required, String note) {
         if (reason == null && required) throw Problem.invalidField("reasonId", "Choose why.");
-        if (reason != null && db.fetchOne("SELECT 1 FROM crm.reason WHERE id = ?::uuid AND kind = ? AND archived_at IS NULL", reason, kind) == null) throw Problem.invalidField("reasonId", "Choose one from the list.");
+        if (reason != null && db.fetchOne("SELECT 1 FROM crm.reason WHERE id = ?::uuid AND kind = ? AND archived_at IS NULL LIMIT 1", reason, kind) == null) throw Problem.invalidField("reasonId", "Choose one from the list.");
         var values = new HashMap<String, Object>();
         values.put("reasonId", reason);
         values.put("closeNote", note);

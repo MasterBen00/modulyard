@@ -86,6 +86,9 @@ class StockDocuments {
         return quantity.multiply(items.pack(items.get(item(line)), (UUID) line.get("unitId")).quantity());
     }
 
+    /** Always the goods first and a number after, so that two documents never wait for each other. */
+    void hold(java.util.Collection<UUID> items) { book.lock(items); }
+
     private static List<UUID> itemsOf(Rec doc) {
         return doc.lines("lines").stream().map(StockDocuments::item).toList();
     }
@@ -145,6 +148,7 @@ class StockDocuments {
         var doc = today(RECEIPT, asked);
         var warehouse = doc.link("warehouseId");
         var place = doc.get("locationId") == null ? mainPlace(warehouse) : doc.link("locationId");
+        book.lock(itemsOf(doc));
         var number = numbers.next("GRN", doc.date("date"), branchOf(warehouse));
         var work = book.start(RECEIPT, doc.id(), number, doc.date("date"), doc.link("contactId"), itemsOf(doc));
         var side = switch (doc.text("kind")) { case "CUSTOMER_RETURN" -> Side.SOLD; case "OPENING" -> Side.OPENING; default -> Side.RECEIVED; };
@@ -529,6 +533,7 @@ class StockDocuments {
     void deliver(Rec given) {
         var doc = today(DELIVERY, given);
         var warehouse = doc.link("warehouseId");
+        book.lock(itemsOf(doc));
         var number = numbers.next("DLV", doc.date("date"), branchOf(warehouse));
         var work = book.start(DELIVERY, doc.id(), number, doc.date("date"), doc.link("contactId"), itemsOf(doc));
         boolean customer = doc.text("kind").equals("CUSTOMER");
@@ -585,6 +590,7 @@ class StockDocuments {
         boolean near = to.equals(warehouseOf(doc.link("fromId")));
         // Inside one warehouse there is no journey to wait for.
         var target = near ? doc.link("toId") : db.fetchSingle("SELECT id FROM inventory.location WHERE warehouse_id = ?::uuid AND kind = 'TRANSIT'", to).get(0, UUID.class);
+        book.lock(itemsOf(doc));
         var number = numbers.next("TRN", doc.date("date"), branchOf(warehouseOf(doc.link("fromId"))));
         var work = book.start(TRANSFER, doc.id(), number, doc.date("date"), null, itemsOf(doc));
         move(work, doc, doc.link("fromId"), target, near ? "Moved" : "Sent");
@@ -635,6 +641,7 @@ class StockDocuments {
 
     void adjust(Rec doc) {
         var place = doc.link("locationId");
+        book.lock(itemsOf(doc));
         var number = numbers.next("ADJ", doc.date("date"), branchOf(warehouseOf(place)));
         var work = book.start(ADJUSTMENT, doc.id(), number, doc.date("date"), null, itemsOf(doc));
         var reason = switch (doc.text("reason")) { case "DAMAGED" -> "Damaged"; case "LOST" -> "Lost"; case "EXPIRED" -> "Expired"; case "OWN_USE" -> "Own use"; case "SAMPLE" -> "Sample"; default -> "Found"; };
@@ -754,6 +761,7 @@ class StockDocuments {
     void approveCount(Rec doc) {
         var warehouse = doc.link("warehouseId");
         var date = companies.get().today();
+        book.lock(itemsOf(doc));
         var number = numbers.next("CNT", date, branchOf(warehouse));
         var work = book.start(COUNT, doc.id(), number, date, null, itemsOf(doc));
         var lines = doc.lines("lines");

@@ -175,7 +175,7 @@ class GarageController {
         need(GarageTypes.FLOOR);
         var c = get(CHECK, id);
         if (c.lines("lines").stream().noneMatch(l -> l.get("id").equals(line))) throw Problem.notFound();
-        if (db.fetchOne("SELECT 1 FROM platform.stored_file WHERE id = ?::uuid AND record_type = ? AND record_id = ?::uuid AND content_type LIKE 'image/%'", p.file(), CHECK, id) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM platform.stored_file WHERE id = ?::uuid AND record_type = ? AND record_id = ?::uuid AND content_type LIKE 'image/%' LIMIT 1", p.file(), CHECK, id) == null) throw Problem.notFound();
         if (db.fetchSingle("SELECT count(*)::int FROM garage.check_photo WHERE check_id = ?::uuid AND line_id = ?::uuid", id, line).get(0, Integer.class) >= 6) throw Problem.conflict("Six photos are enough for one line.");
         db.execute("INSERT INTO garage.check_photo (company_id, check_id, line_id, file_id) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), id, line, p.file());
     }

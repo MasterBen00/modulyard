@@ -120,7 +120,7 @@ class Debts {
     void start(Rec plan) {
         var item = db.fetchOne("SELECT id, due_on, balance FROM accounting.open_item WHERE source_id = ?::uuid AND owed ORDER BY id LIMIT 1 FOR UPDATE", plan.get("invoiceId"));
         if (item == null || item.get(2, BigDecimal.class).compareTo(plan.number("amount")) != 0) throw Problem.conflict("Something was paid since. Save the plan again, so the parts fit what is open now.");
-        if (db.fetchOne("SELECT 1 FROM accounting.payment_plan WHERE open_item_id = ?::uuid AND state = 'RUNNING'", item.get(0)) != null) throw Problem.conflict("This invoice has a plan already.");
+        if (db.fetchOne("SELECT 1 FROM accounting.payment_plan WHERE open_item_id = ?::uuid AND state = 'RUNNING' LIMIT 1", item.get(0)) != null) throw Problem.conflict("This invoice has a plan already.");
         records.getObject().set(PAYMENT_PLAN, plan.id(), Map.of("state", "RUNNING", "dueBefore", item.get(1, LocalDate.class)), "started");
         db.execute("UPDATE accounting.payment_plan SET open_item_id = ?::uuid WHERE id = ?::uuid", item.get(0), plan.id());
         // Moves the day to pay to the first part.

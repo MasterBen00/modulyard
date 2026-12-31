@@ -200,10 +200,10 @@ class OwnCalendars implements Jobs.Handler<OwnCalendars.Payload>, Busy, Daily {
 
     @Override
     public void run(Payload payload) {
-        var own = transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.own_calendar WHERE id = ?::uuid AND turn = ?", payload.calendar(), payload.turn()) == null ? null : own("id", payload.calendar()));
+        var own = transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.own_calendar WHERE id = ?::uuid AND turn = ? LIMIT 1", payload.calendar(), payload.turn()) == null ? null : own("id", payload.calendar()));
         if (own == null) return;
         boolean here = transaction.execute(s -> {
-            boolean in = db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", own.person()) != null && connections.byId(own.connection()).active();
+            boolean in = db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", own.person()) != null && connections.byId(own.connection()).active();
             if (!in) db.execute("DELETE FROM platform.own_calendar WHERE id = ?::uuid", own.id());
             return in;
         });
@@ -282,7 +282,7 @@ class OwnCalendars implements Jobs.Handler<OwnCalendars.Payload>, Busy, Daily {
         return db.fetchOne("""
                 SELECT 1 FROM platform.membership m JOIN platform.company c ON c.id = m.company_id WHERE m.company_id = platform.current_company() AND m.user_id = ?::uuid AND m.active AND NOT split_part(?, '.', 1) = ANY(c.modules_off)
                    AND EXISTS (SELECT 1 FROM platform.membership_role x JOIN platform.role r ON r.id = x.role_id WHERE x.membership_id = m.id
-                       AND (r.owner OR EXISTS (SELECT 1 FROM platform.role_permission p WHERE p.role_id = r.id AND p.permission = ?)))""", person, permission, permission) != null;
+                       AND (r.owner OR EXISTS (SELECT 1 FROM platform.role_permission p WHERE p.role_id = r.id AND p.permission = ?))) LIMIT 1""", person, permission, permission) != null;
     }
 
     private Own own(String column, UUID value) {

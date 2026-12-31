@@ -6,12 +6,14 @@ import com.modulyard.platform.Jobs;
 import com.modulyard.platform.PlanRoom;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.Scope;
+import com.modulyard.platform.records.RecordScope;
 import com.modulyard.platform.records.Records;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -108,10 +110,11 @@ class FileController implements com.modulyard.platform.records.RecordFiles {
 
     @PostMapping("/api/files/of/{type}/{id}")
     Map<String, UUID> add(@PathVariable String type, @PathVariable UUID id, @RequestParam MultipartFile file) throws Exception {
-        var actor = Actor.current();
-        actor.require(type + ".edit");
-        records.get(type, id);
-        return Map.of("id", transaction.execute(s -> kept(type, id, String.valueOf(file.getOriginalFilename()), bytes(file))));
+        return Map.of("id", transaction.execute(s -> {
+            requireEdit(type, id);
+            records.get(type, id);
+            return kept(type, id, String.valueOf(file.getOriginalFilename()), bytes(file));
+        }));
     }
 
     private static byte[] bytes(MultipartFile file) {
@@ -178,18 +181,28 @@ class FileController implements com.modulyard.platform.records.RecordFiles {
     }
 
     private Stored find(UUID id) {
-        return transaction.execute(s -> {
-            var file = db.resultQuery("SELECT id, record_type, record_id, name, content_type FROM platform.stored_file WHERE id = ?::uuid", id)
-                    .fetchOne(r -> new Stored(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, String.class), r.get(4, String.class)));
-            if (file == null) throw Problem.notFound();
-            records.get(file.type(), file.recordId());
-            return file;
-        });
+        var file = db.resultQuery("SELECT id, record_type, record_id, name, content_type FROM platform.stored_file WHERE id = ?::uuid", id)
+                .fetchOne(r -> new Stored(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, String.class), r.get(4, String.class)));
+        if (file == null) throw Problem.notFound();
+        records.get(file.type(), file.recordId());
+        return file;
+    }
+
+    private void requireEdit(String type, UUID id) {
+        var actor = Actor.current();
+        var scope = actor.require(type + ".edit");
+        if (scope == Scope.ALL) return;
+        var owner = RecordScope.forOwner("t", scope, actor.userId());
+        var parameters = new ArrayList<Object>();
+        parameters.add(id);
+        parameters.addAll(owner.parameters());
+        var source = records.type(type).source();
+        if (db.fetchOne("SELECT 1 FROM " + source + " t WHERE t.id = ?::uuid" + owner.sql() + " LIMIT 1", parameters.toArray()) == null) throw Problem.notFound();
     }
 
     @GetMapping("/api/files/{id}")
     ResponseEntity<InputStreamResource> open(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean preview) throws IOException {
-        var file = find(id);
+        var file = transaction.execute(s -> find(id));
         boolean inline = preview && PREVIEW.contains(file.contentType());
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.contentType()))
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate())
@@ -202,9 +215,9 @@ class FileController implements com.modulyard.platform.records.RecordFiles {
 
     @DeleteMapping("/api/files/{id}")
     void remove(@PathVariable UUID id) {
-        var file = find(id);
-        Actor.current().require(file.type() + ".edit");
         transaction.executeWithoutResult(s -> {
+            var file = find(id);
+            requireEdit(file.type(), file.recordId());
             db.execute("DELETE FROM platform.stored_file WHERE id = ?::uuid", id);
             history.add(file.type(), file.recordId(), "file removed", Map.of("File", new History.Change(file.name(), null)));
             jobs.add(FileCleanup.KIND, new FileCleanup.Payload(Actor.current().companyId(), id));

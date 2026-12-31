@@ -74,7 +74,7 @@ class JobRules {
         place(d);
         if (!d.problems().isEmpty()) return;
         if (!d.isNew() && changed(d, "merchantId")) {
-            if (db.fetchOne("SELECT 1 FROM delivery.payout_line WHERE job_id = ?::uuid", d.before().id()) != null) d.problem("merchantId", "This was settled with the merchant already.");
+            if (db.fetchOne("SELECT 1 FROM delivery.payout_line WHERE job_id = ?::uuid LIMIT 1", d.before().id()) != null) d.problem("merchantId", "This was settled with the merchant already.");
             if (!changed(d, "charge")) d.set("charge", null);
         }
         if (d.get("charge") == null && d.get("merchantId") != null) d.set("charge", merchants.charge(d.link("merchantId"), d.link("areaId"), d.number("weight")));

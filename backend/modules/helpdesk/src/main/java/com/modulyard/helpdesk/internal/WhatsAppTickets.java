@@ -49,7 +49,7 @@ class WhatsAppTickets implements Connections.Receiver, Connections.Listener {
         var phone = String.valueOf(m.get("from"));
         // Two messages of one person can arrive at the same moment, and must not become two tickets.
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended('helpdesk whatsapp ' || ? || ' ' || ?, 0))", Actor.current().requireCompany().toString(), phone);
-        if (db.fetchOne("SELECT 1 FROM helpdesk.message WHERE external_id = ?", id) != null) return;
+        if (db.fetchOne("SELECT 1 FROM helpdesk.message WHERE external_id = ? LIMIT 1", id) != null) return;
         var name = String.valueOf(m.get("name")).replaceAll("[\\s\\p{Cntrl}]+", " ").strip();
         var kind = String.valueOf(m.get("kind"));
         var text = String.valueOf(m.get("text")).replace("\0", "").strip();

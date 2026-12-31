@@ -37,6 +37,7 @@ class LearningTypes {
                 com.modulyard.platform.PersonalData.Place.of("Course sign-ups", "learning.registration").where("lower(t.email) = who.email").delete(),
                 com.modulyard.platform.PersonalData.Place.of("Questions under lessons", "learning.talk").where("t.enrolment_id IN (SELECT id FROM learning.enrolment WHERE contact_id = who.contact)").erase("text = 'Erased'"),
                 com.modulyard.platform.PersonalData.Place.of("Course links", "learning.link").delete(),
+                com.modulyard.platform.PersonalData.Place.of("Places in bought courses", "learning.seat").erase("name = 'Erased person'"),
                 com.modulyard.platform.PersonalData.Place.of("Badges", "learning.badge_given").delete(),
                 com.modulyard.platform.PersonalData.Place.of("Certificates", "learning.certificate").erase("learner = 'Erased person'"),
                 com.modulyard.platform.PersonalData.Place.of("Courses", "learning.enrolment").erase("learner = 'Erased person'"));

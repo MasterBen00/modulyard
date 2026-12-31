@@ -91,7 +91,7 @@ class OpenGarage {
         throttle.use("garage page", request.getRemoteAddr(), 600);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'garage' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'garage' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -129,7 +129,7 @@ class OpenGarage {
             var s = open();
             Visitors.check(b.name(), b.email());
             if (!b.agreed()) throw Problem.invalidField("agreed", "Please agree that we keep these details.");
-            if (b.kindId() == null || db.fetchOne("SELECT 1 FROM repairs.kind WHERE id = ?::uuid AND plate AND open AND archived_at IS NULL", b.kindId()) == null) throw Problem.invalidField("kindId", "Choose what it is.");
+            if (b.kindId() == null || db.fetchOne("SELECT 1 FROM repairs.kind WHERE id = ?::uuid AND plate AND open AND archived_at IS NULL LIMIT 1", b.kindId()) == null) throw Problem.invalidField("kindId", "Choose what it is.");
             var faults = chosen(b.faults(), b.kindId());
             var words = blank(Visitors.text(b.problem(), 4000));
             if (words == null && faults.isEmpty()) throw Problem.invalidField("problem", "Choose something, or tell us what is wrong.");
@@ -142,7 +142,7 @@ class OpenGarage {
             var contact = visitors.customer(b.name(), b.email(), b.phone(), "booked a visit online");
             // A car we know under this plate and this person. Somebody else's stays theirs, and we look at it when it comes.
             var mine = db.fetchOne("SELECT id FROM repairs.device WHERE contact_id = ?::uuid AND kind_id = ?::uuid AND regexp_replace(upper(plate), '[^A-Z0-9]', '', 'g') = regexp_replace(upper(?), '[^A-Z0-9]', '', 'g') AND archived_at IS NULL ORDER BY id LIMIT 1", contact, b.kindId(), plate);
-            if (mine != null && db.fetchOne("SELECT 1 FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL", mine.get(0)) != null) throw Problem.conflict("This car has a visit already. Please call us to change it.");
+            if (mine != null && db.fetchOne("SELECT 1 FROM repairs.job WHERE device_id = ?::uuid AND state NOT IN ('RETURNED', 'CANCELLED') AND archived_at IS NULL LIMIT 1", mine.get(0)) != null) throw Problem.conflict("This car has a visit already. Please call us to change it.");
             var year = b.year() != null && b.year() > 1900 && b.year() <= companies.get().today().getYear() + 1 ? b.year() : null;
             var device = mine != null ? mine.get(0, UUID.class) : records.make(Repairs.DEVICE, with("reminders", true, "contactId", contact, "kindId", b.kindId(), "plate", plate, "brand", blank(Visitors.text(b.brand(), 100)), "model", blank(Visitors.text(b.model(), 100)), "year", year, "meter", b.meter() != null && b.meter() >= 0 && b.meter() < 5_000_000 ? b.meter() : null));
             cars.of(device);

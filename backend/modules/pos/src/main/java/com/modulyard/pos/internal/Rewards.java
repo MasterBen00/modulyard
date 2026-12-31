@@ -64,7 +64,7 @@ class Rewards {
         values.put("expiresOn", months == null ? null : date.plusMonths(months));
         values.put("blocked", false);
         values.put("contactId", contact);
-        if (db.fetchOne("SELECT 1 FROM pos.gift_card WHERE code = ?", code) != null) throw Problem.conflict("Another gift card has this code. Remove the card from the bill and add it again.");
+        if (db.fetchOne("SELECT 1 FROM pos.gift_card WHERE code = ? LIMIT 1", code) != null) throw Problem.conflict("Another gift card has this code. Remove the card from the bill and add it again.");
         UUID card = Actor.withModuleRights(() -> records.make(GIFT_CARD, values));
         move(card, sale, date, value);
     }
@@ -160,7 +160,7 @@ class Rewards {
                 : row.get(4) != null && before.compareTo(row.get(4, BigDecimal.class)) < 0 ? "needs goods for at least " + company.money(row.get(4, BigDecimal.class))
                 : row.get(5) != null && row.get(6, Integer.class) >= row.get(5, Integer.class) ? "was used as often as it may be"
                 : row.get(7, Boolean.class) && contact == null ? "is for one use by each customer, so choose the customer first"
-                : row.get(7, Boolean.class) && db.fetchOne("SELECT 1 FROM pos.sale WHERE coupon_id = ?::uuid AND contact_id = ?::uuid", id, contact) != null ? "was used by this customer before" : null;
+                : row.get(7, Boolean.class) && db.fetchOne("SELECT 1 FROM pos.sale WHERE coupon_id = ?::uuid AND contact_id = ?::uuid LIMIT 1", id, contact) != null ? "was used by this customer before" : null;
         db.execute("UPDATE pos.coupon SET uses = uses + 1 WHERE id = ?::uuid", id);
         return new Used(id, row.get(1, BigDecimal.class), problem == null ? null : "The code " + tidy(code) + " " + problem + ".");
     }

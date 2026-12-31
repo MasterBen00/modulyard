@@ -60,7 +60,7 @@ class Results {
         UUID message = one.messageId() == null ? null : addresses.messageIn(one.messageId()).orElse(null);
         if (message == null && email == null) throw Problem.invalidField("email", "Send the address, or the Message-ID of our mail.");
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended('marketing.result ' || ? || ' ' || ?, 0))", Actor.current().requireCompany().toString(), id);
-        if (db.fetchOne("SELECT 1 FROM marketing.delivery_result WHERE external_id = ?", id) != null) return new Outcome("known", "This was handed in before.");
+        if (db.fetchOne("SELECT 1 FROM marketing.delivery_result WHERE external_id = ? LIMIT 1", id) != null) return new Outcome("known", "This was handed in before.");
         var sent = message != null ? db.fetchOne("SELECT id, email, campaign_id FROM marketing.message WHERE id = ?::uuid", message)
                 : db.fetchOne("SELECT id, email, campaign_id FROM marketing.message WHERE email = ? AND claimed_at IS NOT NULL ORDER BY claimed_at DESC LIMIT 1", email);
         if (sent == null && (email == null || consents.of(List.of(email)).isEmpty())) return new Outcome("ignored", "No mail from here went to this address.");

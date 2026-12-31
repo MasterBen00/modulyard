@@ -233,7 +233,7 @@ class Journeys implements Jobs.Handler<Journeys.Work> {
         // The same order as sending does it: first the permission, then the campaign.
         var may = db.fetchSingle("SELECT state = 'ALLOWED' AND blocked IS NULL, email FROM marketing.consent WHERE id = ?::uuid FOR UPDATE", p.get(2));
         if (!may.get(0, Boolean.class)) return leave(id, "LEFT", "Does not want mail any more, or the address does not work.");
-        if (db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL", contact) == null) return leave(id, "LEFT", "The contact was archived.");
+        if (db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", contact) == null) return leave(id, "LEFT", "The contact was archived.");
         if (journey.link("goalId") != null && members.apply(journey.link("goalId")).contains(contact)) return leave(id, "GOAL", null);
 
         Boolean yes = null;

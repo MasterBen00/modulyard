@@ -215,6 +215,21 @@ class FarmTest extends IntegrationTest {
     }
 
     @Test
+    void whoOnlyReadsTheFarmSeesWhatTheirRoleLetsThem() {
+        var f = new FarmDesk(signUp("Farm"));
+        f.growing(25, 5);
+        Fill.add(f.owner, TASK, with("title", "Feed", "kind", "FEED", "herdId", f.cows, "dueOn", day(0).toString()));
+        f.owner.post("/api/roles", with("name", "Books", "permissions", with("farm.field.view", "ALL", "farm.task.view", "ALL"))).ok();
+        var books = addMember(f.owner, "Books");
+        var today = books.get("/api/farm/today").ok().body();
+        assertThat(all(today.get("tasks"), "title")).contains("Feed");
+        assertThat(today.get("herds")).isEmpty();
+        assertThat(books.get("/api/farm/map").ok().body().get("places").get(0).get("plantings")).isEmpty();
+        f.owner.post("/api/roles", with("name", "Other", "permissions", with("contacts.contact.view", "ALL"))).ok();
+        addMember(f.owner, "Other").get("/api/farm/today").is(403);
+    }
+
+    @Test
     void aHelperWritesWorkButSeesNoMoney() {
         var f = new FarmDesk(signUp("Farm"));
         var p = f.growing(25, 5);

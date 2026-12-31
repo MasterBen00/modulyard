@@ -46,16 +46,17 @@ public class JobWorker {
     /** Emails, the work of the morning, work on many files or rows, and everything else each have their own line, so a sign-in email never waits for a long report. Within a line the order stays. */
     private enum Line { ALL, EMAIL, DAILY, LONG, OTHER }
 
-    @Scheduled(fixedDelayString = "${modulyard.jobs.delay:1s}")
+    // The first run waits as well. In tests it would take a job at the start that a test is about to run itself.
+    @Scheduled(initialDelayString = "${modulyard.jobs.delay:1s}", fixedDelayString = "${modulyard.jobs.delay:1s}")
     public void runEmails() { run(Line.EMAIL); }
 
-    @Scheduled(fixedDelayString = "${modulyard.jobs.delay:1s}")
+    @Scheduled(initialDelayString = "${modulyard.jobs.delay:1s}", fixedDelayString = "${modulyard.jobs.delay:1s}")
     public void runMorning() { run(Line.DAILY); }
 
-    @Scheduled(fixedDelayString = "${modulyard.jobs.delay:1s}")
+    @Scheduled(initialDelayString = "${modulyard.jobs.delay:1s}", fixedDelayString = "${modulyard.jobs.delay:1s}")
     public void runLong() { run(Line.LONG); }
 
-    @Scheduled(fixedDelayString = "${modulyard.jobs.delay:1s}")
+    @Scheduled(initialDelayString = "${modulyard.jobs.delay:1s}", fixedDelayString = "${modulyard.jobs.delay:1s}")
     public void runOthers() { run(Line.OTHER); }
 
     /** All of it, one after another, for tests. */

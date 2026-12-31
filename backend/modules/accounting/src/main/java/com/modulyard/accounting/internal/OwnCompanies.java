@@ -90,7 +90,7 @@ class OwnCompanies implements Jobs.Handler<OwnCompanies.Paper> {
         var theirs = as.elsewhere(me.userId(), other, () -> {
             Actor.current().require(AccountingTypes.SETTINGS);
             return in(() -> {
-                if (db.fetchOne("SELECT 1 FROM accounting.own_company WHERE other_company_id = ?::uuid", here) == null) {
+                if (db.fetchOne("SELECT 1 FROM accounting.own_company WHERE other_company_id = ?::uuid LIMIT 1", here) == null) {
                     var there = records.getObject().create(Contacts.CONTACT, new LinkedHashMap<>(Map.of("name", ours, "kind", "ORGANISATION", "customer", true, "supplier", true)));
                     save(there, here, ours);
                 }
@@ -111,7 +111,7 @@ class OwnCompanies implements Jobs.Handler<OwnCompanies.Paper> {
     @EventListener
     void sendAcross(DocumentPosted posted) {
         if (!posted.type().equals(Accounting.INVOICE)) return;
-        if (db.fetchOne("SELECT 1 FROM accounting.own_company o JOIN accounting.invoice i ON i.contact_id = o.contact_id WHERE i.id = ?::uuid", posted.id()) != null)
+        if (db.fetchOne("SELECT 1 FROM accounting.own_company o JOIN accounting.invoice i ON i.contact_id = o.contact_id WHERE i.id = ?::uuid LIMIT 1", posted.id()) != null)
             jobs.add(kind(), new Paper(posted.id(), Actor.current().userId()));
     }
 

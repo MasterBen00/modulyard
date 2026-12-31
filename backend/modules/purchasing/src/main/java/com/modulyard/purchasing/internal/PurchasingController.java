@@ -69,7 +69,7 @@ class PurchasingController {
         all.forEach((name, value) -> {
             if (value == null || value.signum() < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0) throw Problem.invalidField(name, "Use between 0 and 100.");
         });
-        if (limits.morningOrdersFor() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active", actor.requireCompany(), limits.morningOrdersFor()) == null) throw Problem.invalidField("morningOrdersFor", "Choose someone from the list.");
+        if (limits.morningOrdersFor() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active LIMIT 1", actor.requireCompany(), limits.morningOrdersFor()) == null) throw Problem.invalidField("morningOrdersFor", "Choose someone from the list.");
         db.execute("INSERT INTO purchasing.settings (company_id, over_percent, under_percent, price_percent, morning_orders_for, budget_check) VALUES (?::uuid, ?, ?, ?, ?::uuid, ?) ON CONFLICT (company_id) DO UPDATE SET over_percent = excluded.over_percent, under_percent = excluded.under_percent, price_percent = excluded.price_percent, morning_orders_for = excluded.morning_orders_for, budget_check = excluded.budget_check",
                 actor.requireCompany(), limits.over(), limits.under(), limits.price(), limits.morningOrdersFor(), Boolean.TRUE.equals(limits.budgetCheck()));
         history.add("company", actor.companyId(), "changed purchasing settings");

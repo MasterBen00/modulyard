@@ -29,7 +29,7 @@ class LaundryMorning implements Daily {
     }
 
     @Override public void run(LocalDate today) {
-        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid AND NOT 'laundry' = ANY(modules_off)", Actor.current().requireCompany()) == null) return;
+        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid AND NOT 'laundry' = ANY(modules_off) LIMIT 1", Actor.current().requireCompany()) == null) return;
         rounds.repeat(today);
         var v = settings.get();
         for (var id : db.fetch("""

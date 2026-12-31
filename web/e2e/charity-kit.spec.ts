@@ -60,7 +60,7 @@ test('From an appeal to the books, the help and the people who help', async ({ p
     await office.getByRole('region', { name: 'This gift' }).getByRole('button', { name: 'It came' }).click()
     await office.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     await expect.poll(async () => (await values(office, 'charity.gift', gift!.id)).state).toBe('RECEIVED')
-    await expect(guest.getByRole('heading', { name: 'Thank you, Ada Giver!' })).toBeVisible({ timeout: 15_000 })
+    await expect(guest.getByRole('heading', { name: 'Thank you!' })).toBeVisible({ timeout: 15_000 })
     await office.goto(`${origin}/charity/take?for=appeal:${appeal}`)
     await office.getByRole('listitem', { name: 'Gift 1' }).getByLabel(/^Amount/).fill('12,50')
     await office.getByRole('button', { name: 'One more gift' }).click()

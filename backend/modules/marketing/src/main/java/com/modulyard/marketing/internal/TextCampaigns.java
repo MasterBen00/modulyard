@@ -81,7 +81,7 @@ class TextCampaigns implements Jobs.Handler<TextCampaigns.Work> {
         d.set("phone", phone);
         d.set("state", "ALLOWED");
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended('marketing.text ' || ? || ' ' || ?, 0))", Actor.current().requireCompany().toString(), phone);
-        if (db.fetchOne("SELECT 1 FROM marketing.text_consent WHERE phone = ?", phone) != null) d.problem("phone", "This number already has a permission record. Somebody who left can only come back by themselves, on the page behind the link in their text.");
+        if (db.fetchOne("SELECT 1 FROM marketing.text_consent WHERE phone = ? LIMIT 1", phone) != null) d.problem("phone", "This number already has a permission record. Somebody who left can only come back by themselves, on the page behind the link in their text.");
         var today = companies.get().today();
         d.setIfEmpty("givenOn", today);
         if (d.date("givenOn").isAfter(today)) d.problem("givenOn", "This day has not come yet.");

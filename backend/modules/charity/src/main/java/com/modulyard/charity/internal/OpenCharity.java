@@ -101,7 +101,7 @@ class OpenCharity {
         throttle.use("charity page", request.getRemoteAddr(), 900);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'charity' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'charity' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -113,6 +113,11 @@ class OpenCharity {
     private UUID byKey(String table, String key) {
         if (key == null || !key.matches("[0-9a-f-]{36}")) throw Problem.notFound();
         return db.fetchOptional("SELECT id FROM charity." + table + " WHERE key = ?::uuid AND archived_at IS NULL", key).orElseThrow(Problem::notFound).get(0, UUID.class);
+    }
+
+    private UUID giftBy(String key) {
+        if (key == null || !key.matches("[0-9a-f-]{36}")) throw Problem.notFound();
+        return db.fetchOptional("SELECT id FROM charity.gift WHERE (key = ?::uuid OR receipt_key = ?::uuid) AND archived_at IS NULL", key, key).orElseThrow(Problem::notFound).get(0, UUID.class);
     }
 
     // ---- giving
@@ -139,10 +144,10 @@ class OpenCharity {
     /** Closed ones still show what became of them. */
     private Rec appeal(UUID id) {
         open();
-        if (db.fetchOne("SELECT 1 FROM charity.appeal WHERE id = ?::uuid AND archived_at IS NULL AND state <> 'DRAFT'", id) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM charity.appeal WHERE id = ?::uuid AND archived_at IS NULL AND state <> 'DRAFT' LIMIT 1", id) == null) throw Problem.notFound();
         return records.get(APPEAL, id);
     }
-    private boolean live(Rec a) { var today = companies.get().today(); return db.fetchOne("SELECT 1 FROM charity.appeal a WHERE a.id = ?::uuid AND " + LIVE, a.id(), today, today) != null; }
+    private boolean live(Rec a) { var today = companies.get().today(); return db.fetchOne("SELECT 1 FROM charity.appeal a WHERE a.id = ?::uuid AND " + LIVE + " LIMIT 1", a.id(), today, today) != null; }
     private For page(UUID appeal, UUID id) {
         return db.resultQuery("SELECT id, name, person, story, goal FROM charity.fundraiser WHERE id = ?::uuid AND appeal_id = ?::uuid AND state = 'OPEN' AND archived_at IS NULL", id, appeal).fetchOne(r -> new For(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), raised("fundraiser_id", id), r.get(4, BigDecimal.class)));
     }
@@ -189,7 +194,7 @@ class OpenCharity {
             boolean tax = g.tax() && settings.get().taxPercent() != null;
             if (tax && Visitors.text(g.address(), 500).length() < 5) throw Problem.invalidField("address", "The tax office needs your address.");
             var contact = visitors.customer(g.name(), g.email(), g.phone(), "gave online");
-            if (tax) gifts.declare(contact, Visitors.text(g.address(), 500));
+            boolean moved = tax && gifts.declare(contact, Visitors.text(g.address(), 500));
             var like = new Gifts.New(contact, "MONEY", g.amount(), null, "ONLINE", a == null ? null : a.link("fundId"), a == null ? null : a.id(), page == null ? null : page.id(), null, null, null, g.anonymous(), Visitors.text(g.inMemory(), 200), Visitors.text(g.message(), 1000), tax, null, !card, null, null);
             Rec gift;
             if (regular) {
@@ -197,6 +202,7 @@ class OpenCharity {
                 gift = promises.due(p, "ONLINE", !card, like);
                 if (!card) letters.promised(gifts.get(PROMISE, p.id()), gifts.giver(contact));
             } else gift = gifts.expect(like);
+            if (moved) gifts.set(GIFT, gift.id(), with("note", "Another address was typed in the form. Ask the giver before you change it: " + Visitors.text(g.address(), 500)), "came with another address");
             if (!card) letters.expected(gift, gifts.giver(contact));
             return new Key(db.fetchSingle("SELECT key FROM charity.gift WHERE id = ?::uuid", gift.id()).get(0).toString());
         });
@@ -204,11 +210,13 @@ class OpenCharity {
     @GetMapping("/gift/{key}")
     ResponseEntity<Gift> gift(@PathVariable UUID company, @PathVariable String key, HttpServletRequest request) {
         return answer(company, request, () -> {
-            var g = gifts.get(GIFT, byKey("gift", key));
+            var g = gifts.get(GIFT, giftBy(key));
+            // Who only filled in the form does not see what we know about the person with this email address.
+            boolean mailed = db.fetchOne("SELECT 1 FROM charity.gift WHERE receipt_key = ?::uuid LIMIT 1", key) != null;
             var giver = gifts.giver(g.link("contactId"));
             var c = companies.get();
             boolean waits = g.is("state", "EXPECTED");
-            return new Gift(c.name(), c.printDetails(), currency(), g.text("number"), g.date("date"), g.text("name"), giver.text("address"), g.number("amount"), g.text("state"), g.text("kind"), g.text("what"), name("appeal", g.link("appealId")), name("fund", g.link("fundId")), g.text("inMemory"),
+            return new Gift(c.name(), c.printDetails(), currency(), g.text("number"), g.date("date"), mailed ? g.text("name") : null, mailed ? giver.text("address") : null, g.number("amount"), g.text("state"), g.text("kind"), g.text("what"), name("appeal", g.link("appealId")), name("fund", g.link("fundId")), g.text("inMemory"),
                     g.link("promiseId") == null ? null : db.fetchSingle("SELECT every FROM charity.promise WHERE id = ?::uuid", g.link("promiseId")).get(0, String.class), gifts.canPay(g), waits && gifts.paying(g), waits && gifts.asked(g), waits ? settings.get().howToPay() : null, waits ? g.text("trouble") : null);
         });
     }
@@ -217,7 +225,7 @@ class OpenCharity {
     ResponseEntity<Go> pay(@PathVariable UUID company, @PathVariable String key, HttpServletRequest request) {
         throttle.use("charity pay", request.getRemoteAddr(), 40);
         // The service is asked outside the transaction, as it can take a while.
-        var ask = work(company, request, () -> gifts.page(gifts.lock(GIFT, byKey("gift", key))));
+        var ask = work(company, request, () -> gifts.page(gifts.lock(GIFT, giftBy(key))));
         try (var ignored = Actor.enter(Actor.system(company))) { return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Go(online.start(ask))); }
     }
 
@@ -228,7 +236,7 @@ class OpenCharity {
         return answer(company, request, () -> {
             var g = gifts.get(GIVER, byKey("giver", key));
             var contact = g.link("contactId");
-            return new Giver(companies.get().name(), companies.get().printDetails(), currency(), g.text("name"), g.text("address"), db.resultQuery("SELECT g.number, g.date, g.amount, g.kind, g.what, a.name, g.key FROM charity.gift g LEFT JOIN charity.appeal a ON a.id = g.appeal_id WHERE g.contact_id = ?::uuid AND g.state = 'RECEIVED' AND g.archived_at IS NULL ORDER BY g.date DESC, g.id DESC LIMIT 1000", contact)
+            return new Giver(companies.get().name(), companies.get().printDetails(), currency(), g.text("name"), g.text("address"), db.resultQuery("SELECT g.number, g.date, g.amount, g.kind, g.what, a.name, g.receipt_key FROM charity.gift g LEFT JOIN charity.appeal a ON a.id = g.appeal_id WHERE g.contact_id = ?::uuid AND g.state = 'RECEIVED' AND g.archived_at IS NULL ORDER BY g.date DESC, g.id DESC LIMIT 1000", contact)
                     .fetch(r -> new Mine(r.get(0, String.class), r.get(1, LocalDate.class), r.get(2, BigDecimal.class), r.get(3, String.class), r.get(4, String.class), r.get(5, String.class), r.get(6).toString())),
                     db.resultQuery("SELECT p.id, p.amount, p.every, p.state, p.next_on, p.pay_by, a.name, p.trouble FROM charity.promise p LEFT JOIN charity.appeal a ON a.id = p.appeal_id WHERE p.contact_id = ?::uuid AND p.state IN ('ACTIVE', 'PAUSED') AND p.archived_at IS NULL ORDER BY p.id", contact)
                             .fetch(r -> new Promise(r.get(0, UUID.class), r.get(1, BigDecimal.class), r.get(2, String.class), r.get(3, String.class), r.get(4, LocalDate.class), r.get(5, String.class), r.get(6, String.class), r.get(7) == null ? null : "PAUSED".equals(r.get(3)) ? "Your card was not accepted." : null)),
@@ -240,7 +248,7 @@ class OpenCharity {
         throttle.use("charity change", request.getRemoteAddr(), 40);
         work(company, request, () -> {
             var g = gifts.get(GIVER, byKey("giver", key));
-            if (db.fetchOne("SELECT 1 FROM charity.promise WHERE id = ?::uuid AND contact_id = ?::uuid AND archived_at IS NULL AND state IN ('ACTIVE', 'PAUSED')", id, g.link("contactId")) == null) throw Problem.notFound();
+            if (db.fetchOne("SELECT 1 FROM charity.promise WHERE id = ?::uuid AND contact_id = ?::uuid AND archived_at IS NULL AND state IN ('ACTIVE', 'PAUSED') LIMIT 1", id, g.link("contactId")) == null) throw Problem.notFound();
             var p = gifts.get(PROMISE, id);
             switch (c.action() == null ? "" : c.action()) {
                 case "amount" -> promises.change(p, c.amount(), "the giver changed the amount");
@@ -258,7 +266,7 @@ class OpenCharity {
         throttle.use("charity give", request.getRemoteAddr(), 30);
         return answer(company, request, () -> {
             var g = gifts.get(GIVER, byKey("giver", key));
-            if (db.fetchOne("SELECT 1 FROM charity.promise WHERE id = ?::uuid AND contact_id = ?::uuid AND archived_at IS NULL AND state IN ('ACTIVE', 'PAUSED')", id, g.link("contactId")) == null) throw Problem.notFound();
+            if (db.fetchOne("SELECT 1 FROM charity.promise WHERE id = ?::uuid AND contact_id = ?::uuid AND archived_at IS NULL AND state IN ('ACTIVE', 'PAUSED') LIMIT 1", id, g.link("contactId")) == null) throw Problem.notFound();
             if (!promises.cards()) throw Problem.conflict("Cards cannot be used here at the moment.");
             var p = gifts.lock(PROMISE, id);
             if (p.is("state", "PAUSED")) { promises.resume(p, "the giver goes on"); p = gifts.get(PROMISE, id); }
@@ -290,7 +298,7 @@ class OpenCharity {
     private List<Shift> shifts(Rec volunteer) {
         return db.fetch("SELECT id FROM charity.shift WHERE listed AND state = 'OPEN' AND archived_at IS NULL AND starts_at > now() AND starts_at < now() + interval '120 days' ORDER BY starts_at, name LIMIT 100").getValues(0, UUID.class).stream().map(id -> {
             var s = gifts.get(SHIFT, id);
-            boolean mine = volunteer != null && db.fetchOne("SELECT 1 FROM charity.signup WHERE shift_id = ?::uuid AND volunteer_id = ?::uuid AND state = 'COMING'", id, volunteer.id()) != null;
+            boolean mine = volunteer != null && db.fetchOne("SELECT 1 FROM charity.signup WHERE shift_id = ?::uuid AND volunteer_id = ?::uuid AND state = 'COMING' LIMIT 1", id, volunteer.id()) != null;
             return new Shift(id, s.text("name"), People.at(s, "startsAt"), People.at(s, "endsAt"), s.text("place"), s.text("about"), s.text("skill"), s.yes("onlyChecked"), Math.max(0, (Integer) s.get("needed") - (Integer) s.get("coming")), mine, volunteer == null || mine ? null : people.refuse(s, volunteer));
         }).toList();
     }
@@ -329,7 +337,7 @@ class OpenCharity {
         throttle.use("charity change", request.getRemoteAddr(), 60);
         work(company, request, () -> {
             var v = helper(key);
-            if (db.fetchOne("SELECT 1 FROM charity.shift WHERE id = ?::uuid AND archived_at IS NULL", shift) == null) throw Problem.notFound();
+            if (db.fetchOne("SELECT 1 FROM charity.shift WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", shift) == null) throw Problem.notFound();
             var s = people.shift(shift);
             if (!People.at(s, "startsAt").isAfter(OffsetDateTime.now())) throw Problem.conflict("This has started already.");
             if (what.equals("leave")) people.leave(s, v.id(), true);

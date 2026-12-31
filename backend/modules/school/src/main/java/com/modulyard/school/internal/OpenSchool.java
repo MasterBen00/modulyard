@@ -99,7 +99,7 @@ class OpenSchool {
         throttle.use("school page", request.getRemoteAddr(), 300);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'school' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'school' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -130,7 +130,7 @@ class OpenSchool {
             if (p.levels().stream().noneMatch(l -> l.id().equals(a.level()))) throw Problem.invalidField("level", "Choose a level.");
             if (a.year() != null && p.years().stream().noneMatch(y -> y.id().equals(a.year()))) throw Problem.invalidField("year", "Choose a year.");
             if (!a.agreed()) throw Problem.invalidField("agreed", "Please agree that we keep these details.");
-            if (db.fetchOne("SELECT 1 FROM school.application WHERE lower(name) = lower(?) AND lower(email) = lower(?) AND state IN ('NEW', 'INVITED', 'WAITING', 'OFFERED', 'ACCEPTED') AND archived_at IS NULL", child, Visitors.text(a.email(), 200)) != null) throw Problem.conflict("We have an application for this child already. We write to you soon.");
+            if (db.fetchOne("SELECT 1 FROM school.application WHERE lower(name) = lower(?) AND lower(email) = lower(?) AND state IN ('NEW', 'INVITED', 'WAITING', 'OFFERED', 'ACCEPTED') AND archived_at IS NULL LIMIT 1", child, Visitors.text(a.email(), 200)) != null) throw Problem.conflict("We have an application for this child already. We write to you soon.");
             var id = records.make(APPLICATION, Students.with("name", child, "born", a.born(), "sex", Timetable.blank(a.sex()), "levelId", a.level(), "yearId", a.year(), "parentName", Visitors.text(a.name(), 200), "relation", a.relation() == null || a.relation().isBlank() ? "GUARDIAN" : a.relation(), "email", Visitors.text(a.email(), 200), "phone", Timetable.blank(Visitors.text(a.phone(), 40)),
                     "address", Timetable.blank(Visitors.text(a.address(), 500)), "beforeSchool", Timetable.blank(Visitors.text(a.beforeSchool(), 200)), "health", Timetable.blank(Visitors.text(a.health(), 2000)), "wishes", Timetable.blank(Visitors.text(a.wishes(), 2000)), "online", true));
             var number = records.get(APPLICATION, id).text("number");
@@ -215,7 +215,7 @@ class OpenSchool {
             if (a.firstDay().isBefore(today.minusDays(14))) throw Problem.invalidField("firstDay", "This is too long ago. Please call the school.");
             if (a.reason() == null || !List.of("ILL", "DOCTOR", "FAMILY", "TRIP", "OTHER").contains(a.reason())) throw Problem.invalidField("reason", "Choose a reason.");
             var last = a.lastDay() == null ? a.firstDay() : a.lastDay();
-            if (db.fetchOne("SELECT 1 FROM school.absence WHERE student_id = ?::uuid AND archived_at IS NULL AND first_day <= ?::date AND last_day >= ?::date", a.student(), last, a.firstDay()) != null) throw Problem.conflict("You told us about these days already.");
+            if (db.fetchOne("SELECT 1 FROM school.absence WHERE student_id = ?::uuid AND archived_at IS NULL AND first_day <= ?::date AND last_day >= ?::date LIMIT 1", a.student(), last, a.firstDay()) != null) throw Problem.conflict("You told us about these days already.");
             var id = records.make(ABSENCE, Students.with("studentId", a.student(), "firstDay", a.firstDay(), "lastDay", last, "reason", a.reason(), "text", Timetable.blank(Visitors.text(a.text(), 2000)), "online", true));
             teach.asked(id, a.student(), w.name() + " wrote a note about absence: " + records.get(ABSENCE, id).text("name"));
             return null;

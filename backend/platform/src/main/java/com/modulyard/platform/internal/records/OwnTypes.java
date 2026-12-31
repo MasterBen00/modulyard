@@ -50,7 +50,7 @@ public class OwnTypes {
     public Optional<RecordType> find(String key) { return key.startsWith(START) ? db.resultQuery(SELECT + " WHERE key = ?", key.substring(START.length())).fetchOptional(OwnTypes::type) : Optional.empty(); }
 
     @Transactional(readOnly = true)
-    public boolean exists(String key) { return key.startsWith(START) && db.fetchOne("SELECT 1 FROM platform.own_type WHERE key = ? AND archived_at IS NULL", key.substring(START.length())) != null; }
+    public boolean exists(String key) { return key.startsWith(START) && db.fetchOne("SELECT 1 FROM platform.own_type WHERE key = ? AND archived_at IS NULL LIMIT 1", key.substring(START.length())) != null; }
 
     /** The rights for these records, next to those of the modules. Empty when the company made no kinds of its own. */
     @Transactional(readOnly = true)

@@ -71,7 +71,7 @@ class Leaving {
             var days = (BigDecimal) bands.get(i).get("days");
             if (days != null && (days.signum() < 0 || days.compareTo(BigDecimal.valueOf(365)) > 0)) draft.problem("bands." + i + ".days", "Use between 0 and 365.");
         }
-        if (draft.get("reason") != null && draft.get("startsOn") != null && db.fetchOne("SELECT 1 FROM payroll.leaving_rule WHERE archived_at IS NULL AND reason = ? AND starts_on = ?::date AND id IS DISTINCT FROM ?::uuid", draft.text("reason"), draft.get("startsOn"), draft.isNew() ? null : draft.before().id()) != null)
+        if (draft.get("reason") != null && draft.get("startsOn") != null && db.fetchOne("SELECT 1 FROM payroll.leaving_rule WHERE archived_at IS NULL AND reason = ? AND starts_on = ?::date AND id IS DISTINCT FROM ?::uuid LIMIT 1", draft.text("reason"), draft.get("startsOn"), draft.isNew() ? null : draft.before().id()) != null)
             draft.problem("startsOn", "Another rule for this reason starts on the same day.");
     }
 

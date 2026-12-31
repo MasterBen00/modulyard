@@ -46,7 +46,7 @@ class Trust {
         var m = access.matter(id, TRUST, true);
         if (List.of("ASKED", "DECLINED").contains(m.get("state", String.class))) throw Problem.conflict("Open the matter first.");
         var key = Work.key(form.key());
-        if (db.fetchOne("SELECT 1 FROM law.trust WHERE id = ?::uuid AND matter_id = ?::uuid AND asked_by = ?::uuid", key, id, person()) != null) return key;
+        if (db.fetchOne("SELECT 1 FROM law.trust WHERE id = ?::uuid AND matter_id = ?::uuid AND asked_by = ?::uuid LIMIT 1", key, id, person()) != null) return key;
         var why = text("reason", form.reason(), 2000, true);
         var kind = form.kind();
         if (kind == null || !List.of("RECEIPT", "PAYMENT", "BILL", "CORRECTION").contains(kind)) throw Problem.invalidField("kind", "Choose a movement.");
@@ -127,7 +127,7 @@ class Trust {
         if (kind.equals("CORRECTION")) {
             var original = movement(id, movement.get("reverses_id", UUID.class));
             var priorAllocation = original.get("settlement_id", UUID.class);
-            if (priorAllocation != null && db.fetchOne("SELECT 1 FROM accounting.settlement WHERE id = ?::uuid AND undone_at IS NULL", priorAllocation) != null) settle.undo(priorAllocation);
+            if (priorAllocation != null && db.fetchOne("SELECT 1 FROM accounting.settlement WHERE id = ?::uuid AND undone_at IS NULL LIMIT 1", priorAllocation) != null) settle.undo(priorAllocation);
             entry = ledger.reverse(original.get("entry_id", UUID.class), today, settle);
         } else {
             var bank = ledger.accountOrAdd(BANK, "1095", "Client money bank", "BANK");

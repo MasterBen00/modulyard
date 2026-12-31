@@ -66,7 +66,7 @@ class Helping {
         var me = Actor.current().userId();
         if (settings.get().twoPeople() && me != null && me.equals(h.link("madeBy"))) throw Problem.conflict("You wrote this down yourself, so somebody else has to decide.");
         if (yes && amount != null) Gifts.positive(amount, companies.get());
-        if (fund != null && db.fetchOne("SELECT 1 FROM charity.fund WHERE id = ?::uuid AND archived_at IS NULL", fund) == null) throw Problem.invalidField("fund", "Choose a fund.");
+        if (fund != null && db.fetchOne("SELECT 1 FROM charity.fund WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", fund) == null) throw Problem.invalidField("fund", "Choose a fund.");
         gifts.set(HELP, h.id(), with("state", yes ? "AGREED" : "REFUSED", "amount", yes ? amount : null, "fundId", fund == null ? h.get("fundId") : fund, "reason", blank(reason), "decidedBy", me, "decidedOn", companies.get().today()), yes ? "agreed" : "refused");
         if (tell) letters.helpAnswer(gifts.get(HELP, h.id()));
     }
@@ -91,7 +91,7 @@ class Helping {
         var id = gifts.make(GIVEN, with("number", number, "name", h.text("name"), "helpId", h.id(), "date", date, "kind", g.kind(), "what", g.what().strip(), "amount", amount, "fundId", fund, "state", "GIVEN"));
         db.execute("UPDATE charity.given SET request_id = ?::uuid WHERE id = ?::uuid", g.requestId(), id);
         if (money) {
-            if (g.accountId() == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL", g.accountId()) == null) throw Problem.invalidField("accountId", "Choose where the money comes from.");
+            if (g.accountId() == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL LIMIT 1", g.accountId()) == null) throw Problem.invalidField("accountId", "Choose where the money comes from.");
             funds.spend(fund, amount);
             // The number is enough in the books. Who needed help is nobody's business there.
             var text = "Help " + h.text("number") + ", " + number;
@@ -136,7 +136,7 @@ class Helping {
     void claimPaid(Rec made, UUID account, LocalDate on) {
         var c = gifts.lock(CLAIM, made.id());
         if (!c.is("state", "MADE")) throw Problem.conflict("This claim is not open any more.");
-        if (account == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL", account) == null) throw Problem.invalidField("accountId", "Choose where the money went.");
+        if (account == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL LIMIT 1", account) == null) throw Problem.invalidField("accountId", "Choose where the money went.");
         var date = on == null ? companies.get().today() : on;
         if (date.isAfter(companies.get().today())) throw Problem.invalidField("date", "This day is still to come.");
         var text = "Tax on gifts, " + c.text("number");

@@ -145,7 +145,7 @@ class RestaurantTypes {
                 .beforeSave(d -> {
                     if (d.link("contactId") == null) return;
                     d.set("name", db.fetchSingle("SELECT name FROM contacts.contact WHERE id = ?::uuid", d.link("contactId")).get(0, String.class));
-                    if (db.fetchOne("SELECT 1 FROM restaurant.guest WHERE contact_id = ?::uuid AND id IS DISTINCT FROM ?::uuid", d.link("contactId"), d.isNew() ? null : d.before().id()) != null) d.problem("contactId", "This guest has a profile already.");
+                    if (db.fetchOne("SELECT 1 FROM restaurant.guest WHERE contact_id = ?::uuid AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("contactId"), d.isNew() ? null : d.before().id()) != null) d.problem("contactId", "This guest has a profile already.");
                 });
     }
 
@@ -191,7 +191,7 @@ class RestaurantTypes {
                     var t = db.fetchSingle("SELECT name, coalesce(seats, 4) FROM pos.dining_table WHERE id = ?::uuid", d.link("tableId"));
                     d.set("name", t.get(0));
                     between(d, "least", 1, t.get(1, Integer.class));
-                    if (db.fetchOne("SELECT 1 FROM restaurant.table_rule WHERE table_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("tableId"), d.isNew() ? null : d.before().id()) != null) d.problem("tableId", "This table has a rule already.");
+                    if (db.fetchOne("SELECT 1 FROM restaurant.table_rule WHERE table_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("tableId"), d.isNew() ? null : d.before().id()) != null) d.problem("tableId", "This table has a rule already.");
                 });
     }
     @Bean

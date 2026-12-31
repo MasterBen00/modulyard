@@ -36,7 +36,7 @@ class Access {
         var limit = limit(permission);
         var values = new java.util.ArrayList<Object>(List.of(id));
         values.addAll(limit.values());
-        if (db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid AND t.archived_at IS NULL" + limit.sql(), values.toArray()) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid AND t.archived_at IS NULL" + limit.sql() + " LIMIT 1", values.toArray()) == null) throw Problem.notFound();
     }
 
     void see(String type, UUID id) { check(type, id, type + ".view"); }

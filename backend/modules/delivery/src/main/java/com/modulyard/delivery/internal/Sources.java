@@ -60,7 +60,7 @@ class Sources {
 
     private boolean here(String type) { return TYPES.contains(type) && types.stream().anyMatch(t -> t.key().equals(type)); }
 
-    private boolean on(String module) { return db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND ? = ANY(modules_off)", module) == null; }
+    private boolean on(String module) { return db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND ? = ANY(modules_off) LIMIT 1", module) == null; }
 
     List<Known> jobs(String type, UUID id) {
         if (!here(type)) throw Problem.notFound();
@@ -156,7 +156,7 @@ class Sources {
                 return null;
             }
             boolean ready = change.type().equals(STOCK) ? s.is("state", "DONE") && s.is("kind", "CUSTOMER") : s.is("state", "CONFIRMED");
-            if (cancelled || !ready || db.fetchOne("SELECT 1 FROM delivery.job WHERE source_type = ? AND source_id = ?::uuid", change.type(), s.id()) != null) return null;
+            if (cancelled || !ready || db.fetchOne("SELECT 1 FROM delivery.job WHERE source_type = ? AND source_id = ?::uuid LIMIT 1", change.type(), s.id()) != null) return null;
             if (s.get("address") == null && JobRules.address(records.getObject().get(Contacts.CONTACT, s.link("contactId"))) == null) return null;
             // Two at the same moment: the second one waits here and then finds the first.
             records.getObject().lock(change.type(), s.id());

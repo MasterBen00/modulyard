@@ -85,7 +85,7 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
 
     @Override
     public boolean ready() {
-        return Boolean.TRUE.equals(transaction.execute(s -> db.fetchOne("SELECT 1 FROM accounting.settings WHERE pay_online") != null)) && connections.getObject().ready(Connector.Kind.PAYMENT);
+        return Boolean.TRUE.equals(transaction.execute(s -> db.fetchOne("SELECT 1 FROM accounting.settings WHERE pay_online LIMIT 1") != null)) && connections.getObject().ready(Connector.Kind.PAYMENT);
     }
 
     @Override
@@ -232,7 +232,7 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
 
     @Override
     public void charged(String subject, UUID id, UUID contact, BigDecimal amount, String about, String payment, UUID receipt) {
-        if (payment == null || db.fetchOne("SELECT 1 FROM accounting.online_payment WHERE payment_ref = ?", payment) != null) return;
+        if (payment == null || db.fetchOne("SELECT 1 FROM accounting.online_payment WHERE payment_ref = ? LIMIT 1", payment) != null) return;
         var made = insert(new Ask(subject, id, contact, amount, about, null, null, null, false), "PAID");
         db.execute("UPDATE accounting.online_payment SET payment_ref = ?, receipt_id = ?::uuid, paid_on = date WHERE id = ?::uuid", payment, receipt, made);
     }
@@ -296,7 +296,7 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
 
     @Override
     public boolean refund(UUID receipt, BigDecimal amount, String reason) {
-        var row = db.fetchOne("SELECT id FROM accounting.online_payment WHERE receipt_id = ?::uuid AND payment_ref IS NOT NULL", receipt);
+        var row = db.fetchOne("SELECT id FROM accounting.online_payment WHERE receipt_id = ?::uuid AND payment_ref IS NOT NULL LIMIT 1", receipt);
         if (row == null) return false;
         Actor.withModuleRights(() -> {
             var made = records.getObject().create(ONLINE_REFUND, new HashMap<>(Map.of("paymentId", row.get(0, UUID.class), "amount", amount, "reason", reason)));
@@ -383,7 +383,7 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
                     if (p.get(1, BigDecimal.class).compareTo(amount) != 0) wrong = p.get(2) + " was " + company.money(p.get(1, BigDecimal.class)) + " here.";
                 }
             } else if (kind.equals("REFUND")) {
-                var r = l.get("refund") == null ? null : db.fetchOne("SELECT id, payment_id, amount, number FROM accounting.online_refund WHERE outside_id = ? AND state = 'DONE'", String.valueOf(l.get("refund")));
+                var r = l.get("refund") == null ? null : db.fetchOne("SELECT id, payment_id, amount, number FROM accounting.online_refund WHERE outside_id = ? AND state = 'DONE' LIMIT 1", String.valueOf(l.get("refund")));
                 if (r == null) wrong = "This money was given back without being booked here.";
                 else {
                     line.put("refundId", r.get(0, UUID.class));
@@ -414,7 +414,7 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
         return row == null ? null : row.get(0, UUID.class);
     }
 
-    private boolean closed(LocalDate day) { return db.fetchOne("SELECT 1 FROM accounting.settings WHERE locked_until >= ?::date", day) != null; }
+    private boolean closed(LocalDate day) { return db.fetchOne("SELECT 1 FROM accounting.settings WHERE locked_until >= ?::date LIMIT 1", day) != null; }
     private LocalDate openDay() { return companies.get().today(); }
 
     /** The bank gets what arrives, the fees are a cost, and each payment leaves the account it was waiting on. */
@@ -459,14 +459,14 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
         if (result.operation().equals("look") && result.reference().startsWith(LOOK)) settle(UUID.fromString(result.reference().substring(LOOK.length(), LOOK.length() + 36)), result.answer());
         if (result.operation().equals("payout")) payout(result.answer());
         if (result.operation().equals("payouts")) for (var id : (List<?>) result.answer().get("payouts"))
-            if (db.fetchOne("SELECT 1 FROM accounting.online_payout WHERE outside_id = ?", String.valueOf(id)) == null) read(String.valueOf(id), "found");
+            if (db.fetchOne("SELECT 1 FROM accounting.online_payout WHERE outside_id = ? LIMIT 1", String.valueOf(id)) == null) read(String.valueOf(id), "found");
     }
 
     private void read(String payout, String why) { connections.getObject().queue(Connector.Kind.PAYMENT, "payout", Map.of("id", payout), "payout " + payout + " " + why); }
 
     @Override
     public void arrived(Connections.Arrived message) {
-        if (db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         var id = String.valueOf(message.data().get("id"));
         switch (message.operation()) {
             case "page" -> {
@@ -491,13 +491,13 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
     static final String KIND = "accounting.online";
 
     void check(Check check) {
-        if (db.fetchOne("SELECT 1 FROM accounting.online_payment WHERE id = ?::uuid AND state = 'OPEN'", check.payment()) == null) return;
+        if (db.fetchOne("SELECT 1 FROM accounting.online_payment WHERE id = ?::uuid AND state = 'OPEN' LIMIT 1", check.payment()) == null) return;
         look(check.payment(), "check " + check.step());
         if (check.step() + 1 < AGAIN.length) jobs.getObject().addAt(KIND, new Check(check.payment(), check.step() + 1), OffsetDateTime.now().plusMinutes(AGAIN[check.step() + 1]));
     }
 
     void daily(LocalDate today) {
-        if (db.fetchOne("SELECT 1 FROM accounting.settings WHERE pay_online") == null || !connections.getObject().ready(Connector.Kind.PAYMENT)) return;
+        if (db.fetchOne("SELECT 1 FROM accounting.settings WHERE pay_online LIMIT 1") == null || !connections.getObject().ready(Connector.Kind.PAYMENT)) return;
         // A page that is long over and that nobody paid is left alone after a month.
         for (var id : db.fetch("SELECT id FROM accounting.online_payment WHERE state IN ('OPEN', 'PENDING') AND page_id IS NOT NULL AND created_at > now() - interval '30 days' ORDER BY id").getValues(0, UUID.class)) look(id, "day " + today);
         db.execute("UPDATE accounting.online_payment SET state = 'ENDED', version = version + 1, updated_at = now() WHERE state = 'OPEN' AND created_at <= now() - interval '30 days'");

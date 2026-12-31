@@ -286,6 +286,12 @@ class StoreroomsTest extends IntegrationTest {
         var plan = s.owner.get("/api/storerooms/plan").ok().body().get("rooms");
         assertThat(plan.get(0).get("state").asString()).isEqualTo("FREE");
         assertThat(plan.get(2).get("customer").asString()).isEqualTo("Ada");
+        // A caretaker sees that the room is taken, and not by whom.
+        s.owner.post("/api/roles", with("name", "Keeper", "permissions", with("storerooms.room.view", "ALL"))).ok();
+        var seen = addMember(s.owner, "Keeper").get("/api/storerooms/plan").ok().body().get("rooms").get(2);
+        assertThat(seen.get("state")).isEqualTo(plan.get(2).get("state"));
+        assertThat(seen.get("customer").isNull()).isTrue();
+        assertThat(seen.get("contract").isNull()).isTrue();
     }
 
     @Test

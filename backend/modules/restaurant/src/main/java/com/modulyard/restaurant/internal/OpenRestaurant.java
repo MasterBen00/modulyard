@@ -69,7 +69,7 @@ class OpenRestaurant {
         throttle.use("restaurant page", request.getRemoteAddr(), 300);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'restaurant' = ANY(modules_off)") == null || !open.test(settings.get())) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'restaurant' = ANY(modules_off) LIMIT 1") == null || !open.test(settings.get())) throw Problem.notFound();
                 return work.get();
             }));
         }
@@ -140,7 +140,7 @@ class OpenRestaurant {
     }
     @GetMapping("/feedback/{key}")
     ResponseEntity<Visit> asked(@PathVariable UUID company, @PathVariable UUID key, HttpServletRequest request) {
-        return inside(company, request, s -> true, () -> { var v = visit(key); return new Visit(companies.get().name(), v.get(2, LocalDate.class), db.fetchOne("SELECT 1 FROM restaurant.feedback WHERE reservation_id = ?::uuid", v.get(0)) != null); });
+        return inside(company, request, s -> true, () -> { var v = visit(key); return new Visit(companies.get().name(), v.get(2, LocalDate.class), db.fetchOne("SELECT 1 FROM restaurant.feedback WHERE reservation_id = ?::uuid LIMIT 1", v.get(0)) != null); });
     }
     @PostMapping("/feedback/{key}")
     ResponseEntity<Visit> answer(@PathVariable UUID company, @PathVariable UUID key, @RequestBody Opinion o, HttpServletRequest request) {
@@ -148,7 +148,7 @@ class OpenRestaurant {
             var v = visit(key);
             for (var e : new Object[][] {{"food", o.food()}, {"service", o.service()}}) if (!(e[1] instanceof Integer n) || n < 1 || n > 5) throw Problem.invalidField((String) e[0], "Choose 1 to 5 stars.");
             if (o.place() != null && (o.place() < 1 || o.place() > 5)) throw Problem.invalidField("place", "Choose 1 to 5 stars.");
-            if (db.fetchOne("SELECT 1 FROM restaurant.feedback WHERE reservation_id = ?::uuid", v.get(0)) != null) throw Problem.conflict("You answered already. Thank you!");
+            if (db.fetchOne("SELECT 1 FROM restaurant.feedback WHERE reservation_id = ?::uuid LIMIT 1", v.get(0)) != null) throw Problem.conflict("You answered already. Thank you!");
             var values = new HashMap<String, Object>(Map.of("name", v.get(3), "reservationId", v.get(0), "contactId", v.get(1), "date", v.get(2), "food", o.food(), "service", o.service()));
             values.put("place", o.place());
             put(values, "comment", o.comment(), 2000);

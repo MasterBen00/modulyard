@@ -90,7 +90,7 @@ class StoreroomTypes {
                 .beforeSave(d -> {
                     Actor.current().require(SETTINGS);
                     for (var key : List.of("opens", "closes")) {
-                        try { if (!d.text(key).matches("[0-9]{2}:[0-9]{2}")) throw new IllegalArgumentException(); LocalTime.parse(d.text(key)); }
+                        try { if (d.text(key) == null || !d.text(key).matches("[0-9]{2}:[0-9]{2}")) throw new IllegalArgumentException(); LocalTime.parse(d.text(key)); }
                         catch (IllegalArgumentException | java.time.DateTimeException e) { d.problem(key, "Enter a time such as 07:00."); }
                     }
                     for (var key : List.of("noticeDays", "riseDays", "reminderDays", "blockDays", "warningDays", "lateDays")) range(d, key, key.equals("riseDays") ? 1 : 0, 365);

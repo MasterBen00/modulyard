@@ -52,7 +52,7 @@ class SampleRepairs implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM repairs.job LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM repairs.job LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         var today = companies.get().today();
         settings.save(new Settings.Values(true, "Phones, computers and bicycles, repaired while you follow every step on your own page.", true, "We keep a thing for 90 days after it is ready. Please save your data before you bring a phone or a computer.", 90, new BigDecimal("15"), null, 14, 7, true, false, false, false, null, "KM", false));
         starter.add();

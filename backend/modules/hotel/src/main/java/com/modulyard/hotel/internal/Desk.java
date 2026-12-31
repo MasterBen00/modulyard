@@ -132,7 +132,7 @@ class Desk implements Jobs.Handler<Desk.Look> {
         }
     }
     void cleaner(UUID room, LocalDate date, UUID member, String note) {
-        if (member != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", member) == null) throw Problem.invalidField("member", "Choose somebody who works here.");
+        if (member != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", member) == null) throw Problem.invalidField("member", "Choose somebody who works here.");
         row(room, date);
         db.execute("UPDATE hotel.cleaning SET member_id = ?::uuid, note = ? WHERE room_id = ?::uuid AND date = ?::date", member, note == null || note.isBlank() ? null : note.strip().substring(0, Math.min(note.strip().length(), 500)), room, date);
     }
@@ -162,7 +162,7 @@ class Desk implements Jobs.Handler<Desk.Look> {
         var n = db.fetchSingle("""
                 SELECT count(*), coalesce(sum(x.room + x.board) FILTER (WHERE NOT EXISTS (SELECT 1 FROM accounting.running_bill b JOIN accounting.running_charge c ON c.bill_id = b.id WHERE b.record_type = 'hotel.reservation' AND b.record_id = r.id AND c.charge_key = 'stay:night:' || x.date)), 0)
                   FROM hotel.reservation r LEFT JOIN hotel.night x ON x.reservation_id = r.id AND x.date = ?::date WHERE r.state = 'IN_HOUSE' AND r.archived_at IS NULL AND r.departure > ?::date""", date, date);
-        return new Closing(date, db.fetchOne("SELECT 1 FROM hotel.closed_day WHERE date = ?::date", date) != null, open("r.state = 'BOOKED' AND r.arrival <= ?::date", date), open("r.state = 'IN_HOUSE' AND r.departure <= ?::date", date), n.get(0, Integer.class),
+        return new Closing(date, db.fetchOne("SELECT 1 FROM hotel.closed_day WHERE date = ?::date LIMIT 1", date) != null, open("r.state = 'BOOKED' AND r.arrival <= ?::date", date), open("r.state = 'IN_HOUSE' AND r.departure <= ?::date", date), n.get(0, Integer.class),
                 db.fetchSingle("SELECT count(*) FROM hotel.room WHERE archived_at IS NULL").get(0, Integer.class), n.get(1, BigDecimal.class));
     }
 

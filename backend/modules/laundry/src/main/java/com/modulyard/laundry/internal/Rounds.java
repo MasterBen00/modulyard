@@ -206,7 +206,7 @@ class Rounds {
             var first = seed.get("on_date", LocalDate.class);
             var from = today.isAfter(first) ? today : first.plusWeeks(1);
             var day = from.plusDays(Math.floorMod(first.getDayOfWeek().getValue() - from.getDayOfWeek().getValue(), 7));
-            if (day.isAfter(today.plusDays(7)) || !plan.open(day) || db.fetchOne("SELECT 1 FROM laundry.stop WHERE repeat_of = ?::uuid AND on_date = ?::date", id, day) != null) continue;
+            if (day.isAfter(today.plusDays(7)) || !plan.open(day) || db.fetchOne("SELECT 1 FROM laundry.stop WHERE repeat_of = ?::uuid AND on_date = ?::date LIMIT 1", id, day) != null) continue;
             var row = db.fetchOne(WINDOWS + " AND w.id = ?::uuid FOR SHARE", seed.get("window_id", UUID.class));
             if (row == null || row.get(2, Integer.class) != day.getDayOfWeek().getValue()) continue;
             var w = window(row, day);

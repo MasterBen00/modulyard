@@ -154,7 +154,7 @@ class Work {
         }
         if (field != null && p.get(5, Integer.class) > 0) {
             var until = at.plusHours(p.get(5, Integer.class));
-            if (db.fetchOne("SELECT 1 FROM farm.field WHERE id = ?::uuid AND enter_from >= ?::timestamptz", field, until) == null) records.getObject().set(FIELD, field, with("enterFrom", until), "closed after " + name);
+            if (db.fetchOne("SELECT 1 FROM farm.field WHERE id = ?::uuid AND enter_from >= ?::timestamptz LIMIT 1", field, until) == null) records.getObject().set(FIELD, field, with("enterFrom", until), "closed after " + name);
         }
     }
 

@@ -69,7 +69,7 @@ class Enrolments {
     /** Whether the app has HR, this company uses it, and this person may see employees. */
     boolean hr() {
         return types.stream().anyMatch(t -> t.key().equals(EMPLOYEE)) && Actor.current().can(EMPLOYEE + ".view")
-                && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'hr' = ANY(modules_off)") != null;
+                && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'hr' = ANY(modules_off) LIMIT 1") != null;
     }
 
     // ---- who
@@ -126,7 +126,7 @@ class Enrolments {
     /** Somebody without a login learns through the link sent to their contact card. */
     private Candidate employee(Rec e) {
         var name = e.text("name");
-        if (e.link("userId") != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", e.link("userId")) != null) return new Candidate(e.link("userId"), null, name, null);
+        if (e.link("userId") != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", e.link("userId")) != null) return new Candidate(e.link("userId"), null, name, null);
         var card = e.link("contactId") == null ? null : db.fetchOne("SELECT email FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL AND NOT blocked", e.link("contactId"));
         return card == null || card.get(0) == null ? new Candidate(null, null, name, "Has no login, and no contact card with an email address.") : new Candidate(null, e.link("contactId"), name, null);
     }
@@ -257,7 +257,7 @@ class Enrolments {
         if (from.number() == to.number()) return "This is the newest version already.";
         if (db.fetchOne("SELECT 1 FROM learning.requirement_person WHERE enrolment_id = ?::uuid LIMIT 1", e.id()) != null)
             return "This enrolment belongs to a published requirement. Issue the new version separately.";
-        if (db.fetchOne("SELECT 1 FROM learning.attempt WHERE enrolment_id = ?::uuid AND state = 'OPEN'", e.id()) != null) return "A quiz is open right now. Try again when it is submitted.";
+        if (db.fetchOne("SELECT 1 FROM learning.attempt WHERE enrolment_id = ?::uuid AND state = 'OPEN' LIMIT 1", e.id()) != null) return "A quiz is open right now. Try again when it is submitted.";
         db.execute("UPDATE learning.enrolment SET version_id = ?::uuid, updated_at = now() WHERE id = ?::uuid", to.id(), e.id());
         history.add(ENROLMENT, e.id(), "moved to version " + to.number(), Map.of("Version", new History.Change(from.number(), to.number())));
         progress.recount(e.id());

@@ -6,6 +6,7 @@ import com.modulyard.catalogue.Goods;
 import com.modulyard.catalogue.ItemLookup;
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.Daily;
+import com.modulyard.platform.Jobs;
 import com.modulyard.platform.Problem;
 import com.modulyard.platform.records.Rec;
 import com.modulyard.platform.records.Records;
@@ -112,7 +113,15 @@ class SaleGoods {
     /** Must run outside a transaction, after the sale is saved. */
     void move(UUID sale) {
         try {
-            transaction.executeWithoutResult(t -> all(sale, null));
+            for (int time = 1; ; time++) {
+                try {
+                    transaction.executeWithoutResult(t -> all(sale, null));
+                    break;
+                } catch (org.springframework.dao.PessimisticLockingFailureException busy) {
+                    // Somebody else moved the same goods and the database let them go first.
+                    if (time == 4) throw busy;
+                }
+            }
         } catch (Problem together) {
             // One item in the way must not keep the others back.
             var problems = new ArrayList<String>();
@@ -120,7 +129,7 @@ class SaleGoods {
                 try {
                     transaction.executeWithoutResult(t -> all(sale, line.id()));
                 } catch (Problem alone) {
-                    problems.add(transaction.execute(t -> items.get(line.item()).name()) + ": " + (alone.fields().isEmpty() ? alone.getMessage() : String.join(" ", alone.fields().values())));
+                    problems.add(transaction.execute(t -> items.get(line.item()).name()) + ": " + (alone.fields().keySet().stream().anyMatch(f -> f.endsWith(".picked")) ? "Stock does not know of enough of it." : alone.fields().isEmpty() ? alone.getMessage() : String.join(" ", alone.fields().values())));
                 }
             }
             if (!problems.isEmpty()) transaction.executeWithoutResult(t -> db.execute("UPDATE pos.sale SET goods_problem = ? WHERE id = ?::uuid AND goods = 'WAITING'", String.join(" ", problems), sale));
@@ -137,6 +146,7 @@ class SaleGoods {
         var number = sale.get(0, String.class);
         var lines = waiting(id);
         var chosen = only == null ? lines : lines.stream().filter(l -> l.id().equals(only)).toList();
+        goods.getObject().hold(chosen.stream().flatMap(l -> moving(l).stream()).map(Goods.Line::item).toList());
         run(Goods.Way.DELIVER, chosen.stream().filter(l -> l.quantity().signum() > 0).toList(), contact, warehouse, number, null);
         var back = chosen.stream().filter(l -> l.quantity().signum() < 0).toList();
         run(Goods.Way.CUSTOMER_RETURN, back, contact, warehouse, number, sale.get(4, String.class));
@@ -201,15 +211,36 @@ class SaleGoods {
         records.getObject().set(SALE, sale.id(), none, "checked: " + sale.text("toCheck"));
     }
 
-    /** Goods may have arrived since. */
-    void tryAll() {
-        for (var id : transaction.execute(t -> db.fetch("SELECT id FROM pos.sale WHERE goods = 'WAITING' ORDER BY sold_at LIMIT 1000").getValues(0, UUID.class))) move(id);
+    record Waiting(UUID sale) {}
+
+    /**
+     * Goods may have arrived since. Each sale is tried on its own, so one in trouble keeps nobody waiting. One whose goods are still not there is only
+     * tried on Mondays, in case something else changed.
+     */
+    @Component
+    static class Morning implements Daily {
+        private final DSLContext db;
+        private final Jobs jobs;
+        private final ObjectProvider<Goods> goods;
+        Morning(DSLContext db, Jobs jobs, ObjectProvider<Goods> goods) { this.db = db; this.jobs = jobs; this.goods = goods; }
+        @Override public void run(LocalDate today) {
+            var here = new java.util.HashSet<UUID>();
+            if (goods.getIfAvailable() != null) goods.getObject().available(db.fetch("SELECT DISTINCT l.item_id FROM pos.sale_line l JOIN pos.sale s ON s.id = l.parent_id WHERE s.goods = 'WAITING' AND NOT l.moved").getValues(0, UUID.class), null)
+                    .forEach((item, free) -> { if (free.signum() > 0) here.add(item); });
+            for (var id : db.fetch("""
+                    SELECT s.id FROM pos.sale s WHERE s.goods = 'WAITING' AND (? OR EXISTS (SELECT 1 FROM pos.sale_line l JOIN catalogue.item i ON i.id = l.item_id
+                         WHERE l.parent_id = s.id AND NOT l.moved AND (l.item_id = ANY(?::uuid[]) OR l.quantity < 0 OR i.kind <> 'GOODS'))) ORDER BY s.sold_at LIMIT 1000""",
+                    today.getDayOfWeek() == java.time.DayOfWeek.MONDAY, here.toArray(UUID[]::new)).getValues(0, UUID.class)) jobs.add(Again.KIND, new Waiting(id));
+        }
     }
 
     @Component
-    static class Morning implements Daily {
+    static class Again implements Jobs.Handler<Waiting> {
+        static final String KIND = "long.pos-goods";
         private final SaleGoods goods;
-        Morning(SaleGoods goods) { this.goods = goods; }
-        @Override public void run(LocalDate today) { goods.tryAll(); }
+        Again(SaleGoods goods) { this.goods = goods; }
+        @Override public String kind() { return KIND; }
+        @Override public Class<Waiting> payloadType() { return Waiting.class; }
+        @Override public void run(Waiting job) { goods.move(job.sale()); }
     }
 }

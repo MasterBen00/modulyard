@@ -88,7 +88,7 @@ class OpenVisits {
         throttle.use("visit page", request.getRemoteAddr(), 600);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'fieldservice' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'fieldservice' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -116,7 +116,7 @@ class OpenVisits {
         return answer(company, request, () -> {
             if (!settings.get().pageOpen()) throw Problem.notFound();
             Visitors.check(t.name(), t.email());
-            if (t.kindId() == null || db.fetchOne("SELECT 1 FROM fieldservice.kind WHERE id = ?::uuid AND open AND archived_at IS NULL", t.kindId()) == null) throw Problem.invalidField("kindId", "Choose what it is about.");
+            if (t.kindId() == null || db.fetchOne("SELECT 1 FROM fieldservice.kind WHERE id = ?::uuid AND open AND archived_at IS NULL LIMIT 1", t.kindId()) == null) throw Problem.invalidField("kindId", "Choose what it is about.");
             var problem = blank(Visitors.text(t.problem(), 4000));
             if (problem == null) throw Problem.invalidField("problem", "Tell us what we should do.");
             var address = blank(Visitors.text(t.address(), 500));

@@ -285,7 +285,8 @@ class SchoolTest extends IntegrationTest {
         assertThat(mails(s.email, "Trip")).as("one email for two children").isEqualTo(1);
         visitor.post(page + "/answer", with("student", ada, "notice", trip, "yes", true)).ok();
         s.act(NOTICE, trip, "remind").ok();
-        assertThat(mails(s.email, "Please answer: Trip")).isEqualTo(1);
+        s.act(NOTICE, trip, "remind").is(409);
+        assertThat(mails(s.email, "Please answer: Trip")).as("one a day").isEqualTo(1);
         visitor.post(page + "/answer", with("student", ben, "notice", trip, "yes", false, "text", "He is away")).ok();
         s.act(NOTICE, trip, "remind").is(409);
         assertThat(s.owner.get("/api/school/notices/" + trip).ok().body().toString()).contains("He is away").contains("Karim");

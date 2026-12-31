@@ -84,14 +84,14 @@ class CourierAccounts {
     }
 
     private UUID bank(UUID id) {
-        if (id == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL", id) == null)
+        if (id == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL LIMIT 1", id) == null)
             throw Problem.invalidField("bankId", "Choose an active bank account in the company currency.");
         return id;
     }
 
     /** Our own money may also go into the cash box. */
     private UUID till(UUID id) {
-        if (id == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind IN ('BANK', 'CASH') AND currency IS NULL AND archived_at IS NULL", id) == null)
+        if (id == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind IN ('BANK', 'CASH') AND currency IS NULL AND archived_at IS NULL LIMIT 1", id) == null)
             throw Problem.invalidField("bankId", "Choose where the money is now: a bank or cash account in the company currency.");
         return id;
     }
@@ -321,6 +321,6 @@ class CourierAccounts {
     }
 
     static boolean inBooks(DSLContext db, UUID merchant) {
-        return merchant != null && db.fetchOne("SELECT 1 FROM delivery.merchant WHERE id = ?::uuid AND settle_in_books", merchant) != null;
+        return merchant != null && db.fetchOne("SELECT 1 FROM delivery.merchant WHERE id = ?::uuid AND settle_in_books LIMIT 1", merchant) != null;
     }
 }

@@ -75,7 +75,7 @@ class OpenRental {
         throttle.use("rental page", request.getRemoteAddr(), LOOKS);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'rental' = ANY(modules_off)") == null || !settings.get().online()) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'rental' = ANY(modules_off) LIMIT 1") == null || !settings.get().online()) throw Problem.notFound();
                 return work.get();
             }));
         }
@@ -155,7 +155,7 @@ class OpenRental {
             if (chosen.size() > 20) throw Problem.invalid("Choose at most 20 different things.");
             var seen = new HashSet<UUID>();
             for (var c : chosen) {
-                if (!seen.add(c.item()) || db.fetchOne("SELECT 1 FROM rental.item WHERE id = ?::uuid AND online AND archived_at IS NULL", c.item()) == null) throw Problem.notFound();
+                if (!seen.add(c.item()) || db.fetchOne("SELECT 1 FROM rental.item WHERE id = ?::uuid AND online AND archived_at IS NULL LIMIT 1", c.item()) == null) throw Problem.notFound();
                 var item = items.get(c.item());
                 var free = contracts.count(item, span.from(), span.to(), wish.branch(), wish.returnBranch());
                 if (free < c.quantity()) throw Problem.conflict(free == 0 ? "Somebody was faster: no " + item.name() + " is free on these days any more." : "Only " + free + " of " + item.name() + " are free on these days.");

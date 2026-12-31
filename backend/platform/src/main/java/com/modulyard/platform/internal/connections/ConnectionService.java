@@ -359,9 +359,9 @@ class ConnectionService implements Connections, Jobs.Handler<ConnectionService.P
         var wrong = connector.wrongKeys(settings, live);
         if (wrong != null) throw Problem.invalidField("live", wrong);
         return transaction.execute(s -> {
-            if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND trial_of IS NOT NULL") != null) throw Problem.conflict("This is a copy to try things in. It never contacts anything outside.");
+            if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND trial_of IS NOT NULL LIMIT 1") != null) throw Problem.conflict("This is a copy to try things in. It never contacts anything outside.");
             if (backup && active(connector.kind()) == null) throw Problem.invalidField("backup", "Connect the first service for this work before its backup.");
-            if (db.fetchOne("SELECT 1 FROM platform.connection WHERE kind = ? AND active AND backup = ?", connector.kind().name(), backup) != null) throw Problem.conflict(backup ? "There is a backup for this work already. Disconnect it first." : BACKUP.contains(connector.kind()) ? "Another service already does this work. Disconnect it first, or connect this one as its backup." : "Another service already does this work. Disconnect it first.");
+            if (db.fetchOne("SELECT 1 FROM platform.connection WHERE kind = ? AND active AND backup = ? LIMIT 1", connector.kind().name(), backup) != null) throw Problem.conflict(backup ? "There is a backup for this work already. Disconnect it first." : BACKUP.contains(connector.kind()) ? "Another service already does this work. Disconnect it first, or connect this one as its backup." : "Another service already does this work. Disconnect it first.");
             var id = db.fetchSingle("INSERT INTO platform.connection (company_id, kind, connector, live, backup, settings) VALUES (?::uuid, ?, ?, ?, ?, ?) RETURNING id",
                     Actor.current().companyId(), connector.kind().name(), connector.key(), live, backup, secrets.encrypt(json.writeValueAsString(settings).getBytes(StandardCharsets.UTF_8))).get(0, UUID.class);
             history.add("connection", id, "connected", Map.of("service", new History.Change(null, connector.title()), "live", new History.Change(null, live)));

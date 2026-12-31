@@ -54,7 +54,7 @@ class Clicks {
                 db.execute("UPDATE marketing.click SET person = false, why_not = ? WHERE message_id = ?::uuid AND person AND at > now() - interval '3 seconds'", no, message);
             }
         }
-        if (no == null && db.fetchOne("SELECT 1 FROM marketing.click WHERE message_id = ?::uuid AND mail_link_id = ?::uuid AND person", message, link) != null) no = "Pressed again by the same person.";
+        if (no == null && db.fetchOne("SELECT 1 FROM marketing.click WHERE message_id = ?::uuid AND mail_link_id = ?::uuid AND person LIMIT 1", message, link) != null) no = "Pressed again by the same person.";
         db.execute("INSERT INTO marketing.click (company_id, mail_link_id, message_id, person, why_not) VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?)", Actor.current().requireCompany(), link, message, no == null, no);
         db.execute("UPDATE marketing.message SET clicked_at = (SELECT min(at) FROM marketing.click WHERE message_id = ?::uuid AND person) WHERE id = ?::uuid", message, message);
         if (addresses.ourForm(target)) return with(target, "from", addresses.token(Addresses.FROM_MAIL, message, null));
@@ -68,7 +68,7 @@ class Clicks {
         // The day is part of it, so the same person is a new visitor tomorrow and nobody can be followed.
         var visitor = addresses.secretOf("visitor " + id + " " + companies.get().today() + " " + visit.address() + " " + visit.program());
         var no = program(visit);
-        if (no == null && db.fetchOne("SELECT 1 FROM marketing.click WHERE tracked_link_id = ?::uuid AND visitor = ? AND person", id, visitor) != null) no = "Pressed again by the same person that day.";
+        if (no == null && db.fetchOne("SELECT 1 FROM marketing.click WHERE tracked_link_id = ?::uuid AND visitor = ? AND person LIMIT 1", id, visitor) != null) no = "Pressed again by the same person that day.";
         db.execute("INSERT INTO marketing.click (company_id, tracked_link_id, visitor, person, why_not) VALUES (?::uuid, ?::uuid, ?, ?, ?)", Actor.current().requireCompany(), id, visitor, no == null, no);
         var target = found.get(1, String.class);
         return addresses.ourForm(target) ? with(target, "from", addresses.token(Addresses.FROM_LINK, id, null)) : target;

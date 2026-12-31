@@ -217,7 +217,7 @@ class Merchants {
                                     SELECT 1 WHERE EXISTS (SELECT 1 FROM delivery.payout WHERE merchant_id = ?::uuid AND state = 'PAID')
                                        OR EXISTS (SELECT 1 FROM delivery.job j JOIN delivery.deposit_allocation a ON a.job_id = j.id WHERE j.merchant_id = ?::uuid)
                                        OR EXISTS (SELECT 1 FROM delivery.job j JOIN delivery.claim c ON c.job_id = j.id WHERE j.merchant_id = ?::uuid AND c.entry_id IS NOT NULL)
-                                    """, d.before().id(), d.before().id(), d.before().id());
+                                     LIMIT 1""", d.before().id(), d.before().id(), d.before().id());
                             if (papers != null) d.problem("settleInBooks", "Keep the merchant and settlement method on existing financial records.");
                         }
                         if (d.get("contactId") != null) {

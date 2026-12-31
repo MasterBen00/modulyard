@@ -44,7 +44,7 @@ class DealQuotes {
     }
 
     private boolean here() {
-        return types.stream().anyMatch(t -> t.key().equals(QUOTE)) && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'sales' = ANY(modules_off)") != null;
+        return types.stream().anyMatch(t -> t.key().equals(QUOTE)) && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'sales' = ANY(modules_off) LIMIT 1") != null;
     }
 
     View view(UUID id) {
@@ -81,7 +81,7 @@ class DealQuotes {
     void changed(RecordChanged change) {
         if (!change.type().equals(QUOTE) || !change.action().startsWith("accepted")) return;
         var row = db.fetchOne("SELECT deal_id FROM crm.deal_quote WHERE quote_id = ?::uuid", change.id());
-        if (row == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'crm' = ANY(modules_off)") == null) return;
+        if (row == null || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'crm' = ANY(modules_off) LIMIT 1") == null) return;
         Actor.withModuleRights(() -> {
             Rec quote = records.getObject().get(QUOTE, change.id());
             if (quote.is("state", "ACCEPTED")) deals.accepted(row.get(0, UUID.class), quote.text("number"), quote.number("net"));

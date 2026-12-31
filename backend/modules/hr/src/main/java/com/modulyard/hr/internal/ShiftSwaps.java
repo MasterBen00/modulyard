@@ -131,7 +131,7 @@ class ShiftSwaps {
         if (!plans()) throw Problem.notFound();
         future(body.day());
         if (planning.shifts().stream().noneMatch(s -> s.id().equals(body.shiftId()))) throw Problem.invalidField("shiftId", "Choose a shift.");
-        if (body.departmentId() != null && db.fetchOne("SELECT 1 FROM platform.department WHERE id = ?::uuid", body.departmentId()) == null) throw Problem.invalidField("departmentId", "Choose one from the list.");
+        if (body.departmentId() != null && db.fetchOne("SELECT 1 FROM platform.department WHERE id = ?::uuid LIMIT 1", body.departmentId()) == null) throw Problem.invalidField("departmentId", "Choose one from the list.");
         int count = body.people() == null ? 1 : body.people();
         if (count < 1 || count > 50) throw Problem.invalidField("people", "Use 1 to 50.");
         UUID last = null;

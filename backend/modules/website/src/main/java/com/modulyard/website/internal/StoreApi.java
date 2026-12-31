@@ -94,7 +94,7 @@ class StoreApi {
 
         Call(HttpServletRequest request) {
             this.request = request;
-            if (site == null || !site.online() || !site.api() || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'website' = ANY(modules_off)") == null) throw Problem.notFound();
+            if (site == null || !site.online() || !site.api() || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'website' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
             customer = customers.signedIn(secret("Customer"));
             basketToken = secret("Basket");
             url = sites.url(site);

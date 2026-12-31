@@ -134,7 +134,7 @@ class Market {
         var plain = Words.address(d.text("address") == null ? d.text("name") : d.text("address"));
         if (plain.isEmpty()) plain = "seller";
         var address = plain;
-        for (int n = 2; db.fetchOne("SELECT 1 FROM website.seller WHERE address = ? AND id IS DISTINCT FROM ?::uuid", address, self) != null; n++) {
+        for (int n = 2; db.fetchOne("SELECT 1 FROM website.seller WHERE address = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", address, self) != null; n++) {
             if (d.text("address") != null) {
                 d.problem("address", "Another seller has this address.");
                 break;
@@ -539,9 +539,9 @@ class Market {
             var wrong = new HashMap<String, String>();
             if (s.percent() == null || s.percent().signum() < 0 || s.percent().compareTo(BigDecimal.valueOf(100)) > 0) wrong.put("percent", "Enter a number from 0 to 100.");
             if (s.holdDays() == null || s.holdDays() < 0 || s.holdDays() > 120) wrong.put("holdDays", "Enter 0 to 120 days.");
-            if (s.account() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind IN ('EXPENSE', 'COST_OF_SALES') AND archived_at IS NULL", s.account()) == null) wrong.put("account", "Choose an expense account or one for the cost of sales.");
+            if (s.account() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind IN ('EXPENSE', 'COST_OF_SALES') AND archived_at IS NULL LIMIT 1", s.account()) == null) wrong.put("account", "Choose an expense account or one for the cost of sales.");
             if (s.open() && s.account() == null) wrong.put("account", "Choose where the cost of what sellers sold is booked.");
-            if (s.unit() != null && db.fetchOne("SELECT 1 FROM catalogue.unit WHERE id = ?::uuid AND archived_at IS NULL", s.unit()) == null) wrong.put("unit", "Choose a unit.");
+            if (s.unit() != null && db.fetchOne("SELECT 1 FROM catalogue.unit WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", s.unit()) == null) wrong.put("unit", "Choose a unit.");
             if (s.open() && s.unit() == null) wrong.put("unit", "Choose the unit of what sellers offer, such as pieces.");
             if (s.open() && sites.get() == null) throw Problem.conflict("Set up the website first, under Website settings.");
             if (!wrong.isEmpty()) throw Problem.invalidFields(wrong);

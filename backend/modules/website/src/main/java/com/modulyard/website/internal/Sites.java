@@ -128,7 +128,7 @@ class Sites {
         if (d.isNew() && main() == null) throw Problem.conflict("Set up the main website first, under Website settings.");
         var typed = d.text("address") == null ? Words.address(d.text("name")) : d.text("address").strip().toLowerCase(java.util.Locale.ROOT);
         if (!typed.matches("[a-z0-9][a-z0-9-]{1,38}[a-z0-9]") || TAKEN.contains(typed)) d.problem("address", "Use 3 to 40 small letters, digits and dashes.");
-        else if ((d.isNew() || !typed.equals(d.before().text("address"))) && (!free(typed) || db.fetchOne("SELECT 1 FROM website.site WHERE address = ?", typed) != null)) d.problem("address", "This address is taken. Choose another one.");
+        else if ((d.isNew() || !typed.equals(d.before().text("address"))) && (!free(typed) || db.fetchOne("SELECT 1 FROM website.site WHERE address = ? LIMIT 1", typed) != null)) d.problem("address", "This address is taken. Choose another one.");
         d.set("address", typed);
         d.setIfEmpty("color", main() == null ? "#0b6cff" : main().color());
         var color = d.text("color").strip().toLowerCase(java.util.Locale.ROOT);
@@ -140,7 +140,7 @@ class Sites {
     }
 
     void logo(UUID other, UUID picture) {
-        if (picture != null && db.fetchOne("SELECT 1 FROM website.picture WHERE id = ?::uuid", picture) == null) throw Problem.invalidField("logo", "Upload the logo again.");
+        if (picture != null && db.fetchOne("SELECT 1 FROM website.picture WHERE id = ?::uuid LIMIT 1", picture) == null) throw Problem.invalidField("logo", "Upload the logo again.");
         if (db.execute("UPDATE website.other_site SET logo_id = ?::uuid, version = version + 1, updated_at = now() WHERE id = ?::uuid", picture, other) == 0) throw Problem.notFound();
     }
 
@@ -219,7 +219,7 @@ class Sites {
         if ((s.payBank() || s.payTest()) && s.account() == null) wrong.put("account", "Choose the account this money arrives in.");
         if (s.payCash() && s.shop() && s.cash() == null) wrong.put("cash", "Choose the account for cash.");
         for (var entry : java.util.Arrays.asList(Map.entry("account", java.util.Optional.ofNullable(s.account())), Map.entry("cash", java.util.Optional.ofNullable(s.cash())))) {
-            if (entry.getValue().isPresent() && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL", entry.getValue().get()) == null) wrong.put(entry.getKey(), "Choose a cash or bank account.");
+            if (entry.getValue().isPresent() && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL LIMIT 1", entry.getValue().get()) == null) wrong.put(entry.getKey(), "Choose a cash or bank account.");
         }
         if (s.trade() != null && !Set.of("NO", "ALSO", "ONLY").contains(s.trade())) wrong.put("trade", "Choose who can buy.");
         var apiSites = new ArrayList<String>();
@@ -232,7 +232,7 @@ class Sites {
         if (apiSites.size() > 20) wrong.put("apiSites", "Use at most 20.");
         var terms = s.termsLink() == null || s.termsLink().isBlank() ? null : Words.link(s.termsLink());
         if (terms == null && s.termsLink() != null && !s.termsLink().isBlank()) wrong.put("termsLink", "Enter an address such as /terms.");
-        if (s.logo() != null && db.fetchOne("SELECT 1 FROM website.picture WHERE id = ?::uuid", s.logo()) == null) wrong.put("logo", "Upload the logo again.");
+        if (s.logo() != null && db.fetchOne("SELECT 1 FROM website.picture WHERE id = ?::uuid LIMIT 1", s.logo()) == null) wrong.put("logo", "Upload the logo again.");
         var looks = s.looks().clean(wrong);
         var header = links(s.header(), "header", wrong);
         var footer = links(s.footer(), "footer", wrong);
@@ -240,7 +240,7 @@ class Sites {
         // A website somewhere else may have this address already. Which one is not said.
         var known = main();
         if (known == null || !known.address().equals(address)) {
-            if (!free(address) || db.fetchOne("SELECT 1 FROM website.other_site WHERE address = ?", address) != null) throw Problem.invalidField("address", "This address is taken. Choose another one.");
+            if (!free(address) || db.fetchOne("SELECT 1 FROM website.other_site WHERE address = ? LIMIT 1", address) != null) throw Problem.invalidField("address", "This address is taken. Choose another one.");
         }
         db.execute("""
                 INSERT INTO website.site (company_id, address, online, shop, name, tagline, description, color, font, corners, logo_id, header, footer, footer_text, email, phone, place, hours, tax_included, warehouse_id,

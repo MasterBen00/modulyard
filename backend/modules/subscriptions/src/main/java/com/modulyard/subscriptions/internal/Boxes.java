@@ -186,7 +186,7 @@ class Boxes implements Daily, Jobs.Handler<Boxes.Due> {
 
     @EventListener
     void went(Goods.Done done) {
-        var box = db.fetchOne("SELECT id, subscription_id FROM subscriptions.box WHERE document_id = ?::uuid AND document_type = ? AND state = 'READY'", done.id(), done.type());
+        var box = db.fetchOne("SELECT id, subscription_id FROM subscriptions.box WHERE document_id = ?::uuid AND document_type = ? AND state = 'READY' LIMIT 1", done.id(), done.type());
         if (box == null) return;
         if (done.cancelled()) db.execute("UPDATE subscriptions.box SET state = 'CANCELLED' WHERE id = ?::uuid", box.get(0));
         else if (done.restId() != null) db.execute("UPDATE subscriptions.box SET document_id = ?::uuid WHERE id = ?::uuid", done.restId(), box.get(0));
@@ -318,7 +318,7 @@ class Boxes implements Daily, Jobs.Handler<Boxes.Due> {
             throttle.use("subscriptions boxes " + most, request.getRemoteAddr(), most);
             try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
                 return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(transaction.execute(t -> {
-                    if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off)") == null) throw Problem.notFound();
+                    if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                     var id = messages.opened(token);
                     boolean may = settings.get().customerChange();
                     if (work != null) {

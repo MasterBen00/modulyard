@@ -390,11 +390,11 @@ class Shop {
     /** Every category gets a web address the first time one of its products is online. It stays the same when the name changes. */
     void addresses(UUID category) {
         for (var id : items.categoryAndAbove(category)) {
-            if (db.fetchOne("SELECT 1 FROM website.category_address WHERE category_id = ?::uuid", id) != null) continue;
+            if (db.fetchOne("SELECT 1 FROM website.category_address WHERE category_id = ?::uuid LIMIT 1", id) != null) continue;
             var plain = Words.address(db.fetchSingle("SELECT name FROM catalogue.category WHERE id = ?::uuid", id).get(0, String.class));
             var address = plain.isEmpty() ? "category" : plain;
             for (int n = 2; db.execute("INSERT INTO website.category_address (company_id, category_id, address) VALUES (?::uuid, ?::uuid, ?) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), id, address) == 0; n++) {
-                if (db.fetchOne("SELECT 1 FROM website.category_address WHERE category_id = ?::uuid", id) != null) break;
+                if (db.fetchOne("SELECT 1 FROM website.category_address WHERE category_id = ?::uuid LIMIT 1", id) != null) break;
                 address = plain + "-" + n;
             }
         }

@@ -72,7 +72,7 @@ class Access {
         var limit = Limit.of(type + ".edit");
         var values = new ArrayList<Object>(List.of(id));
         values.addAll(limit.values());
-        return transaction.execute(s -> db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid" + limit.sql(), values.toArray())) != null;
+        return transaction.execute(s -> db.fetchOne("SELECT 1 FROM " + type + " t WHERE t.id = ?::uuid" + limit.sql() + " LIMIT 1", values.toArray())) != null;
     }
 
     /** For the buttons and pages of our own. Everything that goes through records is checked there. */
@@ -118,7 +118,7 @@ class Access {
             if (above.size() >= MOST_LEVELS) folder.problem("parentId", "Folders can go " + MOST_LEVELS + " deep at most.");
         }
         if (folder.text("name") != null && (moved || folder.isNew() || !folder.text("name").equals(before.text("name")))
-                && db.fetchOne("SELECT 1 FROM documents.folder WHERE parent_id IS NOT DISTINCT FROM ?::uuid AND lower(name) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", parent, folder.text("name"), folder.isNew() ? null : before.id()) != null) {
+                && db.fetchOne("SELECT 1 FROM documents.folder WHERE parent_id IS NOT DISTINCT FROM ?::uuid AND lower(name) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", parent, folder.text("name"), folder.isNew() ? null : before.id()) != null) {
             folder.problem("name", "There is already a folder with this name here.");
         }
     }
@@ -161,7 +161,7 @@ class Access {
     void restored(RecordChanged change) {
         var type = change.type();
         if (!change.action().equals("restored") || !(type.equals(FOLDER) || type.equals(DOCUMENT))) return;
-        var gone = db.fetchOne("SELECT 1 FROM documents.folder f WHERE f.archived_at IS NOT NULL AND f.id = (SELECT " + (type.equals(FOLDER) ? "parent_id FROM documents.folder" : "folder_id FROM documents.document") + " WHERE id = ?::uuid)", change.id());
+        var gone = db.fetchOne("SELECT 1 FROM documents.folder f WHERE f.archived_at IS NOT NULL AND f.id = (SELECT " + (type.equals(FOLDER) ? "parent_id FROM documents.folder" : "folder_id FROM documents.document") + " WHERE id = ?::uuid) LIMIT 1", change.id());
         if (gone != null) throw Problem.invalid("Its folder is in the recycle bin too. Restore the folder first.");
     }
 
@@ -233,8 +233,8 @@ class Access {
             if ((rule.personId() == null ? 0 : 1) + (rule.roleId() == null ? 0 : 1) + (rule.everyone() ? 1 : 0) != 1) throw Problem.invalid("Each rule is for one person, one role or everyone.");
             if (rule.level() < OPEN || rule.level() > MANAGE) throw Problem.invalid("Choose what the rule allows.");
             if (!seen.add(rule.everyone() ? "everyone" : rule.personId() != null ? rule.personId() : rule.roleId())) throw Problem.invalid("Somebody is here twice.");
-            if (rule.personId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid", rule.personId()) == null
-                    || rule.roleId() != null && db.fetchOne("SELECT 1 FROM platform.role WHERE id = ?::uuid", rule.roleId()) == null) throw Problem.invalid("Choose people and roles from the list.");
+            if (rule.personId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid LIMIT 1", rule.personId()) == null
+                    || rule.roleId() != null && db.fetchOne("SELECT 1 FROM platform.role WHERE id = ?::uuid LIMIT 1", rule.roleId()) == null) throw Problem.invalid("Choose people and roles from the list.");
         }
         var column = folder ? "folder_id" : "document_id";
         var before = own(column, id);

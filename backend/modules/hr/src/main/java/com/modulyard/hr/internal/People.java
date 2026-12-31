@@ -104,7 +104,7 @@ class People {
         if (person.userId().equals(Actor.current().userId())) return true;
         if (scope == Scope.OWN) return false;
         var place = scope == Scope.TEAM ? "department_id" : "branch_id";
-        return db.fetchOne("SELECT 1 FROM platform.membership o JOIN platform.membership me ON me.company_id = o.company_id AND me." + place + " = o." + place + " WHERE o.company_id = platform.current_company() AND me.user_id = ?::uuid AND o.user_id = ?::uuid", Actor.current().userId(), person.userId()) != null;
+        return db.fetchOne("SELECT 1 FROM platform.membership o JOIN platform.membership me ON me.company_id = o.company_id AND me." + place + " = o." + place + " WHERE o.company_id = platform.current_company() AND me.user_id = ?::uuid AND o.user_id = ?::uuid LIMIT 1", Actor.current().userId(), person.userId()) != null;
     }
 
     /** The logins of the managers above somebody, nearest first. The person's own login is never one of them. */
@@ -162,7 +162,7 @@ class People {
     void saved(Rec employee) {
         var today = companies.get().today();
         var from = employee.date("joinedOn").isAfter(today) ? employee.date("joinedOn") : today;
-        var joined = db.fetchOne("SELECT id FROM hr.job WHERE employee_id = ?::uuid AND kind = 'JOINED' AND starts_on <> ?::date", employee.id(), employee.date("joinedOn"));
+        var joined = db.fetchOne("SELECT id FROM hr.job WHERE employee_id = ?::uuid AND kind = 'JOINED' AND starts_on <> ?::date LIMIT 1", employee.id(), employee.date("joinedOn"));
         if (joined != null) Actor.withModuleRights(() -> {
             records.getObject().set(JOB, joined.get(0, UUID.class), Map.of("startsOn", employee.date("joinedOn"), "name", employee.text("name") + ", " + companies.get().date(employee.date("joinedOn"))), "first day changed");
             return null;

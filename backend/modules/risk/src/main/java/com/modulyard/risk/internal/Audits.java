@@ -86,7 +86,7 @@ class Audits {
         if (d.isNew() && d.problems().isEmpty() && d.get("title") != null) d.set("number", numbers.next("FND", companies.get().today()));
     }
 
-    boolean reported(Rec finding) { return db.fetchOne("SELECT 1 FROM risk.audit WHERE id = ?::uuid AND state = 'REPORTED'", finding.link("auditId")) != null; }
+    boolean reported(Rec finding) { return db.fetchOne("SELECT 1 FROM risk.audit WHERE id = ?::uuid AND state = 'REPORTED' LIMIT 1", finding.link("auditId")) != null; }
 
     private org.jooq.Record inspection(UUID audit) { return db.fetchOne("SELECT id, number, state, score FROM risk.inspection WHERE audit_id = ?::uuid AND state <> 'CANCELLED'", audit); }
 

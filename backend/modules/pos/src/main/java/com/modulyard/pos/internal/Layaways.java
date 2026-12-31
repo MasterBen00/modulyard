@@ -161,7 +161,7 @@ class Layaways {
 
     View more(UUID id, More m) {
         var shift = shift(m.key(), m.shiftId());
-        if (db.fetchOne("SELECT 1 FROM pos.deposit WHERE client_key = ?", m.key().toString()) != null) return view(id);
+        if (db.fetchOne("SELECT 1 FROM pos.deposit WHERE client_key = ? LIMIT 1", m.key().toString()) != null) return view(id);
         if (m.deposit() == null) throw Problem.invalidField("amount", "Enter an amount.");
         take(shift, rules.cashier(m.cashierId()).id(), m.key().toString(), id, m.deposit());
         return view(id);
@@ -271,7 +271,7 @@ class Layaways {
     /** Somebody in the stock room could send the kept goods away. Then the customer would find nothing. */
     @EventListener
     void moved(Goods.Done done) {
-        var row = db.fetchOne("SELECT number FROM pos.layaway WHERE goods_id = ?::uuid AND state = 'OPEN'", done.id());
+        var row = db.fetchOne("SELECT number FROM pos.layaway WHERE goods_id = ?::uuid AND state = 'OPEN' LIMIT 1", done.id());
         if (row == null) return;
         if (!done.cancelled()) throw Problem.conflict("These goods are kept at the till as " + row.get(0) + ". They leave when the customer collects them there.");
         db.execute("UPDATE pos.layaway SET goods_type = NULL, goods_id = NULL WHERE goods_id = ?::uuid", done.id());

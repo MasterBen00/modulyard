@@ -87,7 +87,7 @@ class Holding {
             }
             var row = db.fetchOne("SELECT parent_id, state FROM assets.asset WHERE id = ?::uuid FOR SHARE SKIP LOCKED", at);
             if (row == null) {
-                if (db.fetchOne("SELECT 1 FROM assets.asset WHERE id = ?::uuid", at) == null) d.problem("parentId", "Choose one from the list.");
+                if (db.fetchOne("SELECT 1 FROM assets.asset WHERE id = ?::uuid LIMIT 1", at) == null) d.problem("parentId", "Choose one from the list.");
                 else throw Problem.conflict("Someone is changing that asset right now. Try again.");
                 return;
             }
@@ -111,7 +111,7 @@ class Holding {
     void archive(Rec r) {
         if (r.is("state", "GIVEN")) throw Problem.conflict("Someone has this asset. Take it back first.");
         if (r.number("cost") != null && r.number("cost").signum() > 0) throw Problem.conflict("This asset has a value in the books. Sell or dispose of it instead.");
-        if (db.fetchOne("SELECT 1 FROM assets.asset WHERE parent_id = ?::uuid AND archived_at IS NULL", r.id()) != null) throw Problem.conflict("Other assets are part of this one. Take them off first.");
+        if (db.fetchOne("SELECT 1 FROM assets.asset WHERE parent_id = ?::uuid AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("Other assets are part of this one. Take them off first.");
     }
 
     void checkPlace(Draft d) {
@@ -122,8 +122,8 @@ class Holding {
     }
 
     void archivePlace(Rec r) {
-        if (db.fetchOne("SELECT 1 FROM assets.asset WHERE place_id = ?::uuid AND archived_at IS NULL", r.id()) != null) throw Problem.conflict("There are still assets here. Move them first.");
-        if (db.fetchOne("SELECT 1 FROM assets.place WHERE parent_id = ?::uuid AND archived_at IS NULL", r.id()) != null) throw Problem.conflict("There are places inside this one. Archive or move them first.");
+        if (db.fetchOne("SELECT 1 FROM assets.asset WHERE place_id = ?::uuid AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("There are still assets here. Move them first.");
+        if (db.fetchOne("SELECT 1 FROM assets.place WHERE parent_id = ?::uuid AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("There are places inside this one. Archive or move them first.");
     }
 
     /** The place itself and every place inside it. */
@@ -160,9 +160,9 @@ class Holding {
         if (h.holderId() != null && h.holderContactId() != null) throw Problem.invalidField("holderId", "One person at a time. Choose someone from the company or a contact.");
         boolean given = h.holderId() != null || h.holderContactId() != null;
         if (!given && h.placeId() == null) throw Problem.invalidField("placeId", "Say where it is now.");
-        if (h.holderId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", h.holderId()) == null) throw Problem.invalidField("holderId", "Choose one from the list.");
-        if (h.holderContactId() != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL", h.holderContactId()) == null) throw Problem.invalidField("holderContactId", "Choose one from the list.");
-        if (h.placeId() != null && db.fetchOne("SELECT 1 FROM assets.place WHERE id = ?::uuid AND archived_at IS NULL", h.placeId()) == null) throw Problem.invalidField("placeId", "Choose one from the list.");
+        if (h.holderId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", h.holderId()) == null) throw Problem.invalidField("holderId", "Choose one from the list.");
+        if (h.holderContactId() != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", h.holderContactId()) == null) throw Problem.invalidField("holderContactId", "Choose one from the list.");
+        if (h.placeId() != null && db.fetchOne("SELECT 1 FROM assets.place WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", h.placeId()) == null) throw Problem.invalidField("placeId", "Choose one from the list.");
         if (h.condition() != null && !CONDITIONS.contains(h.condition())) throw Problem.invalidField("condition", "Choose one from the list.");
         if (h.dueBackOn() != null && !given) throw Problem.invalidField("dueBackOn", "Nobody has it, so it cannot come back.");
         if (h.dueBackOn() != null && h.dueBackOn().isBefore(companies.get().today())) throw Problem.invalidField("dueBackOn", "Choose today or later.");

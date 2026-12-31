@@ -59,7 +59,7 @@ class Outside {
         throttle.use("crm", request.getRemoteAddr());
         try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'crm' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'crm' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }

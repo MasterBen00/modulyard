@@ -114,7 +114,7 @@ class Audits {
         for (var l : lines) {
             var asset = records.getObject().lock(ASSET, l.get(1, UUID.class));
             boolean missing = l.get(2, Boolean.class), here = asset.get("placeId") != null && places.contains(asset.link("placeId"));
-            boolean movedSince = db.fetchOne("SELECT 1 FROM assets.assignment h JOIN assets.audit u ON u.id = ?::uuid WHERE h.asset_id = ?::uuid AND h.ended_at IS NULL AND h.started_at > u.finished_at", audit.id(), asset.id()) != null;
+            boolean movedSince = db.fetchOne("SELECT 1 FROM assets.assignment h JOIN assets.audit u ON u.id = ?::uuid WHERE h.asset_id = ?::uuid AND h.ended_at IS NULL AND h.started_at > u.finished_at LIMIT 1", audit.id(), asset.id()) != null;
             if (!movedSince && !asset.is("state", "DISPOSED") && !asset.archived() && asset.get("parentId") == null && here == missing) {
                 holding.counted(asset, missing ? null : audit.link("placeId"), "Audit: " + audit.text("name"), missing ? today : null);
                 changed++;

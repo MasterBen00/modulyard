@@ -60,7 +60,7 @@ class Messages {
 
     /** @return false when this was said already */
     private boolean first(Told t, String text) {
-        if (db.fetchOne("SELECT 1 FROM delivery.event WHERE job_id = ?::uuid AND kind = 'TOLD' AND text = ? AND route_id IS NOT DISTINCT FROM ?::uuid", t.id(), text, t.route()) != null) return false;
+        if (db.fetchOne("SELECT 1 FROM delivery.event WHERE job_id = ?::uuid AND kind = 'TOLD' AND text = ? AND route_id IS NOT DISTINCT FROM ?::uuid LIMIT 1", t.id(), text, t.route()) != null) return false;
         rules.event(t.id(), t.route(), "TOLD", text, Instant.now());
         return true;
     }

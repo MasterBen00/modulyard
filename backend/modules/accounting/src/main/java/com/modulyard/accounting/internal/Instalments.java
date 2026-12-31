@@ -280,7 +280,7 @@ class Instalments implements Daily, CashAhead {
         var percent = set.get(0, BigDecimal.class);
         if (o == null || percent == null) return;
         int month = month(o.get(5, LocalDate.class).plusDays(set.get(1, Integer.class)), today);
-        if (month < 0 || db.fetchOne("SELECT 1 FROM accounting.late_fee WHERE open_item_id = ?::uuid AND month >= ?", item, month) != null) return;
+        if (month < 0 || db.fetchOne("SELECT 1 FROM accounting.late_fee WHERE open_item_id = ?::uuid AND month >= ? LIMIT 1", item, month) != null) return;
         var amount = o.get(4, BigDecimal.class).multiply(percent).divide(HUNDRED, decimals(), RoundingMode.HALF_UP);
         if (amount.signum() == 0) return;
         var line = new HashMap<String, Object>(Map.of("description", "Late fee for " + o.get(1) + ": " + percent.stripTrailingZeros().toPlainString() + "% of " + companies.get().money(o.get(4, BigDecimal.class)),

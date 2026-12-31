@@ -215,7 +215,7 @@ class RepairsController {
         var today = companies.get().today();
         var clocks = db.fetch("SELECT w.id, w.person_id, u.name, w.started_at FROM repairs.work w JOIN platform.app_user u ON u.id = w.person_id WHERE w.job_id = ?::uuid AND w.ended_at IS NULL AND w.archived_at IS NULL ORDER BY w.started_at", id).map(r -> new Clock(r.get(0, UUID.class), r.get(1, UUID.class), r.get(2, String.class), r.get(3, OffsetDateTime.class)));
         var minutes = db.fetchSingle("SELECT coalesce(sum(minutes), 0)::int, (SELECT coalesce(sum(f.minutes * l.quantity), 0)::int FROM repairs.job_line l JOIN repairs.fault f ON f.id = l.fault_id WHERE l.parent_id = ?::uuid AND l.kind = 'WORK' AND " + Parts.COUNTS + ") FROM repairs.work WHERE job_id = ?::uuid AND archived_at IS NULL", id, id);
-        var loan = db.fetchOne("SELECT n.id, l.name, n.due_on FROM repairs.loan n JOIN repairs.loaner l ON l.id = n.loaner_id WHERE n.job_id = ?::uuid AND n.state = 'OUT' AND n.archived_at IS NULL", id);
+        var loan = db.fetchOne("SELECT n.id, l.name, n.due_on FROM repairs.loan n JOIN repairs.loaner l ON l.id = n.loaner_id WHERE n.job_id = ?::uuid AND n.state = 'OUT' AND n.archived_at IS NULL LIMIT 1", id);
         var events = events(id, false);
         boolean may = me.can(Bench.WORKING) || me.can(Bench.DESK);
         return new About(d.get(0, String.class), d.get(1, String.class), d.get(2, String.class), d.get(3, String.class), Bench.needsYes(job), may ? d.get(7, String.class) : null, d.get(4, Boolean.class), d.get(5, String.class), settings.get().distanceUnit(), events, (int) events.stream().filter(Event::fresh).count(), photos(id, false), clocks, minutes.get(0, Integer.class), minutes.get(1, Integer.class),
@@ -272,7 +272,7 @@ class RepairsController {
         either();
         job(id);
         if (p.moment() == null || !p.moment().matches("BEFORE|WORK|AFTER")) throw Problem.invalidField("moment", "Choose when.");
-        if (db.fetchOne("SELECT 1 FROM platform.stored_file WHERE id = ?::uuid AND record_type = ? AND record_id = ?::uuid AND content_type LIKE 'image/%'", p.file(), JOB, id) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM platform.stored_file WHERE id = ?::uuid AND record_type = ? AND record_id = ?::uuid AND content_type LIKE 'image/%' LIMIT 1", p.file(), JOB, id) == null) throw Problem.notFound();
         photo(id, p.file(), p.moment(), p.open());
     }
     @PutMapping("/jobs/{id}/photos/{photo}")

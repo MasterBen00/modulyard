@@ -48,7 +48,7 @@ class Settings {
         if (address != null && !address.matches("[a-z0-9._-]{1,18}@[a-z0-9-]+(\\.[a-z0-9-]+)+")) throw Problem.invalidField("address", "Use an address like help@example.com, with at most 18 letters before the @.");
         if (s.warnPercent() < 1 || s.warnPercent() > 99) throw Problem.invalidField("warnPercent", "Use between 1 and 99.");
         if (s.escalatePercent() < s.warnPercent() || s.escalatePercent() > 99) throw Problem.invalidField("escalatePercent", "Use between the first warning and 99.");
-        if (s.queueId() != null && db.fetchOne("SELECT 1 FROM helpdesk.queue WHERE id = ?::uuid AND archived_at IS NULL", s.queueId()) == null) throw Problem.invalidField("queueId", "Choose one from the list.");
+        if (s.queueId() != null && db.fetchOne("SELECT 1 FROM helpdesk.queue WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", s.queueId()) == null) throw Problem.invalidField("queueId", "Choose one from the list.");
         db.execute("""
                 INSERT INTO helpdesk.settings (company_id, address, queue_id, form_open, articles_open, confirm, survey, warn_percent, escalate_percent, chat_open, community_open) VALUES (?::uuid, ?, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (company_id) DO UPDATE SET address = excluded.address, queue_id = excluded.queue_id, form_open = excluded.form_open, articles_open = excluded.articles_open,

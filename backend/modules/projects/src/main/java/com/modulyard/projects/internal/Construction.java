@@ -110,7 +110,7 @@ class Construction {
                         for (var f : List.of("pieces", "length", "width", "height")) if (line.get(f) instanceof BigDecimal n) all = all == null ? n : all.multiply(n);
                         if (all == null) d.problem("lines." + i + ".pieces", "Enter how many, or a length, width or height. What you enter is multiplied.");
                         else line.put("quantity", all.setScale(3, RoundingMode.HALF_UP).stripTrailingZeros());
-                        if (line.get("workItemId") != null && d.get("projectId") != null && db.fetchOne("SELECT 1 FROM projects.work_item WHERE id = ?::uuid AND project_id = ?::uuid", line.get("workItemId"), d.link("projectId")) == null) d.problem("lines." + i + ".workItemId", "This belongs to another project.");
+                        if (line.get("workItemId") != null && d.get("projectId") != null && db.fetchOne("SELECT 1 FROM projects.work_item WHERE id = ?::uuid AND project_id = ?::uuid LIMIT 1", line.get("workItemId"), d.link("projectId")) == null) d.problem("lines." + i + ".workItemId", "This belongs to another project.");
                     }
                     if (d.problems().isEmpty()) d.set("lines", lines);
                 })
@@ -190,7 +190,7 @@ class Construction {
             if (line.get("done") == null) line.put("done", BigDecimal.ZERO);
             for (var f : List.of("quantity", "price", "done")) if (line.get(f) instanceof BigDecimal n && (n.signum() < 0 || f.equals("quantity") && n.signum() == 0)) d.problem("lines." + i + "." + f, "This is too low.");
             if (line.get("quantity") instanceof BigDecimal q && line.get("price") instanceof BigDecimal p) total = total.add(q.multiply(p));
-            if (line.get("workItemId") != null && d.get("projectId") != null && db.fetchOne("SELECT 1 FROM projects.work_item WHERE id = ?::uuid AND project_id = ?::uuid", line.get("workItemId"), d.link("projectId")) == null) d.problem("lines." + i + ".workItemId", "This belongs to another project.");
+            if (line.get("workItemId") != null && d.get("projectId") != null && db.fetchOne("SELECT 1 FROM projects.work_item WHERE id = ?::uuid AND project_id = ?::uuid LIMIT 1", line.get("workItemId"), d.link("projectId")) == null) d.problem("lines." + i + ".workItemId", "This belongs to another project.");
         }
         if (d.problems().isEmpty()) d.set("lines", lines);
         d.set("total", total.setScale(Company.decimals(companies.get().currencyCode()), RoundingMode.HALF_UP));

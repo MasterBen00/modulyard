@@ -56,7 +56,7 @@ public class Ledger {
 
     public record Posting(LocalDate date, String journal, String description, Source source, List<Line> lines, List<Tax> taxes) {}
 
-    private record Account(UUID id, String name, String kind, boolean archived, String currency) {}
+    private record Account(UUID id, String name, String kind, boolean archived, String currency, String role) {}
 
     private final DSLContext db;
     private final Numbers numbers;
@@ -99,7 +99,7 @@ public class Ledger {
                     """, actor.companyId(), id, position++, line.account(), line.contact(), line.costCentre(), line.description(),
                     line.amount().signum() > 0 ? line.amount() : null, line.amount().signum() < 0 ? line.amount().negate() : null, line.foreign());
         }
-        finish(id, p, lines, open);
+        finish(id, p, lines, open, reverses != null);
         for (var tax : p.taxes()) {
             db.execute("INSERT INTO accounting.tax_entry (company_id, entry_id, side, tax_group_id, percent, base, tax, claimable) VALUES (?::uuid, ?::uuid, ?, ?::uuid, ?, ?, ?, ?)",
                     actor.companyId(), id, tax.side(), tax.group(), tax.percent(), tax.base(), tax.tax(), tax.claimable());
@@ -111,10 +111,10 @@ public class Ledger {
     @Transactional(propagation = Propagation.MANDATORY)
     public void postTyped(UUID entry, Posting p) {
         checkOpen(p.date());
-        finish(entry, p, p.lines(), true);
+        finish(entry, p, p.lines(), true, false);
     }
 
-    private void finish(UUID entry, Posting p, List<Line> lines, boolean open) {
+    private void finish(UUID entry, Posting p, List<Line> lines, boolean open, boolean reversal) {
         var difference = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (difference.signum() != 0) throw Problem.invalid("Debits and credits differ by " + difference.abs().toPlainString() + ".");
         if (lines.size() < 2) throw Problem.invalid("An entry needs at least two lines.");
@@ -122,6 +122,9 @@ public class Ledger {
         for (var line : lines) {
             var account = accounts.get(line.account());
             if (account.archived()) throw Problem.invalid("The account " + account.name() + " is archived. Restore it or choose another.");
+            // Only goods that come or go change this account, so it is always worth what is in the warehouse. What was typed in before this rule can still be reversed.
+            if ("STOCK".equals(account.role()) && !p.journal().equals("STOCK") && !(reversal && p.journal().equals("GENERAL")))
+                throw Problem.invalid("The account " + account.name() + " follows the goods in Stock by itself. Correct the goods with a stock adjustment, or choose another account here.");
             if (control(account) && line.contact() == null) throw Problem.invalid("Choose a contact for each line on " + account.name() + ".");
             if (account.currency() != null && (line.foreign() == null || line.currency() != null && !line.currency().equals(account.currency())))
                 throw Problem.invalid(account.name() + " is kept in " + account.currency() + ", so the amount in " + account.currency() + " is needed too.");
@@ -149,8 +152,8 @@ public class Ledger {
     }
 
     private Map<UUID, Account> accounts(Collection<UUID> ids) {
-        return db.resultQuery("SELECT id, name, kind, archived_at IS NOT NULL, currency FROM accounting.account WHERE id = ANY(?::uuid[])", (Object) ids.toArray(UUID[]::new))
-                .fetchMap(r -> r.get(0, UUID.class), r -> new Account(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, Boolean.class), r.get(4, String.class)));
+        return db.resultQuery("SELECT id, name, kind, archived_at IS NOT NULL, currency, role FROM accounting.account WHERE id = ANY(?::uuid[])", (Object) ids.toArray(UUID[]::new))
+                .fetchMap(r -> r.get(0, UUID.class), r -> new Account(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, Boolean.class), r.get(4, String.class), r.get(5, String.class)));
     }
 
     /** Adds the exact opposite of an entry. The first one stays as it was. */
@@ -225,6 +228,6 @@ public class Ledger {
     }
 
     private void checkSetUp() {
-        if (db.fetchOne("SELECT 1 FROM accounting.settings") == null) throw notSetUp();
+        if (db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) throw notSetUp();
     }
 }

@@ -110,7 +110,7 @@ class Marketplaces implements Connections.Listener {
     }
 
     void save(Settings s) {
-        if (s.contact() == null || db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND customer AND archived_at IS NULL", s.contact()) == null) throw Problem.invalidField("contact", "Choose a customer.");
+        if (s.contact() == null || db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND customer AND archived_at IS NULL LIMIT 1", s.contact()) == null) throw Problem.invalidField("contact", "Choose a customer.");
         if (s.warehouse() != null) {
             var place = goods.stream().findFirst().orElseThrow(Problem::notFound).placeType();
             Actor.withModuleRights(() -> records.getObject().get(place, s.warehouse()));
@@ -265,7 +265,7 @@ class Marketplaces implements Connections.Listener {
         try {
             transaction.executeWithoutResult(t -> {
                 var order = db.fetchSingle("SELECT order_id FROM sales.market_order WHERE id = ?::uuid FOR UPDATE", id).get(0, UUID.class);
-                if (order != null && db.fetchOne("SELECT 1 FROM sales.sales_order WHERE id = ?::uuid AND state <> 'CANCELLED'", order) != null) desk.getObject().cancel(order);
+                if (order != null && db.fetchOne("SELECT 1 FROM sales.sales_order WHERE id = ?::uuid AND state <> 'CANCELLED' LIMIT 1", order) != null) desk.getObject().cancel(order);
                 set(id, "CANCELLED", null, "cancelled at the marketplace");
             });
         } catch (Problem e) {
@@ -297,7 +297,7 @@ class Marketplaces implements Connections.Listener {
 
     /** One message for the whole order, so it waits for the last parcel. */
     private void tellWhenReady(UUID order, boolean whole) {
-        var row = db.fetchOne("SELECT id, courier, tracking FROM sales.market_order WHERE order_id = ?::uuid AND state = 'PLACED' AND tracking IS NOT NULL", order);
+        var row = db.fetchOne("SELECT id, courier, tracking FROM sales.market_order WHERE order_id = ?::uuid AND state = 'PLACED' AND tracking IS NOT NULL LIMIT 1", order);
         if (row == null) return;
         if (!whole && desk.getObject().lines(order).stream().anyMatch(l -> l.item() != null && l.delivered().compareTo(l.quantity()) < 0)) return;
         tell(row.get(0, UUID.class), row.get(1, String.class), row.get(2, String.class));
@@ -424,7 +424,7 @@ class Marketplaces implements Connections.Listener {
         RecordType salesMarketItem(DSLContext db) {
             return RecordType.forSetUp(CODE, "Code at the marketplace", "Codes at the marketplace", "sales.market_item", "code", Field.text("code", "Their code (SKU)").asRequired().searchable(), Field.link("itemId", "Item", Catalogue.ITEM).asRequired())
                     .beforeSave(d -> {
-                        if (d.text("code") != null && db.fetchOne("SELECT 1 FROM sales.market_item WHERE lower(code) = lower(?) AND id IS DISTINCT FROM ?::uuid", d.text("code").strip(), d.isNew() ? null : d.before().id()) != null) d.problem("code", "This code is in the list already.");
+                        if (d.text("code") != null && db.fetchOne("SELECT 1 FROM sales.market_item WHERE lower(code) = lower(?) AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("code").strip(), d.isNew() ? null : d.before().id()) != null) d.problem("code", "This code is in the list already.");
                     });
         }
     }

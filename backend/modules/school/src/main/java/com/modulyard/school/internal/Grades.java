@@ -181,7 +181,7 @@ class Grades {
     }
     private void mayCard(Rec card) {
         if (Actor.current().can(Teach.ALL)) return;
-        if (db.fetchOne("SELECT 1 FROM school.enrolment e JOIN school.class k ON k.id = e.class_id WHERE e.id = ?::uuid AND k.teacher_id = ?::uuid", card.link("enrolmentId"), Actor.current().userId()) == null) throw Problem.notAllowed("The class teacher does this.");
+        if (db.fetchOne("SELECT 1 FROM school.enrolment e JOIN school.class k ON k.id = e.class_id WHERE e.id = ?::uuid AND k.teacher_id = ?::uuid LIMIT 1", card.link("enrolmentId"), Actor.current().userId()) == null) throw Problem.notAllowed("The class teacher does this.");
     }
     void publishCard(Rec card) {
         mayCard(card);

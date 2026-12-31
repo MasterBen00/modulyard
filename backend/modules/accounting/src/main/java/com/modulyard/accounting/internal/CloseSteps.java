@@ -39,7 +39,7 @@ class CloseSteps implements Daily {
 
     static String title(YearMonth month) { return month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)); }
 
-    private boolean closed(YearMonth month) { return db.fetchOne("SELECT 1 FROM accounting.settings WHERE locked_until >= ?::date", month.atEndOfMonth()) != null; }
+    private boolean closed(YearMonth month) { return db.fetchOne("SELECT 1 FROM accounting.settings WHERE locked_until >= ?::date LIMIT 1", month.atEndOfMonth()) != null; }
 
     /** Everything for whoever closes months, otherwise the person's own steps. In a closed month a step that was removed later is still shown when it was done. */
     List<Step> of(YearMonth month) {

@@ -85,7 +85,7 @@ class OpenGym {
         throttle.use("gym page", request.getRemoteAddr(), 600);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'gym' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'gym' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             });
         }
@@ -116,7 +116,7 @@ class OpenGym {
             Visitors.check(t.name(), t.email());
             if (!t.agreed()) throw Problem.invalidField("agreed", "Please agree that we keep these details.");
             var email = Visitors.text(t.email(), 200);
-            if (db.fetchOne("SELECT 1 FROM gym.trial WHERE lower(email) = lower(?) AND state IN ('NEW', 'BOOKED') AND archived_at IS NULL", email) != null) throw Problem.conflict("We have your request already. We write to you soon.");
+            if (db.fetchOne("SELECT 1 FROM gym.trial WHERE lower(email) = lower(?) AND state IN ('NEW', 'BOOKED') AND archived_at IS NULL LIMIT 1", email) != null) throw Problem.conflict("We have your request already. We write to you soon.");
             var id = records.make(TRIAL, Members.with("name", Visitors.text(t.name(), 200), "email", email, "phone", Members.blank(Visitors.text(t.phone(), 40)), "aim", Members.blank(Visitors.text(t.aim(), 200)), "wishes", Members.blank(Visitors.text(t.wishes(), 2000)), "cameFrom", t.cameFrom() == null || !List.of("FRIEND", "WEB", "SOCIAL", "PAPER", "OTHER").contains(t.cameFrom()) ? null : t.cameFrom(), "online", true));
             var number = records.get(TRIAL, id).text("number");
             members.mail(email, "Your trial visit", "Hello " + Visitors.text(t.name(), 200) + ",\n\nthank you, we got your request " + number + ". We write to you soon with a time that suits you.");
@@ -173,7 +173,7 @@ class OpenGym {
             var id = who(key);
             // Only a few days back, so nobody writes a whole history to win a challenge.
             if (log.date() != null && log.date().isBefore(today().minusDays(7))) throw Problem.invalidField("date", "Choose a day of the last week, or ask your trainer.");
-            if (db.fetchOne("SELECT 1 FROM gym.member WHERE id = ?::uuid AND health_state = 'ASK'", id) != null) throw Problem.conflict("Please ask your doctor first, and tell us when they say yes.");
+            if (db.fetchOne("SELECT 1 FROM gym.member WHERE id = ?::uuid AND health_state = 'ASK' LIMIT 1", id) != null) throw Problem.conflict("Please ask your doctor first, and tell us when they say yes.");
             var known = new java.util.HashSet<>(db.fetch("SELECT exercise_id FROM gym.plan_line l JOIN gym.plan p ON p.id = l.parent_id WHERE p.member_id = ?::uuid UNION SELECT l.exercise_id FROM gym.workout_line l JOIN gym.workout w ON w.id = l.parent_id WHERE w.member_id = ?::uuid UNION SELECT id FROM gym.exercise WHERE archived_at IS NULL", id, id).getValues(0, UUID.class));
             if (log.sets() != null && log.sets().stream().anyMatch(s -> !known.contains(s.exercise()))) throw Problem.notFound();
             return training.log(id, log, true);
@@ -201,7 +201,7 @@ class OpenGym {
             var id = who(key);
             var values = Members.with("memberId", id, "date", today(), "weight", m.weight(), "fat", m.fat(), "waist", m.waist(), "chest", m.chest(), "hips", m.hips(), "arm", m.arm(), "thigh", m.thigh(), "pulse", m.pulse(), "online", true);
             // Typing it again on the same day corrects it.
-            var same = db.fetchOne("SELECT id FROM gym.measure WHERE member_id = ?::uuid AND date = ?::date AND online AND archived_at IS NULL", id, today());
+            var same = db.fetchOne("SELECT id FROM gym.measure WHERE member_id = ?::uuid AND date = ?::date AND online AND archived_at IS NULL LIMIT 1", id, today());
             if (same == null) records.make(MEASURE, values);
             else { values.values().removeIf(java.util.Objects::isNull); values.keySet().removeAll(List.of("memberId", "date", "online")); if (values.isEmpty()) throw Problem.invalidField("weight", "Fill in at least one thing."); members.correct(same.get(0, UUID.class), values); }
             return gym.body(id);
@@ -221,7 +221,7 @@ class OpenGym {
         return inside(company, request, () -> { members.set(MEMBER, who(key), Members.with("board", s.board()), s.board() ? "shows their name in challenges" : "hides their name in challenges"); return s; });
     }
     @PostMapping("/me/{key}/challenges/{id}") ResponseEntity<Asked> join(@PathVariable UUID company, @PathVariable UUID key, @PathVariable UUID id, HttpServletRequest request) {
-        return inside(company, request, () -> { var member = who(key); if (db.fetchOne("SELECT 1 FROM gym.challenge WHERE id = ?::uuid AND open AND archived_at IS NULL", id) == null) throw Problem.notFound(); training.enter(id, member); return new Asked("in"); });
+        return inside(company, request, () -> { var member = who(key); if (db.fetchOne("SELECT 1 FROM gym.challenge WHERE id = ?::uuid AND open AND archived_at IS NULL LIMIT 1", id) == null) throw Problem.notFound(); training.enter(id, member); return new Asked("in"); });
     }
     @PostMapping("/me/{key}/challenges/{id}/leave") ResponseEntity<Asked> leave(@PathVariable UUID company, @PathVariable UUID key, @PathVariable UUID id, HttpServletRequest request) { return inside(company, request, () -> { training.withdraw(id, who(key)); return new Asked("out"); }); }
 

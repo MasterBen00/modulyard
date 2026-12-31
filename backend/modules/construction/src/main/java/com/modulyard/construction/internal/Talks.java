@@ -134,7 +134,7 @@ class Talks implements Daily {
                 records.getObject().set(Projects.WORK_ITEM, id, with("quantity", next), "changed by " + v.text("number"));
             } else {
                 n++;
-                var code = blank((String) l.get("code")) == null || db.fetchOne("SELECT 1 FROM projects.work_item WHERE project_id = ?::uuid AND lower(code) = lower(?) AND archived_at IS NULL", v.link("projectId"), l.get("code")) != null ? v.text("number") + "." + n : l.get("code");
+                var code = blank((String) l.get("code")) == null || db.fetchOne("SELECT 1 FROM projects.work_item WHERE project_id = ?::uuid AND lower(code) = lower(?) AND archived_at IS NULL LIMIT 1", v.link("projectId"), l.get("code")) != null ? v.text("number") + "." + n : l.get("code");
                 Actor.withModuleRights(() -> records.getObject().make(Projects.WORK_ITEM, with("projectId", v.link("projectId"), "code", code, "name", l.get("name"), "section", "Variations", "unit", l.get("unit"), "quantity", q, "price", l.get("price"), "costPrice", l.get("cost"))));
             }
         }

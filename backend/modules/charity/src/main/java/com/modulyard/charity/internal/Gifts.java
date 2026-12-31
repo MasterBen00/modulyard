@@ -81,7 +81,7 @@ class Gifts implements OnlineSubject {
     /** For coins in a box and gifts without a name. */
     UUID somebody() {
         var known = settings.get().somebodyId();
-        if (known != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL", known) != null) return known;
+        if (known != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", known) != null) return known;
         var id = make(Contacts.CONTACT, with("name", "Gifts without a name", "kind", "PERSON", "customer", true));
         settings.somebody(id);
         make(GIVER, with("contactId", id, "name", "Gifts without a name", "thankBy", "NOTHING", "statement", false, "anonymous", true));
@@ -94,12 +94,17 @@ class Gifts implements OnlineSubject {
     }
     /** Whether the tax office adds something to gifts of this person on this day. */
     boolean declared(Rec giver, LocalDate day) { return giver.date("taxFrom") != null && !day.isBefore(giver.date("taxFrom")) && (giver.date("taxUntil") == null || !day.isAfter(giver.date("taxUntil"))); }
-    void declare(UUID contact, String address) {
+    /**
+     * Anybody can type the email address of somebody else, so an address we know stays as it is.
+     * @return whether another address was typed, so a person can look at it
+     */
+    boolean declare(UUID contact, String address) {
         var g = giver(contact);
         var today = companies.get().today();
-        var values = with("address", blank(address) == null ? g.get("address") : address.strip());
+        var values = with("address", g.get("address") == null ? address.strip() : g.get("address"));
         if (!declared(g, today)) values.putAll(with("taxFrom", today, "taxUntil", null));
         set(GIVER, g.id(), values, "agreed to the declaration for the tax office");
+        return !values.get("address").equals(address.strip());
     }
 
     // ---- a gift
@@ -118,7 +123,7 @@ class Gifts implements OnlineSubject {
             if (fund == null && from[1] instanceof UUID id) fund = db.fetchOptional("SELECT fund_id FROM charity." + from[0] + " WHERE id = ?::uuid", id).map(r -> r.get(0, UUID.class)).orElse(null);
         }
         if (fund == null) fund = funds.usual();
-        if (db.fetchOne("SELECT 1 FROM charity.fund WHERE id = ?::uuid AND archived_at IS NULL", fund) == null) throw Problem.invalidField("fundId", "Choose a fund.");
+        if (db.fetchOne("SELECT 1 FROM charity.fund WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", fund) == null) throw Problem.invalidField("fundId", "Choose a fund.");
         var giver = giver(n.contact());
         var date = n.date() == null ? companies.get().today() : n.date();
         var id = make(GIFT, with("number", numbers.next("GIFT", date), "name", giver.text("name"), "contactId", n.contact(), "state", "EXPECTED", "kind", goods ? "GOODS" : "MONEY", "date", date, "dueOn", date, "amount", n.amount() == null ? BigDecimal.ZERO : n.amount(), "what", blank(n.what()), "channel", n.channel(),
@@ -205,9 +210,9 @@ class Gifts implements OnlineSubject {
     OnlinePayments.Ask page(Rec g) {
         if (!canPay(g)) throw Problem.conflict("There is nothing to pay here at the moment.");
         var contact = db.fetchSingle("SELECT email FROM contacts.contact WHERE id = ?::uuid", g.link("contactId"));
-        return new OnlinePayments.Ask(key(), g.id(), g.link("contactId"), g.number("amount"), "Gift " + g.text("number") + " to " + companies.get().name(), contact.get(0, String.class), letters.gift(g), 60, saves(g));
+        return new OnlinePayments.Ask(key(), g.id(), g.link("contactId"), g.number("amount"), "Gift " + g.text("number") + " to " + companies.get().name(), contact.get(0, String.class), letters.paying(g), 60, saves(g));
     }
-    private boolean saves(Rec g) { return g.link("promiseId") != null && settings.get().accountId() != null && db.fetchOne("SELECT 1 FROM charity.promise WHERE id = ?::uuid AND pay_by = 'CARD' AND state <> 'ENDED'", g.link("promiseId")) != null; }
+    private boolean saves(Rec g) { return g.link("promiseId") != null && settings.get().accountId() != null && db.fetchOne("SELECT 1 FROM charity.promise WHERE id = ?::uuid AND pay_by = 'CARD' AND state <> 'ENDED' LIMIT 1", g.link("promiseId")) != null; }
     boolean canPay(Rec g) { return g.is("state", "EXPECTED") && !asked(g) && online.getObject().ready() && online.getObject().state(key(), g.id()) != OnlinePayments.State.PENDING; }
     boolean paying(Rec g) { return g.is("state", "EXPECTED") && online.getObject().state(key(), g.id()) != OnlinePayments.State.NONE; }
 

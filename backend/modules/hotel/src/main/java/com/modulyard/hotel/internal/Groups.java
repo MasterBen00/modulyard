@@ -46,6 +46,7 @@ class Groups {
         }
         if (d.get("arrival") == null || d.get("departure") == null) return;
         if (!d.date("departure").isAfter(d.date("arrival"))) { d.problem("departure", "This has to be after the arrival."); return; }
+        if (java.time.temporal.ChronoUnit.DAYS.between(d.date("arrival"), d.date("departure")) > 730) { d.problem("departure", "Use at most 730 nights."); return; }
         if (d.get("releaseOn") != null && d.date("releaseOn").isAfter(d.date("arrival"))) d.problem("releaseOn", "Use a day before the arrival.");
         var wanted = new HashMap<UUID, Integer>();
         for (var l : d.lines("rooms")) if (l.get("typeId") != null && l.get("rooms") instanceof Integer n) wanted.merge((UUID) l.get("typeId"), n, Integer::sum);

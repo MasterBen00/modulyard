@@ -107,7 +107,7 @@ class FieldController {
         if (!Actor.current().can(Visits.DESK) && !mine(visit)) throw Problem.notAllowed("Somebody else goes there.");
         return visit;
     }
-    private boolean mine(Rec visit) { return visit.link("workerId") != null && db.fetchOne("SELECT 1 FROM fieldservice.worker WHERE id = ?::uuid AND person_id = ?::uuid", visit.link("workerId"), Actor.current().userId()) != null; }
+    private boolean mine(Rec visit) { return visit.link("workerId") != null && db.fetchOne("SELECT 1 FROM fieldservice.worker WHERE id = ?::uuid AND person_id = ?::uuid LIMIT 1", visit.link("workerId"), Actor.current().userId()) != null; }
 
     private List<Card> cards(String where, Object... values) {
         var scope = Actor.current().require(VISIT + ".view");

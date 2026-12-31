@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { ref } from 'vue'
 import { get, post, put } from '../../core/api'
 import { formatDate, today } from '../../core/format'
+import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
 import GoalDialog from './GoalDialog.vue'
 import { goalStates, ratings, reviewStates, type Goal, type Growth, type Review } from './growth'
@@ -65,7 +66,7 @@ const late = (g: Goal) => g.state === 'OPEN' && g.dueOn !== null && g.dueOn < to
         <div class="px-5 pt-1 pb-5"><WriteReview v-if="r.state === 'WRITING'" :review="r" :colleagues="data.colleagues" /><template v-else><p class="break-words whitespace-pre-line">{{ r.text }}</p><p v-if="r.answer" class="mt-3"><span class="block font-medium">{{ r.person }} answered</span><span class="block break-words whitespace-pre-line">{{ r.answer }}</span></p></template></div>
       </details>
     </section>
-    <UEmpty v-if="!data.employee && !data.writing.length && !data.asked.length" class="panel py-14 xl:col-span-2" variant="naked" icon="i-lucide-target" title="Nothing here yet" description="Your login is not linked to an employee yet. Ask HR to choose it under &quot;Signs in as&quot;." />
+    <UEmpty v-if="!data.employee && !data.writing.length && !data.asked.length" class="panel py-14 xl:col-span-2" variant="naked" icon="i-lucide-target" title="Nothing here yet" description="Your login is not linked to an employee yet. Ask HR to choose it under &quot;Signs in as&quot;." :actions="can('hr.employee.create') ? [{ label: 'Open employees', to: '/r/hr.employee' }] : undefined" />
   </div>
   <GoalDialog v-if="goal" :goal="goal.goal" :team="goal.team ? data?.team : undefined" @close="goal = null" />
   <SayDialog v-if="say" v-bind="say" @close="say = null" />

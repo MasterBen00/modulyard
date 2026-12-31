@@ -76,7 +76,7 @@ class TogetherWork implements Together {
         records.get(type, id);
         if (title == null || title.isBlank() || title.length() > 500) throw Problem.invalidField("title", "Enter up to 500 characters.");
         var assignee = assigneeId == null ? me() : assigneeId;
-        if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active", company(), assignee) == null) {
+        if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = ?::uuid AND user_id = ?::uuid AND active LIMIT 1", company(), assignee) == null) {
             throw Problem.invalidField("assigneeId", "Choose someone from the list.");
         }
         var inserted = db.fetchOne("""

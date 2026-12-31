@@ -167,6 +167,26 @@ class CharityTest extends IntegrationTest {
     }
 
     @Test
+    void whoTypesTheEmailAddressOfAGiverLearnsNothingAboutThem() {
+        var d = new CharityDesk(signUp("Quiet"));
+        d.settings("taxPercent", 25, "taxText", "I agree");
+        var email = newEmail();
+        var guest = new Browser();
+        guest.post(d.open() + "/give", d.give(40, "email", email, "tax", true, "address", "1 Mill Lane")).ok();
+        var theirs = mail(email).replaceAll("(?s).*/gift/[^/]+/([0-9a-f-]{36}).*", "$1");
+        assertThat(guest.get(d.open() + "/gift/" + theirs).ok().body().toString()).as("the link in the mail is the receipt").contains("Ada Giver", "1 Mill Lane");
+
+        var stranger = new Browser();
+        var ask = d.give(1, "email", email, "tax", true, "address", "9 Other Road");
+        ask.put("name", "Some Stranger");
+        var key = stranger.post(d.open() + "/give", ask).ok().body().get("key").asString();
+        assertThat(stranger.get(d.open() + "/gift/" + key).ok().body().toString()).contains("EXPECTED").doesNotContain("Ada", "Mill Lane", email, theirs);
+        var giver = d.rows(GIVER).valueStream().filter(g -> "Ada Giver".equals(g.get("values").get("name").asString())).findFirst().orElseThrow().get("id").asString();
+        assertThat(d.text(GIVER, giver, "address")).as("a form on the web does not move somebody").isEqualTo("1 Mill Lane");
+        assertThat(d.text(GIFT, d.idOf("gift", key), "note")).contains("9 Other Road");
+    }
+
+    @Test
     void aRegularGiftByBankComesEachMonthOnce() {
         var d = new CharityDesk(signUp("Regular"));
         d.settings();

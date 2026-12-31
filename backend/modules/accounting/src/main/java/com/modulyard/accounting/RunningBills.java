@@ -114,7 +114,7 @@ public class RunningBills implements OnlineSubject {
     @Transactional(propagation = Propagation.MANDATORY)
     public void undo(String type, UUID record, UUID charge, String reason) {
         var bill = lock(type, record);
-        if (db.fetchOne("SELECT 1 FROM accounting.running_charge c WHERE id = ?::uuid AND bill_id = ?::uuid AND undoes_id IS NULL AND NOT EXISTS (SELECT 1 FROM accounting.running_charge u WHERE u.undoes_id = c.id)", charge, bill) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM accounting.running_charge c WHERE id = ?::uuid AND bill_id = ?::uuid AND undoes_id IS NULL AND NOT EXISTS (SELECT 1 FROM accounting.running_charge u WHERE u.undoes_id = c.id) LIMIT 1", charge, bill) == null) throw Problem.notFound();
         db.execute("""
                 INSERT INTO accounting.running_charge (company_id, bill_id, charge_key, text, on_date, quantity, price, amount, item_id, tax_group_id, reason, undoes_id, made_by)
                 SELECT company_id, bill_id, 'undo:' || id, 'Taken back: ' || text, ?::date, -quantity, price, -amount, item_id, tax_group_id, ?, id, ?::uuid FROM accounting.running_charge WHERE id = ?::uuid""", companies.get().today(), reason, Actor.current().userId(), charge);

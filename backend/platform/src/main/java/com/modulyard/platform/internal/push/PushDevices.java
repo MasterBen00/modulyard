@@ -80,7 +80,7 @@ class PushDevices implements Jobs.Handler<Push.Message> {
     @PostMapping("/{id}/test")
     void test(@PathVariable UUID id) {
         var me = person();
-        if (transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.push_device WHERE id = ?::uuid AND user_id = ?::uuid", id, me)) == null) throw Problem.notFound();
+        if (transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.push_device WHERE id = ?::uuid AND user_id = ?::uuid LIMIT 1", id, me)) == null) throw Problem.notFound();
         boolean there;
         try {
             there = send(new Push.Message(id, "This is how a notification looks.", "/"));

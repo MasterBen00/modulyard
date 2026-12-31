@@ -183,7 +183,7 @@ class CompanySignIn {
             }
         }
         transaction.executeWithoutResult(t -> {
-            if (ask.roleId() != null && db.fetchOne("SELECT 1 FROM platform.role WHERE id = ?::uuid AND NOT owner AND NOT guest", ask.roleId()) == null) throw Problem.invalidField("roleId", "Choose a role from the list, but not the owner's.");
+            if (ask.roleId() != null && db.fetchOne("SELECT 1 FROM platform.role WHERE id = ?::uuid AND NOT owner AND NOT guest LIMIT 1", ask.roleId()) == null) throw Problem.invalidField("roleId", "Choose a role from the list, but not the owner's.");
             db.execute("""
                     INSERT INTO platform.sso (company_id, active, issuer, client_id, sealed, domains, role_id, kind, saml_metadata, saml_address, saml_certificates, saml_read_at)
                     VALUES (?::uuid, ?, ?, ?, ?, ?::text[], ?::uuid, ?, ?, ?, ?::text[], now())
@@ -406,7 +406,7 @@ class CompanySignIn {
             if (email == null || who.unsure() || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new Stop("email");
             var user = accounts.findUser(email);
             var id = user == null ? null : user.id();
-            if (id != null && db.fetchOne("SELECT 1 FROM platform.sso_person WHERE user_id = ?::uuid AND subject IS NOT NULL", id) != null) throw new Stop("taken");
+            if (id != null && db.fetchOne("SELECT 1 FROM platform.sso_person WHERE user_id = ?::uuid AND subject IS NOT NULL LIMIT 1", id) != null) throw new Stop("taken");
             boolean made = false;
             if (id == null || !member(company, id, false)) {
                 if (s.roleId() == null || !ours(s.domains(), email)) throw new Stop("stranger");

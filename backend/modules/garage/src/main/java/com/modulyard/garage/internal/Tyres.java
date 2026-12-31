@@ -88,7 +88,7 @@ class Tyres {
         var tyres = records.getObject();
         set = tyres.get(TYRES, set.id());
         if (!set.is("state", "STORED")) throw Problem.conflict("These tyres are not here.");
-        if (s.job() != null && db.fetchOne("SELECT 1 FROM repairs.job WHERE id = ?::uuid AND device_id = ?::uuid", s.job(), set.link("deviceId")) == null) throw Problem.notFound();
+        if (s.job() != null && db.fetchOne("SELECT 1 FROM repairs.job WHERE id = ?::uuid AND device_id = ?::uuid LIMIT 1", s.job(), set.link("deviceId")) == null) throw Problem.notFound();
         var off = db.fetchOne("SELECT id FROM garage.tyres WHERE device_id = ?::uuid AND state = 'ON_CAR' AND archived_at IS NULL", set.link("deviceId"));
         if (off != null) {
             // First off the car, then the other set on it: at no moment are two sets on one car, or two in one place.

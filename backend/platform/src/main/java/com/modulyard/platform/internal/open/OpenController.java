@@ -41,7 +41,7 @@ class OpenController {
     record View(String company, String title, String html, List<OpenDocument.Choice> choices, List<Button> answers, List<Said> comments, String pay) {}
     record Url(String url) {}
     record Reply(String name, String note, Set<UUID> chosen) {}
-    private record Link(UUID id, String type, UUID record, UUID madeBy, boolean seen) {}
+    private record Link(UUID id, String type, UUID record, UUID madeBy) {}
 
     private final DSLContext db;
     private final Records records;
@@ -80,8 +80,8 @@ class OpenController {
         }
         try (var ignored = Actor.enter(Actor.system(company))) {
             var done = transaction.execute(s -> {
-                var link = db.resultQuery("SELECT id, record_type, record_id, made_by, seen_at IS NOT NULL FROM platform.open_link WHERE token_hash = ? AND ends_at > now()", Secrets.hash(token))
-                        .fetchOne(r -> new Link(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, UUID.class), r.get(4, Boolean.class)));
+                var link = db.resultQuery("SELECT id, record_type, record_id, made_by FROM platform.open_link WHERE token_hash = ? AND ends_at > now()", Secrets.hash(token))
+                        .fetchOne(r -> new Link(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, UUID.class)));
                 if (link == null) throw Problem.notFound();
                 return work.apply(link, documents.stream().filter(d -> d.type().equals(link.type())).findFirst().orElseThrow(Problem::notFound));
             });
@@ -114,8 +114,7 @@ class OpenController {
     @PostMapping("/seen")
     void seen(@PathVariable String token, HttpServletRequest request) {
         with(token, request, (link, document) -> {
-            if (link.seen()) return null;
-            db.execute("UPDATE platform.open_link SET seen_at = now() WHERE id = ?::uuid", link.id());
+            if (db.execute("UPDATE platform.open_link SET seen_at = now() WHERE id = ?::uuid AND seen_at IS NULL", link.id()) == 0) return null;
             var page = printer.page(link.type(), link.record());
             tell(link, records.get(link.type(), link.record()), page.name() + " was opened by the person you sent it to");
             return null;

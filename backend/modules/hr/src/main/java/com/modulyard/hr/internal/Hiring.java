@@ -145,7 +145,7 @@ class Hiring implements Daily {
     }
 
     void refuse(Rec applicant, boolean tell) {
-        if (db.fetchOne("SELECT 1 FROM hr.offer WHERE applicant_id = ?::uuid AND state IN ('SENT', 'ACCEPTED') AND archived_at IS NULL", applicant.id()) != null) throw Problem.conflict("They have an offer. Take it back first.");
+        if (db.fetchOne("SELECT 1 FROM hr.offer WHERE applicant_id = ?::uuid AND state IN ('SENT', 'ACCEPTED') AND archived_at IS NULL LIMIT 1", applicant.id()) != null) throw Problem.conflict("They have an offer. Take it back first.");
         all().set(APPLICANT, applicant.id(), Map.of("state", "REFUSED", "eraseOn", companies.get().today().plusMonths(KEEP_MONTHS)), tell ? "not chosen, and told by email" : "not chosen");
         if (!tell) return;
         var job = all().get(OPENING, applicant.link("openingId")).text("name");
@@ -246,7 +246,7 @@ class Hiring implements Daily {
         if (offer.date("validUntil").isBefore(today)) throw Problem.invalid("The day to answer by has passed. Choose a later one.");
         var applicant = all().get(APPLICANT, offer.link("applicantId"));
         if (!going(applicant)) throw Problem.conflict(applicant.text("name") + " is not in the running any more.");
-        if (db.fetchOne("SELECT 1 FROM hr.offer WHERE applicant_id = ?::uuid AND id <> ?::uuid AND state IN ('SENT', 'ACCEPTED') AND archived_at IS NULL", applicant.id(), offer.id()) != null) throw Problem.conflict("They have another offer already. Take it back first.");
+        if (db.fetchOne("SELECT 1 FROM hr.offer WHERE applicant_id = ?::uuid AND id <> ?::uuid AND state IN ('SENT', 'ACCEPTED') AND archived_at IS NULL LIMIT 1", applicant.id(), offer.id()) != null) throw Problem.conflict("They have another offer already. Take it back first.");
         links.send(OFFER, offer.id(), Duration.ofDays(ChronoUnit.DAYS.between(today, offer.date("validUntil")) + 1), applicant.text("email"), "A job offer from " + companies.get().name(),
                 "Dear " + applicant.text("name") + ",\n\nWe would like to work with you. Please read our offer and answer by " + companies.get().date(offer.date("validUntil")) + ":");
         all().set(OFFER, offer.id(), Map.of("state", "SENT"), "sent");

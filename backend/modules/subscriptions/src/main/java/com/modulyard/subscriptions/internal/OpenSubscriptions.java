@@ -87,7 +87,7 @@ class OpenSubscriptions {
         throttle.use("subscriptions " + most, request.getRemoteAddr(), most);
         try (var ignored = Actor.enter(Actor.system(Tokens.company(token)))) {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off)") == null) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
                 return work.get();
             }));
         }

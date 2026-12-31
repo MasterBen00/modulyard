@@ -116,7 +116,7 @@ class SoldCourses implements Jobs.Handler<ItemsPaid>, Daily {
         for (var r : db.fetch("SELECT offer_id, id FROM learning.purchase WHERE source_type = ? AND source_id = ?::uuid::text", p.type(), p.source())) before.put(r.get(0, UUID.class), r.get(1, UUID.class));
         for (var offer : before.keySet()) if (!now.containsKey(offer)) {
             // An offer that is not sold any more takes nothing from those who have paid.
-            var line = p.lines().stream().filter(l -> db.fetchOne("SELECT 1 FROM learning.offer WHERE id = ?::uuid AND item_id = ?::uuid", offer, l.item()) != null).findFirst();
+            var line = p.lines().stream().filter(l -> db.fetchOne("SELECT 1 FROM learning.offer WHERE id = ?::uuid AND item_id = ?::uuid LIMIT 1", offer, l.item()) != null).findFirst();
             now.put(offer, line.map(l -> l.quantity().intValue()).orElse(0));
         }
         now.forEach((offer, places) -> {
@@ -239,7 +239,7 @@ class SoldCourses implements Jobs.Handler<ItemsPaid>, Daily {
     private Places places(UUID id) {
         var p = db.fetchSingle("SELECT o.name, o.days, p.places, o.id FROM learning.purchase p JOIN learning.offer o ON o.id = p.offer_id WHERE p.id = ?::uuid", id);
         return new Places(companies.get().name(), p.get(0, String.class), db.fetch("SELECT c.name FROM learning.offer_course x JOIN learning.course c ON c.id = x.course_id WHERE x.parent_id = ?::uuid ORDER BY x.position", p.get(3)).getValues(0, String.class), p.get(1, Integer.class), p.get(2, Integer.class),
-                db.fetch("SELECT c.name FROM learning.seat s JOIN contacts.contact c ON c.id = s.contact_id WHERE s.purchase_id = ?::uuid ORDER BY s.created_at, s.id", id).map(r -> new Taken(r.get(0, String.class))));
+                db.fetch("SELECT coalesce(s.name, c.name) FROM learning.seat s JOIN contacts.contact c ON c.id = s.contact_id WHERE s.purchase_id = ?::uuid ORDER BY s.created_at, s.id", id).map(r -> new Taken(r.get(0, String.class))));
     }
 
     Places give(String token, Give wish) {
@@ -253,7 +253,7 @@ class SoldCourses implements Jobs.Handler<ItemsPaid>, Daily {
         var p = places(id);
         if (p.taken().size() >= p.places()) throw Problem.conflict("All places are taken.");
         var contact = open.contact(name, email);
-        if (db.execute("INSERT INTO learning.seat (company_id, purchase_id, contact_id) VALUES (?::uuid, ?::uuid, ?::uuid) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), id, contact) == 0) throw Problem.invalidField("email", "This person has a place already.");
+        if (db.execute("INSERT INTO learning.seat (company_id, purchase_id, contact_id, name) VALUES (?::uuid, ?::uuid, ?::uuid, ?) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), id, contact, name) == 0) throw Problem.invalidField("email", "This person has a place already.");
         settle(id);
         return places(id);
     }

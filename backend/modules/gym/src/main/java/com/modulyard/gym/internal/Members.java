@@ -85,10 +85,10 @@ class Members {
         var id = d.isNew() ? null : d.before().id();
         if (d.link("contactId") != null) {
             d.setIfEmpty("name", db.fetchSingle("SELECT name FROM contacts.contact WHERE id = ?::uuid", d.link("contactId")).get(0));
-            if (db.fetchOne("SELECT 1 FROM gym.member WHERE contact_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("contactId"), id) != null) d.problem("contactId", "This person is a member already.");
+            if (db.fetchOne("SELECT 1 FROM gym.member WHERE contact_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("contactId"), id) != null) d.problem("contactId", "This person is a member already.");
         }
         if (d.link("cardId") != null) {
-            if (db.fetchOne("SELECT 1 FROM gym.member WHERE card_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("cardId"), id) != null) d.problem("cardId", "Another member has this card.");
+            if (db.fetchOne("SELECT 1 FROM gym.member WHERE card_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("cardId"), id) != null) d.problem("cardId", "Another member has this card.");
             d.set("subscriptionId", db.fetchSingle("SELECT subscription_id FROM subscriptions.card WHERE id = ?::uuid", d.link("cardId")).get(0, UUID.class));
         } else if (d.get("subscriptionId") == null && d.link("contactId") != null && d.isNew()) {
             var s = db.fetchOne("SELECT id FROM subscriptions.subscription WHERE contact_id = ?::uuid AND archived_at IS NULL AND state IN ('PLANNED', 'TRIAL', 'ACTIVE', 'PAUSED') AND NOT test ORDER BY id DESC LIMIT 1", d.link("contactId"));
@@ -109,7 +109,7 @@ class Members {
         set(MEMBER, id, with("state", "LEFT", "leftOn", day, "leftWhy", blank(why)), "left");
     }
     void back(Rec m) {
-        if (db.fetchOne("SELECT 1 FROM gym.member WHERE contact_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", m.link("contactId")) != null) throw Problem.conflict("This person is a member again already.");
+        if (db.fetchOne("SELECT 1 FROM gym.member WHERE contact_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL LIMIT 1", m.link("contactId")) != null) throw Problem.conflict("This person is a member again already.");
         set(MEMBER, m.id(), with("state", "ACTIVE", "leftOn", null, "leftWhy", null), "came back");
     }
     /** The bill of a member is opened when the first thing goes on it. */
@@ -150,7 +150,7 @@ class Members {
     static String cut(String text, int most) { var t = blank(text); return t != null && t.length() > most ? t.substring(0, most) : t; }
     void cleared(Rec h) {
         set(HEALTH, h.id(), with("state", "CLEARED", "clearedOn", today()), "a doctor said yes");
-        if (db.fetchOne("SELECT 1 FROM gym.health WHERE member_id = ?::uuid AND archived_at IS NULL AND (date, id) > (?::date, ?::uuid)", h.link("memberId"), h.date("date"), h.id()) == null) set(MEMBER, h.link("memberId"), with("healthState", "CLEARED", "healthOn", today()), "may train, says a doctor");
+        if (db.fetchOne("SELECT 1 FROM gym.health WHERE member_id = ?::uuid AND archived_at IS NULL AND (date, id) > (?::date, ?::uuid) LIMIT 1", h.link("memberId"), h.date("date"), h.id()) == null) set(MEMBER, h.link("memberId"), with("healthState", "CLEARED", "healthOn", today()), "may train, says a doctor");
     }
 
     // ---- measurements and goals
@@ -229,7 +229,7 @@ class Members {
         var l = db.fetchSingle("SELECT name, price, broken FROM gym.locker WHERE id = ?::uuid FOR UPDATE", d.link("lockerId"));
         if (d.isNew()) {
             if (l.get(2, Boolean.class)) d.problem("lockerId", "This locker is broken.");
-            if (db.fetchOne("SELECT 1 FROM gym.rent WHERE locker_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", d.link("lockerId")) != null) d.problem("lockerId", "Somebody has this locker.");
+            if (db.fetchOne("SELECT 1 FROM gym.rent WHERE locker_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL LIMIT 1", d.link("lockerId")) != null) d.problem("lockerId", "Somebody has this locker.");
         } else if (!d.link("lockerId").equals(d.before().link("lockerId")) || !d.link("memberId").equals(d.before().link("memberId"))) d.problem("lockerId", "End this rent and make a new one.");
         if (d.get("price") == null) d.set("price", l.get(1) == null ? BigDecimal.ZERO : l.get(1));
         if (d.number("price").signum() < 0) d.problem("price", "Use 0 or more.");

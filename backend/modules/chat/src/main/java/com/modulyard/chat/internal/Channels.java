@@ -80,7 +80,7 @@ class Channels {
                  WHERE c.id = ?::uuid""" + (lock ? " FOR UPDATE OF c" : ""), me(), me(), id);
         if (row == null) throw Problem.notFound();
         // The lock may have been waited for, and meanwhile somebody may have taken this person out.
-        if (lock && db.fetchOne("SELECT 1 WHERE chat.may_read(?::uuid, ?::uuid)", id, me()) == null) throw Problem.notFound();
+        if (lock && db.fetchOne("SELECT 1 WHERE chat.may_read(?::uuid, ?::uuid) LIMIT 1", id, me()) == null) throw Problem.notFound();
         var member = !lock ? null : db.fetchOne("SELECT manager FROM chat.member WHERE channel_id = ?::uuid AND user_id = ?::uuid AND left_at IS NULL", id, me());
         return new Place(id, row.get(1, String.class), row.get(2, String.class), row.get(3, String.class), row.get(4, String.class), row.get(5, UUID.class), row.get(6, Boolean.class), row.get(7, Long.class), row.get(8, Long.class),
                 row.get(9, UUID.class), lock ? member != null : row.get(10, Boolean.class), lock ? member != null && member.get(0, Boolean.class) : row.get(11, Boolean.class), row.get(12, Boolean.class));
@@ -182,7 +182,7 @@ class Channels {
             add(id, others, "ALL");
             return id;
         }
-        if (!others.isEmpty() && db.fetchOne("SELECT 1 WHERE chat.may_use(?::uuid)", others.getFirst()) == null) throw Problem.invalidField("people", "This person cannot use team chat.");
+        if (!others.isEmpty() && db.fetchOne("SELECT 1 WHERE chat.may_use(?::uuid) LIMIT 1", others.getFirst()) == null) throw Problem.invalidField("people", "This person cannot use team chat.");
         var key = others.isEmpty() ? me.toString() : java.util.stream.Stream.of(me, others.getFirst()).map(UUID::toString).sorted().collect(Collectors.joining(" "));
         var id = insert("DIRECT", null, null, key, null, null);
         if (id == null) return db.fetchSingle("SELECT id FROM chat.channel WHERE direct_key = ?", key).get(0, UUID.class);
@@ -214,7 +214,7 @@ class Channels {
     }
 
     private void nameIsFree(String name, UUID except) {
-        if (db.fetchOne("SELECT 1 FROM chat.channel WHERE lower(name) = lower(?) AND kind IN ('PUBLIC', 'ANNOUNCEMENT') AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", name, except) != null) throw Problem.invalidField("name", "Another channel already has this name.");
+        if (db.fetchOne("SELECT 1 FROM chat.channel WHERE lower(name) = lower(?) AND kind IN ('PUBLIC', 'ANNOUNCEMENT') AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", name, except) != null) throw Problem.invalidField("name", "Another channel already has this name.");
     }
 
     // Its people
@@ -267,7 +267,7 @@ class Channels {
         if (person.equals(me())) throw Problem.invalid("Use Leave to go yourself.");
         // In a group everybody is equal, so nobody can put somebody else out.
         if (p.kind().equals("GROUP") || !p.mayManage()) throw Problem.notAllowed("Only a manager of this channel can remove people.");
-        if (db.fetchOne("SELECT 1 FROM chat.member WHERE channel_id = ?::uuid AND user_id = ?::uuid AND left_at IS NULL", id, person) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM chat.member WHERE channel_id = ?::uuid AND user_id = ?::uuid AND left_at IS NULL LIMIT 1", id, person) == null) throw Problem.notFound();
         goes(id, person);
     }
 
@@ -285,7 +285,7 @@ class Channels {
         var p = place(id, true);
         if (p.kind().equals("GROUP") || !p.mayManage()) throw Problem.notAllowed("Only a manager of this channel can do this.");
         if (db.execute("UPDATE chat.member SET manager = ? WHERE channel_id = ?::uuid AND user_id = ?::uuid AND left_at IS NULL", on, id, person) == 0) throw Problem.notFound();
-        if (db.fetchOne("SELECT 1 FROM chat.member WHERE channel_id = ?::uuid AND manager AND left_at IS NULL", id) == null) throw Problem.invalid("A channel needs at least one manager. Choose another one first.");
+        if (db.fetchOne("SELECT 1 FROM chat.member WHERE channel_id = ?::uuid AND manager AND left_at IS NULL LIMIT 1", id) == null) throw Problem.invalid("A channel needs at least one manager. Choose another one first.");
         signals.channel(Kind.CHANNEL, id);
     }
 

@@ -44,7 +44,7 @@ class Customers {
         return token;
     }
 
-    boolean works(String token) { return db.fetchOne("SELECT 1 FROM website.sign_in WHERE token_hash = ? AND ends_at > now()", Tokens.hash(token)) != null; }
+    boolean works(String token) { return db.fetchOne("SELECT 1 FROM website.sign_in WHERE token_hash = ? AND ends_at > now() LIMIT 1", Tokens.hash(token)) != null; }
 
     /** @return the secret for the customer's browser, which works for 30 days, or null when the link is old or used */
     String enter(String token) {
@@ -77,6 +77,16 @@ class Customers {
         if (buyer != null) return buyer.contact();
         var known = known(customer.email());
         return known == null || known.blocked() ? null : known.id();
+    }
+
+    /**
+     * Whether the papers of this order may be opened. Anybody can order with the email address of somebody else, and an invoice shows
+     * the name and address we already had. So the customer has to sign in, unless we knew nothing before this order.
+     */
+    boolean theirs(Customer customer, com.modulyard.platform.records.Rec order) {
+        var contact = order.link("contactId");
+        return contact != null && contact.equals(contact(customer))
+                || db.fetchOne("SELECT 1 FROM contacts.contact c JOIN website.store_order o ON o.contact_id = c.id WHERE o.id = ?::uuid AND c.created_at >= o.created_at LIMIT 1", order.id()) != null;
     }
 
     private record Known(UUID id, boolean blocked, boolean customer) {}

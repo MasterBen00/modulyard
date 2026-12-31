@@ -49,7 +49,7 @@ class Door implements RepairDesk {
         var lines = new ArrayList<>(j.lines("lines"));
         BigDecimal before = j.number("total"), more = BigDecimal.ZERO;
         for (var e : extras) {
-            var known = e.fault() == null || db.fetchOne("SELECT 1 FROM repairs.fault WHERE id = ?::uuid AND archived_at IS NULL", e.fault()) == null ? List.<Map<String, Object>>of() : bench.lines(List.of(e.fault()), false, false);
+            var known = e.fault() == null || db.fetchOne("SELECT 1 FROM repairs.fault WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", e.fault()) == null ? List.<Map<String, Object>>of() : bench.lines(List.of(e.fault()), false, false);
             var parts = known.stream().skip(1).map(l -> ((BigDecimal) l.get("quantity")).multiply((BigDecimal) l.get("price"))).reduce(BigDecimal.ZERO, BigDecimal::add);
             if (known.isEmpty() || parts.compareTo(e.price()) > 0) lines.add(with("kind", "WORK", "text", e.text(), "quantity", BigDecimal.ONE, "price", e.price(), "free", false, "optional", false, "answer", "YES", "lots", List.of()));
             else {

@@ -170,15 +170,15 @@ class DeliveryTypes {
                         if (line.get("fromDate") instanceof java.time.LocalDate from && line.get("toDate") instanceof java.time.LocalDate to && to.isBefore(from)) d.problem("off." + i + ".toDate", "This is before the first day.");
                     }
                     var id = d.isNew() ? null : d.before().id();
-                    if (d.get("userId") != null && db.fetchOne("SELECT 1 FROM delivery.driver WHERE user_id = ?::uuid AND id IS DISTINCT FROM ?::uuid AND archived_at IS NULL", d.link("userId"), id) != null) d.problem("userId", "This person is another driver already.");
+                    if (d.get("userId") != null && db.fetchOne("SELECT 1 FROM delivery.driver WHERE user_id = ?::uuid AND id IS DISTINCT FROM ?::uuid AND archived_at IS NULL LIMIT 1", d.link("userId"), id) != null) d.problem("userId", "This person is another driver already.");
                     boolean other = id != null && !java.util.Objects.equals(d.get("userId"), d.before().get("userId"));
-                    if (other && db.fetchOne("SELECT 1 FROM delivery.route WHERE driver_id = ?::uuid AND state IN ('PLANNED', 'RUNNING') AND archived_at IS NULL", id) != null) d.problem("userId", "This driver still has a route. Finish or cancel it first.");
+                    if (other && db.fetchOne("SELECT 1 FROM delivery.route WHERE driver_id = ?::uuid AND state IN ('PLANNED', 'RUNNING') AND archived_at IS NULL LIMIT 1", id) != null) d.problem("userId", "This driver still has a route. Finish or cancel it first.");
                     // Somebody else did not agree to it.
                     if (other) d.set("shareLocation", false);
                 })
                 .beforeArchive(r -> {
-                    if (db.fetchOne("SELECT 1 FROM delivery.route WHERE driver_id = ?::uuid AND state IN ('PLANNED', 'RUNNING') AND archived_at IS NULL", r.id()) != null) throw Problem.conflict("This driver still has a route. Finish or cancel it first.");
-                    if (db.fetchOne("SELECT 1 FROM delivery.parcel WHERE driver_id = ?::uuid", r.id()) != null) throw Problem.conflict("This driver still has parcels.");
+                    if (db.fetchOne("SELECT 1 FROM delivery.route WHERE driver_id = ?::uuid AND state IN ('PLANNED', 'RUNNING') AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("This driver still has a route. Finish or cancel it first.");
+                    if (db.fetchOne("SELECT 1 FROM delivery.parcel WHERE driver_id = ?::uuid LIMIT 1", r.id()) != null) throw Problem.conflict("This driver still has parcels.");
                     if (db.fetchSingle("SELECT coalesce(sum(CASE kind WHEN 'COLLECTED' THEN amount ELSE -amount END), 0) <> 0 FROM delivery.cash_entry WHERE driver_id = ?::uuid", r.id()).get(0, Boolean.class)) throw Problem.conflict("This driver still has cash to hand over.");
                 });
     }

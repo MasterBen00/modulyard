@@ -42,7 +42,8 @@ class TransactionHolds implements TransactionControl {
         return new RecordType(HOLD, "Transaction hold", "Transaction holds", "risk.transaction_hold", "name",
                 Field.text("name", "Name").asRequired().searchable(),
                 Field.choice("recordType", "Record kind", ORDER, "Sales order").startingWith(ORDER).asRequired(),
-                Field.text("recordId", "Record ID").asRequired(),
+                Field.text("orderNumber", "Order").asReadOnly().searchable(),
+                Field.text("recordId", "Number of the order").asRequired().hiddenInList(),
                 Field.of("reason", "Reason", Field.Kind.LONG_TEXT).asRequired(),
                 Field.link("releasedById", "Released by", Field.MEMBER).asReadOnly().hiddenInList(),
                 Field.of("releasedAt", "Released at", Field.Kind.MOMENT).asReadOnly())
@@ -59,27 +60,36 @@ class TransactionHolds implements TransactionControl {
 
     private void validate(Draft draft) {
         if (draft.text("recordId") == null) return;
-        UUID id;
-        try {
-            id = UUID.fromString(draft.text("recordId").strip());
-        } catch (IllegalArgumentException e) {
-            draft.problem("recordId", "Enter the UUID shown in the order's URL.");
-            return;
-        }
         if (!ORDER.equals(draft.text("recordType")) || !Actor.current().can(ORDER + ".view")) {
             draft.problem("recordType", "Choose a sales order you can open.");
+            return;
+        }
+        var id = order(draft.text("recordId").strip());
+        if (id == null) {
+            draft.problem("recordId", "There is no order with this number. For an order without a number, open it and press \"Add transaction hold\".");
             return;
         }
         var order = records.getObject().lock(ORDER, id);
         if (order.archived() || !java.util.List.of("DRAFT", "HELD", "WAITING").contains(order.text("state")))
             draft.problem("recordId", "Choose an order before its confirmation.");
         draft.set("recordId", id.toString());
+        draft.set("orderNumber", order.text("number"));
+    }
+
+    /** The button on the order gives its id, and people write the number. */
+    private UUID order(String said) {
+        try {
+            return UUID.fromString(said);
+        } catch (IllegalArgumentException e) {
+            var found = records.getObject().find(ORDER, Records.Query.all().where("number", "is", said.toUpperCase(java.util.Locale.ROOT))).rows();
+            return found.size() == 1 ? found.getFirst().id() : null;
+        }
     }
 
     @Override
     public void check(String type, UUID record, String action, boolean applying) {
         if (!ORDER.equals(type) || !"confirm".equals(action)
-                || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'risk' = ANY(modules_off)") == null) return;
+                || db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'risk' = ANY(modules_off) LIMIT 1") == null) return;
         var holds = db.fetch("""
                 SELECT h.id, x.id FROM risk.transaction_hold h
                   LEFT JOIN LATERAL (SELECT e.id FROM risk.exception e WHERE e.transaction_hold_id = h.id AND e.state = 'ALLOWED'

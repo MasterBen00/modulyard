@@ -35,7 +35,7 @@ class Access {
         var column = scope == Scope.TEAM ? "department_id" : "branch_id";
         var mine = me != null && me.equals(record.get("ownerId"));
         if (!mine && (scope == Scope.OWN || db.fetchOne("SELECT 1 FROM platform.membership o JOIN platform.membership me ON me.company_id = o.company_id AND me." + column + " = o." + column
-                + " WHERE o.company_id = platform.current_company() AND o.user_id = ?::uuid AND me.user_id = ?::uuid", record.get("ownerId"), me) == null)) throw Problem.notAllowed("You can change only your own records here.");
+                + " WHERE o.company_id = platform.current_company() AND o.user_id = ?::uuid AND me.user_id = ?::uuid LIMIT 1", record.get("ownerId"), me) == null)) throw Problem.notAllowed("You can change only your own records here.");
         return record;
     }
 

@@ -153,7 +153,7 @@ class LearnerController {
     @PostMapping("/join/{course}")
     ResponseEntity<Made> join(@PathVariable(required = false) String token, @PathVariable UUID course, HttpServletRequest request) {
         return in(token, request, who -> {
-            if (who.user() == null || db.fetchOne("SELECT 1 FROM learning.course WHERE id = ?::uuid AND staff_join AND archived_at IS NULL", course) == null) throw Problem.notFound();
+            if (who.user() == null || db.fetchOne("SELECT 1 FROM learning.course WHERE id = ?::uuid AND staff_join AND archived_at IS NULL LIMIT 1", course) == null) throw Problem.notFound();
             return new Made(enrolments.join(course, who, db.fetchSingle("SELECT name FROM platform.app_user WHERE id = ?::uuid", who.user()).get(0, String.class), "SELF"));
         });
     }

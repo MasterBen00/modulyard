@@ -47,7 +47,7 @@ class Plans {
             var owner = db.fetchSingle("SELECT contact_id FROM fieldservice.site WHERE id = ?::uuid", d.link("siteId")).get(0, UUID.class);
             // Somebody else may pay, such as whoever manages the building.
             d.setIfEmpty("contactId", owner);
-            if (d.link("equipmentId") != null && db.fetchOne("SELECT 1 FROM fieldservice.equipment WHERE id = ?::uuid AND site_id = ?::uuid", d.link("equipmentId"), d.link("siteId")) == null) d.problem("equipmentId", "This stands at another place.");
+            if (d.link("equipmentId") != null && db.fetchOne("SELECT 1 FROM fieldservice.equipment WHERE id = ?::uuid AND site_id = ?::uuid LIMIT 1", d.link("equipmentId"), d.link("siteId")) == null) d.problem("equipmentId", "This stands at another place.");
         }
         for (var f : new String[] {"everyMonths", "billMonths"}) if (d.get(f) instanceof Integer n && (n < 1 || n > 60)) d.problem(f, "Use 1 to 60.");
         if (d.get("price") != null && d.number("price").signum() < 0) d.problem("price", "Use 0 or more.");

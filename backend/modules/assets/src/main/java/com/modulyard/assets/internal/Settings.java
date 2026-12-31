@@ -47,7 +47,7 @@ class Settings {
 
     void save(Values v) {
         if (v.hourlyRate() != null && v.hourlyRate().signum() < 0) throw Problem.invalidField("hourlyRate", "This cannot be below zero.");
-        if (v.alertUserId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", v.alertUserId()) == null) throw Problem.invalidField("alertUserId", "Choose one from the list.");
+        if (v.alertUserId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", v.alertUserId()) == null) throw Problem.invalidField("alertUserId", "Choose one from the list.");
         if (v.repairsAccountId() != null && !List.of("EXPENSE", "COST_OF_SALES").contains(kind(v.repairsAccountId()))) throw Problem.invalidField("repairsAccountId", "Choose an account for costs.");
         db.execute("""
                 INSERT INTO assets.settings (company_id, hourly_rate, alert_user_id, auto_depreciation, repairs_account_id) VALUES (?::uuid, ?, ?::uuid, ?, ?::uuid)
@@ -87,7 +87,7 @@ class Settings {
         return own != null ? own : usual("6700", "EXPENSE", "REPAIRS", "Repairs and maintenance");
     }
 
-    boolean booksReady() { return db.fetchOne("SELECT 1 FROM accounting.settings") != null; }
+    boolean booksReady() { return db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") != null; }
 
     /** The books are closed up to and including this day, or null. */
     LocalDate closedUntil() {

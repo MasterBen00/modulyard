@@ -99,7 +99,7 @@ class WaitingList {
 
     /** No answer: the next person gets the chance. */
     void ended(Offer offer) {
-        var open = db.fetchOne("SELECT 1 FROM bookings.waiting w WHERE w.id = ?::uuid AND w.state = 'OFFERED' AND NOT EXISTS (SELECT 1 FROM bookings.hold h WHERE h.waiting_id = w.id AND h.ends_at > clock_timestamp())", offer.waiting());
+        var open = db.fetchOne("SELECT 1 FROM bookings.waiting w WHERE w.id = ?::uuid AND w.state = 'OFFERED' AND NOT EXISTS (SELECT 1 FROM bookings.hold h WHERE h.waiting_id = w.id AND h.ends_at > clock_timestamp()) LIMIT 1", offer.waiting());
         if (open == null) return;
         records.getObject().set(WAITING, offer.waiting(), Map.of("state", "CLOSED"), "did not answer in time");
         offer(offer.place());

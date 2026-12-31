@@ -119,7 +119,7 @@ class PageTests implements Daily {
             Actor.current().require(WebsiteTypes.PUBLISH);
             var one = records.lock(PAGE, page);
             if (!one.is("state", "CHANGED")) throw Problem.conflict("Change the page first, but do not publish it. The test then compares your changes with the page that is online.");
-            if (db.fetchOne("SELECT 1 FROM website.page_test WHERE page_id = ?::uuid AND state = 'RUNNING'", page) != null) throw Problem.conflict("A test of this page is running already.");
+            if (db.fetchOne("SELECT 1 FROM website.page_test WHERE page_id = ?::uuid AND state = 'RUNNING' LIMIT 1", page) != null) throw Problem.conflict("A test of this page is running already.");
             if (ask.goal() == null || !List.of("ORDER", "MESSAGE", "PAGE").contains(ask.goal())) throw Problem.invalidField("goal", "Choose what should happen more often.");
             String path = null;
             if (ask.goal().equals("PAGE")) {

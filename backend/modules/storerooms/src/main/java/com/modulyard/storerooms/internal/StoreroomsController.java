@@ -97,10 +97,11 @@ class StoreroomsController {
     Rooms.Plan plan(@RequestParam(required = false) UUID house, @RequestParam(required = false) LocalDate day) {
         Actor.current().require(ROOM + ".view");
         var plan = rooms.plan(house, day);
-        var limit = access.limit(CONTRACT + ".view");
-        if (limit.sql().isEmpty()) return plan;
-        // Somebody who sees only their own contracts sees that a room is taken, and not by whom.
-        var own = new java.util.HashSet<>(db.fetch("SELECT t.id FROM storerooms.contract t WHERE true" + limit.sql(), limit.values().toArray()).getValues(0, UUID.class));
+        boolean contracts = Actor.current().can(CONTRACT + ".view");
+        var limit = contracts ? access.limit(CONTRACT + ".view") : null;
+        if (contracts && limit.sql().isEmpty()) return plan;
+        // Somebody who sees no contracts or only their own, such as a caretaker, sees that a room is taken and not by whom.
+        var own = !contracts ? java.util.Set.<UUID>of() : new java.util.HashSet<>(db.fetch("SELECT t.id FROM storerooms.contract t WHERE true" + limit.sql(), limit.values().toArray()).getValues(0, UUID.class));
         return new Rooms.Plan(plan.houses(), plan.house(), plan.day(), plan.floors(), plan.rooms().stream().map(r -> r.contract() == null || own.contains(r.contract()) ? r
                 : new Rooms.Place(r.id(), r.floor(), r.name(), r.kind(), r.size(), r.area(), r.price(), r.deposit(), r.features(), r.row(), r.column(), r.state(), null, null, null, r.until(), r.from())).toList());
     }

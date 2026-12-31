@@ -189,6 +189,6 @@ class Requirements {
     }
 
     private void findIssue(UUID course, UUID issue) {
-        if (db.fetchOne("SELECT 1 FROM learning.requirement WHERE id = ?::uuid AND course_id = ?::uuid", issue, course) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM learning.requirement WHERE id = ?::uuid AND course_id = ?::uuid LIMIT 1", issue, course) == null) throw Problem.notFound();
     }
 }

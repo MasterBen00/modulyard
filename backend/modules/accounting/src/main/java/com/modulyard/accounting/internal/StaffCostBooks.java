@@ -29,7 +29,7 @@ class StaffCostBooks implements StaffCosts {
 
     @Override
     public boolean ready() {
-        return db.fetchOne("SELECT 1 FROM accounting.settings s JOIN platform.company c ON c.id = s.company_id WHERE NOT 'accounting' = ANY(c.modules_off)") != null;
+        return db.fetchOne("SELECT 1 FROM accounting.settings s JOIN platform.company c ON c.id = s.company_id WHERE NOT 'accounting' = ANY(c.modules_off) LIMIT 1") != null;
     }
 
     @Override
@@ -67,7 +67,7 @@ class StaffCostBooks implements StaffCosts {
     @Override
     public void paid(String type, UUID id, String number, LocalDate on, UUID from, boolean cash) {
         var bank = from != null ? from : (cash ? ledger.find("CASH") : Optional.<UUID>empty()).or(() -> ledger.find("BANK")).orElseThrow(() -> Problem.invalidField("bankId", "Choose a cash or bank account."));
-        if (db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL", bank) == null) throw Problem.invalidField("bankId", "Choose a cash or bank account.");
+        if (db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL LIMIT 1", bank) == null) throw Problem.invalidField("bankId", "Choose a cash or bank account.");
         var amount = owed(type, id);
         if (amount.signum() <= 0) return;
         ledger.post(new Ledger.Posting(on, "CASH", "Paid back: " + number, new Ledger.Source(type, id, number), List.of(Ledger.Line.of(owedTo(), amount), Ledger.Line.of(bank, amount.negate())), List.of()));

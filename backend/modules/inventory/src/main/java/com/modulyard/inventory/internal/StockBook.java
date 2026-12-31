@@ -278,7 +278,7 @@ public class StockBook {
         if (first) {
             // Goods were counted before the books began. From here on both always agree.
             var before = db.fetchSingle("SELECT coalesce(sum(value), 0) FROM inventory.item_value").get(0, BigDecimal.class).subtract(stock);
-            ledger.post(new Ledger.Posting(work.date, "OPENING", "Stock that was already here", null, List.of(Ledger.Line.of(account, before), Ledger.Line.of(ledger.account("OPENING"), before.negate())), List.of()));
+            ledger.post(new Ledger.Posting(work.date, "STOCK", "Stock that was already here", null, List.of(Ledger.Line.of(account, before), Ledger.Line.of(ledger.account("OPENING"), before.negate())), List.of()));
         }
         lines.add(Ledger.Line.of(account, stock));
         if (lines.stream().allMatch(l -> l.amount().signum() == 0)) return;

@@ -42,7 +42,7 @@ class Starter {
         int n = 0, place = 0;
         for (var k : KINDS) {
             place++;
-            if (db.fetchOne("SELECT 1 FROM fieldservice.kind WHERE lower(name) = lower(?) AND archived_at IS NULL", k.name()) != null) continue;
+            if (db.fetchOne("SELECT 1 FROM fieldservice.kind WHERE lower(name) = lower(?) AND archived_at IS NULL LIMIT 1", k.name()) != null) continue;
             List<Map<String, Object>> checks = k.checks().stream().map(c -> c.startsWith("!") ? with("text", c.substring(1), "must", true) : with("text", c, "must", false)).toList();
             records.create(KIND, with("name", k.name(), "minutes", k.minutes(), "skills", k.skills(), "about", k.about(), "price", 0, "open", true, "place", place, "checks", checks));
             n++;

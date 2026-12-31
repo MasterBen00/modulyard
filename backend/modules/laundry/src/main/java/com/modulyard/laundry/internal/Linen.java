@@ -61,7 +61,7 @@ class Linen {
         var day = c.onDate();
         if (day == null || day.isBefore(contract.date("startsOn")) || day.isAfter(store.today()) || contract.date("endsOn") != null && day.isAfter(contract.date("endsOn")))
             throw Problem.invalidField("onDate", "Choose a past or current day within the contract.");
-        if (db.fetchOne("SELECT 1 FROM laundry.linen_month WHERE contract_id = ?::uuid AND month = ?::date", contract.id(), day.withDayOfMonth(1)) != null)
+        if (db.fetchOne("SELECT 1 FROM laundry.linen_month WHERE contract_id = ?::uuid AND month = ?::date LIMIT 1", contract.id(), day.withDayOfMonth(1)) != null)
             throw Problem.conflict("This month has been billed.");
         if (db.fetchOne("SELECT 1 FROM laundry.linen WHERE contract_id = ?::uuid AND on_date >= ?::date LIMIT 1", contract.id(), day) != null)
             throw Problem.invalidField("onDate", "Enter deliveries in date order, once a day.");

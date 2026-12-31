@@ -322,7 +322,7 @@ class Tickets {
     }
 
     private void ask(Rec ticket) {
-        if (ticket.get("requesterEmail") == null || db.fetchOne("SELECT 1 FROM helpdesk.survey WHERE ticket_id = ?::uuid", ticket.id()) != null) return;
+        if (ticket.get("requesterEmail") == null || db.fetchOne("SELECT 1 FROM helpdesk.survey WHERE ticket_id = ?::uuid LIMIT 1", ticket.id()) != null) return;
         if (outgoing.automatic(ticket.id(), "We marked your request as solved. How did we do? Tell us on the page of your request. If something is still wrong, write to us there.")) addSurvey(ticket);
     }
 
