@@ -80,11 +80,11 @@ const tryStart = `curl -fLO ${new URL('/try.yaml', Astro.site ?? 'https://moduly
     <div class="section-heading">
       <div><h2 id="video-heading">Watch it in 78 seconds</h2><p>From a quote to a paid invoice, then a sale at the till, an online store, a hotel, and a delivery round. No sound needed.</p></div>
     </div>
-    <video class="home-video" controls muted playsinline preload="none" poster="/video/poster.webp" width="1600" height="900" aria-describedby="video-text">
+    <video class="site-video" controls muted playsinline preload="none" poster="/video/poster.webp" width="1600" height="900" aria-describedby="video-text">
       <source src="/video/modulyard.mp4" type="video/mp4" />
       <a href="/video/modulyard.mp4">Download the video</a>
     </video>
-    <details class="home-video-text">
+    <details class="site-video-text">
       <summary>What the video shows</summary>
       <p id="video-text">Someone writes a quote for six candles. The customer accepts, and the order is made from the quote. The goods are delivered from stock, the invoice is made from the order and posted, and the payment is recorded, so the invoice is settled. Then a candle is sold at the till for cash, with the change worked out. After that come the online store, a guest who checks in at the hotel, the map of the drivers’ routes, the money dashboard, and three screens on a phone. All of it is sample data.</p>
     </details>
@@ -233,10 +233,6 @@ const tryStart = `curl -fLO ${new URL('/try.yaml', Astro.site ?? 'https://moduly
   .home-module-group a :global(svg) { flex: none; color: var(--color-brand); }
   .home-module-trades { grid-column: 1 / -1; }
   .home-module-trades ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0 1.5rem; }
-  .home-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--color-line); border-radius: 12px; background: #091224; }
-  .home-video-text { margin-top: .8rem; max-width: 70ch; }
-  .home-video-text summary { cursor: pointer; }
-  .home-video-text p { margin-top: .5rem; }
   .home-tour { border-block: 1px solid var(--color-rule); background: var(--color-soft); }
   .home-tour-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1.4rem; }
   .home-tour-image { display: block; overflow: hidden; margin-bottom: .8rem; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-panel); }
