@@ -227,6 +227,11 @@ class HotelTest extends IntegrationTest {
         assertThat(visitor.post(open, two).ok().body().get("stays")).hasSize(2);
         assertThat(visitor.post(open, wish).status()).as("both double rooms are gone").isIn(409, 422);
 
+        // Somebody else types the address of the first guest.
+        var stranger = with("arrival", day(20), "departure", day(21), "rooms", List.of(with("type", h.twin, "plan", h.plan, "adults", 1)), "name", "Some Stranger", "email", address, "agreed", true);
+        var other = visitor.post(open, stranger).ok().body().get("stays").get(0).asString().replaceAll(".*/", "");
+        assertThat(visitor.get(open + "/stay/" + other).ok().body().toString()).contains("Some Stranger").doesNotContain("Bo Guest");
+
         var key = booked.get("stays").get(0).asString().replaceAll(".*/", "");
         var stay = open + "/stay/" + key;
         visitor.get(open + "/stay/" + UUID.randomUUID()).is(404);

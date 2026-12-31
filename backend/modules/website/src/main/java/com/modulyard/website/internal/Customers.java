@@ -79,6 +79,16 @@ class Customers {
         return known == null || known.blocked() ? null : known.id();
     }
 
+    /**
+     * Whether the papers of this order may be opened. Anybody can order with the email address of somebody else, and an invoice shows
+     * the name and address we already had. So the customer has to sign in, unless we knew nothing before this order.
+     */
+    boolean theirs(Customer customer, com.modulyard.platform.records.Rec order) {
+        var contact = order.link("contactId");
+        return contact != null && contact.equals(contact(customer))
+                || db.fetchOne("SELECT 1 FROM contacts.contact c JOIN website.store_order o ON o.contact_id = c.id WHERE o.id = ?::uuid AND c.created_at >= o.created_at", order.id()) != null;
+    }
+
     private record Known(UUID id, boolean blocked, boolean customer) {}
 
     private Known known(String email) {

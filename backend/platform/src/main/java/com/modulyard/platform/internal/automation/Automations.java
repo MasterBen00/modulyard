@@ -98,6 +98,11 @@ class Automations implements Daily {
 
     static final String RULE = "SELECT id, name, record_type, starts_when, conditions::text, action, settings::text, once, works_as, revision FROM platform.automation";
 
+    /** What a program asked for with its key ends with the key, and with the rights of the key. */
+    private static final String KEY_WORKS = " " + """
+             AND (a.api_key_id IS NULL OR EXISTS (SELECT 1 FROM platform.api_key k JOIN platform.role_permission p ON p.role_id = k.role_id
+              WHERE k.id = a.api_key_id AND (k.expires_at IS NULL OR k.expires_at > now()) AND p.permission = a.record_type || '.view' AND p.scope = 'ALL'))""";
+
     Rule rule(org.jooq.Record r) {
         return new Rule(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class),
                 List.of(json.readValue(r.get(4, String.class), Condition[].class)), r.get(5, String.class), json.readValue(r.get(6, String.class), Settings.class), r.get(7, Boolean.class), r.get(8, UUID.class), r.get("revision", Integer.class));
@@ -148,7 +153,7 @@ class Automations implements Daily {
     private static UUID keyOf(String text) { return UUID.nameUUIDFromBytes(text.getBytes(StandardCharsets.UTF_8)); }
 
     private Rule active(UUID id, int revision) {
-        return transaction.execute(s -> db.fetchOptional(RULE + " WHERE id = ?::uuid AND active AND revision = ?", id, Math.max(1, revision))
+        return transaction.execute(s -> db.fetchOptional(RULE + " a WHERE id = ?::uuid AND active AND revision = ?" + KEY_WORKS, id, Math.max(1, revision))
                 .map(this::rule).orElse(null));
     }
 
@@ -332,7 +337,8 @@ class Automations implements Daily {
             var w = transaction.execute(s -> db.fetchOptional("""
                     UPDATE platform.automation_run r SET attempts = r.attempts + 1 FROM platform.automation a
                      WHERE r.id = ?::uuid AND r.status = 'waiting' AND a.id = r.automation_id AND a.action = 'WEBHOOK'
-                       AND a.revision = r.revision AND a.active
+                       AND a.revision = r.revision AND a.active""" + KEY_WORKS + """
+
                     RETURNING a.id, a.name, a.works_as, a.settings ->> 'address', a.secret, r.message::text, r.attempts""", run)
                     .map(r -> new Waiting(r.get(0, UUID.class), r.get(1, String.class), r.get(2, UUID.class), r.get(3, String.class), r.get(4, byte[].class), r.get(5, String.class), r.get(6, Integer.class))).orElse(null));
             if (w == null) return;

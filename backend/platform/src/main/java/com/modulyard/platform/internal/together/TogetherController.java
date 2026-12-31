@@ -3,6 +3,7 @@ package com.modulyard.platform.internal.together;
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.Notifications;
 import com.modulyard.platform.Problem;
+import com.modulyard.platform.internal.ActorLookup;
 import com.modulyard.platform.records.Records;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -36,9 +37,11 @@ class TogetherController {
     private final Records records;
     private final Notifications notifications;
     private final TogetherWork together;
+    private final ActorLookup actors;
 
-    TogetherController(DSLContext db, Records records, Notifications notifications, TogetherWork together) {
+    TogetherController(DSLContext db, Records records, Notifications notifications, TogetherWork together, ActorLookup actors) {
         this.together = together;
+        this.actors = actors;
         this.db = db;
         this.records = records;
         this.notifications = notifications;
@@ -103,12 +106,26 @@ class TogetherController {
     @GetMapping("/api/my-tasks")
     @Transactional(readOnly = true)
     public List<Task> myTasks() {
-        return db.resultQuery(TASKS + "t.assignee_id = ?::uuid AND t.done_at IS NULL ORDER BY t.due_on NULLS LAST, t.id LIMIT 200", me()).fetch(TogetherController::task);
+        return db.resultQuery(TASKS + "t.assignee_id = ?::uuid AND t.done_at IS NULL ORDER BY t.due_on NULLS LAST, t.id LIMIT 200", me())
+                .fetch(TogetherController::task).stream().filter(this::canSeeTask).toList();
+    }
+
+    private boolean canSeeTask(Task task) {
+        try {
+            records.get(task.recordType(), task.recordId());
+            return true;
+        } catch (Problem e) {
+            if (e.status() == 403 || e.status() == 404) return false;
+            throw e;
+        }
     }
 
     @PostMapping("/api/records/{type}/{id}/tasks")
-    @Transactional
     public void addTask(@PathVariable String type, @PathVariable UUID id, @RequestBody NewTask body) {
+        if (body.assigneeId() != null && !body.assigneeId().equals(me())) {
+            records.get(type, id);
+            actors.checkAssignee(records, type, id, body.assigneeId());
+        }
         together.task(type, id, body.title(), body.assigneeId(), body.dueOn());
     }
 

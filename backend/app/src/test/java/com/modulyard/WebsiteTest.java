@@ -338,6 +338,21 @@ class WebsiteTest extends IntegrationTest {
         s.see(path + "/paper/" + java.util.UUID.randomUUID()).is(404);
         d.books.check();
 
+        // Somebody else orders with the same email address. The invoice has the name and address of the first customer.
+        var stranger = d.shopper().takes(item, 1).says(email);
+        var theirs = stranger.done("TEST");
+        stranger.press(theirs + "/pay", "result", "paid").is(303);
+        var second = everything().sql("SELECT id::text FROM website.store_order WHERE company_id = ? AND id <> ?::uuid").param(d.owner.companyId()).param(id).query(String.class).single();
+        d.act(ORDER, second, "sent").ok();
+        run("website.bill");
+        var bill = everything().sql("SELECT l.document_id::text FROM accounting.order_link l JOIN website.store_order o ON o.order_id = l.order_id WHERE o.id = ?::uuid AND l.way = 'BILLED' LIMIT 1").param(second).query(String.class).single();
+        assertThat(stranger.see(theirs).is(200).text()).contains("Sign in with your email address").doesNotContain("/paper/");
+        stranger.see(theirs + "/paper/" + bill).is(404);
+        stranger.press("/account", "email", email).is(200);
+        stranger.press("/account/enter", "token", WebsiteFill.token(email)).is(303);
+        assertThat(stranger.see(theirs).is(200).text()).contains("/paper/" + bill);
+        stranger.see(theirs + "/paper/" + bill).is(503);
+
         var line = page.text().replaceAll("(?s).*name=\"r([0-9a-f-]{36})\".*", "$1");
         s.press(path + "/return", "r" + line, 3, "reason", "BROKEN").is(422);
         assertThat(s.follow(s.press(path + "/return", "r" + line, 1, "reason", "BROKEN", "note", "It rattles")).plain()).contains("We know that you want to send something back");

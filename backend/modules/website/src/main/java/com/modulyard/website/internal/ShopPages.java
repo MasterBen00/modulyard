@@ -463,7 +463,7 @@ class ShopPages {
 
     // ---- an order
 
-    Html order(Site site, List<Market.Part> parts, Rec o, List<OrderDesk.Bought> lines, List<StoreOrders.Invoice> invoices, boolean canReturn, boolean returning, Wrong wrong, String good, Extras.Given given) {
+    Html order(Site site, List<Market.Part> parts, Rec o, List<OrderDesk.Bought> lines, List<StoreOrders.Invoice> invoices, boolean theirs, boolean canReturn, boolean returning, Wrong wrong, String good, Extras.Given given) {
         var company = companies.get();
         var base = site.base() + "/order/" + o.text("code");
         boolean ended = List.of("CANCELLED", "EXPIRED").contains(o.text("state")), collect = o.yes("collect");
@@ -497,7 +497,7 @@ class ShopPages {
                 <dl class="facts"><div><dt>For</dt><dd>{}</dd></div>{}{}{}<div><dt>Payment</dt><dd>{}</dd></div>{}</dl>{}<form method="post" action="{}/again"><button class="linkish">Order the same again</button></form>{}</div>""",
                 o.text("number"), say, track, wrong.fields().isEmpty() || canReturn ? Html.NONE : wrong.top(), Html.join(extras(base, given), parts(site, base, parts)), rows, o.get("giftAmount") == null ? Html.NONE : Html.of("<tr><td colspan=\"2\">Paid with a gift card</td><td class=\"right\">-{}</td></tr>", shop.money(o.number("giftAmount"))), o.get("giftAmount") == null ? "Total" : "Paid in another way", shop.money(o.number("total")), o.text("how") == null ? Html.NONE : how(o.text("how").lines().toList()), o.text("name"),
                 Html.when(o.text("reference"), "<div><dt>Your order number</dt><dd>{}</dd></div>"), Html.when(o.text("address"), "<div><dt>Goes to</dt><dd>{}</dd></div>"), Html.when(o.text("way"), "<div><dt>{}</dt><dd>{}</dd></div>", collect ? "Collect at" : "Delivery", o.text("way") + (o.get("collectAt") == null ? "" : ", " + company.moment((java.time.OffsetDateTime) o.get("collectAt")))), PAY.get(o.text("pay")),
-                invoices.isEmpty() ? Html.NONE : Html.of("<div><dt>Papers</dt><dd>{}</dd></div>", invoices.stream().map(i -> Html.of("<a href=\"{}/paper/{}\">{} {}</a><br>", base, i.id(), i.kind().equals("CREDIT") ? "Credit note" : "Invoice", i.number())).toList()),
+                invoices.isEmpty() ? Html.NONE : !theirs ? Html.of("<div><dt>Papers</dt><dd><a href=\"{}/account\">Sign in with your email address</a> to open the invoice.</dd></div>", site.base()) : Html.of("<div><dt>Papers</dt><dd>{}</dd></div>", invoices.stream().map(i -> Html.of("<a href=\"{}/paper/{}\">{} {}</a><br>", base, i.id(), i.kind().equals("CREDIT") ? "Credit note" : "Invoice", i.number())).toList()),
                 back, base, StoreOrders.canCancel(o) && o.get("paidOn") == null ? Html.of("<form method=\"post\" action=\"{}/cancel\"><button class=\"linkish\">Cancel this order</button></form>", base) : Html.NONE);
     }
 

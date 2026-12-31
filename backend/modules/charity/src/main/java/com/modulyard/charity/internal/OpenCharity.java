@@ -115,6 +115,11 @@ class OpenCharity {
         return db.fetchOptional("SELECT id FROM charity." + table + " WHERE key = ?::uuid AND archived_at IS NULL", key).orElseThrow(Problem::notFound).get(0, UUID.class);
     }
 
+    private UUID giftBy(String key) {
+        if (key == null || !key.matches("[0-9a-f-]{36}")) throw Problem.notFound();
+        return db.fetchOptional("SELECT id FROM charity.gift WHERE (key = ?::uuid OR receipt_key = ?::uuid) AND archived_at IS NULL", key, key).orElseThrow(Problem::notFound).get(0, UUID.class);
+    }
+
     // ---- giving
 
     private Giving giving(Rec appeal) {
@@ -189,7 +194,7 @@ class OpenCharity {
             boolean tax = g.tax() && settings.get().taxPercent() != null;
             if (tax && Visitors.text(g.address(), 500).length() < 5) throw Problem.invalidField("address", "The tax office needs your address.");
             var contact = visitors.customer(g.name(), g.email(), g.phone(), "gave online");
-            if (tax) gifts.declare(contact, Visitors.text(g.address(), 500));
+            boolean moved = tax && gifts.declare(contact, Visitors.text(g.address(), 500));
             var like = new Gifts.New(contact, "MONEY", g.amount(), null, "ONLINE", a == null ? null : a.link("fundId"), a == null ? null : a.id(), page == null ? null : page.id(), null, null, null, g.anonymous(), Visitors.text(g.inMemory(), 200), Visitors.text(g.message(), 1000), tax, null, !card, null, null);
             Rec gift;
             if (regular) {
@@ -197,6 +202,7 @@ class OpenCharity {
                 gift = promises.due(p, "ONLINE", !card, like);
                 if (!card) letters.promised(gifts.get(PROMISE, p.id()), gifts.giver(contact));
             } else gift = gifts.expect(like);
+            if (moved) gifts.set(GIFT, gift.id(), with("note", "Another address was typed in the form. Ask the giver before you change it: " + Visitors.text(g.address(), 500)), "came with another address");
             if (!card) letters.expected(gift, gifts.giver(contact));
             return new Key(db.fetchSingle("SELECT key FROM charity.gift WHERE id = ?::uuid", gift.id()).get(0).toString());
         });
@@ -204,11 +210,13 @@ class OpenCharity {
     @GetMapping("/gift/{key}")
     ResponseEntity<Gift> gift(@PathVariable UUID company, @PathVariable String key, HttpServletRequest request) {
         return answer(company, request, () -> {
-            var g = gifts.get(GIFT, byKey("gift", key));
+            var g = gifts.get(GIFT, giftBy(key));
+            // Who only filled in the form does not see what we know about the person with this email address.
+            boolean mailed = db.fetchOne("SELECT 1 FROM charity.gift WHERE receipt_key = ?::uuid", key) != null;
             var giver = gifts.giver(g.link("contactId"));
             var c = companies.get();
             boolean waits = g.is("state", "EXPECTED");
-            return new Gift(c.name(), c.printDetails(), currency(), g.text("number"), g.date("date"), g.text("name"), giver.text("address"), g.number("amount"), g.text("state"), g.text("kind"), g.text("what"), name("appeal", g.link("appealId")), name("fund", g.link("fundId")), g.text("inMemory"),
+            return new Gift(c.name(), c.printDetails(), currency(), g.text("number"), g.date("date"), mailed ? g.text("name") : null, mailed ? giver.text("address") : null, g.number("amount"), g.text("state"), g.text("kind"), g.text("what"), name("appeal", g.link("appealId")), name("fund", g.link("fundId")), g.text("inMemory"),
                     g.link("promiseId") == null ? null : db.fetchSingle("SELECT every FROM charity.promise WHERE id = ?::uuid", g.link("promiseId")).get(0, String.class), gifts.canPay(g), waits && gifts.paying(g), waits && gifts.asked(g), waits ? settings.get().howToPay() : null, waits ? g.text("trouble") : null);
         });
     }
@@ -217,7 +225,7 @@ class OpenCharity {
     ResponseEntity<Go> pay(@PathVariable UUID company, @PathVariable String key, HttpServletRequest request) {
         throttle.use("charity pay", request.getRemoteAddr(), 40);
         // The service is asked outside the transaction, as it can take a while.
-        var ask = work(company, request, () -> gifts.page(gifts.lock(GIFT, byKey("gift", key))));
+        var ask = work(company, request, () -> gifts.page(gifts.lock(GIFT, giftBy(key))));
         try (var ignored = Actor.enter(Actor.system(company))) { return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Go(online.start(ask))); }
     }
 
@@ -228,7 +236,7 @@ class OpenCharity {
         return answer(company, request, () -> {
             var g = gifts.get(GIVER, byKey("giver", key));
             var contact = g.link("contactId");
-            return new Giver(companies.get().name(), companies.get().printDetails(), currency(), g.text("name"), g.text("address"), db.resultQuery("SELECT g.number, g.date, g.amount, g.kind, g.what, a.name, g.key FROM charity.gift g LEFT JOIN charity.appeal a ON a.id = g.appeal_id WHERE g.contact_id = ?::uuid AND g.state = 'RECEIVED' AND g.archived_at IS NULL ORDER BY g.date DESC, g.id DESC LIMIT 1000", contact)
+            return new Giver(companies.get().name(), companies.get().printDetails(), currency(), g.text("name"), g.text("address"), db.resultQuery("SELECT g.number, g.date, g.amount, g.kind, g.what, a.name, g.receipt_key FROM charity.gift g LEFT JOIN charity.appeal a ON a.id = g.appeal_id WHERE g.contact_id = ?::uuid AND g.state = 'RECEIVED' AND g.archived_at IS NULL ORDER BY g.date DESC, g.id DESC LIMIT 1000", contact)
                     .fetch(r -> new Mine(r.get(0, String.class), r.get(1, LocalDate.class), r.get(2, BigDecimal.class), r.get(3, String.class), r.get(4, String.class), r.get(5, String.class), r.get(6).toString())),
                     db.resultQuery("SELECT p.id, p.amount, p.every, p.state, p.next_on, p.pay_by, a.name, p.trouble FROM charity.promise p LEFT JOIN charity.appeal a ON a.id = p.appeal_id WHERE p.contact_id = ?::uuid AND p.state IN ('ACTIVE', 'PAUSED') AND p.archived_at IS NULL ORDER BY p.id", contact)
                             .fetch(r -> new Promise(r.get(0, UUID.class), r.get(1, BigDecimal.class), r.get(2, String.class), r.get(3, String.class), r.get(4, LocalDate.class), r.get(5, String.class), r.get(6, String.class), r.get(7) == null ? null : "PAUSED".equals(r.get(3)) ? "Your card was not accepted." : null)),

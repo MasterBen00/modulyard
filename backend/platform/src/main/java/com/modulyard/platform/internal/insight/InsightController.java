@@ -89,14 +89,7 @@ class InsightController {
         if (assignment.dueOn() == null) throw Problem.invalidField("dueOn", "Choose a due date.");
         var active = careful.read(() -> watch.find().apply(companies.get().today()).stream().anyMatch(finding -> id.equals(finding.recordId())));
         if (!active) throw Problem.conflict("This exception is no longer in the queue. Refresh to see what changed.");
-        var recipient = actors.actor(assignment.assigneeId(), actor.requireCompany(), null);
-        try (var ignored = Actor.enter(recipient)) {
-            if (recipient.companyId() == null) throw Problem.notFound();
-            records.get(watch.recordType(), id);
-        } catch (Problem problem) {
-            if (problem.status() != 403 && problem.status() != 404) throw problem;
-            throw Problem.invalidField("assigneeId", "Choose someone who can open this record.");
-        }
+        actors.checkAssignee(records, watch.recordType(), id, assignment.assigneeId());
         together.followUp(watch.recordType(), id, key, watch.title(), assignment.assigneeId(), assignment.dueOn());
     }
 

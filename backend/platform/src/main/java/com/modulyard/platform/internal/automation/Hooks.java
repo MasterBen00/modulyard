@@ -3,9 +3,11 @@ package com.modulyard.platform.internal.automation;
 import com.modulyard.platform.Actor;
 import com.modulyard.platform.History;
 import com.modulyard.platform.Problem;
+import com.modulyard.platform.internal.access.Secrets;
 import com.modulyard.platform.internal.automation.AutomationController.Asked;
 import com.modulyard.platform.internal.automation.AutomationController.Saved;
 import com.modulyard.platform.internal.automation.Automations.Settings;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,11 +43,15 @@ class Hooks {
     /** @return its number and the key that signs its messages, which is shown only now */
     @PostMapping
     @Transactional
-    public Saved start(@RequestBody Wish wish) {
+    public Saved start(@RequestBody Wish wish, HttpServletRequest request) {
         byKey();
         if ("DAILY".equals(wish.when())) throw Problem.invalidField("when", "Use CREATED, CHANGED or SAVED.");
         var name = wish.name() == null || wish.name().isBlank() ? "Another program" : wish.name().strip();
-        return automations.insert(new Asked(name.substring(0, Math.min(120, name.length())), wish.type(), wish.when(), List.of(), "WEBHOOK", new Settings(null, null, null, null, null, null, null, null, wish.address(), Automations.HOOK), false, true));
+        var saved = automations.insert(new Asked(name.substring(0, Math.min(120, name.length())), wish.type(), wish.when(), List.of(), "WEBHOOK", new Settings(null, null, null, null, null, null, null, null, wish.address(), Automations.HOOK), false, true));
+        // Without its key the hook stops, see Automations.
+        db.execute("UPDATE platform.automation SET api_key_id = (SELECT id FROM platform.api_key WHERE token_hash = ?) WHERE id = ?::uuid",
+                Secrets.hash(request.getHeader("Authorization").substring("Bearer mk_".length())), saved.id());
+        return saved;
     }
 
     /** Only one that a key of the same person made. */

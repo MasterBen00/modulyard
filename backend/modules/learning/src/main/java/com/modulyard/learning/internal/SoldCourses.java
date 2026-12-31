@@ -239,7 +239,7 @@ class SoldCourses implements Jobs.Handler<ItemsPaid>, Daily {
     private Places places(UUID id) {
         var p = db.fetchSingle("SELECT o.name, o.days, p.places, o.id FROM learning.purchase p JOIN learning.offer o ON o.id = p.offer_id WHERE p.id = ?::uuid", id);
         return new Places(companies.get().name(), p.get(0, String.class), db.fetch("SELECT c.name FROM learning.offer_course x JOIN learning.course c ON c.id = x.course_id WHERE x.parent_id = ?::uuid ORDER BY x.position", p.get(3)).getValues(0, String.class), p.get(1, Integer.class), p.get(2, Integer.class),
-                db.fetch("SELECT c.name FROM learning.seat s JOIN contacts.contact c ON c.id = s.contact_id WHERE s.purchase_id = ?::uuid ORDER BY s.created_at, s.id", id).map(r -> new Taken(r.get(0, String.class))));
+                db.fetch("SELECT coalesce(s.name, c.name) FROM learning.seat s JOIN contacts.contact c ON c.id = s.contact_id WHERE s.purchase_id = ?::uuid ORDER BY s.created_at, s.id", id).map(r -> new Taken(r.get(0, String.class))));
     }
 
     Places give(String token, Give wish) {
@@ -253,7 +253,7 @@ class SoldCourses implements Jobs.Handler<ItemsPaid>, Daily {
         var p = places(id);
         if (p.taken().size() >= p.places()) throw Problem.conflict("All places are taken.");
         var contact = open.contact(name, email);
-        if (db.execute("INSERT INTO learning.seat (company_id, purchase_id, contact_id) VALUES (?::uuid, ?::uuid, ?::uuid) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), id, contact) == 0) throw Problem.invalidField("email", "This person has a place already.");
+        if (db.execute("INSERT INTO learning.seat (company_id, purchase_id, contact_id, name) VALUES (?::uuid, ?::uuid, ?::uuid, ?) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), id, contact, name) == 0) throw Problem.invalidField("email", "This person has a place already.");
         settle(id);
         return places(id);
     }

@@ -47,7 +47,10 @@ class Letters {
     String give() { return page("give", null); }
     String appeal(UUID id) { return page("give", id); }
     String fundraiser(Rec f) { return page("give", f.link("appealId")) + "?for=" + f.id(); }
-    String gift(Rec g) { return page("gift", key("gift", g.id())); }
+    /** With the name and the address of the giver, so this link is only for their mail and for people who sign in. */
+    String gift(Rec g) { return page("gift", db.fetchSingle("SELECT receipt_key FROM charity.gift WHERE id = ?::uuid", g.id()).get(0)); }
+    /** For the browser that gives. It shows the gift and not who the giver is. */
+    String paying(Rec g) { return page("gift", key("gift", g.id())); }
     String giver(Rec g) { return page("giving", key("giver", g.id())); }
     String shifts() { return page("helping", null); }
     String volunteer(UUID id) { return page("helping", key("volunteer", id)); }
