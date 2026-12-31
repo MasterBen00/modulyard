@@ -29,20 +29,20 @@ public class RecordController {
     record TypeView(String key, String title, String pluralTitle, String icon, String nameField, String sort, List<Field> fields,
             boolean canCreate, boolean canEdit, boolean canArchive, boolean canExport, List<FormLayouts.Place> layout) {}
     public record ActionView(String key, String title, boolean confirm) {}
-    public record One(Rec record, String lockReason, List<ActionView> actions) {}
+    public record One(Rec record, String lockReason, List<ActionView> actions, boolean canEdit, boolean canArchive) {}
     record Change(int version, Map<String, Object> values) {}
     record Bulk(List<UUID> ids, Map<String, Object> values, Boolean archived) {}
     public record Option(UUID id, String label) {}
     public record Moment(String kind, String title, String text, String person, OffsetDateTime at, String link) {}
     record Event(String action, JsonNode changes, String person, OffsetDateTime at) {}
 
-    private final Records records;
+    private final RecordStore records;
     private final Types types;
     private final FormLayouts layouts;
     private final DSLContext db;
     private final tools.jackson.databind.json.JsonMapper json;
 
-    RecordController(Records records, Types types, FormLayouts layouts, DSLContext db, tools.jackson.databind.json.JsonMapper json) {
+    RecordController(RecordStore records, Types types, FormLayouts layouts, DSLContext db, tools.jackson.databind.json.JsonMapper json) {
         this.records = records;
         this.types = types;
         this.layouts = layouts;
@@ -108,11 +108,12 @@ public class RecordController {
     public One get(@PathVariable String type, @PathVariable UUID id) {
         var record = records.get(type, id);
         var found = types.get(type);
-        return new One(record, found.lockReason(record).orElse(null), record.archived() ? List.of() : available(found, record));
+        return new One(record, found.lockReason(record).orElse(null), record.archived() ? List.of() : available(found, record), records.reaches(type, id, ".edit"), records.reaches(type, id, ".archive"));
     }
 
-    private static List<ActionView> available(RecordType type, Rec record) {
+    private List<ActionView> available(RecordType type, Rec record) {
         return type.actions().stream().filter(a -> Actor.current().can(a.permission()) && a.available().test(record))
+                .filter(a -> records.mayAct(type.key(), record.id(), a))
                 .map(a -> new ActionView(a.key(), a.title(), a.confirm())).toList();
     }
 

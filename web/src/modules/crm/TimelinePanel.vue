@@ -14,7 +14,7 @@ import { useRefresh } from './refresh'
 
 /** Everything that happened with a lead or deal, and what is planned. */
 const props = defineProps<{ type: RecordType; record: Rec }>()
-interface Moment { kind: string; title: string | null; text: string | null; person: string | null; at: string; date: string | null; time: string | null; minutes: number | null; place: string | null; done: boolean; activity: string | null; task: string | null }
+interface Moment { kind: string; title: string | null; text: string | null; person: string | null; at: string; date: string | null; time: string | null; minutes: number | null; place: string | null; done: boolean; activity: string | null; task: string | null; mayFinish: boolean }
 const refresh = useRefresh()
 const { data, error } = useQuery({ queryKey: computed(() => ['crm', 'timeline', props.record.id, props.record.version]), queryFn: () => get<{ planned: Moment[]; past: Moment[]; more: boolean }>(`/api/m/crm/timeline/${props.type.key}/${props.record.id}`) })
 const kinds: Record<string, { title: string; icon: string }> = {
@@ -91,7 +91,7 @@ const late = (m: Moment) => !m.done && !!m.date && m.date < today()
               <p v-if="m.text" class="line-clamp-6 whitespace-pre-wrap break-words">{{ m.text }}</p>
               <p class="break-words text-quiet"><span :class="late(m) && 'text-bad'">{{ when(m) }}</span><template v-if="m.place">, {{ m.place }}</template><template v-if="m.person">, {{ m.person }}</template></p>
             </div>
-            <UButton v-if="!m.done && (m.task || can('crm.activity.edit'))" size="sm" color="neutral" variant="outline" :aria-label="`Done: ${m.title}`" @click="finish(m)">Done</UButton>
+            <UButton v-if="!m.done && (m.task || m.mayFinish)" size="sm" color="neutral" variant="outline" :aria-label="`Done: ${m.title}`" @click="finish(m)">Done</UButton>
           </li>
         </ul>
       </template>

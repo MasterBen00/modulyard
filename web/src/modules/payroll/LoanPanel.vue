@@ -12,7 +12,7 @@ import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
 import { SALARY, useRefresh } from './payroll'
 
-interface Entry { date: string; runId: string | null; runName: string | null; amount: string; balance: string }
+interface Entry { date: string; run: string | null; runName: string | null; amount: string; balance: string }
 const props = defineProps<{ type: RecordType; record: Rec }>()
 const refresh = useRefresh()
 const base = `/api/payroll/loans/${props.record.id}`
@@ -50,7 +50,7 @@ async function send() {
     </div>
     <p v-if="entries && !entries.length" class="mt-3 text-quiet">Nothing was paid back yet.</p>
     <ul v-else-if="entries" class="mt-3 divide-y divide-line">
-      <li v-for="(e, i) in entries" :key="i" class="py-2 last:pb-0"><span class="flex justify-between gap-3"><RouterLink v-if="e.runId" :to="`/r/payroll.run/${e.runId}`" class="link min-w-0 break-words">{{ e.runName }}</RouterLink><span v-else>Paid back</span><span class="shrink-0 font-medium tabular-nums">{{ formatMoney(e.amount) }}</span></span><span class="block text-quiet tabular-nums">{{ formatDate(e.date) }}, {{ formatMoney(e.balance) }} still owed</span></li>
+      <li v-for="(e, i) in entries" :key="i" class="py-2 last:pb-0"><span class="flex justify-between gap-3"><RouterLink v-if="e.run" :to="`/r/payroll.run/${e.run}`" class="link min-w-0 break-words">{{ e.runName }}</RouterLink><span v-else>Paid back</span><span class="shrink-0 font-medium tabular-nums">{{ formatMoney(e.amount) }}</span></span><span class="block text-quiet tabular-nums">{{ formatDate(e.date) }}, {{ formatMoney(e.balance) }} still owed</span></li>
     </ul>
   </section>
   <ModalDialog v-if="dialog" :title="dialog === 'out' ? 'Pay out' : 'Money comes back'" @close="dialog = null">

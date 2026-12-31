@@ -57,7 +57,7 @@ class DealQuotes {
             var order = Actor.current().can(ORDER + ".view") && q.is("state", "ACCEPTED") ? all.find(ORDER, Records.Query.all().where("quoteId", "is", q.id())).rows().stream().findFirst().orElse(null) : null;
             return new Quote(q.id(), q.text("number"), q.text("title"), q.text("state"), q.number("total"), order == null ? null : order.id(), order == null ? null : order.text("number"));
         }).toList();
-        return new View(true, deal.is("state", "OPEN") && !deal.archived() && Actor.current().can(QUOTE + ".create"), quotes);
+        return new View(true, deal.is("state", "OPEN") && !deal.archived() && Actor.current().can(QUOTE + ".create") && all.reaches(DEAL, id, ".edit"), quotes);
     }
 
     /** A draft with the customer and one line for what the deal is about, so nothing is typed twice. */

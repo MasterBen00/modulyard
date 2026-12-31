@@ -222,7 +222,7 @@ class Docks implements Daily {
         @PostMapping("/api/inventory/docks/{visit}/load")
         @Transactional
         public Load load(@PathVariable UUID visit, @RequestBody Load load) {
-            Actor.current().require(VISIT + ".edit");
+            records.need(VISIT, visit, ".edit");
             var record = records.lock(VISIT, visit);
             if (!record.is("state", "WORKING")) throw Problem.conflict("Goods can be ticked while the vehicle stands at the door. Press Begin first.");
             if (db.execute("UPDATE inventory.dock_load SET loaded = ? WHERE parent_id = ?::uuid AND delivery_id = ?::uuid", load.loaded(), visit, load.delivery()) == 0) throw Problem.notFound();

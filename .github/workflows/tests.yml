@@ -54,6 +54,20 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  # Whether every screen expects what the server really answers.
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25, cache: maven }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: ./mvnw -B -q verify -Dtest=WebAnswersTest -Dsurefire.failIfNoSpecifiedTests=false
+        working-directory: backend
+      - run: npm ci && node check-answers.mjs
+        working-directory: web
   generator:
     runs-on: ubuntu-latest
     timeout-minutes: 15

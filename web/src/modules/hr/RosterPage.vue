@@ -34,7 +34,7 @@ async function change(row: Row, s: Slot, to: string) {
 </script>
 
 <template>
-  <PageHeader title="Roster" note="Everybody follows their usual week. Change single days here.">
+  <PageHeader title="Roster" :note="data && !data.people.some((p) => p.mayChange) ? 'Your days. Ask your manager for a change, or swap a shift.' : 'Everybody follows their usual week. Change single days here.'">
     <select v-if="data?.departments.length" v-model="department" class="input w-auto max-w-48" aria-label="Department"><option value="">Everybody</option><option v-for="d in data.departments" :key="d.id" :value="d.id">{{ d.name }}</option></select>
     <div class="flex items-center gap-1">
       <UButton color="neutral" variant="outline" icon="i-lucide-chevron-left" aria-label="Week before" @click="move(-7)" />

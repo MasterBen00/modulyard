@@ -125,7 +125,7 @@ class Meetings {
 
     /** The votes of one owner of one unit. A question that is left out has no vote. */
     void vote(UUID id, Votes wish) {
-        Actor.current().require(MEETING + ".edit");
+        records.getObject().need(MEETING, id, ".edit");
         var m = records.getObject().lock(MEETING, id);
         if (!m.is("state", "CALLED")) throw Problem.conflict("Votes are written down after the owners are invited, and before the meeting is closed.");
         if (wish.byName() != null && wish.byName().length() > 200) throw Problem.invalidField("byName", "Use at most 200 characters.");
@@ -151,7 +151,7 @@ class Meetings {
     }
 
     void close(UUID id, Close wish) {
-        Actor.current().require(MEETING + ".edit");
+        records.getObject().need(MEETING, id, ".edit");
         var m = records.getObject().lock(MEETING, id);
         if (!m.is("state", "CALLED")) throw Problem.conflict("Only a meeting that the owners were invited to can be closed.");
         if (((OffsetDateTime) m.get("meetsAt")).isAfter(OffsetDateTime.now())) throw Problem.conflict("The meeting has not started yet.");

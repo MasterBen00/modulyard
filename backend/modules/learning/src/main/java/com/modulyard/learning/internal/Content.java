@@ -27,7 +27,8 @@ record Content(boolean inOrder, boolean certificate, Integer validMonths, List<S
         Block(String type, String text, UUID file, String url) { this(type, text, file, url, null); }
     }
     /** One piece of what is said. @param at the second it starts; @param to the second it ends */
-    record Cue(BigDecimal at, BigDecimal to, String text) {}
+    /** @param at seconds from the start, as numbers, because players count with them */
+    record Cue(Double at, Double to, String text) {}
     /** @param minutes the time limit, or null; @param attempts the most, or null; @param show SCORE, MARKS or ANSWERS */
     record Quiz(List<Draw> draws, Integer minutes, Integer attempts, BigDecimal pass, boolean shuffle, String show) {}
     /** @param count how many questions are picked by chance, or null for all of them */
@@ -117,8 +118,8 @@ record Content(boolean inOrder, boolean certificate, Integer validMonths, List<S
         for (var c : some(cues, 5000, "captions in a video")) {
             var text = text(c.text(), 500);
             if (text == null) continue;
-            if (c.at() == null || c.to() == null || c.at().signum() < 0 || c.to().compareTo(c.at()) <= 0 || c.to().compareTo(BigDecimal.valueOf(86_400)) > 0) throw Problem.invalid("The captions have a time that cannot be right.");
-            clean.add(new Cue(c.at().setScale(3, java.math.RoundingMode.HALF_UP), c.to().setScale(3, java.math.RoundingMode.HALF_UP), text));
+            if (c.at() == null || c.to() == null || !(c.at() >= 0) || !(c.to() > c.at()) || c.to() > 86_400) throw Problem.invalid("The captions have a time that cannot be right.");
+            clean.add(new Cue(Math.round(c.at() * 1000) / 1000.0, Math.round(c.to() * 1000) / 1000.0, text));
         }
         clean.sort(java.util.Comparator.comparing(Cue::at));
         return clean.isEmpty() ? null : clean;

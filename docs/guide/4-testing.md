@@ -20,6 +20,18 @@ On a Mac or Linux:
 
 `-Dtest=Contacts*` runs all that begin with that word, and `-Dtest=Store*Test,Website*Test` runs several groups.
 
+## Compare the screens with the server
+
+The screens say in TypeScript what they expect from each address, and the server decides what it sends. This compares the two, and names every place where they differ. Run it after you change what a page reads or what an endpoint answers.
+
+In the `backend` folder, run `WebAnswersTest` as above. It writes down what the server answers. Then, in the `web` folder:
+
+```shell
+node check-answers.mjs
+```
+
+`node dev.mjs test` does both.
+
 ## Run all backend tests
 
 In the `backend` folder, on Windows:

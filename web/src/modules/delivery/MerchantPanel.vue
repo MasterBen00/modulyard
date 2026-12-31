@@ -9,7 +9,7 @@ import { newWith, type One } from '../../core/records/types'
 const props = defineProps<{ record: One['record'] }>()
 const day = ref(new Intl.DateTimeFormat('en-CA', { timeZone: company.value?.timeZone }).format(new Date()))
 const labels = computed(() => ({ merchantId: String(props.record.values.name) }))
-interface StatementLine { kind: 'DEPOSIT' | 'PAYOUT' | 'CLAIM'; id: string; number: string; date: string; charges: number; net: number; entry: string | null; reconciled: boolean }
+interface StatementLine { kind: 'DEPOSIT' | 'PAYOUT' | 'CLAIM'; id: string; number: string; date: string; charges: string; net: string; entry: string | null; reconciled: boolean }
 const types = { DEPOSIT: 'handover', PAYOUT: 'payout', CLAIM: 'claim' }
 const names = { DEPOSIT: 'Bank deposit', PAYOUT: 'Payout', CLAIM: 'Claim payment' }
 const seeStatement = computed(() => can('accounting.entry.view'))

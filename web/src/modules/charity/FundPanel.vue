@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { post } from '../../core/api'
 import { formatMoney } from '../../core/format'
 import type { Rec, RecordType } from '../../core/records/types'
+import { can } from '../../core/session'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import TextField from '../../core/ui/TextField.vue'
@@ -14,7 +15,7 @@ import { useSide } from './side'
 /** What is left in the fund, from the books, and moving some of it to another one. */
 const props = defineProps<{ type: RecordType; record: Rec }>()
 interface View { balance: Balance; costs: { id: string; name: string; raised: string }[]; canMove: boolean; others: Named[] }
-const { data: f, refresh } = useSide<View>('charity.fund', props.record.id, `/api/charity/funds/${props.record.id}`)
+const { data: f, refresh } = useSide<View>('charity.fund', props.record.id, `/api/charity/funds/${props.record.id}`, can('charity.reports.see'))
 const moving = ref(false)
 const v = ref({ to: '', amount: '', why: '' })
 const form = useForm()

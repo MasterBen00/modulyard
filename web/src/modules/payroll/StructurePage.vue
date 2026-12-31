@@ -41,7 +41,7 @@ watch(one, (o) => {
   lines.value = ((o.record.values.lines as Record<string, unknown>[]) ?? []).map((l) => ({ ...empty(), open: false, ...Object.fromEntries(Object.entries(l).map(([k, x]) => [k, x === null && k !== 'accountId' ? '' : x])) }) as Line)
   saved.value = said()
 }, { immediate: true })
-const editable = computed(() => (props.id ? !!type.value?.canEdit && !!one.value && !one.value.record.archived && !one.value.lockReason : !!type.value?.canCreate))
+const editable = computed(() => (props.id ? !!type.value?.canEdit && !!one.value?.canEdit && !one.value.record.archived && !one.value.lockReason : !!type.value?.canCreate))
 const dirty = computed(() => editable.value && said() !== saved.value)
 const titled = (l: Line, before: string) => { if (!l.code || l.code === nameFrom(before)) l.code = nameFrom(l.title) }
 function retitle(l: Line, title: string) { const before = l.title; l.title = title; titled(l, before) }

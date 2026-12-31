@@ -151,7 +151,7 @@ class SalesTypes {
                 .action(new Action("return", "Start a return", RETURN + ".create", false, in("CONFIRMED", "DONE"), returns::start))
                 .action(new Action("send", "Email to customer", CONFIRM, true, in("CONFIRMED"), orders::send))
                 .action(new Action("export", "Start export papers", EXPORT_INVOICE + ".create", false, in("CONFIRMED", "DONE"), r -> papers.getObject().start(r)))
-                .action(new Action("again", "Order again", ORDER + ".create", false, in("CONFIRMED", "DONE", "CANCELLED"), orders::again))
+                .action(new Action("again", "Order again", ORDER + ".create", false, in("CONFIRMED", "DONE", "CANCELLED"), orders::again).asNew())
                 .action(new Action("change", "Change order", CONFIRM, false, in("HELD", "WAITING", "CONFIRMED"), orders::startChange))
                 .action(new Action("close", "Deliver nothing more", CONFIRM, true, in("CONFIRMED"), orders::close))
                 .action(new Action("cancel", "Cancel order", CONFIRM, true, in("DRAFT", "HELD", "WAITING", "CONFIRMED"), orders::cancel));

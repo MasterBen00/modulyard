@@ -298,7 +298,7 @@ class PropertyController {
     @PostMapping("/{of}/{id}/pictures")
     void addPicture(@PathVariable String of, @PathVariable UUID id, @RequestBody Content c) {
         var type = pictured(of);
-        Actor.current().require(type + ".edit");
+        records.need(type, id, ".edit");
         var photo = Photo.of(c.content());
         var company = Actor.current().requireCompany();
         files.save(company, photo.id(), photo.content(), photo.type());

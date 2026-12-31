@@ -245,7 +245,7 @@ class AccountingTypes {
                 .action(new Action("post", "Post", key + ".post", true, AccountingTypes::draft, r -> documents.post(r, sales)))
                 .action(new Action("currency", "Use the contact's currency", key + ".edit", false, r -> draft(r) && r.get("currency") == null && documents.otherCurrency(r) != null, r -> documents.useCurrency(r, sales)))
                 .action(new Action("credit", sales ? "Start a credit note" : "Start a supplier credit", key + ".create", false,
-                        r -> !draft(r) && !r.text("kind").equals("CREDIT"), r -> documents.startCredit(r, sales)));
+                        r -> !draft(r) && !r.text("kind").equals("CREDIT"), r -> documents.startCredit(r, sales)).asNew());
     }
 
     // ---- receipts and supplier payments

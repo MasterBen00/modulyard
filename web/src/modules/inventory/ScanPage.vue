@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get, post, put } from '../../core/api'
+import { can } from '../../core/session'
 import { formatDate, formatNumber } from '../../core/format'
 import type { One, Rec, Values } from '../../core/records/types'
 import FormField from '../../core/ui/FormField.vue'
@@ -24,7 +25,7 @@ const id = computed(() => (route.params.id as string) || null)
 
 const lists = useQuery({
   queryKey: ['list', 'scan'], enabled: computed(() => !id.value),
-  queryFn: () => Promise.all(works.map(async (w) => ({ ...w, rows: (await Promise.all(w.states.map((s) => post<{ rows: Rec[] }>(`/api/records/${w.type}/find`, { filters: [{ field: 'state', operator: 'is', value: s }], size: 50 }).then((r) => r.rows, () => [])))).flat() }))),
+  queryFn: () => Promise.all(works.filter((w) => can(`${w.type}.view`)).map(async (w) => ({ ...w, rows: (await Promise.all(w.states.map((s) => post<{ rows: Rec[] }>(`/api/records/${w.type}/find`, { filters: [{ field: 'state', operator: 'is', value: s }], size: 50 }).then((r) => r.rows, () => [])))).flat() }))),
 })
 const doc = useQuery({ queryKey: computed(() => ['record', route.params.type, id.value]), enabled: computed(() => !!id.value && !!work.value), queryFn: () => get<One>(`/api/records/${work.value!.type}/${id.value}`) })
 const picks = useQuery({

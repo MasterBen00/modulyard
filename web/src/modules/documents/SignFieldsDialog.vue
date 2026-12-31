@@ -10,7 +10,8 @@ import { api, signKinds, type SignBox } from './documents'
 const props = defineProps<{ id: string; people: { name: string; email: string }[] }>()
 const emit = defineEmits<{ close: [] }>()
 const client = useQueryClient()
-const { data, error } = useQuery({ queryKey: ['sign-fields', props.id], queryFn: () => get<{ pages: number; fields: SignBox[] }>(`${api}/signings/${props.id}/fields`), retry: false, refetchOnWindowFocus: false })
+type Size = 'x' | 'y' | 'width' | 'height'
+const { data, error } = useQuery({ queryKey: ['sign-fields', props.id], queryFn: () => get<{ pages: number; fields: (Omit<SignBox, Size> & Record<Size, string>)[] }>(`${api}/signings/${props.id}/fields`), retry: false, refetchOnWindowFocus: false })
 const fields = ref<SignBox[]>([])
 watch(data, (d) => { if (d) fields.value = d.fields.map((f) => ({ ...f, x: Number(f.x), y: Number(f.y), width: Number(f.width), height: Number(f.height) })) }, { immediate: true })
 const page = ref(1)

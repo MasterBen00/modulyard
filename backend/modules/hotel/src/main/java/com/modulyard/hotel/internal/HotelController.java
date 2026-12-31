@@ -242,7 +242,7 @@ class HotelController {
         return transaction.execute(t -> { records.get(CALENDAR, id); return new Address(webUrl + "/api/open/hotel/" + Actor.current().requireCompany() + "/calendar/" + db.fetchSingle("SELECT out_key FROM hotel.calendar WHERE id = ?::uuid", id).get(0) + ".ics"); });
     }
     @PostMapping("/calendars/{id}/read")
-    void read(@PathVariable UUID id) { Actor.current().require(CALENDAR + ".edit"); transaction.executeWithoutResult(t -> { records.get(CALENDAR, id); desk.ask(id, OffsetDateTime.now()); }); }
+    void read(@PathVariable UUID id) { records.need(CALENDAR, id, ".edit"); transaction.executeWithoutResult(t -> { records.get(CALENDAR, id); desk.ask(id, OffsetDateTime.now()); }); }
     @GetMapping("/settings")
     Settings.Values settings() { Actor.current().require(HotelTypes.SETTINGS); return transaction.execute(t -> settings.get()); }
     @PutMapping("/settings")

@@ -5,7 +5,7 @@ import { get, post } from '../../core/api'
 import { formatDate, formatMoney, formatNumber } from '../../core/format'
 import LinkInput from '../../core/records/LinkInput.vue'
 import { newWith, type Rec, type RecordType } from '../../core/records/types'
-import { can } from '../../core/session'
+import { can, canAll } from '../../core/session'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import { attempt, toast } from '../../core/ui/toast'
 
@@ -15,7 +15,7 @@ interface Need { item: string; name: string; unit: string; needed: string; order
 interface View { orders: { id: string; number: string; supplier: string; state: string; date: string; expectedOn: string | null; total: string | null }[]; total: string; needs: Need[]; straight: boolean }
 const client = useQueryClient()
 const path = computed(() => `/api/purchasing/bought-for/${props.type.key}/${props.record.id}`)
-const { data } = useQuery({ queryKey: computed(() => ['bought-for', props.type.key, props.record.id, props.record.version]), queryFn: () => get<View>(path.value), retry: false })
+const { data } = useQuery({ queryKey: computed(() => ['bought-for', props.type.key, props.record.id, props.record.version]), queryFn: () => get<View>(path.value), enabled: canAll('purchasing.order.view'), retry: false })
 const states: Record<string, string> = { DRAFT: 'Draft', WAITING: 'Waiting for approval', ORDERED: 'Ordered', DONE: 'Finished' }
 const missing = computed(() => data.value?.needs.filter((n) => Number(n.missing) > 0) ?? [])
 const field = computed(() => ({ 'projects.project': 'projectId', 'assets.asset': 'assetId' })[props.type.key] ?? 'salesOrderId')

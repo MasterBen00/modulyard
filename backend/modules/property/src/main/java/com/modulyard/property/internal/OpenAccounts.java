@@ -56,7 +56,7 @@ class OpenAccounts {
     // ---- for staff
 
     private Rec property(UUID id) {
-        Actor.current().require(PROPERTY + ".edit");
+        records.need(PROPERTY, id, ".edit");
         return records.get(PROPERTY, id);
     }
 

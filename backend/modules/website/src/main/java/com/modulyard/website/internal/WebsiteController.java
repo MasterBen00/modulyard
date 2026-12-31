@@ -113,7 +113,7 @@ class WebsiteController {
     @PutMapping("/others/{id}/look")
     @Transactional
     public void change(@PathVariable UUID id, @RequestBody Look look) {
-        Actor.current().require(com.modulyard.website.Website.OTHER_SITE + ".edit");
+        records.need(com.modulyard.website.Website.OTHER_SITE, id, ".edit");
         records.get(com.modulyard.website.Website.OTHER_SITE, id);
         sites.look(id, look.color(), look.font(), look.corners(), look.look(), look.design(), look.looks());
     }
@@ -148,7 +148,7 @@ class WebsiteController {
     @PutMapping("/others/{id}/logo")
     @Transactional
     public void logo(@PathVariable UUID id, @RequestBody Logo logo) {
-        Actor.current().require(com.modulyard.website.Website.OTHER_SITE + ".edit");
+        records.need(com.modulyard.website.Website.OTHER_SITE, id, ".edit");
         records.get(com.modulyard.website.Website.OTHER_SITE, id);
         sites.logo(id, logo.logo());
     }
