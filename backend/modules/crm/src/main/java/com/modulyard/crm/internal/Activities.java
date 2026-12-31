@@ -27,7 +27,8 @@ class Activities {
      * @param at for sorting; @param time "14:30", or null when only the day is known
      * @param activity the id when it is an activity, and task when it is a task
      */
-    record Moment(String kind, String title, String text, String person, OffsetDateTime at, LocalDate date, String time, Integer minutes, String place, boolean done, UUID activity, UUID task) {}
+    /** @param mayFinish the person may mark this planned activity as done; a role can cover only their own */
+    record Moment(String kind, String title, String text, String person, OffsetDateTime at, LocalDate date, String time, Integer minutes, String place, boolean done, UUID activity, UUID task, boolean mayFinish) {}
     record Timeline(List<Moment> planned, List<Moment> past, boolean more) {}
 
     private static final int MOST = 100;
@@ -105,7 +106,7 @@ class Activities {
                   FROM crm.stage_visit v CROSS JOIN mine m JOIN crm.stage s ON s.id = v.stage_id LEFT JOIN platform.app_user u ON u.id = v.user_id WHERE v.deal_id = m.deal)
                 SELECT * FROM (SELECT *, row_number() OVER (PARTITION BY done ORDER BY CASE WHEN done THEN at END DESC, at) AS nth FROM parts) p WHERE nth <= ? ORDER BY nth""", lead, deal, zone, actor.userId(), actor.can(ACTIVITY + ".view"), MOST + 1)
                 .fetch(r -> new Moment(r.get(0, String.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), r.get(4, OffsetDateTime.class), r.get(5, LocalDate.class), r.get(6, String.class), r.get(7, Integer.class), r.get(8, String.class),
-                        r.get(9, Boolean.class), r.get(10, UUID.class), r.get(11, UUID.class)));
+                        r.get(9, Boolean.class), r.get(10, UUID.class), r.get(11, UUID.class), !r.get(9, Boolean.class) && r.get(10) != null && actor.can(ACTIVITY + ".edit") && records.getObject().reaches(ACTIVITY, r.get(10, UUID.class), ".edit")));
         var planned = new ArrayList<Moment>();
         var past = new ArrayList<Moment>();
         for (var moment : all) (moment.done() ? past : planned).add(moment);

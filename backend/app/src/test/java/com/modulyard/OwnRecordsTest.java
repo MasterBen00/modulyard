@@ -63,4 +63,20 @@ class OwnRecordsTest extends IntegrationTest {
             assertThat(owner.post("/api/records/" + type, Map.of()).is(422).body().get("fields").has("contactId")).as(type).isTrue();
         }
     }
+
+    @Test
+    void theDealOfAColleagueOffersNothingThatWouldBeRefused() {
+        var owner = signUp("Deals of others");
+        new Books(owner);
+        var customer = Fill.add(owner, "contacts.contact", Map.of("name", "Oak Cafe", "kind", "ORGANISATION", "customer", true));
+        owner.post("/api/roles", Map.of("name", "Seller", "permissions", Map.of("contacts.contact.view", "ALL", "sales.quote.view", "ALL", "sales.quote.create", "ALL",
+                "crm.deal.view", "ALL", "crm.deal.create", "ALL", "crm.deal.edit", "OWN", "crm.activity.view", "ALL", "crm.activity.create", "ALL", "crm.activity.edit", "OWN"))).ok();
+        var seller = addMember(owner, "Seller");
+        for (var who : List.of(owner, seller)) {
+            var deal = Fill.add(who, "crm.deal", Map.of("name", "New counter", "contactId", customer));
+            Fill.add(who, "crm.activity", Map.of("kind", "CALL", "name", "Ask about the size", "dealId", deal, "date", "2027-01-15"));
+            assertThat(seller.get("/api/m/crm/deals/" + deal + "/quotes").ok().body().get("mayMake").asBoolean()).isEqualTo(who == seller);
+            assertThat(seller.get("/api/m/crm/timeline/crm.deal/" + deal).ok().body().get("planned").get(0).get("mayFinish").asBoolean()).isEqualTo(who == seller);
+        }
+    }
 }
