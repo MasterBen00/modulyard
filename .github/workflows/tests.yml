@@ -77,6 +77,20 @@ jobs:
           docker compose -f site/public/try.yaml logs samples | grep "Sample companies added"
           curl -fsS http://localhost:8099/ > /dev/null
 
+  # An app from the first and from the latest release is filled, updated to this code, and compared.
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { from: [head, tail] }
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: node dev.mjs check-update "$(git tag --list '[0-9]*' --sort=v:refname | ${{ matrix.from }} -1)"
+
   wholesale:
     runs-on: ubuntu-latest
     timeout-minutes: 30

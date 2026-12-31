@@ -18,6 +18,12 @@ Before `1.0.0`, the middle number may also remove things, after at least one ver
 - In the web app, what the menu Developer shows, and `core/api`, `core/format`, `core/session` and `core/records`.
 - Tables: read and link to them, never write to them. A migration that has run is never changed.
 
+## How updates are tested
+
+For every change, a computer makes apps from the first and from the latest release, with all modules, sample data, a module of their own and a change in our code. It updates them, and then compares every column of every table with what was there before. After that it opens every kind of record and lets the work in the background finish.
+
+This does not know your own changes. So make a backup first, and run your own tests after the update.
+
 ## Before something goes
 
 1. It gets `@Deprecated(since = "…", forRemoval = true)` in Java or `@deprecated` in the web app, with what to use instead. Your build shows it.
