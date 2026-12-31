@@ -316,3 +316,15 @@ test('a download from GitHub is unpacked, remembers its commit, and stays in its
   assert.deepEqual(files(to).map((f) => f.slice(to.length + 1).replaceAll('\\', '/')).sort(), ['.commit', 'a.txt', `${'deep/'.repeat(30)}file.txt`])
   assert.throws(() => unpackDownload(pack(entry('top/../../out.txt', '0', 'bad')), join(temp, 'outside')), /outside/)
 })
+
+/** The app that updates reads these with its own older generator, so a mistake here stops every update. */
+test('what each version says about itself can be read by the update', async () => {
+  const folder = new URL('./updates/', import.meta.url)
+  for (const file of readdirSync(folder).filter((f) => f.endsWith('.mjs'))) {
+    const { notes = [], warnings = [], moved = {}, update } = (await import(new URL(file, folder))).default
+    for (const n of notes) assert.equal(typeof n, 'string', file)
+    for (const w of warnings) assert.ok(w.find instanceof RegExp && typeof w.say === 'string', `${file}: a warning needs find and say`)
+    for (const [from, to] of Object.entries(moved)) assert.match(`${from} ${to}`, /^\w+\.\w+\.\w+ \w+$/, file)
+    if (update) assert.equal(update('nothing of ours', 'a.txt'), 'nothing of ours', file)
+  }
+})

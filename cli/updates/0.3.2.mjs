@@ -16,11 +16,9 @@ export default {
     'When the database is away for a moment, or the disk is full, people read just that, and tills and phones send their work again later. Visitors of a website see "Back in a minute".',
     'If the server stops in the middle of a sale at a till, the goods leave the stock two minutes after it is back, and not the next morning.',
     'node dev.mjs restore looks first whether a backup can be read, and changes nothing if it cannot. People can go on until then.',
-  ],
-  warnings: [
     'Look at your own roles once. If people act on each other\'s quotes, orders or requests, their role needs that right for the team, the branch or everything, and not only for their own records.',
-    'If you wrote a RecordType.Action that starts a new record from an old one, such as "Order again", add .asNew() to it so that seeing the old record stays enough.',
     'The update adds indexes to the lines of receipts, deliveries and the books, and to contacts. With millions of rows that takes a minute or two, once.',
     'The address /api/system/status now answers 503 when the files are away or the disk has less than 1 GB left, so a service that watches it can warn you in time.',
   ],
+  warnings: [{ find: /new (RecordType\.)?Action\(.*\.create"/, say: 'If this action starts a new record from an old one, such as "Order again", add .asNew() to it. Then seeing the old record stays enough.' }],
 }
