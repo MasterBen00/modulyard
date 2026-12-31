@@ -2,3 +2,5 @@
 *.sh text eol=lf
 mvnw text eol=lf
 *.cmd text eol=crlf
+# The videos of the site are not needed in a new app, so they stay out of the download.
+site/public/video export-ignore
