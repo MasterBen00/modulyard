@@ -12,9 +12,11 @@ export default {
     'A test compares what the screens expect with what the server answers. Run "node dev.mjs test".',
     'Every screen was checked in light and dark, on a computer and a phone: text is easier to read, the keyboard shows where you are, and each browser tab says which page it holds.',
     'On a sales or purchase order, the list of what was made from it is now called "Made from this", so it is not mistaken for the files of the record.',
+    'Quicker with much data: the morning on Home, stock levels, stock ageing, audiences, gym members who may leave, the months to close and every export of a list. Long reports and rosters show their first rows and a button for more; on paper they are whole.',
   ],
   warnings: [
     'Look at your own roles once. If people act on each other\'s quotes, orders or requests, their role needs that right for the team, the branch or everything, and not only for their own records.',
     'If you wrote a RecordType.Action that starts a new record from an old one, such as "Order again", add .asNew() to it so that seeing the old record stays enough.',
+    'The update adds indexes to the lines of receipts, deliveries and the books, and to contacts. With millions of rows that takes a minute or two, once.',
   ],
 }

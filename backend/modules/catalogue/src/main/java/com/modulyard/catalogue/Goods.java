@@ -53,6 +53,13 @@ public interface Goods {
 
     Level level(UUID item, UUID warehouse);
 
+    /** The same for many items at once, for lists. */
+    default java.util.Map<UUID, Level> levels(java.util.Collection<UUID> items, UUID warehouse) {
+        var all = new java.util.HashMap<UUID, Level>();
+        for (var item : items) all.put(item, level(item, warehouse));
+        return all;
+    }
+
     /** What is free of many items at once. An item that is not there may be left out. */
     default java.util.Map<UUID, BigDecimal> available(java.util.Collection<UUID> items, UUID warehouse) {
         var all = new java.util.HashMap<UUID, BigDecimal>();

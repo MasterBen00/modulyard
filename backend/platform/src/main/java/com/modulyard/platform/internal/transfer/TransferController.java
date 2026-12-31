@@ -7,6 +7,7 @@ import com.modulyard.platform.internal.records.RecordFields;
 import com.modulyard.platform.records.Field;
 import com.modulyard.platform.records.Records;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,29 +68,35 @@ class TransferController {
                 : export.fields().stream().map(name -> visible.stream().filter(f -> f.name().equals(name) && f.kind() != Field.Kind.LINES).findFirst()
                         .orElseThrow(() -> Problem.invalid("This list has no field called " + name + "."))).toList();
         var q = export.query() == null ? Records.Query.all() : export.query();
-        var first = records.find(type, page(q, 0));
-        if (first.total() > 200_000) throw Problem.invalid("Export at most 200,000 rows at a time. Add a filter first.");
-        response.setContentType(export.excel() ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv;charset=UTF-8");
-        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                .filename(type.replace('.', '-') + (export.excel() ? ".xlsx" : ".csv")).build().toString());
-        var pages = new Tables.Rows() {
-            int next = 0;
-            @Override public List<List<Object>> next() {
-                var page = next == 0 ? first : records.find(type, page(q, next));
-                next++;
-                return page.rows().stream().<List<Object>>map(row -> {
-                    var cells = new java.util.ArrayList<Object>();
-                    for (var f : chosen) cells.add(f.kind() == Field.Kind.LINK ? row.labels().get(f.name())
-                            : f.kind() == Field.Kind.YES_NO && row.get(f.name()) != null ? (row.yes(f.name()) ? "Yes" : "No") : row.get(f.name()));
-                    return cells;
-                }).toList();
+        var wanted = new Records.Query(q.search(), q.filters() == null ? List.of() : q.filters(), q.sort(), q.archived(), 0, 1);
+        if (records.find(type, wanted).total() > 200_000) throw Problem.invalid("Export at most 200,000 rows at a time. Add a filter first.");
+        // Written here first. Somebody with a slow line does not hold the database, and a problem on the way is an answer and not half a file.
+        var file = Files.createTempFile("export", null);
+        try {
+            try (var out = new java.io.BufferedOutputStream(Files.newOutputStream(file))) {
+                records.groupsOf(type, wanted, groups -> {
+                    try {
+                        Tables.write(export.excel(), chosen.stream().map(Field::title).toList(), () -> groups.hasNext() ? groups.next().stream().map(row -> cells(chosen, row)).toList() : List.of(), out);
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                });
             }
-        };
-        Tables.write(export.excel(), chosen.stream().map(Field::title).toList(), pages, response.getOutputStream());
+            response.setContentType(export.excel() ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv;charset=UTF-8");
+            response.setContentLengthLong(Files.size(file));
+            response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                    .filename(type.replace('.', '-') + (export.excel() ? ".xlsx" : ".csv")).build().toString());
+            Files.copy(file, response.getOutputStream());
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
-    private static Records.Query page(Records.Query q, int page) {
-        return new Records.Query(q.search(), q.filters() == null ? List.of() : q.filters(), q.sort(), q.archived(), page, 500);
+    private static List<Object> cells(List<Field> chosen, com.modulyard.platform.records.Rec row) {
+        var cells = new java.util.ArrayList<Object>();
+        for (var f : chosen) cells.add(f.kind() == Field.Kind.LINK ? row.labels().get(f.name())
+                : f.kind() == Field.Kind.YES_NO && row.get(f.name()) != null ? (row.yes(f.name()) ? "Yes" : "No") : row.get(f.name()));
+        return cells;
     }
 
     @PostMapping("/api/imports/{type}")

@@ -4,6 +4,8 @@ import { computed, ref } from 'vue'
 import { get } from '../../core/api'
 import { formatDate, today } from '../../core/format'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 import { hours, plus, type Figures, type Request, type Session } from './hr'
 import RequestList from './RequestList.vue'
 
@@ -19,6 +21,7 @@ function how(r: Row): { text: string; color: 'neutral' | 'warning' | 'success' |
   if (r.sessions.length) return f.lateMinutes ? { text: `Late ${hours(f.lateMinutes)}`, color: 'warning' } : { text: 'Worked', color: 'success' }
   return f.holiday ? { text: f.holiday, color: 'neutral' } : f.shift ? { text: 'Not here yet', color: 'neutral' } : { text: 'Day off', color: 'neutral' }
 }
+const { shown, left, more } = useFirst(() => data.value?.people, 100, day)
 </script>
 
 <template>
@@ -41,7 +44,7 @@ function how(r: Row): { text: string; color: 'neutral' | 'warning' | 'success' |
     <section class="panel min-w-0" aria-label="People">
       <h2 class="border-b border-line px-5 py-3 font-semibold">{{ day === today() ? 'Today' : formatDate(day) }}</h2>
       <ul class="divide-y divide-line text-sm">
-        <li v-for="p in data.people" :key="p.id">
+        <li v-for="p in shown" :key="p.id">
           <RouterLink :to="`/hr/time/${p.id}`" class="flex items-center gap-3 px-5 py-3 hover:bg-raised/60">
             <UAvatar :alt="p.name" size="sm" />
             <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ p.name }}</span><span class="block truncate text-quiet tabular-nums">{{ p.sessions.map((s) => `${s.from ?? '?'} to ${s.to ?? '…'}`).join(', ') || p.department || p.figures.shift }}</span></span>
@@ -49,6 +52,7 @@ function how(r: Row): { text: string; color: 'neutral' | 'warning' | 'success' |
           </RouterLink>
         </li>
       </ul>
+      <ShowMore :left @more="more" />
     </section>
   </div>
 </template>

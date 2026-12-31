@@ -106,9 +106,19 @@ class StockGoods implements Goods {
     @Override
     @Transactional(readOnly = true)
     public Level level(UUID item, UUID warehouse) {
-        var level = stock.level(item, warehouse);
-        var next = db.fetchSingle("SELECT min(r.date) FROM inventory.receipt r JOIN inventory.receipt_line l ON l.parent_id = r.id WHERE r.state = 'WAITING' AND r.archived_at IS NULL AND l.item_id = ?::uuid AND (?::uuid IS NULL OR r.warehouse_id = ?::uuid)", item, warehouse, warehouse).get(0, LocalDate.class);
-        return new Level(level.onHand(), level.available(), level.incoming(), next);
+        return levels(List.of(item), warehouse).get(item);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, Level> levels(java.util.Collection<UUID> items, UUID warehouse) {
+        var next = db.fetch("""
+                SELECT l.item_id, min(r.date) FROM inventory.receipt r JOIN inventory.receipt_line l ON l.parent_id = r.id
+                 WHERE r.state = 'WAITING' AND r.archived_at IS NULL AND l.item_id = ANY(?::uuid[]) AND (?::uuid IS NULL OR r.warehouse_id = ?::uuid) GROUP BY l.item_id""", items.toArray(UUID[]::new), warehouse, warehouse)
+                .intoMap(r -> r.get(0, UUID.class), r -> r.get(1, LocalDate.class));
+        var all = new java.util.HashMap<UUID, Level>();
+        stock.levels(items, warehouse).forEach((item, level) -> all.put(item, new Level(level.onHand(), level.available(), level.incoming(), next.get(item))));
+        return all;
     }
 
     @Override

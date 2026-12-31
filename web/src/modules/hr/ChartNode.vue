@@ -5,10 +5,15 @@ export interface Person { id: string; name: string; position: string | null; dep
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { can } from '../../core/session'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 
-const props = defineProps<{ person: Person; people: Person[] }>()
-const open = ref(true)
-const under = computed(() => props.people.filter((p) => p.managerId === props.person.id))
+/** all: everything is open. In a big company only the top is, until somebody opens more. */
+const props = defineProps<{ person: Person; under: Map<string, Person[]>; all: boolean; depth: number }>()
+const wanted = ref<boolean | null>(null)
+const open = computed(() => wanted.value ?? (props.all || props.depth < 1))
+const team = computed(() => props.under.get(props.person.id) ?? [])
+const { shown, left, more } = useFirst(team, 50)
 </script>
 
 <template>
@@ -22,8 +27,8 @@ const under = computed(() => props.people.filter((p) => p.managerId === props.pe
       </div>
       <UButton v-if="person.phone" color="neutral" variant="ghost" icon="i-lucide-phone" :to="`tel:${person.phone}`" :aria-label="`Call ${person.name}`" />
       <UButton v-if="person.email" color="neutral" variant="ghost" icon="i-lucide-mail" :to="`mailto:${person.email}`" :aria-label="`Email ${person.name}`" />
-      <UButton v-if="under.length" size="sm" color="neutral" variant="outline" :trailing-icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" :aria-expanded="open" :aria-label="`People under ${person.name}: ${under.length}`" @click="open = !open">{{ under.length }}</UButton>
+      <UButton v-if="team.length" size="sm" color="neutral" variant="outline" :trailing-icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" :aria-expanded="open" :aria-label="`People under ${person.name}: ${team.length}`" @click="wanted = !open">{{ team.length }}</UButton>
     </div>
-    <ul v-if="open && under.length" class="mt-2 ml-4 space-y-2 border-l border-line pl-3 sm:ml-6 sm:pl-6"><ChartNode v-for="p in under" :key="p.id" :person="p" :people /></ul>
+    <template v-if="open && team.length"><ul class="mt-2 ml-4 space-y-2 border-l border-line pl-3 sm:ml-6 sm:pl-6"><ChartNode v-for="p in shown" :key="p.id" :person="p" :under :all :depth="depth + 1" /></ul><ShowMore :left @more="more" /></template>
   </li>
 </template>

@@ -216,6 +216,7 @@ class Companies {
                 next.printDetails().strip(), next.printFooter().strip(), next.printLayout(), next.modulesOff().stream().sorted().toArray(String[]::new), next.setupDone(),
                 Actor.current().companyId(), next.version());
         if (changed == 0) throw Problem.conflict("Someone else changed these settings. Reload to see their version.");
+        com.modulyard.platform.Company.Current.changed();
         var after = settings();
         var changes = new LinkedHashMap<String, History.Change>();
         for (var part : Settings.class.getRecordComponents()) {

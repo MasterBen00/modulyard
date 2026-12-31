@@ -162,11 +162,13 @@ class StockReports {
     Report shortages() {
         return report("shortages", "Shortages", "Deliveries that wait for goods, and stock that is below zero.", InventoryTypes.SEE, List.of(WAREHOUSE), a -> {
             var sheet = sheet(text("Item"), text("Warehouse"), number("On hand"), number("Asked for"), number("Missing"), number("Expected to come"));
-            for (var r : db.fetch("""
+            var found = db.fetch("""
                     SELECT i.id, i.name, w.id, w.name FROM catalogue.item i CROSS JOIN inventory.warehouse w WHERE (?::uuid IS NULL OR w.id = ?::uuid) AND (
                         EXISTS (SELECT 1 FROM inventory.delivery_line l JOIN inventory.delivery d ON d.id = l.parent_id WHERE l.item_id = i.id AND d.warehouse_id = w.id AND d.state = 'WAITING' AND d.archived_at IS NULL)
-                        OR EXISTS (SELECT 1 FROM inventory.stock s JOIN inventory.location p ON p.id = s.location_id WHERE s.item_id = i.id AND p.warehouse_id = w.id AND s.quantity < 0)) ORDER BY i.name, w.name""", a.link("warehouse"), a.link("warehouse"))) {
-                var level = stock.level(r.get(0, UUID.class), r.get(2, UUID.class));
+                        OR EXISTS (SELECT 1 FROM inventory.stock s JOIN inventory.location p ON p.id = s.location_id WHERE s.item_id = i.id AND p.warehouse_id = w.id AND s.quantity < 0)) ORDER BY i.name, w.name""", a.link("warehouse"), a.link("warehouse"));
+            var levels = stock.levelsByWarehouse(found.intoGroups(r -> r.get(2, UUID.class), r -> r.get(0, UUID.class)));
+            for (var r : found) {
+                var level = levels.get(r.get(2, UUID.class)).get(r.get(0, UUID.class));
                 var missing = level.outgoing().subtract(level.onHand());
                 if (missing.signum() > 0) sheet.row(0, card(r.get(0)), r.get(1), r.get(3), level.onHand(), level.outgoing(), missing, level.incoming());
             }
@@ -235,17 +237,19 @@ class StockReports {
             var today = companies.get().today();
             int plan = whole(a, "plan", 30), safety = whole(a, "safety", 7), other = whole(a, "lead", 14);
             var known = deliveryDays.orderedStream().findFirst().map(com.modulyard.catalogue.DeliveryDays::usual).orElse(java.util.Map.of());
-            for (var r : db.fetch("""
+            var moved = db.fetch("""
                     SELECT i.id, i.name, coalesce(sum(m.quantity) FILTER (WHERE m.date > d.day - 91), 0), coalesce(sum(m.quantity) FILTER (WHERE m.date > d.day - 456 AND m.date <= d.day - 365), 0), coalesce(sum(m.quantity) FILTER (WHERE m.date > d.day - 365 AND m.date <= d.day - 274), 0), d.day - min(m.date) + 1
                       FROM inventory.move m JOIN catalogue.item i ON i.id = m.item_id AND i.archived_at IS NULL, (SELECT ?::date AS day) d WHERE m.to_id IS NULL AND m.owner_contact_id IS NULL AND m.reason IN ('Delivered', 'Used in production') AND m.date <= d.day
-                     GROUP BY i.id, d.day HAVING sum(m.quantity) FILTER (WHERE m.date > d.day - 91) > 0 ORDER BY i.name""", today)) {
+                     GROUP BY i.id, d.day HAVING sum(m.quantity) FILTER (WHERE m.date > d.day - 91) > 0 ORDER BY i.name""", today);
+            var levels = stock.levels(moved.getValues(0, UUID.class), null);
+            for (var r : moved) {
                 // An item that is new gets the pace of its own days, but never of less than two weeks.
                 var pace = r.get(2, BigDecimal.class).divide(BigDecimal.valueOf(Math.clamp(r.get(5, Integer.class), 14, 91)), days);
                 var before = r.get(3, BigDecimal.class);
                 // A single odd month should not order ten times as much.
                 var season = before.signum() == 0 || r.get(4, BigDecimal.class).signum() == 0 ? null : r.get(4, BigDecimal.class).divide(before, 2, java.math.RoundingMode.HALF_UP).max(new BigDecimal("0.25")).min(new BigDecimal("4"));
                 var daily = season == null ? pace : pace.multiply(season);
-                var level = stock.level(r.get(0, java.util.UUID.class), null);
+                var level = levels.get(r.get(0, UUID.class));
                 int lead = known.getOrDefault(r.get(0, java.util.UUID.class), other);
                 var least = daily.multiply(BigDecimal.valueOf(lead + safety)).setScale(0, java.math.RoundingMode.CEILING);
                 var get = least.add(daily.multiply(BigDecimal.valueOf(plan))).subtract(level.onHand().add(level.incoming()).subtract(level.outgoing())).setScale(0, java.math.RoundingMode.CEILING).max(ZERO);
