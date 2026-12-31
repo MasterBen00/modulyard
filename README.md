@@ -16,14 +16,16 @@ Use it as it is, or generate your own app with only the parts you need.
 ![Java 25](https://img.shields.io/badge/Java-25-045ede)
 ![Vue 3](https://img.shields.io/badge/Vue-3-045ede)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dispatch-dark.webp"><img src="docs/images/dispatch.webp" alt="The dispatch board: jobs to plan, a map with the routes of two drivers, and their stops" width="100%"></picture>
+<a href="https://modulyard.baniamin.com/#video"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo-still.webp"><img src="docs/images/demo.webp" alt="A quote becomes an order, a delivery, an invoice and a payment" width="100%"></picture></a>
+
+[Watch the whole video, 78 seconds](https://modulyard.baniamin.com/#video)
 
 </div>
 
 | | |
 |---|---|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/deals-dark.webp"><img src="docs/images/deals.webp" alt="Deals on a board by stage, with what each is worth" width="100%"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/rental-dark.webp"><img src="docs/images/rental.webp" alt="Rental calendar with reservations and a yearly service" width="100%"></picture> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.webp"><img src="docs/images/tasks.webp" alt="Tasks of several projects with owners and due dates" width="100%"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/invoices-dark.webp"><img src="docs/images/invoices.webp" alt="Invoices with what is still open" width="100%"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dispatch-dark.webp"><img src="docs/images/dispatch.webp" alt="The dispatch board: jobs to plan, a map with the routes of two drivers, and their stops" width="100%"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/invoices-dark.webp"><img src="docs/images/invoices.webp" alt="Invoices with what is still open" width="100%"></picture> |
 
 ## Why Modulyard
 
