@@ -34,7 +34,9 @@ export async function send(method: string, path: string, body?: unknown, { stay 
   if (response.ok) return response
   const detail = await response.json().catch(() => ({}))
   if (response.status === 401 && !stay && !path.startsWith('/api/auth/')) signedOut()
-  throw new Problem(detail.detail ?? 'Something went wrong. Try again.', response.status, detail.fields ?? {})
+  // While the app starts, the web server answers in its place, without a message for people.
+  const other = response.status >= 502 ? 'The app is not ready at the moment. Try again in a minute.' : 'Something went wrong. Try again.'
+  throw new Problem(detail.detail ?? other, response.status, detail.fields ?? {})
 }
 
 export async function call<T = void>(method: string, path: string, body?: unknown, how?: Parameters<typeof send>[3]): Promise<T> {

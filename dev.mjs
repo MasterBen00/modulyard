@@ -216,20 +216,27 @@ async function backup() {
 async function restore() {
   const folder = resolve(process.argv[3] ?? '')
   if (!process.argv[3] || !existsSync(join(folder, 'database.dump')) || !existsSync(join(folder, 'files.tar.gz'))) throw new Error('Say which backup: node dev.mjs restore backups/<folder> --yes')
+  // It is written last.
+  if (!existsSync(join(folder, 'backup.json'))) throw new Error('This backup was never finished, so it cannot be put back. Choose another one.')
   const about = JSON.parse(readFileSync(join(folder, 'backup.json'), 'utf8'))
   if (about.app !== app.slug) throw new Error(`This backup is of ${about.name}, not of ${app.name}.`)
   if (!process.argv.includes('--yes')) throw new Error(`This replaces everything in ${app.name} with the backup from ${about.made}. To go ahead, add --yes`)
   settings()
-  await compose('--profile', 'full', 'stop', 'web', 'backend', 'files')
+  // Before anything stops: files that cannot be read must not replace those that are there.
+  await inFiles(folder, 'gzip', '-t', '/backup/files.tar.gz').catch(() => { throw new Error('The files in this backup cannot be read. Nothing was changed.') })
   await compose('up', '--wait', 'db')
   await compose('cp', join(folder, 'database.dump'), 'db:/tmp/database.dump')
   const sql = (text) => compose('exec', '-T', 'db', 'psql', '-q', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', text)
-  // Fill a new database first. The old one is only replaced once that worked.
+  // Fill a new database first. The old one is only replaced once that worked, and people can go on until then.
   await sql('DROP DATABASE IF EXISTS modulyard_restored')
   await sql('CREATE DATABASE modulyard_restored OWNER modulyard_owner')
-  await compose('exec', '-T', 'db', 'pg_restore', '-U', 'postgres', '--exit-on-error', '-d', 'modulyard_restored', '/tmp/database.dump')
+  await compose('exec', '-T', 'db', 'pg_restore', '-U', 'postgres', '--exit-on-error', '-d', 'modulyard_restored', '/tmp/database.dump').catch(async () => {
+    await sql('DROP DATABASE modulyard_restored')
+    throw new Error('The database in this backup cannot be read. Nothing was changed.')
+  })
   await sql('REVOKE ALL ON DATABASE modulyard_restored FROM PUBLIC')
   await sql('GRANT CONNECT ON DATABASE modulyard_restored TO modulyard_app')
+  await compose('--profile', 'full', 'stop', 'web', 'backend', 'files')
   await sql('DROP DATABASE modulyard WITH (FORCE)')
   await sql('ALTER DATABASE modulyard_restored RENAME TO modulyard')
   await compose('exec', '-T', 'db', 'rm', '/tmp/database.dump')
