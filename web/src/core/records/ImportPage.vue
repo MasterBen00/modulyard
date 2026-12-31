@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { get, post } from '../api'
 import FileButton from '../ui/FileButton.vue'
 import PageHeader from '../ui/PageHeader.vue'
@@ -8,21 +8,24 @@ import { useForm } from '../ui/form'
 import { attempt, toast } from '../ui/toast'
 import FormField from '../ui/FormField.vue'
 import LinkInput from './LinkInput.vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { importWorking, type ImportStatus } from './importRun'
 import type { Field, RecordType } from './types'
 
 const props = defineProps<{ type: RecordType }>()
-interface Uploaded { id: string; headers: string[]; firstRows: string[][]; rowCount: number; suggested: Record<string, string>; source: string | null; fixed: Record<string, string>; together: boolean }
-interface Status { status: string; rowCount: number; nextRow: number; added: number; problems: { row: number; message: string }[] }
+interface Uploaded { id: string; headers: string[]; firstRows: string[][]; rowCount: number; suggested: Record<string, string>; source: string | null; fixed: Record<string, string>; together: boolean; extra: string[] }
 
 const client = useQueryClient()
 const route = useRoute()
+const router = useRouter()
 const form = useForm()
 const uploaded = ref<Uploaded | null>(null)
 const mapping = ref<Record<string, string>>({})
-const status = ref<Status | null>(null)
+const status = ref<ImportStatus | null>(null)
+const runId = ref(typeof route.query.run === 'string' ? route.query.run : '')
 let timer = 0
-const fields = computed(() => props.type.fields.filter((f) => !f.readOnly && f.kind !== 'LINES'))
+let gone = false
+const fields = computed(() => props.type.fields.filter((f) => (!f.readOnly || uploaded.value?.extra.includes(f.name)) && f.kind !== 'LINES'))
 // Fields inside lines, such as the items of an order. Rows with the same value in the "#same" column become one record.
 const lists = computed(() => props.type.fields.filter((f) => !f.readOnly && f.kind === 'LINES'))
 // The same for every row, such as the warehouse of a list of stock.
@@ -46,31 +49,49 @@ const upload = (event: Event) => form.submit(async () => {
   fixed.value = { ...uploaded.value.fixed }
   together.value = uploaded.value.together
 })
-const path = () => `/api/imports/run/${uploaded.value!.id}`
-const start = () => form.submit(async () => {
-  await post(`${path()}/start`, { mapping: Object.fromEntries(Object.entries(mapping.value).filter(([, name]) => name)), source: uploaded.value!.source, fixed: Object.fromEntries(Object.entries(fixed.value).filter(([, value]) => value)), together: together.value })
-  await check()
+const path = () => `/api/imports/run/${encodeURIComponent(runId.value)}`
+const start = (action: 'check' | 'start') => form.submit(async () => {
+  const id = uploaded.value!.id
+  await post(`/api/imports/run/${id}/${action}`, { mapping: Object.fromEntries(Object.entries(mapping.value).filter(([, name]) => name)), source: uploaded.value!.source, fixed: Object.fromEntries(Object.entries(fixed.value).filter(([, value]) => value)), together: together.value })
+  if (gone) return
+  runId.value = id
+  await router.replace({ query: { ...route.query, run: id } })
+  await refresh()
 })
-async function check() {
-  status.value = await get<Status>(path())
-  if (status.value.status === 'running') timer = window.setTimeout(() => attempt(check), 1000)
-  else await client.invalidateQueries({ queryKey: ['list'] })
+async function refresh() {
+  const answer = await get<ImportStatus>(path())
+  if (gone || answer.recordType !== props.type.key || answer.status === 'uploaded') return
+  status.value = answer
+  if (importWorking(answer.status)) timer = window.setTimeout(() => attempt(refresh), 1000)
+  else if (answer.status === 'done' || answer.status === 'undone') await client.invalidateQueries({ queryKey: ['list'] })
+}
+const importRight = () => form.submit(async () => {
+  await post(`${path()}/import-right`)
+  await refresh()
+})
+async function again() {
+  clearTimeout(timer)
+  status.value = null
+  uploaded.value = null
+  runId.value = ''
+  await router.replace({ query: { ...route.query, run: undefined } })
 }
 async function undo() {
   await attempt(async () => {
     const { kept } = await post<{ kept: number }>(`${path()}/undo`)
     toast(kept ? `Undone. ${kept} changed records were kept.` : 'Undone')
-    await check()
+    await refresh()
   })
 }
-onBeforeUnmount(() => clearTimeout(timer))
+onMounted(() => { if (runId.value) void attempt(refresh) })
+onBeforeUnmount(() => { gone = true; clearTimeout(timer) })
 </script>
 
 <template>
   <PageHeader :title="`Import ${type.pluralTitle.toLowerCase()}`" :back="{ to: `/r/${type.key}`, title: type.pluralTitle }" />
   <p v-if="form.problem.value" role="alert" class="panel mb-4 px-4 py-3 text-sm text-bad">{{ form.fields.value.file ?? form.problem.value }}</p>
 
-  <section v-if="!uploaded" class="panel max-w-xl p-5">
+  <section v-if="!uploaded && !status" class="panel max-w-xl p-5">
     <p class="mb-4 text-sm">Choose a .csv or .xlsx file with headings in the first row. You can check it before anything is added.</p>
     <div class="flex flex-wrap gap-2">
     <FileButton main :busy="form.busy.value" :label="form.busy.value ? 'Reading…' : 'Choose file'" accept=".csv,.xlsx" @change="upload" />
@@ -78,7 +99,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     </div>
   </section>
 
-  <section v-else-if="!status" class="panel p-5">
+  <section v-else-if="uploaded && !status" class="panel p-5">
     <h2 class="font-semibold">Match the columns</h2>
     <p v-if="uploaded.source" class="mt-1 text-sm">This file looks like one from {{ SOURCES[uploaded.source.split('.')[0]!] ?? uploaded.source }}. Its words are changed into ours, such as the kind of a record.</p>
     <p class="mt-1 mb-4 text-sm text-quiet">{{ uploaded.rowCount }} rows found. Columns you skip are left out.<template v-if="lists.length"> To give one {{ type.title.toLowerCase() }} several lines, use one row for each line and choose "Rows with the same value belong together" for a column they share, such as a number.</template></p>
@@ -116,23 +137,34 @@ onBeforeUnmount(() => clearTimeout(timer))
       <label v-if="lists.length" class="mt-4 flex items-center gap-2.5 text-sm"><input v-model="together" type="checkbox" />All rows together make one {{ type.title.toLowerCase() }}</label>
     </fieldset>
     <p v-if="missing.length" class="mt-4 text-sm text-bad">Still to match: {{ missing.map((f) => f.title).join(', ') }}</p>
-    <UButton  class="mt-4" :disabled="form.busy.value || missing.length > 0" @click="start">Import {{ uploaded.rowCount }} rows</UButton>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <UButton :disabled="form.busy.value || missing.length > 0" @click="start('check')">Check first</UButton>
+      <UButton color="neutral" variant="outline" :disabled="form.busy.value || missing.length > 0" @click="start('start')">Import {{ uploaded.rowCount }} rows</UButton>
+    </div>
   </section>
 
-  <section v-else class="panel max-w-2xl p-5" aria-live="polite">
-    <template v-if="status.status === 'running'">
-      <h2 class="font-semibold">Importing…</h2>
+  <section v-else-if="status" class="panel max-w-2xl p-5" aria-live="polite">
+    <template v-if="importWorking(status.status)">
+      <h2 class="font-semibold">{{ status.status === 'checking' ? 'Checking…' : 'Importing…' }}</h2>
       <UProgress class="mt-3" :model-value="status.nextRow" :max="status.rowCount" />
-      <p class="mt-1 text-sm text-quiet">You can leave this page. The import carries on.</p>
+      <p class="mt-1 text-sm text-quiet">{{ status.nextRow }} of {{ status.rowCount }} rows. You can leave this page and come back.</p>
+    </template>
+    <template v-else-if="status.status === 'check_failed'">
+      <h2 class="font-semibold">The check could not finish</h2>
+      <UButton class="mt-4" @click="again">Choose a file</UButton>
     </template>
     <template v-else>
-      <h2 class="font-semibold">{{ status.status === 'undone' ? 'Import undone' : `${status.added} added` }}</h2>
+      <h2 class="font-semibold">{{ status.status === 'checked' ? `${status.right} of ${status.rowCount} rows are right` : status.status === 'undone' ? 'Import undone' : `${status.added} added` }}</h2>
       <template v-if="status.problems.length">
-        <p class="mt-2 text-sm">{{ status.problems.length }} rows were not added:</p>
+        <p class="mt-2 text-sm">{{ status.problems.length }} rows to fix:</p>
         <ul class="mt-2 space-y-1 text-sm text-quiet"><li v-for="p in status.problems.slice(0, 10)" :key="p.row">Row {{ p.row + 2 }}: {{ p.message }}</li></ul>
         <UButton color="neutral" variant="outline" external class="mt-3" :to="`${path()}/problems.csv`">Download rows to fix</UButton>
       </template>
-      <div class="mt-5 flex gap-2">
+      <div v-if="status.status === 'checked'" class="mt-5 flex flex-wrap gap-2">
+        <UButton v-if="status.right" :loading="form.busy.value" @click="importRight">Import the right rows</UButton>
+        <UButton color="neutral" variant="outline" @click="again">Choose another file</UButton>
+      </div>
+      <div v-else class="mt-5 flex gap-2">
         <UButton :to="`/r/${type.key}`">See {{ type.pluralTitle.toLowerCase() }}</UButton>
         <UButton color="neutral" variant="outline" v-if="status.status === 'done' && status.added" @click="undo">Undo this import</UButton>
       </div>

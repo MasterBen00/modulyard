@@ -1,6 +1,8 @@
 package com.modulyard.platform.internal;
 
 import com.modulyard.platform.Actor;
+import com.modulyard.platform.Problem;
+import com.modulyard.platform.internal.transfer.ImportCheck;
 import java.sql.SQLException;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -28,6 +30,7 @@ class CompanyTransactions {
 
         @Override
         protected void doBegin(Object transaction, TransactionDefinition definition) {
+            if (ImportCheck.active()) throw Problem.invalid("This record starts separate work and cannot be checked.");
             super.doBegin(transaction, definition);
             var actor = Actor.find();
             var holder = (ConnectionHolder) TransactionSynchronizationManager.getResource(obtainDataSource());
