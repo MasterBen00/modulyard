@@ -37,6 +37,9 @@ export const currencyOf = (field: Field, values?: Values) => {
   return typeof code === 'string' && /^[A-Za-z]{3}$/.test(code) ? code.toUpperCase() : undefined
 }
 /** A title such as "Price in its currency" says which one when the record is known. */
+/** The title above a column. What a form explains after it, such as "Name. Left empty, we choose one", is of no use there. */
+export const headingOf = (field: { title: string }) => field.title.replace(/(\. (?=[A-Z])|,? such as:? ).*$/, '')
+
 export const titleOf = (field: Field, values?: Values) => { const code = currencyOf(field, values); return code ? field.title.replace('its currency', code) : field.title }
 /** What a number is called in a formula, the same way the server names it. */
 export const word = (field: Field) => (field.custom ? field.name.slice(7) : field.name.replace(/([A-Z])/g, '_$1').toLowerCase())
