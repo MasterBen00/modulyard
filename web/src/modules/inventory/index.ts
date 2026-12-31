@@ -24,7 +24,7 @@ export default {
   },
   links: [
     { to: '/warehouse', title: 'Warehouse on a phone', icon: 'i-lucide-smartphone', permission: 'inventory.stock.view' },
-    { to: '/inventory/scan', title: 'Scan', icon: 'i-lucide-scan-barcode', permission: 'inventory.stock.view' },
+    { to: '/inventory/scan', title: 'Scan', icon: 'i-lucide-scan-barcode', permission: 'inventory.delivery.view' },
     { to: '/inventory/rounds', title: 'Picking rounds', icon: 'i-lucide-route', permission: 'inventory.round.pick' },
     { to: '/inventory/put-away', title: 'Put away', icon: 'i-lucide-package-check', permission: 'inventory.stock.view' },
     { to: '/inventory/docks', title: 'Loading doors', icon: 'i-lucide-truck', permission: 'inventory.dock_visit.view' },
