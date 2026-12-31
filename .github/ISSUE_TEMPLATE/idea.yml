@@ -1,7 +1,26 @@
 name: Idea
-description: Something Modulyard should do
+description: Suggest a change to a workflow, screen or guide.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: Use sample data in examples and screenshots.
   - type: textarea
-    attributes: { label: What are you trying to do, description: Tell us about the work first, then how you would like it to go. }
-    validations: { required: true }
+    id: work
+    attributes:
+      label: What are you trying to do?
+      description: Say who does the work and which module or guide they use.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: Describe the steps and where you get stuck or have to do extra work.
+  - type: textarea
+    id: result
+    attributes:
+      label: What would make it easier?
+      description: Give one example of the result you want.
+    validations:
+      required: true
