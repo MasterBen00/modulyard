@@ -99,6 +99,11 @@ public class Settlements {
         if (amount.compareTo(debt.left()) > 0) throw Problem.invalidField("amount", "Only " + debt.left().toPlainString() + " is left to pay on " + debt.number() + ".");
         if (amount.compareTo(money.left()) > 0) throw Problem.invalidField("amount", "Only " + money.left().toPlainString() + " is left on " + money.number() + ".");
         var latest = debt.date().isAfter(money.date()) ? debt.date() : money.date();
+        var posted = db.fetchSingle("""
+                SELECT max(e.date) FROM accounting.open_item o JOIN accounting.entry e ON e.id = o.entry_id
+                 WHERE o.id IN (?::uuid, ?::uuid)
+                """, owed, paid).get(0, LocalDate.class);
+        if (posted != null && posted.isAfter(latest)) latest = posted;
         var day = date == null || date.isBefore(latest) ? latest : date;
         BigDecimal owedShare = debt.share(amount), paidShare = money.share(amount);
         boolean foreign = debt.currency() != null;

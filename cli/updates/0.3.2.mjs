@@ -12,5 +12,9 @@ export default {
   warnings: [
     'Look at your own roles once. If people act on each other\'s quotes, orders or requests, their role needs that right for the team, the branch or everything, and not only for their own records.',
     'If you wrote a RecordType.Action that starts a new record from an old one, such as "Order again", add .asNew() to it so that seeing the old record stays enough.',
+    'Check a whole import before saving. Download the rows to fix, then import the rows that passed.',
+    'Bring in a trial balance and unpaid invoices and bills. Preview the dates, accounts, contacts and amounts before saving.',
+    'Move in takes fixed assets with their opening cost, date and depreciation to date. Undoing that import takes their value out of the books again.',
+    'Move in also takes employees and open deals.',
   ],
 }

@@ -1,0 +1,29 @@
+name: Translation or country rules
+description: Suggest wording for a language or report a country-specific rule.
+body:
+  - type: input
+    id: locale
+    attributes:
+      label: Language or country
+      description: Include the region if it affects the wording, format or rule.
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Where does it apply?
+      description: Name the module, screen, field or guide. Give the existing text or behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should it say or do?
+      description: Give the proposed wording or a worked example using sample data.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and effective date
+      description: For a country rule, link the official source and give the effective date. Include who or what the rule applies to.

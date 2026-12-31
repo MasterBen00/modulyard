@@ -90,6 +90,10 @@ MoveIn jobsMoveIn() {
 
 The same file is recognised when somebody imports it from the list.
 
+**Check first** runs the same record creation as import, with the person's current permissions. It rolls back batches of up to 50 records and uses the same error messages and rows-to-fix file. Queue mail, webhooks and other outside work with `Jobs` in the record transaction so they only run after a real save.
+
+Use `MoveIn.also` when an existing field is saved by a separate module operation, such as recording an asset's opening value. The operation receives the new record id and the values for those fields. Call the module's normal permission and validation checks. It runs inside the same transaction as the record, during the check as well as during import. The last argument takes the operation back when somebody undoes the import.
+
 ### Stopping an invoice
 
 ```java
