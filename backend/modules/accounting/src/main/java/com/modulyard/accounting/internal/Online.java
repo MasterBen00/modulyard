@@ -478,8 +478,10 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
                 var row = message.data().get("payment") == null ? null : db.fetchOne("SELECT id, about FROM accounting.online_payment WHERE payment_ref = ? AND state IN ('PAID', 'REVIEW') FOR UPDATE", String.valueOf(message.data().get("payment")));
                 if (row == null) return;
                 boolean dispute = message.operation().equals("dispute");
-                // Our own refunds come back as a message too.
-                if (!dispute && db.fetchOne("SELECT 1 FROM accounting.online_refund WHERE payment_id = ?::uuid AND state IN ('ASKED', 'DONE') LIMIT 1", row.get(0)) != null) return;
+                // Our own refunds come back as a message too. When the service says how much was given back in all, more than ours was done there.
+                var ours = db.fetchSingle("SELECT coalesce(sum(amount), 0) FROM accounting.online_refund WHERE payment_id = ?::uuid AND state IN ('ASKED', 'DONE')", row.get(0)).get(0, BigDecimal.class);
+                var all = message.data().get("refunded") == null ? null : new BigDecimal(String.valueOf(message.data().get("refunded")));
+                if (!dispute && (all == null ? ours.signum() > 0 : ours.compareTo(all) >= 0)) return;
                 wrong(row.get(0, UUID.class), Map.of(), dispute ? "The customer asked their bank for the money of " + row.get(1) + " back. Answer at the payment service in time." : "Money for " + row.get(1) + " was given back at the payment service. Book it here too.");
             }
             default -> { }

@@ -36,6 +36,20 @@ class StripeTest extends ConnectorKit {
         assertThatThrownBy(() -> ask("page", Map.of("amount", "5.125", "currency", "KWD", "text", "x", "back", "https://app.test"), "r4")).isInstanceOf(Connector.Refused.class);
     }
 
+    /** A key with few rights may often not see the balance, and still take payments. */
+    @Test
+    void tryingTheConnectionAsksForWhatPaymentsNeed() throws Exception {
+        ask(Connector.TEST, Map.of(), "t1");
+        assertThat(asked.getFirst().path()).startsWith("/v1/checkout/sessions");
+    }
+
+    /** Stripe keeps the amount in the currency we asked for, also when the customer chose to pay in their own. */
+    @Test
+    void aCustomerMayPayInTheirOwnCurrency() throws Exception {
+        answers(200, "{\"id\":\"cs_1\",\"status\":\"complete\",\"payment_status\":\"paid\",\"amount_total\":10000,\"currency\":\"gbp\",\"presentment_details\":{\"presentment_amount\":1655129,\"presentment_currency\":\"bdt\"},\"payment_intent\":{\"id\":\"pi_1\",\"status\":\"succeeded\"}}");
+        assertThat(ask("look", Map.of("id", "cs_1"), "l1")).containsEntry("state", "PAID").containsEntry("amount", "100.00").containsEntry("currency", "GBP");
+    }
+
     @Test
     void aPageIsPaidOnlyWhenStripeSaysSo() throws Exception {
         var intent = "\"payment_intent\":{\"id\":\"pi_1\",\"status\":\"succeeded\",\"setup_future_usage\":\"off_session\",\"payment_method\":\"pm_1\"}";
@@ -103,7 +117,10 @@ class StripeTest extends ConnectorKit {
         assertThatThrownBy(() -> message(body, 900, "whsec_madeUp456", false)).isInstanceOf(Connector.Refused.class);
         assertThatThrownBy(() -> message(body, 10, "whsec_madeUp456", true)).isInstanceOf(Connector.Refused.class);
         assertThat(message("{\"id\":\"evt_2\",\"type\":\"charge.dispute.created\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"dp_1\",\"payment_intent\":\"pi_1\",\"reason\":\"fraudulent\"}}}", 1, "whsec_madeUp456", false).data()).containsEntry("payment", "pi_1");
+        assertThat(message("{\"id\":\"evt_3\",\"type\":\"charge.refunded\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"ch_1\",\"payment_intent\":\"pi_1\",\"currency\":\"gbp\",\"amount_refunded\":3550}}}", 1, "whsec_madeUp456", false).data()).containsEntry("payment", "pi_1").containsEntry("refunded", "35.50");
         assertThat(it().wrongKeys(settings(), true)).isNotNull();
-        assertThat(it().wrongSettings(Map.of("secretKey", "pk_test_1"))).containsKey("secretKey");
+        for (var wrong : List.of("pk_test_1", "pk_live_1", "whsec_1", "hello")) assertThat(it().wrongSettings(Map.of("secretKey", wrong))).as(wrong).containsKey("secretKey");
+        // Full keys, keys with fewer rights, and the kind of a test space that was made without an account.
+        for (var good2 : List.of("sk_test_1", "sk_live_1", "rk_test_1", "rkcs_test_1")) assertThat(it().wrongSettings(Map.of("secretKey", good2))).as(good2).isEmpty();
     }
 }
