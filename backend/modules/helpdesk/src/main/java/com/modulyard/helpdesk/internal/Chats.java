@@ -29,7 +29,7 @@ class Chats {
     boolean attended() { return db.fetchOne("SELECT 1 FROM helpdesk.chat_seat WHERE seen_at > now() - interval '45 seconds' LIMIT 1") != null; }
 
     /** The customer looks at the chat window at this moment, so an email would only repeat what they read. */
-    boolean here(UUID ticket) { return db.fetchOne("SELECT 1 FROM helpdesk.chat WHERE ticket_id = ?::uuid AND seen_at > now() - interval '30 seconds'", ticket) != null; }
+    boolean here(UUID ticket) { return db.fetchOne("SELECT 1 FROM helpdesk.chat WHERE ticket_id = ?::uuid AND seen_at > now() - interval '30 seconds' LIMIT 1", ticket) != null; }
 
     void seen(UUID ticket, boolean writing, String page) {
         db.execute("INSERT INTO helpdesk.chat (company_id, ticket_id, writing, page) VALUES (?::uuid, ?::uuid, ?, ?) ON CONFLICT (company_id, ticket_id) DO UPDATE SET writing = excluded.writing, seen_at = now()", Actor.current().requireCompany(), ticket, writing, page);

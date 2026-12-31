@@ -106,7 +106,7 @@ class Items {
     }
 
     private boolean used(UUID item) {
-        return db.fetchOne("SELECT 1 WHERE EXISTS (SELECT 1 FROM rental.unit WHERE item_id = ?::uuid) OR EXISTS (SELECT 1 FROM rental.hire WHERE item_id = ?::uuid) OR EXISTS (SELECT 1 FROM rental.item_part WHERE part_id = ?::uuid)", item, item, item) != null;
+        return db.fetchOne("SELECT 1 WHERE EXISTS (SELECT 1 FROM rental.unit WHERE item_id = ?::uuid) OR EXISTS (SELECT 1 FROM rental.hire WHERE item_id = ?::uuid) OR EXISTS (SELECT 1 FROM rental.item_part WHERE part_id = ?::uuid) LIMIT 1", item, item, item) != null;
     }
 
     void archiveItem(Rec r) {
@@ -132,7 +132,7 @@ class Items {
         if (d.link("itemId") == null) return;
         if (!get(d.link("itemId")).unit()) d.problem("itemId", "Only items with single units have these.");
         if (d.before() != null && !d.before().link("itemId").equals(d.link("itemId")) && db.fetchOne("SELECT 1 FROM rental.hire WHERE unit_id = ?::uuid LIMIT 1", d.before().id()) != null) d.problem("itemId", "This was rented already, so it stays with its item.");
-        if (d.text("name") != null && db.fetchOne("SELECT 1 FROM rental.unit WHERE name = ? AND id IS DISTINCT FROM ?::uuid", d.text("name"), d.before() == null ? null : d.before().id()) != null) d.problem("name", "Another unit has this name.");
+        if (d.text("name") != null && db.fetchOne("SELECT 1 FROM rental.unit WHERE name = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("name"), d.before() == null ? null : d.before().id()) != null) d.problem("name", "Another unit has this name.");
     }
 
     void archiveUnit(Rec r) {
@@ -172,7 +172,7 @@ class Items {
 
     /** Writes down where a unit is now, for companies that keep track of it. */
     void arrived(UUID unit, UUID branch) {
-        if (unit == null || branch == null || db.fetchOne("SELECT 1 FROM rental.unit WHERE id = ?::uuid AND branch_id <> ?::uuid", unit, branch) == null) return;
+        if (unit == null || branch == null || db.fetchOne("SELECT 1 FROM rental.unit WHERE id = ?::uuid AND branch_id <> ?::uuid LIMIT 1", unit, branch) == null) return;
         records.getObject().set(UNIT, unit, Map.of("branchId", branch), "now in " + branch(branch));
     }
 
@@ -222,7 +222,7 @@ class Items {
     }
 
     boolean recoveryMove(Rec r) {
-        return db.fetchOne("SELECT 1 FROM rental.recovery_move WHERE block_id = ?::uuid", r.id()) != null;
+        return db.fetchOne("SELECT 1 FROM rental.recovery_move WHERE block_id = ?::uuid LIMIT 1", r.id()) != null;
     }
 
     void confirmRecoveryArrival(Rec r) {

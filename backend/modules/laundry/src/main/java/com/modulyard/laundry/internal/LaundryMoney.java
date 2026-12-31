@@ -75,7 +75,7 @@ class LaundryMoney {
         var valid = db.fetchOne("""
                 SELECT 1 FROM laundry.prepaid p JOIN accounting.receipt a ON a.id = p.payment_id JOIN accounting.invoice i ON i.id = p.invoice_id
                  WHERE p.id = ?::uuid AND a.state = 'POSTED' AND a.archived_at IS NULL AND i.state IN ('OPEN','PAID') AND i.archived_at IS NULL AND i.balance = 0
-                """, packageRow.get(0, UUID.class));
+                 LIMIT 1""", packageRow.get(0, UUID.class));
         if (valid == null) throw Problem.conflict("This package has been used. Keep its invoice and payment in place.");
     }
 
@@ -86,7 +86,7 @@ class LaundryMoney {
         var kind = required("kind", form.kind(), 20);
         if (!List.of("LOSS", "DAMAGE").contains(kind)) throw Problem.invalidField("kind", "Choose damage or loss.");
         if (kind.equals("LOSS") && !piece.yes("missing")) throw Problem.invalidField("tag", "Mark this piece missing first.");
-        if (db.fetchOne("SELECT 1 FROM laundry.claim WHERE piece_id = ?::uuid", piece.id()) != null) throw Problem.conflict("This piece already has a claim.");
+        if (db.fetchOne("SELECT 1 FROM laundry.claim WHERE piece_id = ?::uuid LIMIT 1", piece.id()) != null) throw Problem.conflict("This piece already has a claim.");
         var value = store.money("value", form.value() == null ? piece.number("declaredValue") : form.value(), false);
         return store.make(CLAIM, "pieceId", piece.id(), "name", piece.text("tag"), "kind", kind, "reason", required("reason", form.reason(), 2000),
                 "openedOn", store.today(), "value", value, "decision", "OPEN");
@@ -130,7 +130,7 @@ class LaundryMoney {
     private UUID expense() { return ledger.accountOrAdd("LAUNDRY_CLAIMS", "6955", "Laundry claims", "EXPENSE"); }
 
     UUID cash(UUID id) {
-        if (id == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL", id) == null)
+        if (id == null || db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL LIMIT 1", id) == null)
             throw Problem.invalidField("accountId", "Choose a cash or bank account in the company currency.");
         return id;
     }

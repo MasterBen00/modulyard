@@ -88,7 +88,7 @@ class Meters {
         if (db.fetchOne("SELECT 1 FROM property.reading WHERE meter_id = ?::uuid AND date > ?::date AND archived_at IS NULL LIMIT 1", r.link("meterId"), r.date("date")) != null) throw Problem.conflict("There is a later reading. Archive that first.");
     }
 
-    boolean chargeable(Rec r) { return r.is("state", "OPEN") && db.fetchOne("SELECT 1 FROM property.meter WHERE id = ?::uuid AND unit_id IS NOT NULL", r.link("meterId")) != null; }
+    boolean chargeable(Rec r) { return r.is("state", "OPEN") && db.fetchOne("SELECT 1 FROM property.meter WHERE id = ?::uuid AND unit_id IS NOT NULL LIMIT 1", r.link("meterId")) != null; }
 
     void charge(Rec r) {
         var m = db.fetchSingle("SELECT m.unit_id, m.property_id, t.id, t.kind, t.measure, t.fixed, t.tax_group_id FROM property.meter m JOIN property.tariff t ON t.id = m.tariff_id WHERE m.id = ?::uuid", r.link("meterId"));

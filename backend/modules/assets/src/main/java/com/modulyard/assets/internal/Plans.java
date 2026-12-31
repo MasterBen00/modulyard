@@ -75,7 +75,7 @@ class Plans {
     }
 
     private String open(UUID plan) {
-        var row = db.fetchOne("SELECT number FROM assets.work_order WHERE plan_id = ?::uuid AND state IN ('OPEN', 'STARTED') AND archived_at IS NULL", plan);
+        var row = db.fetchOne("SELECT number FROM assets.work_order WHERE plan_id = ?::uuid AND state IN ('OPEN', 'STARTED') AND archived_at IS NULL LIMIT 1", plan);
         return row == null ? null : row.get(0, String.class);
     }
 
@@ -88,7 +88,7 @@ class Plans {
         var made = new ArrayList<String>();
         for (var id : ids) {
             // Again, now that the plan is ours: someone we waited for may have made the order.
-            if (db.fetchOne("SELECT 1 FROM assets.plan p JOIN assets.asset a ON a.id = p.asset_id WHERE p.id = ?::uuid AND " + DUE, id, today) != null) made.add(order(id, today));
+            if (db.fetchOne("SELECT 1 FROM assets.plan p JOIN assets.asset a ON a.id = p.asset_id WHERE p.id = ?::uuid AND " + DUE + " LIMIT 1", id, today) != null) made.add(order(id, today));
         }
         return made;
     }

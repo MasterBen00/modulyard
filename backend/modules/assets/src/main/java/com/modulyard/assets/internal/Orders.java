@@ -273,7 +273,7 @@ class Orders {
     /** What the parts really cost. The stock booked them as sold, but we used them ourselves, so the cost moves to repairs. */
     @EventListener
     void moved(Goods.Done done) {
-        var order = db.fetchOne("SELECT id, number FROM assets.work_order WHERE delivery_id = ?::uuid", done.id());
+        var order = db.fetchOne("SELECT id, number FROM assets.work_order WHERE delivery_id = ?::uuid LIMIT 1", done.id());
         if (order == null) return;
         var value = done.lines().stream().map(Goods.DoneLine::value).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (done.cancelled()) value = value.negate();

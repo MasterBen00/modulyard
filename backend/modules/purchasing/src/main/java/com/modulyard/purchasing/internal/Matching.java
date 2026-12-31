@@ -184,7 +184,7 @@ class Matching implements DocumentCheck {
         for (var id : links.getObject().ofDocument(doc.id()).stream().filter(l -> l.orderType().equals(ORDER)).map(OrderLinks.Link::order).distinct().sorted().toList()) Actor.withModuleRights(() -> records.getObject().lock(ORDER, id));
         var difference = difference(compare(doc));
         if (difference == null) return;
-        if (db.fetchOne("SELECT 1 FROM purchasing.accepted_difference WHERE bill_id = ?::uuid AND difference = ?", doc.id(), difference) == null) throw Problem.invalid("This bill is held. " + difference.replace("\n", " "));
+        if (db.fetchOne("SELECT 1 FROM purchasing.accepted_difference WHERE bill_id = ?::uuid AND difference = ? LIMIT 1", doc.id(), difference) == null) throw Problem.invalid("This bill is held. " + difference.replace("\n", " "));
     }
 
     /**

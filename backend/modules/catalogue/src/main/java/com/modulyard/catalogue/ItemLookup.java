@@ -16,7 +16,7 @@ public class ItemLookup {
     public boolean awaitingLaunch(UUID item) {
         return db.fetchOne("""
                 SELECT 1 FROM catalogue.item WHERE id = ?::uuid AND launch_on IS NOT NULL AND launched_at IS NULL
-                """, item) != null;
+                 LIMIT 1""", item) != null;
     }
 
     public record Info(UUID id, String name, String code, String kind, String state, UUID unit, UUID category, UUID taxGroup,

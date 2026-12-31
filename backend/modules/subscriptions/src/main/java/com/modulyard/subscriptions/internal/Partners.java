@@ -126,7 +126,7 @@ class Partners {
     }
 
     private boolean billed(Rec payout) {
-        return payout.link("billId") != null && db.fetchOne("SELECT 1 FROM accounting.bill WHERE id = ?::uuid AND state <> 'CANCELLED' AND archived_at IS NULL", payout.link("billId")) != null;
+        return payout.link("billId") != null && db.fetchOne("SELECT 1 FROM accounting.bill WHERE id = ?::uuid AND state <> 'CANCELLED' AND archived_at IS NULL LIMIT 1", payout.link("billId")) != null;
     }
 
     private org.jooq.Result<org.jooq.Record> open(UUID partner, LocalDate until) {

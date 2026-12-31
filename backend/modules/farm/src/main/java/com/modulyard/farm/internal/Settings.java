@@ -52,7 +52,7 @@ class Settings {
         if (v.readyDays() < 1 || v.readyDays() > 60) wrong.put("readyDays", "Use 1 to 60.");
         if (v.dueDays() < 1 || v.dueDays() > 90) wrong.put("dueDays", "Use 1 to 90.");
         if (v.note() != null && v.note().length() > 4000) wrong.put("note", "Use at most 4000 characters.");
-        if (v.warehouse() != null && db.fetchOne("SELECT 1 FROM inventory.warehouse WHERE id = ?::uuid AND archived_at IS NULL", v.warehouse()) == null) wrong.put("warehouse", "Choose one of the list.");
+        if (v.warehouse() != null && db.fetchOne("SELECT 1 FROM inventory.warehouse WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", v.warehouse()) == null) wrong.put("warehouse", "Choose one of the list.");
         if (!wrong.isEmpty()) throw Problem.invalidFields(wrong);
         // Areas are kept in one unit. Changing its name would change every field.
         if (!v.areaUnit().equals(get().areaUnit()) && db.fetchOne("SELECT 1 FROM farm.field LIMIT 1") != null) throw Problem.invalidField("areaUnit", "There are fields already, measured in the old unit.");

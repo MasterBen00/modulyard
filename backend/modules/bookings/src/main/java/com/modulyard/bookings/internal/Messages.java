@@ -136,13 +136,13 @@ class Messages {
     }
 
     private void remind(Remind ask) {
-        var row = db.fetchOne("SELECT 1 FROM bookings.booking WHERE id = ?::uuid AND state = 'BOOKED' AND archived_at IS NULL AND starts_at = ?::timestamptz AND starts_at > now()", ask.booking(), Places.utc(Instant.parse(ask.startsAt())));
+        var row = db.fetchOne("SELECT 1 FROM bookings.booking WHERE id = ?::uuid AND state = 'BOOKED' AND archived_at IS NULL AND starts_at = ?::timestamptz AND starts_at > now() LIMIT 1", ask.booking(), Places.utc(Instant.parse(ask.startsAt())));
         if (row == null) return;
         var b = find(ask.booking());
         if (db.execute("INSERT INTO bookings.reminder (company_id, booking_id, starts_at) VALUES (?::uuid, ?::uuid, ?::timestamptz) ON CONFLICT DO NOTHING", Actor.current().requireCompany(), b.id(), Places.utc(b.startsAt())) == 0) return;
         text(b, "is coming up", "reminder " + b.startsAt());
         if (b.email() == null) return;
-        boolean known = db.fetchOne("SELECT 1 FROM platform.open_link WHERE record_type = ? AND record_id = ?::uuid AND ends_at > now()", BOOKING, b.id()) != null;
+        boolean known = db.fetchOne("SELECT 1 FROM platform.open_link WHERE record_type = ? AND record_id = ?::uuid AND ends_at > now() LIMIT 1", BOOKING, b.id()) != null;
         mail(b, "Reminder: ", "We look forward to seeing you.\n\n" + facts(b, false) + note() + form(b.id()) + "\n\n" + (known ? "To change or cancel it, use the link in our first email." : "Change or cancel it here:\n" + link(b.id(), b.startsAt())));
     }
 

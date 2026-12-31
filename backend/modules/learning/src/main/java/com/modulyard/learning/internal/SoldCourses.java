@@ -116,7 +116,7 @@ class SoldCourses implements Jobs.Handler<ItemsPaid>, Daily {
         for (var r : db.fetch("SELECT offer_id, id FROM learning.purchase WHERE source_type = ? AND source_id = ?::uuid::text", p.type(), p.source())) before.put(r.get(0, UUID.class), r.get(1, UUID.class));
         for (var offer : before.keySet()) if (!now.containsKey(offer)) {
             // An offer that is not sold any more takes nothing from those who have paid.
-            var line = p.lines().stream().filter(l -> db.fetchOne("SELECT 1 FROM learning.offer WHERE id = ?::uuid AND item_id = ?::uuid", offer, l.item()) != null).findFirst();
+            var line = p.lines().stream().filter(l -> db.fetchOne("SELECT 1 FROM learning.offer WHERE id = ?::uuid AND item_id = ?::uuid LIMIT 1", offer, l.item()) != null).findFirst();
             now.put(offer, line.map(l -> l.quantity().intValue()).orElse(0));
         }
         now.forEach((offer, places) -> {

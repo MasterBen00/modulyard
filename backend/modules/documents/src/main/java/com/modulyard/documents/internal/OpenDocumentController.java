@@ -53,7 +53,7 @@ class OpenDocumentController {
     }
 
     private SharedLinks.Live live(String token) {
-        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'documents' = ANY(modules_off)") == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'documents' = ANY(modules_off) LIMIT 1") == null) throw Problem.notFound();
         return links.live(token);
     }
 

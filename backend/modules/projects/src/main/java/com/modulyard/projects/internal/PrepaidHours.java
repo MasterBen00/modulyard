@@ -119,7 +119,7 @@ class PrepaidHours implements Daily {
         return now instanceof BigDecimal a && was instanceof BigDecimal b ? a.compareTo(b) != 0 : !java.util.Objects.equals(now, was);
     }
 
-    private boolean billed(UUID invoice) { return invoice != null && db.fetchOne("SELECT 1 FROM accounting.invoice WHERE id = ?::uuid AND archived_at IS NULL", invoice) != null; }
+    private boolean billed(UUID invoice) { return invoice != null && db.fetchOne("SELECT 1 FROM accounting.invoice WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", invoice) != null; }
 
     void bill(Rec pack) {
         var project = Actor.withModuleRights(() -> records.getObject().get(PROJECT, pack.link("projectId")));
@@ -163,7 +163,7 @@ class PrepaidHours implements Daily {
                 var next = records.getObject().make(HOUR_PACK, values);
                 db.execute("UPDATE projects.hour_pack SET renewed = true WHERE id = ?::uuid", pack.id());
                 pack = records.getObject().get(HOUR_PACK, next);
-                boolean client = db.fetchOne("SELECT 1 FROM projects.project WHERE id = ?::uuid AND contact_id IS NOT NULL", pack.get("projectId")) != null;
+                boolean client = db.fetchOne("SELECT 1 FROM projects.project WHERE id = ?::uuid AND contact_id IS NOT NULL LIMIT 1", pack.get("projectId")) != null;
                 if (client && pack.number("price").signum() > 0) bill(pack);
             }
         }

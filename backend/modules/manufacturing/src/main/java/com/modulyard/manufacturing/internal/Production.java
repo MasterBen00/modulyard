@@ -405,7 +405,7 @@ class Production {
 
     /** Stops when another company does this step, as then only its own paper says what happened. */
     void here(UUID work) {
-        if (db.fetchOne("SELECT 1 FROM manufacturing.work_order WHERE id = ?::uuid AND supplier_id IS NOT NULL", work) != null) throw Problem.conflict("Another company does this step. Send the pieces there from the production order.");
+        if (db.fetchOne("SELECT 1 FROM manufacturing.work_order WHERE id = ?::uuid AND supplier_id IS NOT NULL LIMIT 1", work) != null) throw Problem.conflict("Another company does this step. Send the pieces there from the production order.");
     }
 
     /**

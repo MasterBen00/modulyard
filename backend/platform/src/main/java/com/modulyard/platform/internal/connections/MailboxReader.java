@@ -218,9 +218,9 @@ class MailboxReader implements Jobs.Handler<MailboxReader.Payload>, Daily {
 
     @Override
     public void run(Payload payload) {
-        var box = transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.mailbox WHERE id = ?::uuid AND turn = ?", payload.mailbox(), payload.turn()) == null ? null : box(payload.mailbox()));
+        var box = transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.mailbox WHERE id = ?::uuid AND turn = ? LIMIT 1", payload.mailbox(), payload.turn()) == null ? null : box(payload.mailbox()));
         if (box == null) return;
-        if (box.person() != null && transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", box.person()) == null)) {
+        if (box.person() != null && transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", box.person()) == null)) {
             // Who left the company takes their mail along.
             remove(box.id());
             return;
@@ -384,7 +384,7 @@ class MailboxReader implements Jobs.Handler<MailboxReader.Payload>, Daily {
         @GetMapping("/{id}/mails") List<Mail> mails(@PathVariable UUID id) { allowed(id); return reader.mails(id); }
     }
 
-    private void shared(UUID id) { if (transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.mailbox WHERE id = ?::uuid AND user_id IS NULL", id)) == null) throw Problem.notFound(); }
+    private void shared(UUID id) { if (transaction.execute(s -> db.fetchOne("SELECT 1 FROM platform.mailbox WHERE id = ?::uuid AND user_id IS NULL LIMIT 1", id)) == null) throw Problem.notFound(); }
 
     /** Each person's own mailbox. Nobody else sees even that there is one. */
     @RestController

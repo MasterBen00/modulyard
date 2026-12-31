@@ -150,7 +150,7 @@ class HotelTypes {
                 .beforeSave(d -> {
                     d.setIfEmpty("clean", "CLEAN");
                     var id = d.isNew() ? null : d.before().id();
-                    if (d.text("name") != null && db.fetchOne("SELECT 1 FROM hotel.room WHERE lower(name) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.text("name"), id) != null) d.problem("name", "There is a room with this name.");
+                    if (d.text("name") != null && db.fetchOne("SELECT 1 FROM hotel.room WHERE lower(name) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("name"), id) != null) d.problem("name", "There is a room with this name.");
                     if (id != null && id.equals(d.link("nextToId"))) d.problem("nextToId", "Choose another room.");
                 })
                 .beforeArchive(r -> { if (db.fetchOne("SELECT 1 FROM hotel.reservation WHERE room_id = ?::uuid AND state IN ('OFFER', 'BOOKED', 'IN_HOUSE') AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("Guests have this room. Move them first."); });

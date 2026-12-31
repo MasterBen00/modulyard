@@ -59,6 +59,36 @@ class RecordsTest extends IntegrationTest {
     }
 
     @Test
+    void valuesThatCannotBeAreExplained() {
+        var owner = signUp("Odd values");
+        add(owner, Map.of("name", "Nor\u0000th\u0000"));
+        assertThat(names(find(owner, Map.of()))).containsExactly("North");
+        assertThat(owner.post(BRANCHES, Map.of("name", "\u0000")).is(422).body().get("fields").has("name")).isTrue();
+        owner.post(BRANCHES + "/find", Map.of("search", "\u0000")).is(422);
+        // One digit too many or too few in the year.
+        for (var day : List.of("9999-12-31", "0226-01-01", "+20226-01-01")) {
+            assertThat(owner.post("/api/records/accounting.invoice", Map.of("date", day)).is(422).body().get("fields").has("date")).isTrue();
+            owner.get("/api/projects/week?from=" + day.replace("+", "%2B")).is(422);
+        }
+        // A link to nothing is said at the field, before the rules of the module look for what is behind it.
+        var fields = owner.post("/api/records/accounting.receipt", Map.of("contactId", UUID.randomUUID(), "accountId", UUID.randomUUID(), "amount", 5)).is(422).body().get("fields");
+        assertThat(fields.get("contactId").asString()).isEqualTo("Choose one from the list.");
+        assertThat(fields.get("accountId").asString()).isEqualTo("Choose one from the list.");
+        assertThat(owner.post(BRANCHES, Map.of("name", List.of("North"))).is(422).body().get("fields").has("name")).isTrue();
+        assertThat(owner.post("/api/records/accounting.invoice", Map.of("lines", "x")).is(422).body().get("fields").has("lines")).isTrue();
+        // The right record of the wrong kind.
+        var contact = Fill.add(owner, "contacts.contact", Map.of("name", "Ada", "kind", "PERSON", "customer", true));
+        assertThat(owner.post("/api/records/accounting.receipt", Map.of("contactId", contact, "accountId", contact, "amount", 5)).is(422).body().get("fields").has("accountId")).isTrue();
+        // What cannot be empty goes back to what a new record starts with, instead of an error of the database.
+        var invoice = Fill.add(owner, "accounting.invoice", Map.of("contactId", contact, "lines", List.of(Map.of("description", "Work", "quantity", 1, "price", 10))));
+        var before = owner.get("/api/records/accounting.invoice/" + invoice).ok().body().get("record");
+        var empty = new java.util.HashMap<String, Object>();
+        for (var field : List.of("taxIncluded", "kind")) empty.put(field, null);
+        owner.put("/api/records/accounting.invoice/" + invoice, Map.of("version", before.get("version").asInt(), "values", empty)).ok();
+        assertThat(owner.get("/api/records/accounting.invoice/" + invoice).ok().body().get("record").get("values").get("taxIncluded").asBoolean()).isFalse();
+    }
+
+    @Test
     void customFieldsCanBeFilledFilteredAndSorted() {
         var owner = signUp("Custom");
         owner.post("/api/custom-fields", Map.of("recordType", "organisation.branch", "title", "Floor area", "kind", "DECIMAL")).ok();

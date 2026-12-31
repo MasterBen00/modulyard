@@ -70,7 +70,7 @@ class Prices {
         if (db.fetchOne("SELECT 1 FROM construction.rate_line l JOIN construction.rate t ON t.id = l.parent_id WHERE l.resource_id = ?::uuid AND t.archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("Rates of work are made with this. Take it out of them first.");
     }
     void checkRate(Draft d) {
-        if (d.text("code") != null && db.fetchOne("SELECT 1 FROM construction.rate WHERE lower(code) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "Another rate has this code.");
+        if (d.text("code") != null && db.fetchOne("SELECT 1 FROM construction.rate WHERE lower(code) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "Another rate has this code.");
         if (d.lines("lines").isEmpty()) d.problem("lines", "Say what goes into one unit.");
         for (int i = 0; i < d.lines("lines").size(); i++) if (d.lines("lines").get(i).get("quantity") instanceof BigDecimal q && q.signum() <= 0) d.problem("lines." + i + ".quantity", "Enter more than 0.");
         d.setIfEmpty("cost", BigDecimal.ZERO);

@@ -271,7 +271,7 @@ class SubscriptionsController {
         if (ask.ids() == null || ask.ids().isEmpty()) throw Problem.invalidField("ids", "Choose at least one customer.");
         if (ask.ids().size() > MOST) throw Problem.invalidField("ids", "Move at most " + MOST + " at once.");
         var to = store.price(id);
-        if (db.fetchOne("SELECT 1 FROM subscriptions.price WHERE id = ?::uuid AND archived_at IS NULL", id) == null) throw Problem.conflict("This price is archived.");
+        if (db.fetchOne("SELECT 1 FROM subscriptions.price WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", id) == null) throw Problem.conflict("This price is archived.");
         // Always in the same order, so two people doing this never wait for each other.
         for (var one : ask.ids().stream().distinct().sorted().toList()) {
             var s = life.lock(one, null);

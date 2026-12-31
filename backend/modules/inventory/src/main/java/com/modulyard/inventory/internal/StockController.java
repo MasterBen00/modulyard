@@ -69,7 +69,7 @@ class StockController {
         var scope = RecordScope.forOwner("t", actor.require(Inventory.TRANSFER + ".edit"), actor.userId());
         var args = new ArrayList<Object>(List.of(id));
         args.addAll(scope.parameters());
-        if (db.fetchOne("SELECT 1 FROM inventory.transfer t WHERE t.id = ?::uuid" + scope.sql(), args.toArray()) == null)
+        if (db.fetchOne("SELECT 1 FROM inventory.transfer t WHERE t.id = ?::uuid" + scope.sql() + " LIMIT 1", args.toArray()) == null)
             throw Problem.notAllowed("You do not have permission to change this transfer.");
         var transfer = records.lock(Inventory.TRANSFER, id);
         if (!transfer.is("state", "SENT") || transfer.archived() || transfer.version() != change.version())

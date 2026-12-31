@@ -195,7 +195,7 @@ class FieldSales {
         var me = Actor.current().userId();
         if (m.key() == null || m.contactId() == null || m.result() == null || !RESULTS.contains(m.result())) throw Problem.invalid("Say what came of the visit.");
         db.execute("SELECT pg_advisory_xact_lock(hashtextextended('sales visit ' || ?, 0))", me.toString());
-        if (db.fetchOne("SELECT 1 FROM sales.visit WHERE member_id = ?::uuid AND phone_key = ?::uuid", me, m.key()) != null) return;
+        if (db.fetchOne("SELECT 1 FROM sales.visit WHERE member_id = ?::uuid AND phone_key = ?::uuid LIMIT 1", me, m.key()) != null) return;
         var c = companies.get();
         var now = OffsetDateTime.now();
         var at = m.at() == null || m.at().isAfter(now) ? now : m.at();
@@ -204,7 +204,7 @@ class FieldSales {
         var note = m.note() == null || m.note().isBlank() ? null : m.note().strip();
         // Without the right to see every contact, only the customers of their own rounds.
         if (db.fetchOne("SELECT 1 FROM sales.round_stop s JOIN sales.round r ON r.id = s.parent_id WHERE r.member_id = ?::uuid AND s.contact_id = ?::uuid LIMIT 1", me, m.contactId()) == null) records.getObject().get(Contacts.CONTACT, m.contactId());
-        if (m.roundId() != null && db.fetchOne("SELECT 1 FROM sales.round WHERE id = ?::uuid AND member_id = ?::uuid", m.roundId(), me) == null) throw Problem.conflict("This round is not yours any more.");
+        if (m.roundId() != null && db.fetchOne("SELECT 1 FROM sales.round WHERE id = ?::uuid AND member_id = ?::uuid LIMIT 1", m.roundId(), me) == null) throw Problem.conflict("This round is not yours any more.");
         UUID order = null;
         if (m.result().equals("ORDER")) {
             Actor.current().require(ORDER + ".create");

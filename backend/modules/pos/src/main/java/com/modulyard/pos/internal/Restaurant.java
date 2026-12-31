@@ -115,7 +115,7 @@ class Restaurant {
         for (var l : c.lines()) {
             if (l.key() == null || !keys.add(l.key()) || l.itemId() == null || l.name() == null || l.name().isBlank() || l.quantity() == null || l.quantity().signum() <= 0 || l.line() == null || l.line().toString().length() > 10_000) throw Problem.invalid("Every item needs a name and a quantity above zero.");
             if (l.course() != null && (l.course() < 1 || l.course() > 9) || l.guest() != null && (l.guest() < 1 || l.guest() > 1000)) throw Problem.invalid("This course or guest is not possible.");
-            if (db.fetchOne("SELECT 1 FROM catalogue.item WHERE id = ?::uuid", l.itemId()) == null) throw Problem.invalid("This item is not there.");
+            if (db.fetchOne("SELECT 1 FROM catalogue.item WHERE id = ?::uuid LIMIT 1", l.itemId()) == null) throw Problem.invalid("This item is not there.");
             var before = db.fetchOne("SELECT item_id FROM pos.guest_line WHERE order_id = ?::uuid AND line_key = ?::uuid", id, l.key());
             if (before != null && !before.get(0, UUID.class).equals(l.itemId())) throw Problem.invalid("A line keeps its item. Add another line instead.");
             db.execute("""
@@ -162,7 +162,7 @@ class Restaurant {
     Order move(UUID id, int version, UUID table) {
         lock(id, version);
         var name = table(table);
-        if (db.fetchOne("SELECT 1 FROM pos.guest_order WHERE table_id = ?::uuid AND state = 'OPEN' AND id <> ?::uuid", table, id) != null) throw Problem.conflict(name + " is taken.");
+        if (db.fetchOne("SELECT 1 FROM pos.guest_order WHERE table_id = ?::uuid AND state = 'OPEN' AND id <> ?::uuid LIMIT 1", table, id) != null) throw Problem.conflict(name + " is taken.");
         db.execute("UPDATE pos.guest_order SET table_id = ?::uuid, name = ? WHERE id = ?::uuid", table, name, id);
         changed(id);
         return order(id);

@@ -104,7 +104,7 @@ public class Setup {
         if (fee != null && (fee.signum() <= 0 || fee.compareTo(BigDecimal.valueOf(100)) > 0)) throw Problem.invalidField("lateFeePercent", "Use more than 0 and at most 100, or leave it empty.");
         int feeDays = change.lateFeeDays() == null ? 0 : change.lateFeeDays();
         if (feeDays < 0 || feeDays > 365) throw Problem.invalidField("lateFeeDays", "Use between 0 and 365.");
-        if (change.payoutAccount() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL", change.payoutAccount()) == null) throw Problem.invalidField("payoutAccount", "Choose a bank account in your own currency.");
+        if (change.payoutAccount() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND currency IS NULL AND archived_at IS NULL LIMIT 1", change.payoutAccount()) == null) throw Problem.invalidField("payoutAccount", "Choose a bank account in your own currency.");
         if (db.execute("UPDATE accounting.settings SET round_to = ?, payment_days = ?, reminder_days = ?::integer[], late_fee_percent = ?, late_fee_days = ?, late_fee_post = ?, pay_online = coalesce(?::boolean, pay_online), payout_account_id = ?::uuid, tax_by_payment = coalesce(?::boolean, tax_by_payment)", change.roundTo(), change.paymentDays(), days,
                 fee, feeDays, Boolean.TRUE.equals(change.lateFeePost()), change.payOnline(), change.payoutAccount(), change.taxByPayment()) == 0) throw Problem.conflict("Set up accounting first.");
         history.add("company", actor.companyId(), "changed accounting settings");
@@ -123,8 +123,8 @@ public class Setup {
         var columns = new HashMap<String, Integer>();
         for (int i = 0; i < rows.getFirst().size(); i++) columns.putIfAbsent(rows.getFirst().get(i).strip().toLowerCase(Locale.ROOT), i);
         for (var needed : List.of("account code", "debit", "credit")) if (!columns.containsKey(needed)) throw Problem.invalidField("file", "The first row needs a column called \"" + needed + "\".");
-        record Account(UUID id, String name, String kind) {}
-        var accounts = db.resultQuery("SELECT code, id, name, kind FROM accounting.account WHERE archived_at IS NULL").fetchMap(r -> r.get(0, String.class), r -> new Account(r.get(1, UUID.class), r.get(2, String.class), r.get(3, String.class)));
+        record Account(UUID id, String name, String kind, String role) {}
+        var accounts = db.resultQuery("SELECT code, id, name, kind, role FROM accounting.account WHERE archived_at IS NULL").fetchMap(r -> r.get(0, String.class), r -> new Account(r.get(1, UUID.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class)));
         var shown = new ArrayList<OpeningLine>();
         var lines = new ArrayList<Ledger.Line>();
         var debits = BigDecimal.ZERO;
@@ -136,6 +136,7 @@ public class Setup {
             var problems = new ArrayList<String>();
             var account = accounts.get(cell.apply("account code"));
             if (account == null) problems.add("There is no account with this code.");
+            else if ("STOCK".equals(account.role())) problems.add("This account follows the goods in Stock. Leave this row out and count the goods in there.");
             var debit = amount(cell.apply("debit"), problems);
             var credit = amount(cell.apply("credit"), problems);
             if (problems.isEmpty() && (debit.signum() == 0) == (credit.signum() == 0)) problems.add("Enter a debit or a credit.");

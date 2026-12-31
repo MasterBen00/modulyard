@@ -73,7 +73,7 @@ class StaffDesk {
     @Transactional
     public Map<String, String> ask(@RequestBody Ask ask) {
         var me = me();
-        if (ask.queueId() == null || db.fetchOne("SELECT 1 FROM helpdesk.queue WHERE id = ?::uuid AND for_staff AND archived_at IS NULL", ask.queueId()) == null) throw Problem.invalidField("queueId", "Choose one from the list.");
+        if (ask.queueId() == null || db.fetchOne("SELECT 1 FROM helpdesk.queue WHERE id = ?::uuid AND for_staff AND archived_at IS NULL LIMIT 1", ask.queueId()) == null) throw Problem.invalidField("queueId", "Choose one from the list.");
         if (ask.subject() == null || ask.subject().isBlank() || ask.subject().length() > 300) throw Problem.invalidField("subject", "Say in a few words what it is about.");
         if (ask.text() == null || ask.text().isBlank()) throw Problem.invalidField("text", "Tell us what you need.");
         if (ask.text().length() > Tickets.LONGEST) throw Problem.invalidField("text", "Use at most 20,000 characters.");

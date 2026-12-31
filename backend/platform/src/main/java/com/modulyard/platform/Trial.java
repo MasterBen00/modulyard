@@ -23,6 +23,6 @@ public class Trial {
     public boolean here() {
         if (demo) return true;
         var company = Actor.find().map(Actor::companyId).orElse(null);
-        return company != null && db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid AND trial_of IS NOT NULL", company) != null;
+        return company != null && db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid AND trial_of IS NOT NULL LIMIT 1", company) != null;
     }
 }

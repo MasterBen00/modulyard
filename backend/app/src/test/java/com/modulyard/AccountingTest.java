@@ -417,6 +417,18 @@ class AccountingTest extends IntegrationTest {
     }
 
     @Test
+    void anAccountThatIsStillUsedStaysAsItIs() {
+        var b = new Books(signUp("Used accounts"));
+        var account = Fill.add(b.owner, "accounting.account", Map.of("code", "1595", "name", "Machines worn off", "kind", "FIXED_ASSET"));
+        var category = Fill.add(b.owner, "assets.category", Map.of("name", "Machines", "method", "NONE", "depreciationAccountId", account));
+        var path = "/api/records/accounting.account/" + account;
+        assertThat(b.owner.put(path, Map.of("version", 1, "values", Map.of("kind", "PAYABLE"))).is(422).body().toString()).contains("already in use");
+        assertThat(b.owner.post(path + "/archive").is(409).body().toString()).contains("still used by");
+        b.owner.post("/api/records/assets.category/" + category + "/archive").ok();
+        b.owner.post(path + "/archive").ok();
+    }
+
+    @Test
     void itemsChooseTheirAccounts() {
         var b = new Books(signUp("Item accounts"));
         var shop = customer(b, "Shop");

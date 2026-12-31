@@ -64,7 +64,7 @@ class ExtraCosts {
         for (int i = 0; i < receipts.size(); i++) {
             var id = receipts.get(i).get("receiptId");
             if (!seen.add(id)) d.problem("receipts." + i + ".receiptId", "This one is on the list twice.");
-            else if (db.fetchOne("SELECT 1 FROM inventory.receipt WHERE id = ?::uuid AND state = 'DONE'", id) == null) d.problem("receipts." + i + ".receiptId", "These goods have not come in yet.");
+            else if (db.fetchOne("SELECT 1 FROM inventory.receipt WHERE id = ?::uuid AND state = 'DONE' LIMIT 1", id) == null) d.problem("receipts." + i + ".receiptId", "These goods have not come in yet.");
         }
         int decimals = Company.decimals(companies.get().currencyCode());
         var total = BigDecimal.ZERO.setScale(decimals);
@@ -106,8 +106,10 @@ class ExtraCosts {
     void post(Rec doc) {
         if (doc.number("total").signum() == 0) throw Problem.conflict("The costs add up to nothing.");
         var shares = doc.lines("shares");
+        var items = shares.stream().map(s -> (UUID) s.get("itemId")).distinct().toList();
+        book.lock(items);
         var number = numbers.next("LC", doc.date("date"));
-        var work = book.start(Inventory.LANDED_COST, doc.id(), number, doc.date("date"), null, shares.stream().map(s -> (UUID) s.get("itemId")).distinct().toList());
+        var work = book.start(Inventory.LANDED_COST, doc.id(), number, doc.date("date"), null, items);
         for (var s : shares) if (((BigDecimal) s.get("amount")).signum() != 0) book.correct(work, (UUID) s.get("receiptId"), (UUID) s.get("itemId"), (BigDecimal) s.get("quantity"), (BigDecimal) s.get("amount"), Side.LANDED);
         records.getObject().set(Inventory.LANDED_COST, doc.id(), Map.of("number", number, "state", "DONE"), "posted");
         book.finish(work, "Extra costs of goods, " + number);

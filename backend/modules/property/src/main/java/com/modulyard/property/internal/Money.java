@@ -260,7 +260,7 @@ class Money {
         history.add(LEASE, r.id(), "charged " + companies.get().money(e.amount()) + ", " + e.text().strip());
     }
     void undo(Rec r, UUID charge, String reason) {
-        if (db.fetchOne("SELECT 1 FROM property.charge WHERE id = ?::uuid AND lease_id = ?::uuid AND kind = 'OTHER' AND undoes_id IS NULL", charge, r.id()) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM property.charge WHERE id = ?::uuid AND lease_id = ?::uuid AND kind = 'OTHER' AND undoes_id IS NULL LIMIT 1", charge, r.id()) == null) throw Problem.notFound();
         charges.undo(charge, reason(reason));
         history.add(LEASE, r.id(), "charge taken back: " + reason.strip());
     }

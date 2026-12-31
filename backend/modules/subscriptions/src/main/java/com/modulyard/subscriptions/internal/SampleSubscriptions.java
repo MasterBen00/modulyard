@@ -71,7 +71,7 @@ class SampleSubscriptions implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (db.fetchOne("SELECT 1 FROM subscriptions.plan LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (db.fetchOne("SELECT 1 FROM subscriptions.plan LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         boolean wholesale = company.startsWith("Harbour");
         int size = wholesale ? 50 : 1;
         var today = companies.get().today();

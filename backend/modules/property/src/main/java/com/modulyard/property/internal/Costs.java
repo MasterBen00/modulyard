@@ -50,7 +50,7 @@ class Costs {
         if (d.number("amount") != null && d.number("amount").signum() <= 0) d.problem("amount", "Enter an amount above zero.");
         else if (d.number("amount") != null && d.number("amount").stripTrailingZeros().scale() > decimals()) d.problem("amount", "This has too many decimals.");
         if (d.date("fromDate") != null && d.date("toDate") != null && d.date("toDate").isBefore(d.date("fromDate"))) d.problem("toDate", "Choose a day on or after the first.");
-        if (d.link("buildingId") != null && db.fetchOne("SELECT 1 FROM property.building WHERE id = ?::uuid AND property_id = ?::uuid", d.link("buildingId"), d.link("propertyId")) == null) d.problem("buildingId", "This belongs to another property.");
+        if (d.link("buildingId") != null && db.fetchOne("SELECT 1 FROM property.building WHERE id = ?::uuid AND property_id = ?::uuid LIMIT 1", d.link("buildingId"), d.link("propertyId")) == null) d.problem("buildingId", "This belongs to another property.");
         if (d.link("billId") != null) {
             var bill = db.fetchSingle("SELECT total, (SELECT coalesce(sum(amount), 0) FROM property.cost WHERE bill_id = b.id AND state <> 'CANCELLED' AND id IS DISTINCT FROM ?::uuid) FROM accounting.bill b WHERE id = ?::uuid", d.before() == null ? null : d.before().id(), d.link("billId"));
             if (d.number("amount") != null && d.number("amount").add(bill.get(1, BigDecimal.class)).compareTo(bill.get(0, BigDecimal.class)) > 0) d.problem("amount", "This is more than the bill of the supplier" + (bill.get(1, BigDecimal.class).signum() > 0 ? ", with what is shared of it already." : "."));

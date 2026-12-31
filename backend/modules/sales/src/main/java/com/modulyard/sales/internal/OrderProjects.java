@@ -48,7 +48,7 @@ class OrderProjects {
     }
 
     private boolean here() {
-        return types.stream().anyMatch(t -> t.key().equals(PROJECT)) && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'projects' = ANY(modules_off)") != null;
+        return types.stream().anyMatch(t -> t.key().equals(PROJECT)) && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'projects' = ANY(modules_off) LIMIT 1") != null;
     }
 
     @GetMapping
@@ -72,7 +72,7 @@ class OrderProjects {
         var all = records.getObject();
         var order = all.lock(ORDER, id);
         if (!order.is("state", "CONFIRMED")) throw Problem.conflict("Confirm the order first. A project starts from a confirmed order.");
-        if (db.fetchOne("SELECT 1 FROM sales.order_project WHERE order_id = ?::uuid", id) != null) throw Problem.conflict("This order has a project already.");
+        if (db.fetchOne("SELECT 1 FROM sales.order_project WHERE order_id = ?::uuid LIMIT 1", id) != null) throw Problem.conflict("This order has a project already.");
         var name = asked.name() == null || asked.name().isBlank() ? order.labels().get("contactId") + ", " + order.text("number") : asked.name().strip();
         // The order makes the invoices. The project makes none, so nothing is billed twice.
         var values = new HashMap<String, Object>(Map.of("name", name, "contactId", order.link("contactId"), "billing", "NONE"));

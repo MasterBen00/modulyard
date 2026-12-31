@@ -49,7 +49,7 @@ class PlanTypes {
                         if (lines.get(i).get("amount") instanceof BigDecimal amount && amount.signum() < 0) d.problem("lines." + i + ".amount", "This cannot be below zero.");
                         if (account == null) continue;
                         if (!seen.add(account)) d.problem("lines." + i + ".accountId", "This account is already in the budget.");
-                        else if (db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind IN ('INCOME', 'OTHER_INCOME', 'COST_OF_SALES', 'EXPENSE')", account) == null) d.problem("lines." + i + ".accountId", "Choose an account for income or costs.");
+                        else if (db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind IN ('INCOME', 'OTHER_INCOME', 'COST_OF_SALES', 'EXPENSE') LIMIT 1", account) == null) d.problem("lines." + i + ".accountId", "Choose an account for income or costs.");
                     }
                 });
     }

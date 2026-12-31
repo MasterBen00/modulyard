@@ -74,7 +74,7 @@ class Visits {
         else if (m.is("healthState", "NONE") && settings.get().needHealth()) all.add(new Warning("The health questions are not answered yet.", false));
         var owes = bills.charged(MEMBER, m.id()).subtract(bills.paid(MEMBER, m.id()));
         if (owes.signum() > 0) all.add(new Warning("Still to pay on the bill: " + companies.get().currencyCode() + " " + companies.get().money(owes) + ".", false));
-        if (db.fetchOne("SELECT 1 FROM gym.rent WHERE member_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL AND last_day < ?::date", m.id(), today) != null) all.add(new Warning("The time of the locker is over.", false));
+        if (db.fetchOne("SELECT 1 FROM gym.rent WHERE member_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL AND last_day < ?::date LIMIT 1", m.id(), today) != null) all.add(new Warning("The time of the locker is over.", false));
         var born = m.date("born");
         if (born != null && born.getMonth() == today.getMonth() && born.getDayOfMonth() == today.getDayOfMonth()) all.add(new Warning("It is their birthday.", false));
         return all;

@@ -46,12 +46,12 @@ class Products {
         if (item.variantOf() != null) d.problem("itemId", "This is a variant. Choose the item it belongs to, and customers can choose the variant.");
         UUID self = d.isNew() ? null : d.before().id();
         if (!d.isNew() && !d.before().link("itemId").equals(d.link("itemId"))) d.problem("itemId", "Make a new product for another item.");
-        if (db.fetchOne("SELECT 1 FROM website.product WHERE item_id = ?::uuid AND id IS DISTINCT FROM ?::uuid", item.id(), self) != null) d.problem("itemId", "This item is in the store already, or in the store's archive.");
+        if (db.fetchOne("SELECT 1 FROM website.product WHERE item_id = ?::uuid AND id IS DISTINCT FROM ?::uuid LIMIT 1", item.id(), self) != null) d.problem("itemId", "This item is in the store already, or in the store's archive.");
         if (d.link("sellerId") != null) {
             if (item.stocked()) d.problem("itemId", "We do not have the goods of a seller in stock. Choose an item of the kind Not counted in stock.");
             d.setIfEmpty("sellerStock", BigDecimal.ZERO);
             if (d.number("sellerStock").signum() < 0) d.problem("sellerStock", "This cannot be below zero.");
-            if (d.yes("online") && db.fetchOne("SELECT 1 FROM website.seller WHERE id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", d.link("sellerId")) == null) d.problem("online", "This seller may not sell now.");
+            if (d.yes("online") && db.fetchOne("SELECT 1 FROM website.seller WHERE id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL LIMIT 1", d.link("sellerId")) == null) d.problem("online", "This seller may not sell now.");
         } else d.set("sellerStock", null);
         if (!d.isNew() && !java.util.Objects.equals(d.before().link("sellerId"), d.link("sellerId")) && db.fetchOne("SELECT 1 FROM website.seller_order_item WHERE product_id = ?::uuid LIMIT 1", self) != null) d.problem("sellerId", "This was sold already. Make a new product instead.");
         d.setIfEmpty("name", item.name());
@@ -80,7 +80,7 @@ class Products {
         }
     }
 
-    private boolean taken(String address, UUID self) { return db.fetchOne("SELECT 1 FROM website.product WHERE address = ? AND id IS DISTINCT FROM ?::uuid", address, self) != null; }
+    private boolean taken(String address, UUID self) { return db.fetchOne("SELECT 1 FROM website.product WHERE address = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", address, self) != null; }
 
     private boolean noPrice(UUID item) {
         var many = db.fetch("SELECT id FROM catalogue.item WHERE variant_of_id = ?::uuid AND archived_at IS NULL AND state = 'ACTIVE'", item).getValues(0, UUID.class);
@@ -110,7 +110,7 @@ class Products {
     void checkCoupon(Draft d) {
         if (d.text("code") != null) d.set("code", d.text("code").strip().toUpperCase(Locale.ROOT));
         if (d.text("code") != null && !d.text("code").matches("[A-Z0-9-]{3,30}")) d.problem("code", "Use 3 to 30 letters, digits and dashes.");
-        else if (d.text("code") != null && db.fetchOne("SELECT 1 FROM website.coupon WHERE code = ? AND id IS DISTINCT FROM ?::uuid", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "There is a coupon with this code already, maybe in the archive.");
+        else if (d.text("code") != null && db.fetchOne("SELECT 1 FROM website.coupon WHERE code = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("code"), d.isNew() ? null : d.before().id()) != null) d.problem("code", "There is a coupon with this code already, maybe in the archive.");
         d.setIfEmpty("used", 0);
         var value = d.number("value");
         if ("DELIVERY".equals(d.text("kind"))) d.set("value", null);
@@ -141,7 +141,7 @@ class Products {
         int added = 0;
         for (var item : new java.util.LinkedHashSet<>(chosen)) {
             var info = items.get(item);
-            if (info.variantOf() != null || db.fetchOne("SELECT 1 FROM website.product WHERE item_id = ?::uuid", item) != null) continue;
+            if (info.variantOf() != null || db.fetchOne("SELECT 1 FROM website.product WHERE item_id = ?::uuid LIMIT 1", item) != null) continue;
             records.getObject().create(PRODUCT, Map.of("itemId", item, "online", online && info.state().equals("ACTIVE") && !noPrice(item)));
             added++;
         }

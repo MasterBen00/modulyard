@@ -65,6 +65,7 @@
     { "to": "/laundry/take", "title": "Take an order", "icon": "i-lucide-package-plus", "permission": "laundry.counter.work" },
     { "to": "/laundry/scan", "title": "Scan laundry", "icon": "i-lucide-scan-line", "permission": "laundry.floor.work" },
     { "to": "/laundry/rounds", "title": "Plan rounds", "icon": "i-lucide-calendar-range", "permission": "laundry.counter.work" },
-    { "to": "/laundry/drive", "title": "Driver stops", "icon": "i-lucide-truck", "permission": "laundry.round.drive" }
+    { "to": "/laundry/drive", "title": "Driver stops", "icon": "i-lucide-truck", "permission": "laundry.round.drive" },
+    { "to": "/r/accounting.invoice", "title": "Invoices", "icon": "i-lucide-receipt-text", "permission": "accounting.invoice.view" }
   ]
 }

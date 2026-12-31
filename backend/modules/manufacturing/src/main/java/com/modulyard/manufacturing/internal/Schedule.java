@@ -353,7 +353,7 @@ class Schedule {
             var scope = RecordScope.forOwner("o", Actor.current().require(ORDER + ".edit"), Actor.current().userId());
             var args = new ArrayList<Object>(List.of(id));
             args.addAll(scope.parameters());
-            if (db.fetchOne("SELECT 1 FROM manufacturing.production_order o WHERE o.id = ?::uuid" + scope.sql(), args.toArray()) == null)
+            if (db.fetchOne("SELECT 1 FROM manufacturing.production_order o WHERE o.id = ?::uuid" + scope.sql() + " LIMIT 1", args.toArray()) == null)
                 throw Problem.notAllowed("You do not have permission to schedule this order.");
             var order = records.lock(ORDER, id);
             if (order.archived() || !List.of("PLANNED", "RELEASED").contains(order.text("state")))

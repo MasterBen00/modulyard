@@ -36,7 +36,7 @@ class Settings {
         if (v.mediumFrom() < 2) throw Problem.invalidField("mediumFrom", "Enter 2 or more.");
         if (v.highFrom() <= v.mediumFrom()) throw Problem.invalidField("highFrom", "Enter more than for medium.");
         if (v.extremeFrom() <= v.highFrom() || v.extremeFrom() > 25) throw Problem.invalidField("extremeFrom", "Enter more than for high, and at most 25.");
-        if (v.alertUserId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active", v.alertUserId()) == null) throw Problem.invalidField("alertUserId", "Choose someone who works here.");
+        if (v.alertUserId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", v.alertUserId()) == null) throw Problem.invalidField("alertUserId", "Choose someone who works here.");
         db.execute("""
                 INSERT INTO risk.settings (company_id, medium_from, high_from, extreme_from, alert_user_id) VALUES (?::uuid, ?, ?, ?, ?::uuid)
                 ON CONFLICT (company_id) DO UPDATE SET medium_from = excluded.medium_from, high_from = excluded.high_from, extreme_from = excluded.extreme_from, alert_user_id = excluded.alert_user_id""",

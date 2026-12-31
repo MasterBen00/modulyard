@@ -201,7 +201,7 @@ class EventsController {
     /** Who buys at the door without a name shares one contact. */
     private UUID walkIn() {
         var s = settings.get();
-        if (s.walkInId() != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL", s.walkInId()) != null) return s.walkInId();
+        if (s.walkInId() != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", s.walkInId()) != null) return s.walkInId();
         var id = Actor.withModuleRights(() -> records.make(Contacts.CONTACT, Seats.with("name", "Guests at the door", "kind", "PERSON", "customer", true)));
         settings.save(new Settings.Values(s.pageOpen(), s.note(), s.howToPay(), s.holdMinutes(), s.offerHours(), s.remind(), s.thanks(), id));
         return id;

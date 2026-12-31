@@ -60,7 +60,7 @@ class ByProducts {
 
     /** The value of one from the list, or nothing when the list does not name it. */
     BigDecimal value(UUID list, UUID item) {
-        var r = list == null ? null : db.fetchOne("SELECT value FROM manufacturing.list_by_product WHERE parent_id = ?::uuid AND item_id = ?::uuid", list, item);
+        var r = list == null ? null : db.fetchOne("SELECT value FROM manufacturing.list_by_product WHERE parent_id = ?::uuid AND item_id = ?::uuid LIMIT 1", list, item);
         return r == null ? null : r.get(0, BigDecimal.class);
     }
 

@@ -69,7 +69,7 @@ class SampleBuild implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM construction.estimate LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM construction.estimate LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         var today = companies.get().today();
         var now = OffsetDateTime.now();
         settings.save(new Settings.Values(BigDecimal.TEN, BigDecimal.valueOf(3), BigDecimal.valueOf(8), 30, BigDecimal.valueOf(5), "Payment each month for the work that was measured. Changes only after both sides said yes to them."));

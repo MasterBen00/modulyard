@@ -56,7 +56,7 @@ class SampleAccounting implements SampleData.Part {
     @Override
     public void load(String company) {
         // Someone may already have started their own books here.
-        if (db.fetchOne("SELECT 1 FROM accounting.settings") != null) return;
+        if (db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") != null) return;
         boolean wholesale = company.startsWith("Harbour");
         setup.setUp(Charts.ALL.get(wholesale ? 1 : 0));
         var first = companies.get().today().withDayOfMonth(1).minusMonths(1);

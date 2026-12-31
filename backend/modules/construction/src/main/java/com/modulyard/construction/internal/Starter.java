@@ -50,7 +50,7 @@ class Starter {
     }
 
     UUID id(String table, String name) { return db.fetchSingle("SELECT id FROM construction." + table + " WHERE lower(name) = lower(?) AND archived_at IS NULL LIMIT 1", name).get(0, UUID.class); }
-    private boolean there(String table, String column, String text) { return db.fetchOne("SELECT 1 FROM construction." + table + " WHERE lower(" + column + ") = lower(?) AND archived_at IS NULL", text) != null; }
+    private boolean there(String table, String column, String text) { return db.fetchOne("SELECT 1 FROM construction." + table + " WHERE lower(" + column + ") = lower(?) AND archived_at IS NULL LIMIT 1", text) != null; }
 
     /** @return how many are new */
     int add() {

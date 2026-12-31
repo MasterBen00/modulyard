@@ -75,7 +75,7 @@ class SetUp {
     /** The page of a structure asks this outside a transaction, where the database shows no company's rows. */
     @Transactional(readOnly = true)
     Optional<String> structureLocked(Rec structure) {
-        return db.fetchOne("SELECT 1 FROM payroll.structure WHERE id = ?::uuid AND used_in_id IS NOT NULL", structure.id()) == null ? Optional.empty()
+        return db.fetchOne("SELECT 1 FROM payroll.structure WHERE id = ?::uuid AND used_in_id IS NOT NULL LIMIT 1", structure.id()) == null ? Optional.empty()
                 : Optional.of("An approved pay run used this structure, so it stays as it is. Copy it, change the copy, and put that in use from a date.");
     }
 
@@ -128,8 +128,8 @@ class SetUp {
         draft.set("code", small(draft.get("code")));
         if (draft.get("code") == null || badName(draft, "code")) return;
         var code = draft.text("code");
-        if (line(code) || db.fetchOne("SELECT 1 FROM payroll.input_kind WHERE code = ?", code) != null) draft.problem("code", "A line or a quantity already has this name.");
-        if (db.fetchOne("SELECT 1 FROM payroll.rate WHERE code = ? AND starts_on = ?::date AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", code, draft.get("startsOn"), draft.isNew() ? null : draft.before().id()) != null) draft.problem("startsOn", "This rate already has a value from that day.");
+        if (line(code) || db.fetchOne("SELECT 1 FROM payroll.input_kind WHERE code = ? LIMIT 1", code) != null) draft.problem("code", "A line or a quantity already has this name.");
+        if (db.fetchOne("SELECT 1 FROM payroll.rate WHERE code = ? AND starts_on = ?::date AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", code, draft.get("startsOn"), draft.isNew() ? null : draft.before().id()) != null) draft.problem("startsOn", "This rate already has a value from that day.");
         if (!draft.isNew() && !code.equals(draft.before().text("code"))) last(draft.before()).ifPresent(reason -> draft.problem("code", reason));
     }
 
@@ -152,7 +152,7 @@ class SetUp {
             if (draft.get("code") == null) draft.problem("code", "Give it a name for formulas, such as sales_visits.");
             else if (!badName(draft, "code")) {
                 if (line(draft.text("code")) || db.fetchOne("SELECT 1 FROM payroll.rate WHERE code = ? LIMIT 1", draft.get("code")) != null) draft.problem("code", "A line or a rate already has this name.");
-                if (db.fetchOne("SELECT 1 FROM payroll.input_kind WHERE code = ? AND id IS DISTINCT FROM ?::uuid", draft.get("code"), draft.isNew() ? null : draft.before().id()) != null) draft.problem("code", "Another quantity has this name.");
+                if (db.fetchOne("SELECT 1 FROM payroll.input_kind WHERE code = ? AND id IS DISTINCT FROM ?::uuid LIMIT 1", draft.get("code"), draft.isNew() ? null : draft.before().id()) != null) draft.problem("code", "Another quantity has this name.");
             }
         }
         posting.checkAccount(draft.link("accountId"), "accountId", draft);
@@ -206,7 +206,7 @@ class SetUp {
             var amount = (BigDecimal) free.get(i).get("amount");
             if (amount != null && amount.signum() < 0) draft.problem("free." + i + ".amount", "Use 0 or more.");
         }
-        if (draft.get("startsOn") != null && db.fetchOne("SELECT 1 FROM payroll.tax_rule WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND starts_on = ?::date", draft.isNew() ? null : draft.before().id(), draft.get("startsOn")) != null) draft.problem("startsOn", "Another tax rule starts on this day.");
+        if (draft.get("startsOn") != null && db.fetchOne("SELECT 1 FROM payroll.tax_rule WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND starts_on = ?::date LIMIT 1", draft.isNew() ? null : draft.before().id(), draft.get("startsOn")) != null) draft.problem("startsOn", "Another tax rule starts on this day.");
     }
 
     private static void percent(Draft draft, String field, BigDecimal n) { if (n != null && (n.signum() < 0 || n.compareTo(new BigDecimal(100)) > 0)) draft.problem(field, "Use between 0 and 100."); }
@@ -216,7 +216,7 @@ class SetUp {
         var person = get(Hr.EMPLOYEE, draft.link("employeeId"));
         draft.set("name", "Tax profile of " + person.text("name"));
         for (var field : List.of("invested", "earnedBefore", "withheldBefore")) amount(draft, field, decimals(), false);
-        if (draft.get("startsOn") != null && db.fetchOne("SELECT 1 FROM payroll.tax_profile WHERE archived_at IS NULL AND employee_id = ?::uuid AND starts_on = ?::date AND id IS DISTINCT FROM ?::uuid", person.id(), draft.get("startsOn"), draft.isNew() ? null : draft.before().id()) != null) draft.problem("startsOn", "This person has a profile from that day already.");
+        if (draft.get("startsOn") != null && db.fetchOne("SELECT 1 FROM payroll.tax_profile WHERE archived_at IS NULL AND employee_id = ?::uuid AND starts_on = ?::date AND id IS DISTINCT FROM ?::uuid LIMIT 1", person.id(), draft.get("startsOn"), draft.isNew() ? null : draft.before().id()) != null) draft.problem("startsOn", "This person has a profile from that day already.");
     }
 
     // ---- trying a structure

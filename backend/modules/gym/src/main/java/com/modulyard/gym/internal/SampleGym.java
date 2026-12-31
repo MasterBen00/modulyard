@@ -48,7 +48,7 @@ class SampleGym implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM gym.member LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (!company.equals("Bright Studio") || db.fetchOne("SELECT 1 FROM gym.member LIMIT 1") != null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         var today = companies.get().today();
         // No email goes out to people who do not exist.
         settings.save(new Settings.Values(true, "A friendly gym with trainers who know your name. Come for a free visit and try everything.", 40, 75, 14, "KG", "CM", true, false, false, false));

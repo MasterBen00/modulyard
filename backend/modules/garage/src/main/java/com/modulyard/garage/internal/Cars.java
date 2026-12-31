@@ -54,7 +54,7 @@ class Cars {
     void check(Draft d) {
         if (d.link("deviceId") == null) return;
         var id = d.isNew() ? null : d.before().id();
-        if (db.fetchOne("SELECT 1 FROM garage.vehicle WHERE device_id = ?::uuid AND id IS DISTINCT FROM ?::uuid", d.link("deviceId"), id) != null) d.problem("deviceId", "This car has a file already.");
+        if (db.fetchOne("SELECT 1 FROM garage.vehicle WHERE device_id = ?::uuid AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("deviceId"), id) != null) d.problem("deviceId", "This car has a file already.");
         d.set("name", name(d.link("deviceId")));
         for (var f : List.of("powerKw", "wheelTorque")) if (d.get(f) instanceof Integer n && n < 1) d.problem(f, "Use more than 0.");
         for (var f : List.of("oilLitres", "pressureFront", "pressureRear")) if (d.number(f) != null && d.number(f).signum() <= 0) d.problem(f, "Use more than 0.");
@@ -111,7 +111,7 @@ class Cars {
             all.computeIfAbsent(r.get(0, UUID.class), k -> new ArrayList<>()).add(new Due(r.get(1, UUID.class), r.get(2, UUID.class), r.get(3) + (r.get(4) == null ? "" : ": " + companies.get().date(r.get(4, LocalDate.class)))));
         all.forEach((device, dues) -> {
             // Nobody is asked to come while the car is here, or when they do not want these letters.
-            if (db.fetchOne("SELECT 1 FROM repairs.device d WHERE d.id = ?::uuid AND d.reminders AND d.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM repairs.job j WHERE j.device_id = d.id AND j.state NOT IN ('RETURNED', 'CANCELLED') AND j.archived_at IS NULL)", device) == null) return;
+            if (db.fetchOne("SELECT 1 FROM repairs.device d WHERE d.id = ?::uuid AND d.reminders AND d.archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM repairs.job j WHERE j.device_id = d.id AND j.state NOT IN ('RETURNED', 'CANCELLED') AND j.archived_at IS NULL) LIMIT 1", device) == null) return;
             of(device);
             if (!letters.due(device, dues.stream().map(Due::text).toList())) return;
             for (var due : dues) {

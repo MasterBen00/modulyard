@@ -197,7 +197,7 @@ class FileController implements com.modulyard.platform.records.RecordFiles {
         parameters.add(id);
         parameters.addAll(owner.parameters());
         var source = records.type(type).source();
-        if (db.fetchOne("SELECT 1 FROM " + source + " t WHERE t.id = ?::uuid" + owner.sql(), parameters.toArray()) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM " + source + " t WHERE t.id = ?::uuid" + owner.sql() + " LIMIT 1", parameters.toArray()) == null) throw Problem.notFound();
     }
 
     @GetMapping("/api/files/{id}")

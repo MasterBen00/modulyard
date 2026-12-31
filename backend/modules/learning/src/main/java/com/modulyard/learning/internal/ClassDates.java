@@ -115,7 +115,7 @@ class ClassDates {
     }
 
     void cancel(Rec s) {
-        if (db.fetchOne("SELECT 1 FROM learning.session_place WHERE session_id = ?::uuid AND state = 'CAME'", s.id()) != null) throw Problem.conflict("People already came to this session, so it cannot be cancelled.");
+        if (db.fetchOne("SELECT 1 FROM learning.session_place WHERE session_id = ?::uuid AND state = 'CAME' LIMIT 1", s.id()) != null) throw Problem.conflict("People already came to this session, so it cannot be cancelled.");
         tell(s.id(), "Session cancelled", "The session “" + s.text("topic") + "” on " + companies.get().date(s.date("date")) + ", " + s.text("starts") + " is cancelled. Please choose another date.");
         records.getObject().set(SESSION, s.id(), Map.of("state", "CANCELLED"), "cancelled");
     }
@@ -137,7 +137,7 @@ class ClassDates {
         if (courses.version(e.version()).content().lessons().stream().noneMatch(l -> l.key().equals(s.get(1, UUID.class)))) throw Problem.conflict("This session belongs to another version of the course.");
         if (!e.active()) throw Problem.conflict(e.learner() + " is no longer learning in this course.");
         if (!s.get(2).equals("PLANNED")) throw Problem.conflict("This session is cancelled. Choose another date.");
-        if (db.fetchOne("SELECT 1 FROM learning.session_place WHERE session_id = ?::uuid AND enrolment_id = ?::uuid", session, e.id()) != null) return;
+        if (db.fetchOne("SELECT 1 FROM learning.session_place WHERE session_id = ?::uuid AND enrolment_id = ?::uuid LIMIT 1", session, e.id()) != null) return;
         if (s.get(4, Boolean.class) && !alsoPast) throw Problem.conflict("This session has started already. Choose another date.");
         if (s.get(3, Integer.class) < 1) throw Problem.conflict("This session is full. Choose another date.");
         db.execute("INSERT INTO learning.session_place (company_id, session_id, enrolment_id) VALUES (?::uuid, ?::uuid, ?::uuid)", Actor.current().requireCompany(), session, e.id());
@@ -170,7 +170,7 @@ class ClassDates {
 
     void giveBack(Who who, UUID enrolment, UUID session) {
         progress.lockMine(who, enrolment);
-        if (db.fetchOne("SELECT 1 FROM learning.session WHERE id = ?::uuid AND starts_at < now()", session) != null) throw Problem.conflict("This session has started already.");
+        if (db.fetchOne("SELECT 1 FROM learning.session WHERE id = ?::uuid AND starts_at < now() LIMIT 1", session) != null) throw Problem.conflict("This session has started already.");
         leave(enrolment, session);
     }
 
@@ -219,7 +219,7 @@ class ClassDates {
             db.execute("UPDATE learning.session_place SET state = ? WHERE session_id = ?::uuid AND enrolment_id = ?::uuid", state, session, id);
             if (!e.active()) continue;
             if (state.equals("CAME")) progress.done(e, lesson);
-            else if (db.fetchOne("SELECT 1 FROM learning.session_place p JOIN learning.session o ON o.id = p.session_id WHERE p.enrolment_id = ?::uuid AND o.lesson = ?::uuid AND p.state = 'CAME'", id, lesson) == null) progress.notDone(e, lesson);
+            else if (db.fetchOne("SELECT 1 FROM learning.session_place p JOIN learning.session o ON o.id = p.session_id WHERE p.enrolment_id = ?::uuid AND o.lesson = ?::uuid AND p.state = 'CAME' LIMIT 1", id, lesson) == null) progress.notDone(e, lesson);
         }
         history.add(SESSION, session, "attendance saved");
     }

@@ -34,7 +34,7 @@ class SamplePeople implements SampleData.People {
         // Without a sample password nobody can sign in as them.
         var id = known != null ? known.get(0, UUID.class) : db.fetchSingle("INSERT INTO platform.app_user (email, name, password_hash, email_confirmed_at) VALUES (?, ?, ?, now()) RETURNING id",
                 email, name, passwords.encode(password.isBlank() ? UUID.randomUUID().toString() : password)).get(0, UUID.class);
-        if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid", id) == null) {
+        if (db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid LIMIT 1", id) == null) {
             companies.addMember(id, db.fetchSingle("SELECT id FROM platform.role WHERE NOT owner ORDER BY ready_made IS NOT DISTINCT FROM 'STAFF' DESC, name LIMIT 1").get(0, UUID.class));
         }
         return id;

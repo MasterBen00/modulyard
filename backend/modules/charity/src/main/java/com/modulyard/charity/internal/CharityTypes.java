@@ -113,7 +113,7 @@ class CharityTypes {
     RecordType charityGiver(DSLContext db, Access access, Letters letters) {
         Consumer<Draft> check = d -> {
             if (d.link("contactId") != null) {
-                if (d.isNew() && db.fetchOne("SELECT 1 FROM charity.giver WHERE contact_id = ?::uuid AND archived_at IS NULL", d.link("contactId")) != null) d.problem("contactId", "This giver is here already.");
+                if (d.isNew() && db.fetchOne("SELECT 1 FROM charity.giver WHERE contact_id = ?::uuid AND archived_at IS NULL LIMIT 1", d.link("contactId")) != null) d.problem("contactId", "This giver is here already.");
                 var name = db.fetchOne("SELECT name FROM contacts.contact WHERE id = ?::uuid", d.link("contactId"));
                 if (name != null) d.set("name", name.get(0));
             }

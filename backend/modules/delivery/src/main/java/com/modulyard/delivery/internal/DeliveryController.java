@@ -208,7 +208,7 @@ class DeliveryController {
         var limit = access.limit(JOB + ".edit");
         var values = new java.util.ArrayList<Object>(List.of(job));
         values.addAll(limit.values());
-        return db.fetchOne("SELECT 1 FROM delivery.job t WHERE t.id = ?::uuid" + limit.sql(), values.toArray()) != null;
+        return db.fetchOne("SELECT 1 FROM delivery.job t WHERE t.id = ?::uuid" + limit.sql() + " LIMIT 1", values.toArray()) != null;
     }
 
     @PostMapping("/jobs/{id}/tell")

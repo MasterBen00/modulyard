@@ -81,7 +81,7 @@ class SignUp {
         throttle.use("subscribe", request.getRemoteAddr(), LOOKS);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off)") == null || !settings.get().signUp()) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'subscriptions' = ANY(modules_off) LIMIT 1") == null || !settings.get().signUp()) throw Problem.notFound();
                 return work.get();
             }));
         }

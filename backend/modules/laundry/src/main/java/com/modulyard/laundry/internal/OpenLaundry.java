@@ -46,7 +46,7 @@ class OpenLaundry {
         throttle.use("laundry pages", request.getRemoteAddr(), 300);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return tx.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'laundry' = ANY(modules_off)") == null)
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'laundry' = ANY(modules_off) LIMIT 1") == null)
                     throw Problem.notFound();
                 return work.get();
             });

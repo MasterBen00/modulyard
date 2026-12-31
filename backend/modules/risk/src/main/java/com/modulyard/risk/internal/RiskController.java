@@ -169,7 +169,7 @@ class RiskController {
     }
 
     private boolean arrived(UUID key, UUID inspection) {
-        return read(INSPECTION, inspection, r -> db.fetchOne("SELECT 1 FROM risk.reminder WHERE record_id = ?::uuid AND kind = 'PICTURE'", key) != null);
+        return read(INSPECTION, inspection, r -> db.fetchOne("SELECT 1 FROM risk.reminder WHERE record_id = ?::uuid AND kind = 'PICTURE' LIMIT 1", key) != null);
     }
 
     @PostMapping("/inspections/{id}/finish")

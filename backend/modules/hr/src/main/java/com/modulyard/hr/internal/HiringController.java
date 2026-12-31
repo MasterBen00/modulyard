@@ -172,7 +172,7 @@ class HiringController {
             if (!agreed) throw Problem.invalidField("agreed", "We need your permission to keep what you send.");
             var mail = email.strip().toLowerCase(Locale.ROOT);
             // Sent twice by accident: the first one counts. The answer does not say so, as anybody can type any address.
-            if (db.fetchOne("SELECT 1 FROM hr.applicant WHERE opening_id = ?::uuid AND lower(email) = ? AND state <> 'REFUSED' AND archived_at IS NULL", id, mail) != null) return null;
+            if (db.fetchOne("SELECT 1 FROM hr.applicant WHERE opening_id = ?::uuid AND lower(email) = ? AND state <> 'REFUSED' AND archived_at IS NULL LIMIT 1", id, mail) != null) return null;
             hiring.apply(id, name.strip(), mail, phone.isBlank() ? null : phone.strip(), letter.isBlank() ? null : letter.strip(), kept);
             return null;
         });

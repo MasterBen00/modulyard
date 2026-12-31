@@ -50,7 +50,7 @@ class OpenFarm {
         throttle.use("farm page", request.getRemoteAddr(), 600);
         try (var ignored = Actor.enter(Actor.system(company))) {
             return transaction.execute(s -> {
-                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'farm' = ANY(modules_off)") == null || !settings.get().pageOpen()) throw Problem.notFound();
+                if (db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT 'farm' = ANY(modules_off) LIMIT 1") == null || !settings.get().pageOpen()) throw Problem.notFound();
                 return work.get();
             });
         }

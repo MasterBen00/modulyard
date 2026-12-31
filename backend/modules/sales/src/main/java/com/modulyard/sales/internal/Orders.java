@@ -335,7 +335,7 @@ class Orders implements DocumentCheck {
     }
 
     private boolean live(UUID invoice) {
-        return db.fetchOne("SELECT 1 FROM accounting.invoice WHERE id = ?::uuid AND archived_at IS NULL", invoice) != null;
+        return db.fetchOne("SELECT 1 FROM accounting.invoice WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", invoice) != null;
     }
 
     /** @return the draft invoice */
@@ -396,7 +396,7 @@ class Orders implements DocumentCheck {
     }
 
     boolean depositOpen(Rec order) {
-        return order.text("state").equals("CONFIRMED") && order.get("depositPercent") != null && db.fetchOne("SELECT 1 FROM sales.deposit d JOIN accounting.invoice i ON i.id = d.invoice_id WHERE d.order_id = ?::uuid AND i.archived_at IS NULL", order.id()) == null;
+        return order.text("state").equals("CONFIRMED") && order.get("depositPercent") != null && db.fetchOne("SELECT 1 FROM sales.deposit d JOIN accounting.invoice i ON i.id = d.invoice_id WHERE d.order_id = ?::uuid AND i.archived_at IS NULL LIMIT 1", order.id()) == null;
     }
 
     private void noteDeposit(UUID order, UUID invoice) {

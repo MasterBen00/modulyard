@@ -79,7 +79,7 @@ class Packages {
     Made read(UUID course, UUID file) throws IOException {
         var known = transaction.execute(s -> {
             access.edit(com.modulyard.learning.Learning.COURSE, course);
-            if (db.fetchOne("SELECT 1 FROM learning.file WHERE id = ?::uuid AND course_id = ?::uuid AND ready AND content_type = 'application/zip'", file, course) == null) throw Problem.invalidField("file", "Choose the zip file of a course.");
+            if (db.fetchOne("SELECT 1 FROM learning.file WHERE id = ?::uuid AND course_id = ?::uuid AND ready AND content_type = 'application/zip' LIMIT 1", file, course) == null) throw Problem.invalidField("file", "Choose the zip file of a course.");
             return made(file);
         });
         if (known != null) return known;

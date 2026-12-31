@@ -107,7 +107,7 @@ class Cold {
         public Kept sensor(@PathVariable UUID vehicle, @RequestBody Values sent) {
             Actor.current().require(DeliveryTypes.PLAN);
             if (sent.values() == null || sent.values().isEmpty() || sent.values().size() > MOST) throw Problem.invalid("Send between 1 and " + MOST + " values.");
-            if (db.fetchOne("SELECT 1 FROM delivery.vehicle WHERE id = ?::uuid AND archived_at IS NULL", vehicle) == null) throw Problem.notFound();
+            if (db.fetchOne("SELECT 1 FROM delivery.vehicle WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", vehicle) == null) throw Problem.notFound();
             var route = db.fetchOne("SELECT id, started_at FROM delivery.route WHERE vehicle_id = ?::uuid AND state = 'RUNNING' ORDER BY started_at DESC LIMIT 1", vehicle);
             int kept = 0;
             if (route != null) for (var v : sent.values().stream().sorted(java.util.Comparator.comparing((Value v) -> v.at() == null ? OffsetDateTime.MAX : v.at())).toList()) {

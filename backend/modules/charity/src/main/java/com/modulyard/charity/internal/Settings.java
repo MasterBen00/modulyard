@@ -44,7 +44,7 @@ class Settings {
         if (v.callFrom() != null && v.callFrom().signum() <= 0) wrong.put("callFrom", "Enter an amount above zero, or leave it empty.");
         if (v.taxPercent() != null && (v.taxPercent().signum() <= 0 || v.taxPercent().compareTo(new BigDecimal(100)) > 0)) wrong.put("taxPercent", "Use a number up to 100, or leave it empty.");
         if (v.taxPercent() != null && blank(v.taxText()) == null) wrong.put("taxText", "Write what givers have to agree to.");
-        if (v.accountId() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL", v.accountId()) == null) wrong.put("accountId", "Choose a bank account.");
+        if (v.accountId() != null && db.fetchOne("SELECT 1 FROM accounting.account WHERE id = ?::uuid AND kind = 'BANK' AND archived_at IS NULL LIMIT 1", v.accountId()) == null) wrong.put("accountId", "Choose a bank account.");
         for (var text : Map.of("note", or(v.note()), "howToPay", or(v.howToPay()), "thanks", or(v.thanks()), "taxText", or(v.taxText())).entrySet()) if (text.getValue().length() > 4000) wrong.put(text.getKey(), "Use at most 4000 characters.");
         if (!wrong.isEmpty()) throw Problem.invalidFields(wrong);
         db.execute("DELETE FROM charity.settings");

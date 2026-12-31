@@ -43,7 +43,7 @@ class Families {
         d.setIfEmpty("date", companies.get().today());
         if (d.text("question") == null && d.get("answerBy") != null) d.problem("question", "Write the question that they answer.");
         if (d.get("answerBy") != null && d.date("answerBy").isBefore(companies.get().today())) d.problem("answerBy", "This day is over.");
-        if (d.link("classId") != null && d.link("levelId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE id = ?::uuid AND level_id = ?::uuid", d.link("classId"), d.link("levelId")) == null) d.problem("classId", "This class is of another level.");
+        if (d.link("classId") != null && d.link("levelId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE id = ?::uuid AND level_id = ?::uuid LIMIT 1", d.link("classId"), d.link("levelId")) == null) d.problem("classId", "This class is of another level.");
     }
     private Object[] whom(Rec n) { var today = companies.get().today(); return new Object[] {today, today, n.link("levelId"), n.link("levelId"), n.link("classId"), n.link("classId")}; }
 
@@ -66,7 +66,12 @@ class Families {
         mail(n, false);
         records.getObject().set(NOTICE, n.id(), Students.with("state", "SENT", "sentAt", OffsetDateTime.now()), "sent");
     }
-    void remind(Rec n) { if (mail(n, true) == 0) throw Problem.conflict("Everybody answered, or nobody who is missing has an email address."); }
+    void remind(Rec n) {
+        var today = companies.get().today();
+        if (today.equals(n.get("remindedOn"))) throw Problem.conflict("They got a reminder today already. Try again tomorrow.");
+        if (mail(n, true) == 0) throw Problem.conflict("Everybody answered, or nobody who is missing has an email address.");
+        records.getObject().set(NOTICE, n.id(), Students.with("remindedOn", today), "reminded");
+    }
 
     List<Reply> replies(Rec n) {
         var values = new ArrayList<Object>(List.of(whom(n)[0], whom(n)[1]));

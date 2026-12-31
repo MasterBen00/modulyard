@@ -45,7 +45,7 @@ class Meters {
     }
 
     void archive(Rec r) {
-        if (db.fetchOne("SELECT 1 FROM assets.plan WHERE meter_id = ?::uuid AND archived_at IS NULL UNION ALL SELECT 1 FROM assets.asset WHERE meter_id = ?::uuid AND state <> 'DISPOSED'", r.id(), r.id()) != null)
+        if (db.fetchOne("SELECT 1 FROM assets.plan WHERE meter_id = ?::uuid AND archived_at IS NULL UNION ALL SELECT 1 FROM assets.asset WHERE meter_id = ?::uuid AND state <> 'DISPOSED' LIMIT 1", r.id(), r.id()) != null)
             throw Problem.conflict("A maintenance plan or the depreciation of the asset uses this meter.");
     }
 

@@ -61,7 +61,7 @@ class Talk {
         if (!on(e.course())) throw Problem.notFound();
         if (!e.active()) throw Problem.conflict("This course is over for you, so you can only read here.");
         var text = text(wish.text());
-        if (wish.answers() != null && db.fetchOne("SELECT 1 FROM learning.talk WHERE id = ?::uuid AND course_id = ?::uuid AND lesson = ?::uuid AND answers_id IS NULL AND NOT hidden", wish.answers(), e.course(), lesson) == null) throw Problem.notFound();
+        if (wish.answers() != null && db.fetchOne("SELECT 1 FROM learning.talk WHERE id = ?::uuid AND course_id = ?::uuid AND lesson = ?::uuid AND answers_id IS NULL AND NOT hidden LIMIT 1", wish.answers(), e.course(), lesson) == null) throw Problem.notFound();
         if (db.fetchSingle("SELECT count(*) FROM learning.talk WHERE enrolment_id = ?::uuid AND created_at > now() - interval '1 day'", e.id()).get(0, Integer.class) >= A_DAY) throw Problem.conflict("That is a lot for one day. Please go on tomorrow.");
         db.execute("INSERT INTO learning.talk (company_id, course_id, lesson, answers_id, enrolment_id, text) VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?)", Actor.current().requireCompany(), e.course(), lesson, wish.answers(), e.id(), text);
         if (wish.answers() == null) messages.trainer(e, e.learner() + " asks about \u201c" + title + "\u201d", COURSE, e.course());

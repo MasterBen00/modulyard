@@ -89,7 +89,7 @@ class EventsController {
     private Came inside(UUID event, UUID guest) {
         records.get(EVENT, event);
         allGuests("edit");
-        if (db.fetchOne("SELECT 1 FROM marketing.guest WHERE id = ?::uuid AND event_id = ?::uuid AND archived_at IS NULL", guest, event) == null) throw Problem.conflict("This ticket is for another event.");
+        if (db.fetchOne("SELECT 1 FROM marketing.guest WHERE id = ?::uuid AND event_id = ?::uuid AND archived_at IS NULL LIMIT 1", guest, event) == null) throw Problem.conflict("This ticket is for another event.");
         return new Came(Actor.withModuleRights(() -> events.came(guest)).text("name"));
     }
 }

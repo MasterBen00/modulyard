@@ -178,6 +178,12 @@
       "title": "Billing exceptions",
       "icon": "i-lucide-receipt-text",
       "permission": "subscriptions.subscription.view"
+    },
+    {
+      "to": "/r/marketing.campaign",
+      "title": "Campaigns",
+      "icon": "i-lucide-megaphone",
+      "permission": "marketing.campaign.view"
     }
   ]
 }

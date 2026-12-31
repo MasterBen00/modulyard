@@ -117,7 +117,7 @@ class PutAway {
             Actor.current().require(TRANSFER + ".post");
             if (m.item() == null || m.from() == null || m.quantity() == null) throw Problem.invalid("Choose the goods first.");
             if (m.to() == null) throw Problem.invalidField("to", "Choose a place.");
-            if (db.fetchOne("SELECT 1 FROM inventory.location a JOIN inventory.location b ON b.warehouse_id = a.warehouse_id WHERE a.id = ?::uuid AND b.id = ?::uuid", m.from(), m.to()) == null) throw Problem.invalidField("to", "Choose a place in the same warehouse.");
+            if (db.fetchOne("SELECT 1 FROM inventory.location a JOIN inventory.location b ON b.warehouse_id = a.warehouse_id WHERE a.id = ?::uuid AND b.id = ?::uuid LIMIT 1", m.from(), m.to()) == null) throw Problem.invalidField("to", "Choose a place in the same warehouse.");
             var line = new HashMap<String, Object>(Map.of("itemId", m.item(), "quantity", m.quantity()));
             if (m.lot() != null) line.put("lots", List.of(m.lot()));
             var id = records.create(TRANSFER, Map.of("fromId", m.from(), "toId", m.to(), "reference", "Put away", "lines", List.of(line)));

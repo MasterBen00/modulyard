@@ -196,7 +196,7 @@ class Counter {
             var amount = round(((BigDecimal) l.get("quantity")).multiply((BigDecimal) l.get("price")));
             var part = BigDecimal.ZERO;
             if (plan != null) {
-                var own = db.fetchOne("SELECT covered, most, patient_percent FROM pharmacy.plan_line WHERE parent_id = ?::uuid AND medicine_id = ?::uuid", planId, l.get("medicineId"));
+                var own = db.fetchOne("SELECT covered, most, patient_percent FROM pharmacy.plan_line WHERE parent_id = ?::uuid AND medicine_id = ?::uuid LIMIT 1", planId, l.get("medicineId"));
                 if (own == null ? plan.get(2, Boolean.class) : own.get(0, Boolean.class)) {
                     var base = own == null || own.get(1) == null ? amount : amount.min(round(((BigDecimal) l.get("quantity")).multiply(own.get(1, BigDecimal.class))));
                     var percent = own == null || own.get(2) == null ? plan.get(0, BigDecimal.class) : own.get(2, BigDecimal.class);

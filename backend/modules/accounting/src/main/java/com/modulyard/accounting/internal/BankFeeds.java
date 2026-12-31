@@ -83,7 +83,7 @@ class BankFeeds implements Connections.Listener, Daily {
         var today = companies.get().today();
         if (c.since() == null) throw Problem.invalidField("since", "Enter the first day to bring in.");
         if (c.since().isAfter(today) || c.since().isBefore(today.minusYears(MOST_YEARS))) throw Problem.invalidField("since", "Choose a day in the last " + MOST_YEARS + " years.");
-        if (db.fetchOne("SELECT 1 FROM accounting.bank_feed WHERE outside_id = ? AND account_id <> ?::uuid", c.id(), account) != null) throw Problem.conflict("This account of the bank already fills another account here.");
+        if (db.fetchOne("SELECT 1 FROM accounting.bank_feed WHERE outside_id = ? AND account_id <> ?::uuid LIMIT 1", c.id(), account) != null) throw Problem.conflict("This account of the bank already fills another account here.");
         db.execute("""
                 INSERT INTO accounting.bank_feed (company_id, account_id, outside_id, name, since) VALUES (?::uuid, ?::uuid, ?, ?, ?::date)
                 ON CONFLICT (company_id, account_id) DO UPDATE SET outside_id = excluded.outside_id, name = excluded.name, since = excluded.since, asked_at = NULL, heard_at = NULL, read_to = NULL, added = 0, error = NULL""",

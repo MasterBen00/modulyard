@@ -54,7 +54,7 @@ class ContractObligations {
         var scope = RecordScope.forOwner("t", actor.require(OBLIGATION + ".edit"), actor.userId());
         var args = new ArrayList<Object>(List.of(record.id()));
         args.addAll(scope.parameters());
-        if (db.fetchOne("SELECT 1 FROM sales.contract_obligation t WHERE t.id = ?::uuid" + scope.sql(), args.toArray()) == null)
+        if (db.fetchOne("SELECT 1 FROM sales.contract_obligation t WHERE t.id = ?::uuid" + scope.sql() + " LIMIT 1", args.toArray()) == null)
             throw Problem.notAllowed("You cannot complete this obligation.");
         if (record.text("proof") == null || record.text("proof").isBlank())
             throw Problem.conflict("Add completion evidence before marking this obligation complete.");

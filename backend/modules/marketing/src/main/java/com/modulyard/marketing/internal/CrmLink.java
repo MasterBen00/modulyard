@@ -29,7 +29,7 @@ class CrmLink {
     /** Whether an app has these records and this company uses that module. */
     boolean has(String type) {
         return types.stream().anyMatch(t -> t.key().equals(type))
-                && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT ?::text = ANY(modules_off)", type.substring(0, type.indexOf('.'))) != null;
+                && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT ?::text = ANY(modules_off) LIMIT 1", type.substring(0, type.indexOf('.'))) != null;
     }
 
     boolean here() { return has(LEAD); }

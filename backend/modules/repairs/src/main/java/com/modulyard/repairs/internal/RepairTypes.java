@@ -85,7 +85,7 @@ class RepairTypes {
     @Bean
     RecordType shopRepairLoaner(DSLContext db) {
         return RecordType.forSetUp(LOANER, "Thing we lend", "Things we lend", "repairs.loaner", "name", NAME, Field.link("kindId", "Kind", KIND), Field.text("serial", "Serial number").searchable(), Field.text("things", "What comes with it"), yes("broken", "Broken"), picture(), NOTE)
-                .sortedBy("name").beforeArchive(r -> { if (db.fetchOne("SELECT 1 FROM repairs.loan WHERE loaner_id = ?::uuid AND state = 'OUT' AND archived_at IS NULL", r.id()) != null) throw Problem.conflict("A customer has this now."); });
+                .sortedBy("name").beforeArchive(r -> { if (db.fetchOne("SELECT 1 FROM repairs.loan WHERE loaner_id = ?::uuid AND state = 'OUT' AND archived_at IS NULL LIMIT 1", r.id()) != null) throw Problem.conflict("A customer has this now."); });
     }
 
     // ---- the work

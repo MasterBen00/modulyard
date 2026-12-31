@@ -34,7 +34,7 @@ class CopyFiles implements Jobs.Handler<CopyFiles.Payload> {
         var source = Actor.current().requireCompany();
         files.each(source, page -> {
             // Removed in the meantime: nothing to do any more.
-            List<UUID> twins = transaction.execute(t -> db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid AND trial_of = ?::uuid", payload.target(), source) == null ? null
+            List<UUID> twins = transaction.execute(t -> db.fetchOne("SELECT 1 FROM platform.company WHERE id = ?::uuid AND trial_of = ?::uuid LIMIT 1", payload.target(), source) == null ? null
                     : db.fetch("SELECT platform.twin(f, ?::uuid) FROM unnest(?::uuid[]) WITH ORDINALITY x(f, n) ORDER BY n", payload.target(), page.toArray(UUID[]::new)).getValues(0, UUID.class));
             if (twins == null) return false;
             for (int i = 0; i < twins.size(); i++) files.copy(source, page.get(i), payload.target(), twins.get(i));

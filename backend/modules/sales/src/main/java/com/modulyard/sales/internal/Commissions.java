@@ -141,7 +141,7 @@ class Commissions implements Daily {
         d.setIfEmpty("number", "Draft");
         d.setIfEmpty("state", "DRAFT");
         if (d.date("untilOn") != null && d.date("untilOn").isAfter(companies.get().today())) d.problem("untilOn", "This day has not come yet.");
-        if (d.isNew() && db.fetchOne("SELECT 1 FROM sales.commission WHERE person_id = ?::uuid AND state = 'DRAFT' AND archived_at IS NULL", d.get("personId")) != null) d.problem("personId", "This person has a draft already. Finish or cancel that one first.");
+        if (d.isNew() && db.fetchOne("SELECT 1 FROM sales.commission WHERE person_id = ?::uuid AND state = 'DRAFT' AND archived_at IS NULL LIMIT 1", d.get("personId")) != null) d.problem("personId", "This person has a draft already. Finish or cancel that one first.");
         if (!d.isNew() && !d.before().is("state", "DRAFT")) {
             // Approved: only how it is paid can still change.
             for (var name : List.of("personId", "untilOn")) if (!java.util.Objects.equals(d.get(name), d.before().get(name))) d.problem(name, "This was approved, so it stays.");

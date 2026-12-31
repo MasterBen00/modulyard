@@ -57,7 +57,7 @@ class FollowUps {
 
     private boolean here(String type) {
         return MODULES.containsKey(type) && types.stream().anyMatch(t -> t.key().equals(type))
-                && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT ? = ANY(modules_off)", MODULES.get(type)) != null;
+                && db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND NOT ? = ANY(modules_off) LIMIT 1", MODULES.get(type)) != null;
     }
 
     @GetMapping

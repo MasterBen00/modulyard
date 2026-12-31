@@ -141,7 +141,7 @@ class LaundryTypes {
                     if (!d.isNew() && db.fetchOne("SELECT 1 FROM laundry.linen WHERE contract_id = ?::uuid LIMIT 1", d.before().id()) != null) {
                         for (var k : List.of("unit", "contactId", "openingStock", "rented", "startsOn")) if (!Objects.equals(d.get(k), d.before().get(k))) d.problem(k, "This is fixed after the first delivery.");
                     }
-                    if (d.link("contactId") != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND customer AND NOT blocked AND archived_at IS NULL", d.link("contactId")) == null)
+                    if (d.link("contactId") != null && db.fetchOne("SELECT 1 FROM contacts.contact WHERE id = ?::uuid AND customer AND NOT blocked AND archived_at IS NULL LIMIT 1", d.link("contactId")) == null)
                         d.problem("contactId", "Choose a customer who can place orders.");
                 }).beforeArchive(r -> {
                     if (r.date("endsOn") == null || !r.date("endsOn").isBefore(store.today()) || db.fetchOne("""
@@ -211,6 +211,7 @@ class LaundryTypes {
     private static void bounded(Draft d, String field, int min, int max, int scale) {
         if (d.get(field) == null) { d.problem(field, "Enter a number."); return; }
         var n = new java.math.BigDecimal(d.get(field).toString()).stripTrailingZeros();
-        if (n.compareTo(java.math.BigDecimal.valueOf(min)) < 0 || n.compareTo(java.math.BigDecimal.valueOf(max)) > 0 || n.scale() > scale) d.problem(field, "Enter a number in range.");
+        if (n.compareTo(java.math.BigDecimal.valueOf(min)) < 0 || n.compareTo(java.math.BigDecimal.valueOf(max)) > 0 || n.scale() > scale)
+            d.problem(field, "Enter " + min + " to " + max + (scale == 0 ? " without decimals." : ", with at most " + scale + " decimals."));
     }
 }

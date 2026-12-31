@@ -37,7 +37,7 @@ class Collections {
         var shift = records.getObject().lock(com.modulyard.pos.Pos.SHIFT, h.shiftId());
         if (!shift.is("state", "OPEN")) throw Problem.conflict("This shift is closed.");
         // The answer got lost on the way: it is done already.
-        if (db.fetchOne("SELECT 1 FROM pos.deposit WHERE client_key = ?", h.key().toString()) != null) return;
+        if (db.fetchOne("SELECT 1 FROM pos.deposit WHERE client_key = ? LIMIT 1", h.key().toString()) != null) return;
         var cashier = rules.cashier(h.cashierId()).id();
         var place = places.orderedStream().filter(p -> p.type().equals(type)).findFirst().orElseThrow(Problem::notFound);
         var order = place.need(id);

@@ -61,7 +61,7 @@ class Badges implements Daily {
         }
     }
 
-    private boolean on() { return db.fetchOne("SELECT 1 FROM learning.settings WHERE points") != null; }
+    private boolean on() { return db.fetchOne("SELECT 1 FROM learning.settings WHERE points LIMIT 1") != null; }
 
     /** Gives what was earned and not given yet. @param who only this person, or null for all */
     void give(Progress.Who who, LocalDate today) {

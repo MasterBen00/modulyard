@@ -170,7 +170,7 @@ class Portal {
         private <T> T inside(UUID company, Supplier<T> work) {
             try (var ignored = Actor.enter(Actor.system(company))) {
                 return transaction.execute(s -> {
-                    if (portal.db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company()") == null) throw Problem.notFound();
+                    if (portal.db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() LIMIT 1") == null) throw Problem.notFound();
                     return work.get();
                 });
             }
@@ -184,7 +184,7 @@ class Portal {
 
         private boolean on(PortalPart part) { return on(part.about().module()); }
 
-        private boolean on(String module) { return portal.db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND ? = ANY(modules_off)", module) == null; }
+        private boolean on(String module) { return portal.db.fetchOne("SELECT 1 FROM platform.company WHERE id = platform.current_company() AND ? = ANY(modules_off) LIMIT 1", module) == null; }
 
         @GetMapping
         ResponseEntity<View> view(@PathVariable UUID company, @org.springframework.web.bind.annotation.RequestParam(required = false) UUID contact, @CookieValue(name = COOKIE, required = false) String token, HttpServletRequest request) {

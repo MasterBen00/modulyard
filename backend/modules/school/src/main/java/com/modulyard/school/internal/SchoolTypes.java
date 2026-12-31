@@ -98,7 +98,7 @@ class SchoolTypes {
                         end = b;
                     }
                     var id = d.isNew() ? null : d.before().id();
-                    if (d.get("firstDay") != null && d.get("lastDay") != null) { var other = db.fetchOne("SELECT name FROM school.year WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND first_day <= ?::date AND last_day >= ?::date", id, d.date("lastDay"), d.date("firstDay")); if (other != null) d.problem("firstDay", "These days belong to " + other.get(0) + " already."); }
+                    if (d.get("firstDay") != null && d.get("lastDay") != null) { var other = db.fetchOne("SELECT name FROM school.year WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND first_day <= ?::date AND last_day >= ?::date LIMIT 1", id, d.date("lastDay"), d.date("firstDay")); if (other != null) d.problem("firstDay", "These days belong to " + other.get(0) + " already."); }
                 }).beforeArchive(r -> { if (used(db, "school.enrolment WHERE year_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", r.id())) throw Problem.conflict("There are students in this year."); });
     }
     @Bean RecordType schoolHoliday() { return RecordType.forSetUp(HOLIDAY, "School holiday", "School holidays", "school.holiday", "name", NAME, date("firstDay", "First day").asRequired(), date("lastDay", "Last day. Left empty, only the first")).sortedBy("-firstDay").beforeSave(d -> { d.setIfEmpty("lastDay", d.get("firstDay")); order(d, "firstDay", "lastDay"); }); }
@@ -110,7 +110,7 @@ class SchoolTypes {
                     time(d, "starts");
                     time(d, "ends");
                     if (d.text("starts") != null && d.text("ends") != null && d.text("ends").compareTo(d.text("starts")) <= 0) d.problem("ends", "This is not after the start.");
-                    var other = db.fetchOne("SELECT name FROM school.period WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND starts < ? AND ends > ?", d.isNew() ? null : d.before().id(), d.text("ends"), d.text("starts"));
+                    var other = db.fetchOne("SELECT name FROM school.period WHERE archived_at IS NULL AND id IS DISTINCT FROM ?::uuid AND starts < ? AND ends > ? LIMIT 1", d.isNew() ? null : d.before().id(), d.text("ends"), d.text("starts"));
                     if (other != null) d.problem("starts", "This is at the same time as " + other.get(0) + ".");
                 }).beforeArchive(r -> { if (used(db, "school.slot WHERE period_id = ?::uuid", r.id())) throw Problem.conflict("There are lessons at this time. Take them off the timetable first."); });
     }
@@ -120,10 +120,12 @@ class SchoolTypes {
                 .beforeArchive(r -> { if (used(db, "school.course c JOIN school.class k ON k.id = c.class_id JOIN school.year y ON y.id = k.year_id WHERE c.subject_id = ?::uuid AND c.archived_at IS NULL AND y.last_day >= current_date", r.id())) throw Problem.conflict("Classes of this year have this subject."); });
     }
     @Bean
-    RecordType schoolScale() {
+    RecordType schoolScale(DSLContext db) {
         return RecordType.forSetUp(SCALE, "Grade scale", "Grade scales", "school.scale", "name", NAME, Field.lines("steps", "Grades", "school.scale_step", decimal("least", "From, %").asRequired(), Field.text("grade", "Grade, such as A").asRequired(), decimal("points", "Points"), Field.text("words", "In words")), yes("standard", "For every level that has no other"))
                 .beforeSave(d -> {
                     if (d.lines("steps").isEmpty()) d.problem("steps", "Add the grades.");
+                    // A new standard takes the place of the one before.
+                    if (d.yes("standard")) db.execute("UPDATE school.scale SET standard = false WHERE standard AND id IS DISTINCT FROM ?::uuid", d.isNew() ? null : d.before().id());
                     var seen = new HashSet<BigDecimal>();
                     for (var s : d.lines("steps")) if (s.get("least") instanceof BigDecimal n) { if (n.signum() < 0 || n.compareTo(BigDecimal.valueOf(100)) > 0) d.problem("steps", "Use 0 to 100%."); if (!seen.add(n.stripTrailingZeros())) d.problem("steps", "Two grades start at " + n.toPlainString() + "%."); }
                 });
@@ -151,7 +153,7 @@ class SchoolTypes {
                     if (d.link("yearId") == null) { var y = db.fetchOne("SELECT id FROM school.year WHERE archived_at IS NULL AND last_day >= ?::date ORDER BY first_day LIMIT 1", companies.get().today()); if (y != null) d.set("yearId", y.get(0)); else d.problem("yearId", "Add a school year first."); }
                     between(d, "seats", 1, 1000);
                     if (!d.isNew() && !java.util.Objects.equals(d.before().link("yearId"), d.link("yearId")) && used(db, "school.enrolment WHERE class_id = ?::uuid", d.before().id())) d.problem("yearId", "There are students in this class already.");
-                    if (d.text("name") != null && d.link("yearId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE lower(name) = lower(?) AND year_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.text("name"), d.link("yearId"), d.isNew() ? null : d.before().id()) != null) d.problem("name", "There is a class with this name in this year.");
+                    if (d.text("name") != null && d.link("yearId") != null && db.fetchOne("SELECT 1 FROM school.class WHERE lower(name) = lower(?) AND year_id = ?::uuid AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.text("name"), d.link("yearId"), d.isNew() ? null : d.before().id()) != null) d.problem("name", "There is a class with this name in this year.");
                 }).beforeArchive(r -> { if (used(db, "school.enrolment WHERE class_id = ?::uuid AND state = 'ACTIVE' AND archived_at IS NULL", r.id())) throw Problem.conflict("There are students in this class."); });
     }
     @Bean
@@ -252,7 +254,7 @@ class SchoolTypes {
     @Bean
     RecordType schoolNotice(Families rules, Access access) {
         return new RecordType(NOTICE, "Notice to families", "Notices to families", "school.notice", "name", Field.text("name", "Title").asRequired().searchable(), date("date", "Day").startingWith("TODAY"), Field.of("text", "Text", Kind.LONG_TEXT).asRequired().hiddenInList(), file("file", "File"), Field.link("levelId", "Only this level", LEVEL), Field.link("classId", "Only this class", CLASS),
-                Field.text("question", "Question to answer with yes or no, such as May your child come with us?").hiddenInList(), date("answerBy", "Answer until").hiddenInList(), Field.choice("state", "State", "DRAFT", "Draft", "SENT", "Sent").asReadOnly(), Field.of("sentAt", "Sent at", Kind.MOMENT).asReadOnly().hiddenInList())
+                Field.text("question", "Question to answer with yes or no, such as May your child come with us?").hiddenInList(), date("answerBy", "Answer until").hiddenInList(), Field.choice("state", "State", "DRAFT", "Draft", "SENT", "Sent").asReadOnly(), Field.of("sentAt", "Sent at", Kind.MOMENT).asReadOnly().hiddenInList(), date("remindedOn", "Last reminder").asReadOnly().hiddenInList())
                 .sortedBy("-date").beforeSave(rules::checkNotice).lockedWhen(r -> r.is("state", "SENT") ? java.util.Optional.of("Families got this. Send another notice to correct it.") : java.util.Optional.empty())
                 .action(step(NOTICE, "send", "Send to the families", true, access, r -> r.is("state", "DRAFT"), rules::send)).action(step(NOTICE, "remind", "Remind who did not answer", true, access, r -> r.is("state", "SENT") && r.text("question") != null, rules::remind));
     }

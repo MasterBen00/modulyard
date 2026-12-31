@@ -49,7 +49,7 @@ class SamplePayroll implements SampleData.Part {
 
     @Override
     public void load(String company) {
-        if (db.fetchOne("SELECT 1 FROM payroll.structure LIMIT 1") != null || db.fetchOne("SELECT 1 FROM hr.employee LIMIT 1") == null || db.fetchOne("SELECT 1 FROM accounting.settings") == null) return;
+        if (db.fetchOne("SELECT 1 FROM payroll.structure LIMIT 1") != null || db.fetchOne("SELECT 1 FROM hr.employee LIMIT 1") == null || db.fetchOne("SELECT 1 FROM accounting.settings LIMIT 1") == null) return;
         boolean harbour = company.startsWith("Harbour");
         var today = companies.get().today();
         var month = today.withDayOfMonth(1);

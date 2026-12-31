@@ -78,7 +78,7 @@ class Emails {
     String address(String type, UUID id) { return Actor.withModuleRights(() -> reader(type, id)).email(); }
 
     boolean stopped(String email) {
-        return email != null && db.fetchOne("SELECT 1 FROM crm.email_choice WHERE email = lower(?) AND stopped_at IS NOT NULL", email) != null;
+        return email != null && db.fetchOne("SELECT 1 FROM crm.email_choice WHERE email = lower(?) AND stopped_at IS NOT NULL LIMIT 1", email) != null;
     }
 
     Filled fill(About about) {

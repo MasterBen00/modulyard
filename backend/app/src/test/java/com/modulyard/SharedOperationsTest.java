@@ -19,9 +19,13 @@ class SharedOperationsTest extends IntegrationTest {
         owner.post("/api/roles", Map.of("name", "Compliance reviewer", "permissions", Map.of(
                 "risk.exception.view", "ALL", "risk.actions.confirm", "ALL"))).ok();
         var reviewer = addMember(owner, "Compliance reviewer");
+        assertThat(owner.post("/api/records/risk.transaction_hold", Map.of("recordType", SalesDesk.ORDER, "recordId", "SO-404", "name", "Check", "reason", "Proof")).is(422).body().get("fields").get("recordId").asString()).startsWith("There is no order with this number.");
+        var numbers = orders.stream().map(o -> desk.text(SalesDesk.ORDER, o, "number")).toList();
+        if (!numbers.getFirst().equals(numbers.getLast())) owner.post("/api/records/risk.transaction_hold", Map.of("recordType", SalesDesk.ORDER, "recordId", numbers.getFirst().toLowerCase(), "name", "By its number", "reason", "Proof")).ok();
         for (var order : orders) {
             var hold = Fill.add(owner, "risk.transaction_hold", Map.of("recordType", SalesDesk.ORDER, "recordId", order,
                     "name", "Check service eligibility", "reason", "Acceptance proof pending"));
+            assertThat(desk.text("risk.transaction_hold", hold, "orderNumber")).isEqualTo(desk.text(SalesDesk.ORDER, order, "number"));
             desk.act(SalesDesk.ORDER, order, "confirm").is(409);
             if (order.equals(orders.getFirst())) {
                 var exception = Fill.add(owner, "risk.exception", Map.of("name", "Approved alternative evidence", "why", "Supervisor signed the log",

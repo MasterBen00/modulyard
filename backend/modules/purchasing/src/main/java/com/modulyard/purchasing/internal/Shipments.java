@@ -127,7 +127,7 @@ class Shipments {
         notBefore(d, "clearedOn", "arrivedOn", "Customs comes after it arrived.");
         notBefore(d, "creditEndsOn", "shipBy", "A letter of credit ends after the last day to ship.");
         if (d.get("creditNumber") == null && (d.get("creditAmount") != null || d.get("shipBy") != null || d.get("creditEndsOn") != null)) d.problem("creditNumber", "Enter the number of the letter of credit.");
-        if (d.number("creditAmount") != null && d.number("creditAmount").signum() <= 0) d.problem("creditAmount", "Enter more than nothing.");
+        if (d.number("creditAmount") != null && d.number("creditAmount").signum() <= 0) d.problem("creditAmount", "Enter an amount above zero.");
         if (d.get("creditNumber") != null) d.setIfEmpty("papersDays", PAPER_DAYS);
         if (d.get("papersDays") instanceof Number n && (n.intValue() < 1 || n.intValue() > 365)) d.problem("papersDays", "Use 1 to 365 days.");
         if (d.text("creditCurrency") != null) {
@@ -163,7 +163,7 @@ class Shipments {
         if (r.date("expectedOn") == null || !List.of("PLANNED", "SHIPPED").contains(r.text("state"))) return;
         for (var line : r.lines("orders")) {
             var order = (UUID) line.get("orderId");
-            if (db.fetchOne("SELECT 1 FROM purchasing.purchase_order WHERE id = ?::uuid AND state = 'ORDERED' AND expected_on IS DISTINCT FROM ?::date", order, r.date("expectedOn")) == null) continue;
+            if (db.fetchOne("SELECT 1 FROM purchasing.purchase_order WHERE id = ?::uuid AND state = 'ORDERED' AND expected_on IS DISTINCT FROM ?::date LIMIT 1", order, r.date("expectedOn")) == null) continue;
             records.getObject().set(ORDER, order, Map.of("expectedOn", r.date("expectedOn")), "expected with shipment " + r.text("number"));
             var stock = goods.getIfAvailable();
             if (stock != null) receipts(order, "WAITING").forEach(id -> stock.expect(id, r.date("expectedOn")));

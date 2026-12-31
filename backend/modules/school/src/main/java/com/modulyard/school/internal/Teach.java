@@ -58,13 +58,13 @@ class Teach {
     /** Teachers work in the subjects they teach and in the class they lead. */
     boolean mayCourse(UUID course) {
         if (Actor.current().can(ALL)) return true;
-        return Actor.current().can(WORK) && db.fetchOne("SELECT 1 FROM school.course c JOIN school.class k ON k.id = c.class_id WHERE c.id = ?::uuid AND (c.teacher_id = ?::uuid OR k.teacher_id = ?::uuid)", course, Actor.current().userId(), Actor.current().userId()) != null;
+        return Actor.current().can(WORK) && db.fetchOne("SELECT 1 FROM school.course c JOIN school.class k ON k.id = c.class_id WHERE c.id = ?::uuid AND (c.teacher_id = ?::uuid OR k.teacher_id = ?::uuid) LIMIT 1", course, Actor.current().userId(), Actor.current().userId()) != null;
     }
     /** Somebody who gives a lesson of another teacher on this day may take the register too. */
     boolean mayClass(UUID klass, LocalDate date) {
         if (Actor.current().can(ALL)) return true;
         var me = Actor.current().userId();
-        return Actor.current().can(WORK) && db.fetchOne("SELECT 1 FROM school.class k WHERE k.id = ?::uuid AND (k.teacher_id = ?::uuid OR EXISTS (SELECT 1 FROM school.course c WHERE c.class_id = k.id AND c.teacher_id = ?::uuid AND c.archived_at IS NULL) OR EXISTS (SELECT 1 FROM school.cover x JOIN school.slot s ON s.id = x.slot_id WHERE s.class_id = k.id AND x.teacher_id = ?::uuid AND x.date = ?::date))", klass, me, me, me, date) != null;
+        return Actor.current().can(WORK) && db.fetchOne("SELECT 1 FROM school.class k WHERE k.id = ?::uuid AND (k.teacher_id = ?::uuid OR EXISTS (SELECT 1 FROM school.course c WHERE c.class_id = k.id AND c.teacher_id = ?::uuid AND c.archived_at IS NULL) OR EXISTS (SELECT 1 FROM school.cover x JOIN school.slot s ON s.id = x.slot_id WHERE s.class_id = k.id AND x.teacher_id = ?::uuid AND x.date = ?::date)) LIMIT 1", klass, me, me, me, date) != null;
     }
     void needCourse(UUID course) { if (course != null && !mayCourse(course)) throw Problem.notAllowed("You do not teach this."); }
     void needClass(UUID klass, LocalDate date) { if (!mayClass(klass, date)) throw Problem.notAllowed("You do not teach this class."); }
@@ -86,7 +86,7 @@ class Teach {
         var closed = timetable.closed(date);
         if (closed != null) throw Problem.conflict("There is no school on this day: " + closed + ".");
         var by = settings.get();
-        if (by.byLesson() && (period == null || db.fetchOne("SELECT 1 FROM school.slot WHERE class_id = ?::uuid AND day = ? AND period_id = ?::uuid", klass, date.getDayOfWeek().name(), period) == null)) throw Problem.conflict("Choose one of the lessons of this day.");
+        if (by.byLesson() && (period == null || db.fetchOne("SELECT 1 FROM school.slot WHERE class_id = ?::uuid AND day = ? AND period_id = ?::uuid LIMIT 1", klass, date.getDayOfWeek().name(), period) == null)) throw Problem.conflict("Choose one of the lessons of this day.");
         if (!by.byLesson() && period != null) throw Problem.conflict("The register is taken once a day here.");
         var all = register(klass, date, period).stream().collect(Collectors.toMap(Pupil::enrolment, p -> p));
         for (var m : marks) {
@@ -107,7 +107,7 @@ class Teach {
 
     /** Once a day at most, also when the register is taken in every lesson. */
     private void tell(UUID enrolment, Pupil p, LocalDate date) {
-        if (db.fetchOne("SELECT 1 FROM school.attendance WHERE enrolment_id = ?::uuid AND date = ?::date AND told_at IS NOT NULL", enrolment, date) != null) return;
+        if (db.fetchOne("SELECT 1 FROM school.attendance WHERE enrolment_id = ?::uuid AND date = ?::date AND told_at IS NOT NULL LIMIT 1", enrolment, date) != null) return;
         db.execute("UPDATE school.attendance SET told_at = now() WHERE enrolment_id = ?::uuid AND date = ?::date", enrolment, date);
         for (var g : family(p.student())) {
             if (settings.get().texts()) texting.send(g.phone(), p.name() + " is not at school today, and we do not know why. Please call us. " + companies.get().name(), "absent " + enrolment + " " + date + " " + g.id());
@@ -178,7 +178,7 @@ class Teach {
     void handIn(UUID homework, UUID enrolment, String text) {
         if (text == null || text.isBlank()) throw Problem.invalidField("text", "Write your answer.");
         if (text.length() > 20000) throw Problem.invalidField("text", "Use up to 20,000 characters.");
-        if (db.fetchOne("SELECT 1 FROM school.homework h JOIN school.course c ON c.id = h.course_id JOIN school.enrolment e ON e.class_id = c.class_id WHERE h.id = ?::uuid AND e.id = ?::uuid AND h.answer AND h.archived_at IS NULL", homework, enrolment) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM school.homework h JOIN school.course c ON c.id = h.course_id JOIN school.enrolment e ON e.class_id = c.class_id WHERE h.id = ?::uuid AND e.id = ?::uuid AND h.answer AND h.archived_at IS NULL LIMIT 1", homework, enrolment) == null) throw Problem.notFound();
         if (db.execute("INSERT INTO school.hand_in (company_id, homework_id, enrolment_id, text, at) VALUES (?::uuid, ?::uuid, ?::uuid, ?, now()) ON CONFLICT (company_id, homework_id, enrolment_id) DO UPDATE SET text = excluded.text, at = now(), state = 'IN' WHERE school.hand_in.state <> 'GOOD'", Actor.current().requireCompany(), homework, enrolment, text.strip()) == 0) throw Problem.conflict("Your teacher has accepted this already.");
     }
 }

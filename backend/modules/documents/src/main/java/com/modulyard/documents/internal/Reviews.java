@@ -83,7 +83,7 @@ class Reviews {
         if (!document.text("state").equals("REVIEW") || document.archived() || !Actor.current().can(APPROVE)) return false;
         return transaction.execute(s -> db.fetchOne("""
                 SELECT 1 FROM documents.document d WHERE d.id = ?::uuid AND (d.sent_by IS DISTINCT FROM platform.acting_user())
-                   AND NOT EXISTS (SELECT 1 FROM platform.approval a WHERE a.record_type = 'documents.document' AND a.record_id = d.id AND a.state = 'WAITING')""", document.id())) != null;
+                   AND NOT EXISTS (SELECT 1 FROM platform.approval a WHERE a.record_type = 'documents.document' AND a.record_id = d.id AND a.state = 'WAITING') LIMIT 1""", document.id())) != null;
     }
 
     private static final String APPROVE = DocumentTypes.APPROVE;

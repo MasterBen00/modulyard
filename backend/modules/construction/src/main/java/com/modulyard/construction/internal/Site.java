@@ -45,7 +45,7 @@ class Site {
     static void stays(Draft d, String field, String text) { if (!d.isNew() && d.get(field) != null && !d.get(field).equals(d.before().get(field))) d.problem(field, text); }
     /** A drawing, work item or other record that must belong to the same project. */
     void sameProject(Draft d, String field, String table, Object id) {
-        if (id != null && d.link("projectId") != null && db.fetchOne("SELECT 1 FROM " + table + " WHERE id = ?::uuid AND project_id = ?::uuid", id, d.link("projectId")) == null) d.problem(field, "This belongs to another project.");
+        if (id != null && d.link("projectId") != null && db.fetchOne("SELECT 1 FROM " + table + " WHERE id = ?::uuid AND project_id = ?::uuid LIMIT 1", id, d.link("projectId")) == null) d.problem(field, "This belongs to another project.");
     }
 
     // ---- day sheets
@@ -97,7 +97,7 @@ class Site {
     void approve(Rec sheet) {
         records.getObject().set(SHEET, sheet.id(), with("state", "APPROVED", "approvedBy", Actor.current().userId(), "approvedAt", OffsetDateTime.now()), "approved");
         // The site diary of Projects asks for the same people. A day that somebody wrote already stays as it is.
-        if (sheet.lines("labour").isEmpty() || db.fetchOne("SELECT 1 FROM projects.site_day WHERE project_id = ?::uuid AND date = ?::date AND archived_at IS NULL", sheet.link("projectId"), sheet.date("date")) != null) return;
+        if (sheet.lines("labour").isEmpty() || db.fetchOne("SELECT 1 FROM projects.site_day WHERE project_id = ?::uuid AND date = ?::date AND archived_at IS NULL LIMIT 1", sheet.link("projectId"), sheet.date("date")) != null) return;
         var crews = sheet.lines("labour").stream().map(l -> with("name", l.get("name"), "contactId", l.get("contactId"), "people", l.get("people"), "hours", l.get("hours"))).toList();
         var work = new StringBuilder();
         for (var l : sheet.lines("done")) work.append(db.fetchSingle("SELECT code || ' ' || name || ': ' || ? || ' ' || unit FROM projects.work_item WHERE id = ?::uuid", ((BigDecimal) l.get("quantity")).stripTrailingZeros().toPlainString(), l.get("workItemId")).get(0)).append('\n');
@@ -142,7 +142,7 @@ class Site {
         stays(d, "code", "A new revision keeps this. Add another drawing for something else.");
         d.setIfEmpty("issuedOn", companies.get().today());
         if (d.link("projectId") == null || d.text("code") == null || d.text("revision") == null) return;
-        if (db.fetchOne("SELECT 1 FROM construction.drawing WHERE project_id = ?::uuid AND lower(code) = lower(?) AND lower(revision) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid", d.link("projectId"), d.text("code"), d.text("revision"), d.isNew() ? null : d.before().id()) != null) d.problem("revision", "This revision is here already.");
+        if (db.fetchOne("SELECT 1 FROM construction.drawing WHERE project_id = ?::uuid AND lower(code) = lower(?) AND lower(revision) = lower(?) AND archived_at IS NULL AND id IS DISTINCT FROM ?::uuid LIMIT 1", d.link("projectId"), d.text("code"), d.text("revision"), d.isNew() ? null : d.before().id()) != null) d.problem("revision", "This revision is here already.");
         if (d.isNew() && d.problems().isEmpty()) {
             replace(d.link("projectId"), d.text("code"), "revision " + d.text("revision") + " came");
             d.set("state", "CURRENT");

@@ -83,7 +83,7 @@ class Funds {
         if (f.get(0, Boolean.class) && left.compareTo(amount) < 0) throw Problem.invalidField("amount", "Only " + companies.get().money(left.max(BigDecimal.ZERO)) + " is left in " + f.get(1) + ".");
     }
     void move(Rec from, UUID to, BigDecimal amount, String why) {
-        if (to == null || to.equals(from.id()) || db.fetchOne("SELECT 1 FROM charity.fund WHERE id = ?::uuid AND archived_at IS NULL", to) == null) throw Problem.invalidField("to", "Choose another fund.");
+        if (to == null || to.equals(from.id()) || db.fetchOne("SELECT 1 FROM charity.fund WHERE id = ?::uuid AND archived_at IS NULL LIMIT 1", to) == null) throw Problem.invalidField("to", "Choose another fund.");
         Gifts.positive(amount, companies.get());
         if (Settings.blank(why) == null) throw Problem.invalidField("why", "Write down why. An auditor asks for this.");
         spend(from.id(), amount);

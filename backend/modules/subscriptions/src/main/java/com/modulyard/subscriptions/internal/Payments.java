@@ -86,11 +86,11 @@ class Payments implements Connections.Listener, OnlineSubject {
             long late = s.today().toEpochDay() - owed.dueOn().toEpochDay();
             int step = (int) days.stream().filter(d -> d <= late).count();
             // Nobody is stopped without a last try and the usual time after it, also when the computer was off for weeks.
-            if (late >= plan.endDays() && (days.isEmpty() || db.fetchOne("SELECT 1 FROM subscriptions.attempt WHERE invoice_id = ?::uuid AND step = ? AND made_on <= ?::date", owed.invoice(), step, s.today().minusDays(plan.endDays() - days.getLast())) != null)) {
+            if (late >= plan.endDays() && (days.isEmpty() || db.fetchOne("SELECT 1 FROM subscriptions.attempt WHERE invoice_id = ?::uuid AND step = ? AND made_on <= ?::date LIMIT 1", owed.invoice(), step, s.today().minusDays(plan.endDays() - days.getLast())) != null)) {
                 over = true;
                 continue;
             }
-            if (step == 0 || db.fetchOne("SELECT 1 FROM subscriptions.attempt WHERE invoice_id = ?::uuid AND step >= ?", owed.invoice(), step) != null) continue;
+            if (step == 0 || db.fetchOne("SELECT 1 FROM subscriptions.attempt WHERE invoice_id = ?::uuid AND step >= ? LIMIT 1", owed.invoice(), step) != null) continue;
             if (settings.automatic(s.payRef())) charge(s, owed.invoice(), step);
             else if (note(s, owed.invoice(), step, "REMINDER", "SENT", owed.balance())) {
                 unpaid(s, true);
