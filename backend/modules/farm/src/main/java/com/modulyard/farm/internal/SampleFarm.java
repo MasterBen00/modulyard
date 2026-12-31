@@ -48,7 +48,12 @@ class SampleFarm implements SampleData.Part {
     @Override public int order() { return 109; }
 
     private static BigDecimal n(String number) { return new BigDecimal(number); }
-    private OffsetDateTime at(LocalDate day, int hour) { return day.atTime(hour, 0).atZone(companies.get().timeZone()).toOffsetDateTime(); }
+    /** At this hour, or now when that hour of today has not come yet: work that is done cannot lie in the future. */
+    private OffsetDateTime at(LocalDate day, int hour) {
+        var at = day.atTime(hour, 0).atZone(companies.get().timeZone()).toOffsetDateTime();
+        var now = OffsetDateTime.now();
+        return at.isAfter(now) ? now : at;
+    }
     private void did(String title, String kind, UUID planting, UUID field, UUID herd, LocalDate day, String hours, String weather, String result, Work.Used... used) { work.write(new Work.New(title, kind, planting, field, herd, new Work.Done(at(day, 7), null, n(hours), null, weather, result, List.of(used)))); }
     private UUID planting(UUID field, UUID crop, String area, LocalDate sown) {
         var id = records.create(PLANTING, with("fieldId", field, "cropId", crop, "area", n(area), "sowOn", sown));
