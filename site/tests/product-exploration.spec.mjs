@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+
+const kits = JSON.parse(readFileSync(new URL('../src/data/kits.json', import.meta.url), 'utf8'));
 
 test('a shopper can run a Retail cash sale and close the shift', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -99,7 +102,7 @@ test('compare any two or three kits and restore the selection from the URL', asy
   const table = page.getByRole('table');
   await expect(table.getByRole('columnheader')).toHaveText(['What to compare', 'Wholesale', 'Retail shop', 'Online shop']);
   const picker = page.getByRole('group', { name: 'Choose kits to compare' });
-  await expect(picker.getByRole('checkbox')).toHaveCount(15);
+  await expect(picker.getByRole('checkbox')).toHaveCount(kits.length);
   const select = (name) => picker.getByRole('checkbox', { name, exact: true });
   await select('Agency').click();
   await expect(select('Agency')).not.toBeChecked();
