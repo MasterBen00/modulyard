@@ -8,8 +8,11 @@ import java.util.UUID;
 /** Reads and saves records of any type, always with the actor's permissions. */
 public interface Records {
 
-    /** @param operator is, not, contains, more, less, at_least, at_most, empty, filled or one_of */
-    record Filter(String field, String operator, Object value) {}
+    /** @param operator is, not, contains, more, less, at_least, at_most, empty, filled or one_of
+     *  @param label what a chosen record is called, kept so that a screen can show it. It takes no part in the search */
+    record Filter(String field, String operator, Object value, String label) {
+        public Filter(String field, String operator, Object value) { this(field, operator, value, null); }
+    }
 
     /** @param sort a field name, with a minus sign in front to reverse it */
     record Query(String search, List<Filter> filters, String sort, boolean archived, int page, int size) {
@@ -30,6 +33,12 @@ public interface Records {
      *     when the person may see all records of that other kind.
      */
     Page find(String type, Query query, List<String> also);
+
+    /** Every record that the query finds, in its order and one after the other, without a count. For whole lists: reading them page by page takes longer with each page. */
+    void each(String type, Query query, java.util.function.Consumer<Rec> what);
+
+    /** The same in groups of some hundred, for code that asks for the next group itself, such as a file that is written. The groups end with this call. */
+    void groupsOf(String type, Query query, java.util.function.Consumer<java.util.Iterator<List<Rec>>> what);
 
     /** The fields of a kind of record, with the linked ones that are named. */
     List<Field> fields(String type, java.util.Collection<String> also);
@@ -67,6 +76,18 @@ public interface Records {
 
     /** Stops with "not found" when it does not exist or the actor may not see it. */
     Rec get(String type, UUID id);
+
+    String ONLY_OWN = "Your role lets you do this only with your own records, or those of your team or branch.";
+
+    /** Whether the actor has this right, such as ".edit", on this very record. A role can cover all records, or only the person's own or those of a team or branch. */
+    boolean reaches(String type, UUID id, String right);
+
+    /** Stops unless the actor has this right on this very record. */
+    default void need(String type, UUID id, String right) {
+        com.modulyard.platform.Actor.current().require(type + right);
+        get(type, id);
+        if (!reaches(type, id, right)) throw com.modulyard.platform.Problem.notAllowed(ONLY_OWN);
+    }
 
     /** Locks the record until the transaction ends, so nobody else can change it meanwhile. */
     Rec lock(String type, UUID id);

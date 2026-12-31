@@ -7,6 +7,7 @@ import com.modulyard.platform.internal.records.RecordFields;
 import com.modulyard.platform.records.Field;
 import com.modulyard.platform.records.Records;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class TransferController {
 
     record Export(List<String> fields, Records.Query query, boolean excel) {}
-    record Uploaded(UUID id, List<String> headers, List<List<String>> firstRows, int rowCount, Map<String, String> suggested, String source, Map<String, String> fixed, boolean together) {}
+    record Uploaded(UUID id, List<String> headers, List<List<String>> firstRows, int rowCount, Map<String, String> suggested, String source, Map<String, String> fixed, boolean together, List<String> extra) {}
     /**
      * @param mapping  column number to field name
      * @param source   the software the file comes from, see {@link com.modulyard.platform.MoveIn}
@@ -39,7 +40,7 @@ class TransferController {
      * @param together whether all rows make one record
      */
     record Start(Map<Integer, String> mapping, String source, Map<String, String> fixed, boolean together) {}
-    record Status(UUID id, String recordType, String fileName, String status, int rowCount, int nextRow, int added, JsonNode problems) {}
+    record Status(UUID id, String recordType, String fileName, String status, int rowCount, int nextRow, int added, int right, JsonNode problems) {}
 
     private final Records records;
     private final RecordFields fields;
@@ -67,29 +68,35 @@ class TransferController {
                 : export.fields().stream().map(name -> visible.stream().filter(f -> f.name().equals(name) && f.kind() != Field.Kind.LINES).findFirst()
                         .orElseThrow(() -> Problem.invalid("This list has no field called " + name + "."))).toList();
         var q = export.query() == null ? Records.Query.all() : export.query();
-        var first = records.find(type, page(q, 0));
-        if (first.total() > 200_000) throw Problem.invalid("Export at most 200,000 rows at a time. Add a filter first.");
-        response.setContentType(export.excel() ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv;charset=UTF-8");
-        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                .filename(type.replace('.', '-') + (export.excel() ? ".xlsx" : ".csv")).build().toString());
-        var pages = new Tables.Rows() {
-            int next = 0;
-            @Override public List<List<Object>> next() {
-                var page = next == 0 ? first : records.find(type, page(q, next));
-                next++;
-                return page.rows().stream().<List<Object>>map(row -> {
-                    var cells = new java.util.ArrayList<Object>();
-                    for (var f : chosen) cells.add(f.kind() == Field.Kind.LINK ? row.labels().get(f.name())
-                            : f.kind() == Field.Kind.YES_NO && row.get(f.name()) != null ? (row.yes(f.name()) ? "Yes" : "No") : row.get(f.name()));
-                    return cells;
-                }).toList();
+        var wanted = new Records.Query(q.search(), q.filters() == null ? List.of() : q.filters(), q.sort(), q.archived(), 0, 1);
+        if (records.find(type, wanted).total() > 200_000) throw Problem.invalid("Export at most 200,000 rows at a time. Add a filter first.");
+        // Written here first. Somebody with a slow line does not hold the database, and a problem on the way is an answer and not half a file.
+        var file = Files.createTempFile("export", null);
+        try {
+            try (var out = new java.io.BufferedOutputStream(Files.newOutputStream(file))) {
+                records.groupsOf(type, wanted, groups -> {
+                    try {
+                        Tables.write(export.excel(), chosen.stream().map(Field::title).toList(), () -> groups.hasNext() ? groups.next().stream().map(row -> cells(chosen, row)).toList() : List.of(), out);
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                });
             }
-        };
-        Tables.write(export.excel(), chosen.stream().map(Field::title).toList(), pages, response.getOutputStream());
+            response.setContentType(export.excel() ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv;charset=UTF-8");
+            response.setContentLengthLong(Files.size(file));
+            response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                    .filename(type.replace('.', '-') + (export.excel() ? ".xlsx" : ".csv")).build().toString());
+            Files.copy(file, response.getOutputStream());
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
-    private static Records.Query page(Records.Query q, int page) {
-        return new Records.Query(q.search(), q.filters() == null ? List.of() : q.filters(), q.sort(), q.archived(), page, 500);
+    private static List<Object> cells(List<Field> chosen, com.modulyard.platform.records.Rec row) {
+        var cells = new java.util.ArrayList<Object>();
+        for (var f : chosen) cells.add(f.kind() == Field.Kind.LINK ? row.labels().get(f.name())
+                : f.kind() == Field.Kind.YES_NO && row.get(f.name()) != null ? (row.yes(f.name()) ? "Yes" : "No") : row.get(f.name()));
+        return cells;
     }
 
     @PostMapping("/api/imports/{type}")
@@ -115,7 +122,8 @@ class TransferController {
         }
         var from = source == null || source.isEmpty() ? moves.guess(type, headers, titles.keySet(), suggested.size()) : moves.from(type, source);
         return new Uploaded(id, headers, data.subList(0, Math.min(5, data.size())), data.size(), from.map(f -> MoveIns.match(f, headers, titles.keySet())).orElse(suggested),
-                from.map(com.modulyard.platform.MoveIn.From::key).orElse(null), from.map(com.modulyard.platform.MoveIn.From::fixed).orElse(Map.of()), from.map(com.modulyard.platform.MoveIn.From::together).orElse(false));
+                from.map(com.modulyard.platform.MoveIn.From::key).orElse(null), from.map(com.modulyard.platform.MoveIn.From::fixed).orElse(Map.of()), from.map(com.modulyard.platform.MoveIn.From::together).orElse(false),
+                extra(type).stream().filter(titles::containsKey).toList());
     }
 
     /** An empty file with the headings we know, to fill in with a spreadsheet program. */
@@ -132,11 +140,16 @@ class TransferController {
     private Map<String, String> importable(String type) {
         var all = new LinkedHashMap<String, String>();
         var visible = fields.visible(type).stream().toList();
-        visible.stream().filter(f -> !f.readOnly() && f.kind() != Field.Kind.LINES).forEach(f -> all.put(f.name(), f.title()));
+        var extra = extra(type);
+        visible.stream().filter(f -> (!f.readOnly() || extra.contains(f.name())) && f.kind() != Field.Kind.LINES).forEach(f -> all.put(f.name(), f.title()));
         var lists = visible.stream().filter(f -> !f.readOnly() && f.kind() == Field.Kind.LINES).toList();
-        for (var list : lists) for (var f : list.lines()) if (!f.readOnly()) all.put(list.name() + "." + f.name(), f.title());
+        for (var list : lists) for (var f : list.lines()) if (!f.readOnly() && (f.viewPermission() == null || Actor.current().can(f.viewPermission()))) all.put(list.name() + "." + f.name(), f.title());
         if (!lists.isEmpty()) all.put(Importer.SAME, "Number");
         return all;
+    }
+
+    private java.util.Set<String> extra(String type) {
+        return moves.extra(type).map(com.modulyard.platform.MoveIn.Extra::fields).orElseGet(java.util.Set::of);
     }
 
     private static String plain(String text) {
@@ -146,30 +159,56 @@ class TransferController {
     @PostMapping("/api/imports/run/{id}/start")
     @Transactional
     public void start(@PathVariable UUID id, @RequestBody Start body) {
+        prepare(id, body, "running", Importer.KIND);
+    }
+
+    @PostMapping("/api/imports/run/{id}/check")
+    @Transactional
+    public void check(@PathVariable UUID id, @RequestBody Start body) {
+        prepare(id, body, "checking", CheckImport.KIND);
+    }
+
+    @PostMapping("/api/imports/run/{id}/import-right")
+    @Transactional
+    public void importRight(@PathVariable UUID id) {
+        var run = importer.lock(id);
+        Actor.current().require(run.type() + ".create");
+        if (!run.status().equals("checked")) throw Problem.conflict("Check the file first.");
+        db.execute("UPDATE platform.import_run SET status = 'running', next_row = 0 WHERE id = ?::uuid", id);
+        jobs.add(Importer.KIND, new Importer.Payload(id));
+    }
+
+    private void prepare(UUID id, Start body, String status, String job) {
         var run = importer.lock(id);
         Actor.current().require(run.type() + ".create");
         if (!run.status().equals("uploaded")) throw Problem.conflict("This import has already started.");
         var names = importable(run.type()).keySet();
         var fixed = body.fixed() == null ? Map.<String, String>of() : body.fixed();
-        if (!names.containsAll(fixed.keySet())) throw Problem.invalid("This list does not have one of these fields.");
+        if (fixed.containsKey(Importer.SAME) || !names.containsAll(fixed.keySet())) throw Problem.invalid("This list does not have one of these fields.");
         if (body.together() && !names.contains(Importer.SAME)) throw Problem.invalid("Only records with lines can be made from many rows.");
         if (body.mapping() == null || body.mapping().isEmpty()) throw Problem.invalid("Match at least one column.");
         if (!names.containsAll(body.mapping().values()) || new HashSet<>(body.mapping().values()).size() != body.mapping().size()) {
             throw Problem.invalid("Match each field to one column only.");
         }
-        db.execute("UPDATE platform.import_run SET status = 'running', mapping = ?::jsonb, source = ?, fixed = ?::jsonb, together = ? WHERE id = ?::uuid",
-                json.writeValueAsString(body.mapping()), body.source(), json.writeValueAsString(fixed), body.together(), id);
-        jobs.add(Importer.KIND, new Importer.Payload(id));
+        if (body.mapping().keySet().stream().anyMatch(column -> column < 0 || column >= run.columns())) throw Problem.invalid("Match columns from this file.");
+        db.execute("UPDATE platform.import_run SET status = ?, mapping = ?::jsonb, source = ?, fixed = ?::jsonb, together = ? WHERE id = ?::uuid",
+                status, json.writeValueAsString(body.mapping()), body.source(), json.writeValueAsString(fixed), body.together(), id);
+        jobs.add(job, new Importer.Payload(id));
     }
 
     @GetMapping("/api/imports/run/{id}")
     @Transactional(readOnly = true)
     public Status status(@PathVariable UUID id) {
         var status = db.resultQuery("""
-                SELECT id, record_type, file_name, status, row_count, next_row, cardinality(created_ids), problems::text FROM platform.import_run
-                 WHERE id = ?::uuid AND user_id = ?::uuid
-                """, id, Actor.current().userId()).fetchOne(r -> new Status(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class),
-                        r.get(4, Integer.class), r.get(5, Integer.class), r.get(6, Integer.class), json.readTree(r.get(7, String.class))));
+                SELECT id, record_type, file_name,
+                       CASE WHEN status = 'checking' AND EXISTS (
+                           SELECT 1 FROM platform.job j WHERE j.company_id = i.company_id AND j.user_id = i.user_id
+                             AND j.kind = ? AND j.status = 'failed' AND j.payload->>'runId' = i.id::text
+                       ) THEN 'check_failed' ELSE status END,
+                       row_count, next_row, cardinality(created_ids), greatest(0, next_row - jsonb_array_length(problems)), problems::text
+                  FROM platform.import_run i WHERE id = ?::uuid AND user_id = ?::uuid
+                """, CheckImport.KIND, id, Actor.current().userId()).fetchOne(r -> new Status(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class),
+                        r.get(4, Integer.class), r.get(5, Integer.class), r.get(6, Integer.class), r.get(7, Integer.class), json.readTree(r.get(8, String.class))));
         if (status == null) throw Problem.notFound();
         return status;
     }

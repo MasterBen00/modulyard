@@ -46,7 +46,7 @@ class Schedule {
     private static final BigDecimal HOUR = BigDecimal.valueOf(60);
 
     /** An order that does not exist yet, to see what it would do. */
-    record Extra(UUID item, BigDecimal quantity, UUID warehouse, LocalDate dueOn) {}
+    record Extra(UUID item, String name, BigDecimal quantity, UUID warehouse, LocalDate dueOn) {}
     /** @param turn orders in the wished line, first one first; @param hours other hours a day for some work centres; @param early start planned orders before their start day */
     record Try(List<UUID> turn, Map<UUID, BigDecimal> hours, List<Extra> extra, boolean early) {}
     record Load(LocalDate day, BigDecimal minutes) {}

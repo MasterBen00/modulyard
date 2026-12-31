@@ -22,12 +22,24 @@ class MoveDesk {
 
     /** @return how it ended */
     JsonNode bring(JsonNode uploaded, Map<String, String> more) {
+        return start(uploaded, more, "start");
+    }
+
+    JsonNode check(JsonNode uploaded, Map<String, String> more) {
+        return start(uploaded, more, "check");
+    }
+
+    static String path(JsonNode uploaded) {
+        return "/api/imports/run/" + uploaded.get("id").asString();
+    }
+
+    private JsonNode start(JsonNode uploaded, Map<String, String> more, String action) {
         var fixed = new LinkedHashMap<String, String>();
         uploaded.get("fixed").properties().forEach(e -> fixed.put(e.getKey(), e.getValue().asString()));
         fixed.putAll(more);
-        var run = "/api/imports/run/" + uploaded.get("id").asString();
-        owner.post(run + "/start", Map.of("mapping", uploaded.get("suggested"), "source", uploaded.get("source").asString(), "fixed", fixed, "together", uploaded.get("together").asBoolean())).ok();
-        worker.runWaiting();
+        var run = path(uploaded);
+        owner.post(run + "/" + action, Map.of("mapping", uploaded.get("suggested"), "source", uploaded.get("source").asString(), "fixed", fixed, "together", uploaded.get("together").asBoolean())).ok();
+        worker.runLong();
         return owner.get(run).ok().body();
     }
 

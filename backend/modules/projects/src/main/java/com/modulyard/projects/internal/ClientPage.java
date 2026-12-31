@@ -91,7 +91,7 @@ class ClientPage {
         return row == null ? null : row.get(0, String.class);
     }
     private Rec mayShare(UUID id) {
-        Actor.current().require(PROJECT + ".edit");
+        records.need(PROJECT, id, ".edit");
         var project = records.get(PROJECT, id);
         if (project.archived()) throw Problem.conflict("This project is archived.");
         return project;
@@ -100,7 +100,7 @@ class ClientPage {
     @GetMapping("/api/projects/{id}/client")
     Link shown(@PathVariable UUID id) {
         return transaction.execute(t -> {
-            Actor.current().require(PROJECT + ".edit");
+            records.need(PROJECT, id, ".edit");
             return link(records.get(PROJECT, id));
         });
     }
@@ -143,7 +143,7 @@ class ClientPage {
     @PutMapping("/api/projects/tasks/{id}/client-files")
     void choose(@PathVariable UUID id, @RequestBody Files files) {
         transaction.executeWithoutResult(t -> {
-            Actor.current().require(TASK + ".edit");
+            records.need(TASK, id, ".edit");
             records.get(TASK, id);
             db.execute("DELETE FROM projects.client_file WHERE task_id = ?::uuid", id);
             var ids = files.ids() == null ? new UUID[0] : files.ids().toArray(UUID[]::new);

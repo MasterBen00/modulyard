@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { post } from '../api'
 import { formatNumber } from '../format'
 import CellValue from './CellValue.vue'
-import { isNumber, show, type Field, type Group, type ListState, type Rec, type RecordType } from './types'
+import { headingOf, isNumber, show, type Field, type Group, type ListState, type Rec, type RecordType } from './types'
 
 /** Groups open one at a time, so long lists stay quick. */
 const props = defineProps<{ type: RecordType; field: Field; columns: Field[]; query: Omit<ListState, 'columns' | 'view' | 'by'> }>()
@@ -33,7 +33,7 @@ function toggle(value: unknown) {
       </button>
       <div v-if="same(g.value)" class="overflow-x-auto border-t border-line">
         <table class="table">
-          <thead><tr><th v-for="c in columns" :key="c.name" scope="col" :class="isNumber(c) && 'text-right'">{{ c.title }}</th></tr></thead>
+          <thead><tr><th v-for="c in columns" :key="c.name" scope="col" :class="isNumber(c) && 'text-right'">{{ headingOf(c) }}</th></tr></thead>
           <tbody><tr v-for="row in rows.data.value?.rows" :key="row.id"><td v-for="(c, i) in columns" :key="c.name" class="max-w-80 truncate" :class="isNumber(c) && 'text-right tabular-nums'"><RouterLink v-if="i === 0" :to="`/r/${type.key}/${row.id}`" class="font-medium hover:underline">{{ show(c, row.values[c.name], row.labels[c.name]) || 'No name' }}</RouterLink><CellValue v-else :field="c" :value="row.values[c.name]" :label="row.labels[c.name]" /></td></tr></tbody>
         </table>
         <p v-if="(rows.data.value?.total ?? 0) > 200" class="px-4 py-3 text-sm text-quiet">The first 200 are shown. Add a filter to see others.</p>

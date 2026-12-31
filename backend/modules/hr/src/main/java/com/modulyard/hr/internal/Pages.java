@@ -203,8 +203,10 @@ class Pages {
         range(from, to);
         boolean all = People.all(ROSTER + ".view"), edit = People.all(ROSTER + ".edit");
         var team = people.myTeam();
-        if (!all && team.isEmpty()) Actor.current().require(ROSTER + ".view");
-        var shown = working(from, to, department).stream().filter(p -> all || team.contains(p.id())).toList();
+        // Somebody without a team sees the own days.
+        var self = !all && team.isEmpty() ? people.findMe().map(Person::id).orElse(null) : null;
+        if (!all && team.isEmpty() && self == null) Actor.current().require(ROSTER + ".view");
+        var shown = working(from, to, department).stream().filter(p -> all || team.contains(p.id()) || p.id().equals(self)).toList();
         var book = planning.book(shown.stream().map(Person::id).toList(), from, to);
         var departments = departments();
         var away = db.fetch("SELECT r.employee_id, d.day, d.part FROM hr.leave_day d JOIN hr.leave_request r ON r.id = d.request_id WHERE r.state = 'APPROVED' AND d.day BETWEEN ?::date AND ?::date", from, to).stream()

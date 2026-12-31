@@ -154,9 +154,10 @@ class Parts {
             if (r.get(3, BigDecimal.class).signum() > 0) needs.computeIfAbsent(r.get(0, UUID.class), k -> new ArrayList<>()).add(new For(r.get(1, UUID.class), r.get(2, String.class), r.get(3, BigDecimal.class)));
         var place = settings.get().warehouseId();
         var all = new ArrayList<Short>();
+        var levels = stock == null ? java.util.Map.<UUID, Goods.Level>of() : stock.levels(needs.keySet(), place);
         needs.forEach((item, jobs) -> {
             var needed = jobs.stream().map(For::quantity).reduce(BigDecimal.ZERO, BigDecimal::add);
-            var level = stock == null ? null : stock.level(item, place);
+            var level = levels.get(item);
             if (level == null || level.available().compareTo(needed) < 0) all.add(new Short(item, items.get(item).name(), needed, level == null ? null : level.available(), level == null ? null : level.incoming(), level == null ? null : level.nextOn(), jobs));
         });
         return all;

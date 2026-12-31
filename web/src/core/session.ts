@@ -48,6 +48,8 @@ export const me = ref<Me | null>(null)
 export const demo = ref(false)
 export const company = computed(() => me.value?.company ?? null)
 export const can = (permission: string) => !!me.value && (permission === 'operator' ? me.value.operator : me.value.owner || permission in me.value.permissions)
+/** Not only for the person's own records, or those of a team or branch. */
+export const canAll = (permission: string) => !!me.value && (me.value.owner || me.value.permissions[permission] === 'ALL')
 
 const KEPT = 'modulyard-offline'
 interface Kept { paths: string[]; me: Me }

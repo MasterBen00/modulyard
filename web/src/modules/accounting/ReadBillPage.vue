@@ -74,7 +74,7 @@ const input = 'w-full rounded-lg border border-line bg-panel px-3 py-2'
 <template>
   <div>
     <PageHeader title="Read a bill" note="Choose a supplier's bill as a PDF or a photo. You check what was read, then it becomes a draft." />
-    <div v-if="ready.data.value && !ready.data.value.ready" class="max-w-xl rounded-xl border border-line bg-panel p-4 text-sm">Reading bills needs an AI connection of your own. An owner can add one under <RouterLink to="/settings/connections" class="text-brand hover:underline">Connections</RouterLink>.</div>
+    <div v-if="ready.data.value && !ready.data.value.ready" class="max-w-xl rounded-xl border border-line bg-panel p-4 text-sm">Reading bills needs an AI connection of your own. An owner can add one under <RouterLink to="/settings/connections" class="text-brand underline">Connections</RouterLink>.</div>
     <template v-else>
       <div class="flex flex-wrap items-center gap-3 text-sm"><FileButton :label="file ? 'Another bill' : 'Choose a bill'" accept="application/pdf,image/png,image/jpeg" main :busy="reading.busy" @change="read" /><span class="text-quiet">Its words are sent to your AI connection. The file itself is not.</span></div>
       <p v-if="reading.busy" role="status" class="mt-4 text-sm text-quiet">Reading the bill. This can take a minute.</p>

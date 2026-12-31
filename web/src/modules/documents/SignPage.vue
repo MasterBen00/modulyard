@@ -11,7 +11,7 @@ import { useForm } from '../../core/ui/form'
 import { signKinds, sizeText, type SignBox } from './documents'
 
 /** Where somebody without an account reads a document and signs it. */
-interface Paper { company: string; name: string; message: string | null; signer: string; state: string; request: string; may: boolean; fileName: string; look: 'PDF' | 'IMAGE' | 'NONE'; size: number; fingerprint: string; until: string; signedAs: string | null; at: string | null; others: { name: string; state: string; at: string | null }[]; locked: boolean; asks: SignBox[]; sealed: boolean }
+interface Paper { company: string; name: string; message: string | null; signer: string; state: string; request: string; may: boolean; fileName: string; look: 'PDF' | 'IMAGE' | 'NONE'; size: number; fingerprint: string; until: string; signedAs: string | null; at: string | null; others: { name: string; state: string; at: string | null }[]; locked: boolean; asks: Omit<SignBox, 'email'>[]; sealed: boolean }
 const route = useRoute()
 const router = useRouter()
 const base = computed(() => `/api/open/sign/${encodeURIComponent(route.params.token as string)}`)

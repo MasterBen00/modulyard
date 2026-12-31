@@ -8,7 +8,7 @@ import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 
 /** Customers choose their days, see what is free, and get a quote by email. Nobody signs in here. */
-interface Thing { id: string; name: string; about: string | null; parts: string[]; papers: string[]; price: string | null; amount: number | null; deposit: string | null; free: number | null }
+interface Thing { id: string; name: string; about: string | null; parts: string[]; papers: string[]; price: string | null; amount: string | null; deposit: string | null; free: number | null }
 interface Page { company: string; note: string | null; terms: string | null; opens: string; today: string; things: Thing[]; branches: { id: string; name: string }[]; ways: string[]; oneWay: string | null }
 const route = useRoute()
 const path = `/api/open/rental/${route.params.company as string}`
@@ -24,7 +24,7 @@ watch(() => days.branch, () => { days.returnBranch = '' })
 
 const wanted = reactive<Record<string, number>>({})
 const chosen = computed(() => (ready.value && !error.value ? (data.value?.things ?? []).filter((t) => (wanted[t.id] ?? 0) > 0 && (t.free ?? 0) >= wanted[t.id]!) : []))
-const total = computed(() => chosen.value.reduce((sum, t) => sum + (t.amount ?? 0) * wanted[t.id]!, 0))
+const total = computed(() => chosen.value.reduce((sum, t) => sum + Number(t.amount ?? 0) * wanted[t.id]!, 0))
 /** The currency and the way of writing numbers come from the prices the server wrote. */
 const currency = computed(() => data.value?.things.find((t) => t.price)?.price?.split(' ')[0] ?? '')
 const shown = computed(() => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currencyDisplay: 'code', currency: currency.value }).format(total.value) } catch { return `${currency.value} ${total.value}` } })

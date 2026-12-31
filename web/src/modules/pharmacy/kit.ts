@@ -11,12 +11,12 @@ export interface FillLine {
   id: string; medicine: string; name: string; form: string | null; strength: string | null; quantity: string; dose: string; days: number | null; lots: string[]; price: string; patientPays: string; planPays: string; free: string | null; controlled: boolean; cold: boolean; place: string | null; warnings: string | null; leaflet: string | null
   same: Named[]; batches: { number: string; expiresOn: string | null; free: string }[]
 }
-export interface Finding { id: string; kind: string; serious: boolean; text: string; answer: string | null; person: string | null; at: string | null }
+export interface Finding { id: string; kind: string; serious: boolean; text: string; answer: string | null; answeredBy: string | null; answeredAt: string | null }
 export interface FillView {
   id: string; number: string; state: string; patientId: string; patient: string; bornOn: string | null; prescription: string; prescriptionId: string; doctor: string; plan: string | null; lines: FillLine[]; findings: { all: number; open: number; serious: boolean; list: Finding[] }
   total: string; patientPays: string; planPays: string; toPay: string; controlled: boolean; canCheck: boolean; canGive: boolean; canPrice: boolean; pharmacy: string; labelNote: string | null; date: string; givenTo: string | null; givenAt: string | null
 }
-export interface BookLine { id: string; at: string; kind: string; change: string; balance: string; text: string | null; witness: string | null; person: string | null; fill: string | null; number: string | null }
+export interface BookLine { id: string; at: string; kind: string; change: string; balance: string; text: string | null; witness: string | null; person: string | null; fill: string | null; fillNumber: string | null }
 export interface Fridge { id: string; name: string; lowest: string; highest: string; everyHours: number; degrees: string | null; good: boolean | null; at: string | null; late: boolean }
 
 export const STATES: Record<string, string> = { PREPARING: 'Being made ready', READY: 'Lies ready', GIVEN: 'Handed out', CANCELLED: 'Cancelled' }

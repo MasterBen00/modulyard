@@ -65,7 +65,7 @@ Open **Contacts**, **Contacts** and choose **Add contact**, twice:
 2. Choose the supplier. At **Deliver to**, choose `Main store`.
 3. Choose **Add a line**: Oak chair, quantity `10`, price `45`. Save.
 4. Choose **Place order**. It gets a number, such as PO-2026-0001.
-5. **When the chairs arrive:** under **Documents** on the order, open the goods receipt and choose **Receive**. You now have 10 chairs in stock.
+5. **When the chairs arrive:** under **Made from this** on the order, open the goods receipt and choose **Receive**. You now have 10 chairs in stock.
 6. **When the bill arrives:** go back to the order and choose **Start a bill**. Open the bill, type the **Supplier's number** that is on the paper, save, and choose **Post**.
 7. **When you pay it:** choose **Pay this bill** on the bill, choose the bank account, save, and choose **Post**.
 
@@ -76,7 +76,7 @@ Open **Contacts**, **Contacts** and choose **Add contact**, twice:
 1. **Sales**, **Quotes**, **Add quote**. Choose the customer, add a line with Oak chair and quantity `4`, and save. The price fills itself in.
 2. Choose **Finish quote**, then **Email to customer**. The customer can accept it from the email. If they said yes on the phone, choose **Customer accepted**.
 3. A draft order was made for you. Open the tab **Linked** at the bottom of the quote, then the order, and choose **Confirm order**.
-4. **When the chairs leave:** open the delivery under **Documents** on the order and choose **Deliver**.
+4. **When the chairs leave:** open the delivery under **Made from this** on the order and choose **Deliver**.
 5. **To bill them:** on the order choose **Start an invoice**, open the invoice, look through it, and choose **Post**.
 6. **When the money comes in:** choose **Receive payment** on the invoice, choose the bank account, save, and choose **Post**.
 

@@ -7,7 +7,7 @@ import { attempt } from '../../core/ui/toast'
 
 /** Quotes made from this deal. When the customer accepts one, the deal takes its value and is won. */
 const props = defineProps<{ id: string }>()
-interface Quote { id: string; number: string; title: string | null; state: string; total: number | null; order: string | null; orderNumber: string | null }
+interface Quote { id: string; number: string; title: string | null; state: string; total: string | null; order: string | null; orderNumber: string | null }
 const path = `/api/m/crm/deals/${props.id}/quotes`
 const router = useRouter()
 const { data } = useQuery({ queryKey: ['crm', 'quotes', props.id], queryFn: () => get<{ here: boolean; mayMake: boolean; quotes: Quote[] }>(path) })

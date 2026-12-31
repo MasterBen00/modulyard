@@ -24,7 +24,7 @@ watch(() => open.value.includes(RECENTS), (on) => localStorage.setItem('recents-
 const list = ref<HTMLElement>()
 let unfolding = 0
 // The module of the page on screen is open, also when somebody came here through the search.
-watch(() => props.sections.find((s) => s.links.some((l) => here(l.to)))?.title, (title) => {
+watch([() => props.sections.find((s) => s.links.some((l) => here(l.to)))?.title, () => route.path], ([title]) => {
   if (title && !open.value.includes(title)) open.value = [...open.value, title]
   // Its pages need a moment to unfold.
   clearTimeout(unfolding)
@@ -81,15 +81,15 @@ const person = computed<DropdownMenuItem[][]>(() => [
   <div class="flex h-full flex-col">
     <div class="flex h-14 shrink-0 items-center border-b border-line px-2">
       <UDropdownMenu :items="companies" :content="{ align: 'start' }" :ui="{ content: 'w-60' }">
-        <button type="button" class="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-raised" aria-label="Company">
+        <button type="button" class="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-raised" :aria-label="`Company: ${me?.company?.name ?? 'none'}`">
           <img v-if="me?.company?.hasLogo" :src="`/api/company/logo?v=${me.company.version}`" alt="" class="size-7 shrink-0 rounded-md object-contain" />
-          <span v-else class="grid size-7 shrink-0 place-items-center rounded-md text-sm font-semibold text-white" :style="{ background: me?.company?.brandColor ?? '#0b6cff' }">{{ (me?.company?.name ?? 'M').charAt(0).toUpperCase() }}</span>
+          <span v-else aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md text-sm font-semibold text-white" :style="{ background: me?.company?.brandColor ?? '#0b6cff' }">{{ (me?.company?.name ?? 'M').charAt(0).toUpperCase() }}</span>
           <template v-if="!small"><span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ me?.company?.name ?? 'Choose a company' }}</span><UIcon name="i-lucide-chevrons-up-down" class="size-4 shrink-0 text-quiet" /></template>
         </button>
       </UDropdownMenu>
     </div>
     <div v-if="me?.companyId" class="shrink-0 px-2 pt-3 pb-1">
-      <button type="button" class="flex h-9 w-full items-center gap-3 rounded-lg border border-line bg-panel px-2.5 text-sm text-quiet shadow-xs transition-colors hover:border-edge" :class="small && 'justify-center'" aria-label="Quick search" @click="emit('search')">
+      <button type="button" class="flex h-9 w-full items-center gap-3 rounded-lg border border-line bg-panel px-2.5 text-sm text-quiet shadow-xs transition-colors hover:border-edge" :class="small && 'justify-center'" :aria-label="small ? 'Quick search' : undefined" @click="emit('search')">
         <UIcon name="i-lucide-search" class="size-4.5 shrink-0" /><template v-if="!small"><span class="mr-auto">Quick search…</span><span class="hidden text-xs lg:inline">Ctrl <span class="text-ink">K</span></span></template>
       </button>
     </div>
@@ -100,8 +100,8 @@ const person = computed<DropdownMenuItem[][]>(() => [
     </nav>
     <div class="shrink-0 border-t border-line p-2">
       <UDropdownMenu :items="person" :content="{ side: 'top', align: 'start' }" :ui="{ content: 'w-60' }">
-        <button type="button" class="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-raised" aria-label="You">
-          <UAvatar :alt="me?.name" size="xs" />
+        <button type="button" class="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-raised" :aria-label="`You: ${me?.name} ${me?.email}`">
+          <UAvatar :alt="me?.name" size="xs" aria-hidden="true" />
           <span v-if="!small" class="min-w-0 flex-1 text-sm"><span class="block truncate font-medium">{{ me?.name }}</span><span class="block truncate text-quiet">{{ me?.email }}</span></span>
         </button>
       </UDropdownMenu>

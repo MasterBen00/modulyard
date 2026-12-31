@@ -27,7 +27,7 @@ import FilterDialog from './FilterDialog.vue'
 import SendListOut from './SendListOut.vue'
 import GroupedRows from './GroupedRows.vue'
 import PageSwitch from './PageSwitch.vue'
-import { isNumber, linkedFields, operators, show, type Rec, type RecordType } from './types'
+import { headingOf, isNumber, linkedFields, operators, show, type Rec, type RecordType } from './types'
 
 const props = defineProps<{ type: RecordType }>()
 const router = useRouter()
@@ -69,9 +69,9 @@ const views = useQuery({ queryKey: ['views', props.type.key], queryFn: () => get
 const columns = computed(() => state.columns.flatMap((name) => props.type.fields.find((f) => f.name === name) ?? []))
 /** The other ways to look at this list, from the kinds of fields it has. */
 const looks = computed(() => props.type.fields.flatMap((f) => [
-  ...(['CHOICE', 'LINK', 'YES_NO'].includes(f.kind) ? [{ key: `group ${f.name}`, title: `Grouped by ${f.title.toLowerCase()}` }] : []),
-  ...(f.kind === 'CHOICE' ? [{ key: `board ${f.name}`, title: `Board by ${f.title.toLowerCase()}` }] : []),
-  ...(f.kind === 'DATE' ? [{ key: `calendar ${f.name}`, title: `Calendar by ${f.title.toLowerCase()}` }] : []),
+  ...(['CHOICE', 'LINK', 'YES_NO'].includes(f.kind) ? [{ key: `group ${f.name}`, title: `Grouped by ${headingOf(f).toLowerCase()}` }] : []),
+  ...(f.kind === 'CHOICE' ? [{ key: `board ${f.name}`, title: `Board by ${headingOf(f).toLowerCase()}` }] : []),
+  ...(f.kind === 'DATE' ? [{ key: `calendar ${f.name}`, title: `Calendar by ${headingOf(f).toLowerCase()}` }] : []),
 ]))
 const look = computed({
   get: () => (state.by && looks.value.some((l) => l.key === `${state.view} ${state.by}`) ? `${state.view} ${state.by}` : 'list'),
@@ -194,14 +194,14 @@ const thumb = useThumbs(computed(() => props.type.key), computed(() => data.valu
         <tr role="row">
           <th class="w-10" role="columnheader"><input type="checkbox" class="size-4 accent-brand" aria-label="Choose all on this page" :checked="allPicked" @change="pickAll" /></th>
           <th v-for="c in columns" :key="c.name" scope="col" role="columnheader" :aria-sort="sortedBy(c.name)" :class="isNumber(c) && 'text-right'">
-            <button type="button" class="group inline-flex items-center gap-1 font-medium hover:text-ink" @click="sort(c.name)">{{ c.title }}<UIcon :name="sortedBy(c.name) === 'descending' ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'" class="size-3.5" :class="sortedBy(c.name) === 'none' && 'opacity-0 group-hover:opacity-50'" /></button>
+            <button type="button" class="group inline-flex items-center gap-1 font-medium hover:text-ink" @click="sort(c.name)">{{ headingOf(c) }}<UIcon :name="sortedBy(c.name) === 'descending' ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'" class="size-3.5" :class="sortedBy(c.name) === 'none' && 'opacity-0 group-hover:opacity-50'" /></button>
           </th>
         </tr>
       </thead>
       <tbody role="rowgroup">
         <tr v-for="row in data?.rows" :key="row.id" role="row" class="cursor-pointer transition-colors hover:bg-raised/60" :class="picked.has(row.id) && 'bg-brand/6'" @click="router.push(`/r/${type.key}/${row.id}`)">
           <td role="cell" @click.stop><input type="checkbox" class="size-4 accent-brand" :aria-label="`Choose ${row.values[type.nameField]}`" :checked="picked.has(row.id)" @change="pick(row.id)" /></td>
-          <td v-for="(c, i) in columns" :key="c.name" role="cell" class="max-w-80 truncate" :data-label="i ? c.title : undefined" :class="[isNumber(c) && 'text-right tabular-nums', i && isBlank(row.values[c.name]) && 'max-sm:hidden']">
+          <td v-for="(c, i) in columns" :key="c.name" role="cell" class="max-w-80 truncate" :data-label="i ? headingOf(c) : undefined" :class="[isNumber(c) && 'text-right tabular-nums', i && isBlank(row.values[c.name]) && 'max-sm:hidden']">
             <template v-if="i === 0 && pictured"><img v-if="thumb(row.id)" :src="thumb(row.id)!" alt="" loading="lazy" class="mr-3 inline-block size-9 rounded-md border border-line object-cover" /><span v-else class="mr-3 inline-grid size-9 place-items-center rounded-md border border-line bg-raised align-middle text-quiet"><UIcon name="i-lucide-image" class="size-4" /></span></template>
             <RouterLink v-if="i === 0" :to="`/r/${type.key}/${row.id}`" class="font-medium hover:underline" @click.stop>{{ show(c, row.values[c.name], row.labels[c.name]) || 'No name' }}</RouterLink>
             <CellValue v-else :field="c" :value="row.values[c.name]" :label="row.labels[c.name]" :record="row.values" />

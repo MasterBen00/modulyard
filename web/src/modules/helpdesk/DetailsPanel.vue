@@ -12,7 +12,7 @@ import { toast } from '../../core/ui/toast'
 const props = defineProps<{ type: RecordType; one: One }>()
 const emit = defineEmits<{ saved: [] }>()
 const form = useForm()
-const editable = computed(() => props.type.canEdit && !props.one.record.archived && !props.one.lockReason)
+const editable = computed(() => props.type.canEdit && props.one.canEdit && !props.one.record.archived && !props.one.lockReason)
 // The first message is in the conversation, the state changes with the buttons, and the owner follows the person it is assigned to.
 const fields = computed(() => props.type.fields.filter((f) => !f.readOnly && f.kind !== 'LINES' && !['description', 'state', 'ownerId'].includes(f.name)))
 const values = ref<Values>({})

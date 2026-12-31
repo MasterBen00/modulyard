@@ -36,7 +36,7 @@ const problem = (row: number, name: string) => props.errors[`${props.field.name}
       </div>
       <UButton v-if="!disabled" color="neutral" variant="outline" icon="i-lucide-plus" @click="add">Add a line</UButton>
     </div>
-    <div v-else class="overflow-x-auto pb-1" :class="!disabled && lines.length > 0 && 'min-h-40'">
+    <div v-else :tabindex="disabled ? 0 : undefined" class="overflow-x-auto pb-1" :class="!disabled && lines.length > 0 && 'min-h-40'">
       <table v-if="lines.length" class="table stack" role="table">
         <thead class="max-sm:sr-only!" role="rowgroup"><tr role="row"><th v-for="f in columns" :key="f.name" scope="col" role="columnheader" :class="isNumber(f) && 'text-right'">{{ titleOf(f, record) }}</th><th v-if="!disabled"><span class="sr-only">Remove</span></th></tr></thead>
         <tbody role="rowgroup">

@@ -28,8 +28,8 @@ class Visits {
     static final String ALL = "(SELECT v.member_id, v.at, v.left_at, v.id FROM gym.visit v UNION ALL SELECT m.id, d.at, NULL, NULL FROM gym.member m JOIN subscriptions.visit d ON d.card_id = m.card_id AND d.refused IS NULL UNION ALL SELECT m.id, b.arrived_at, NULL, NULL FROM gym.member m JOIN bookings.booking b ON b.contact_id = m.contact_id AND b.arrived_at IS NOT NULL AND b.state <> 'CANCELLED')";
     /** The days on which a member was here. Twice a day counts once. */
     static final String DAYS = "(SELECT DISTINCT a.member_id, (a.at AT TIME ZONE " + ZONE + ")::date AS day FROM " + ALL + " a)";
-    /** One line for each active member with the numbers that say who may leave. Add the day five times. */
-    static final String CARE = "(SELECT m.id, m.name, m.contact_id, m.trainer_id, m.joined_on, m.owner_id, (SELECT max(d.day) FROM " + DAYS + " d WHERE d.member_id = m.id AND d.day <= ?::date) AS last, (SELECT count(*) FROM " + DAYS + " d WHERE d.member_id = m.id AND d.day > ?::date - 28 AND d.day <= ?::date) AS lately, (SELECT count(*) FROM " + DAYS + " d WHERE d.member_id = m.id AND d.day > ?::date - 56 AND d.day <= ?::date - 28) AS earlier FROM gym.member m WHERE m.state = 'ACTIVE' AND m.archived_at IS NULL)";
+    /** One line for each active member with the numbers that say who may leave. Add the day once. */
+    static final String CARE = "(SELECT m.id, m.name, m.contact_id, m.trainer_id, m.joined_on, m.owner_id, x.last, coalesce(x.lately, 0) AS lately, coalesce(x.earlier, 0) AS earlier FROM gym.member m LEFT JOIN (SELECT d.member_id, max(d.day) FILTER (WHERE d.day <= n.day) AS last, count(*) FILTER (WHERE d.day > n.day - 28 AND d.day <= n.day) AS lately, count(*) FILTER (WHERE d.day > n.day - 56 AND d.day <= n.day - 28) AS earlier FROM " + DAYS + " d, (SELECT ?::date AS day) n GROUP BY d.member_id) x ON x.member_id = m.id WHERE m.state = 'ACTIVE' AND m.archived_at IS NULL)";
 
     record Here(UUID member, String name, UUID photo, String number, OffsetDateTime since, UUID visit) {}
     /** @param stop nobody comes in without somebody saying why */
@@ -95,7 +95,9 @@ class Visits {
     }
     void leave(UUID visit) {
         Actor.current().require(DESK);
-        if (db.execute("UPDATE gym.visit SET left_at = now() WHERE id = ?::uuid AND left_at IS NULL", visit) == 0) throw Problem.notFound();
+        if (db.execute("UPDATE gym.visit SET left_at = now() WHERE id = ?::uuid AND left_at IS NULL", visit) == 0
+                // Somebody at another desk, or the door, was faster.
+                && db.fetchOne("SELECT 1 FROM gym.visit WHERE id = ?::uuid LIMIT 1", visit) == null) throw Problem.notFound();
     }
     /** For a visit written down by mistake, on the same day only. */
     void remove(UUID visit) {
@@ -117,7 +119,7 @@ class Visits {
         return db.fetch("SELECT c.id, c.name, p.phone, p.email, CASE WHEN c.last IS NULL THEN 'NEVER' WHEN c.last < ?::date - ?::int THEN 'AWAY' ELSE 'LESS' END, c.last, ?::date - c.last, c.lately, c.earlier, u.name, t.date, t.result, t.next_on FROM " + CARE
                         + " c JOIN contacts.contact p ON p.id = c.contact_id LEFT JOIN platform.app_user u ON u.id = c.trainer_id LEFT JOIN LATERAL (SELECT k.date, k.result, k.next_on, k.done FROM gym.care k WHERE k.member_id = c.id AND k.archived_at IS NULL ORDER BY k.date DESC, k.id DESC LIMIT 1) t ON true"
                         + " WHERE (?::uuid IS NULL OR c.trainer_id = ?::uuid) AND (c.last IS NULL AND c.joined_on < ?::date - 7 OR c.last < ?::date - ?::int OR c.earlier >= 4 AND c.lately * 2 <= c.earlier) AND (t.next_on IS NULL OR t.done OR t.next_on <= ?::date) ORDER BY t.date NULLS FIRST, c.earlier DESC, c.last NULLS LAST, c.name LIMIT 300",
-                today, most, today, today, today, today, today, today, trainer, trainer, today, today, most, today)
+                today, most, today, today, trainer, trainer, today, today, most, today)
                 .map(r -> new Risk(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(5, LocalDate.class), r.get(6, Integer.class), r.get(7, Integer.class), r.get(8, Integer.class), r.get(9, String.class), r.get(10, LocalDate.class), r.get(11, String.class), r.get(12, LocalDate.class)));
     }
 

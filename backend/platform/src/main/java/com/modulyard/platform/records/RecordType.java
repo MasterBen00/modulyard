@@ -16,8 +16,18 @@ import java.util.function.Predicate;
  */
 public final class RecordType {
 
-    /** Something a person can do to a record besides editing it, such as posting an invoice. */
-    public record Action(String key, String title, String permission, boolean confirm, Predicate<Rec> available, Consumer<Rec> run) {}
+    /**
+     * Something a person can do to a record besides editing it, such as posting an invoice. A role that covers only the own records
+     * reaches only those here too.
+     *
+     * @param startsNew it only takes this record as an example for a new one, so seeing it is enough
+     */
+    public record Action(String key, String title, String permission, boolean confirm, Predicate<Rec> available, Consumer<Rec> run, boolean startsNew) {
+
+        public Action(String key, String title, String permission, boolean confirm, Predicate<Rec> available, Consumer<Rec> run) { this(key, title, permission, confirm, available, run, false); }
+
+        public Action asNew() { return new Action(key, title, permission, confirm, available, run, true); }
+    }
 
     private final String key;
     private final String title;

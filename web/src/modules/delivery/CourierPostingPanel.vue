@@ -10,7 +10,7 @@ import ModalDialog from '../../core/ui/ModalDialog.vue'
 import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 
-interface Deposit { parcels: { job: string; number: string; amount: number; own: boolean; byHand: boolean; receipt: string | null }[]; remaining: number; entry: string | null; reconciled: boolean; booked: boolean }
+interface Deposit { parcels: { job: string; number: string; amount: string; own: boolean; byHand: boolean; receipt: string | null }[]; remaining: string; entry: string | null; reconciled: boolean; booked: boolean }
 const props = defineProps<{ type: { key: string }; record: One['record'] }>()
 const client = useQueryClient()
 const paths: Record<string, string> = { 'delivery.handover': 'handovers', 'delivery.claim': 'claims', 'delivery.payout': 'payouts' }

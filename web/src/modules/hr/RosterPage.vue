@@ -5,6 +5,8 @@ import { get, put } from '../../core/api'
 import { formatDate, today } from '../../core/format'
 import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 import { attempt } from '../../core/ui/toast'
 import { monday, plus, useRefresh, week, weekday } from './hr'
 
@@ -31,10 +33,11 @@ async function change(row: Row, s: Slot, to: string) {
   await attempt(() => put('/api/hr/roster', { employeeId: row.id, day: s.day, shiftId: to && to !== 'OFF' ? to : null, clear: !to }))
   await refresh()
 }
+const { shown, left, more } = useFirst(() => data.value?.people, 50, department)
 </script>
 
 <template>
-  <PageHeader title="Roster" note="Everybody follows their usual week. Change single days here.">
+  <PageHeader title="Roster" :note="data && !data.people.some((p) => p.mayChange) ? 'Your days. Ask your manager for a change, or swap a shift.' : 'Everybody follows their usual week. Change single days here.'">
     <select v-if="data?.departments.length" v-model="department" class="input w-auto max-w-48" aria-label="Department"><option value="">Everybody</option><option v-for="d in data.departments" :key="d.id" :value="d.id">{{ d.name }}</option></select>
     <div class="flex items-center gap-1">
       <UButton color="neutral" variant="outline" icon="i-lucide-chevron-left" aria-label="Week before" @click="move(-7)" />
@@ -53,7 +56,7 @@ async function change(row: Row, s: Slot, to: string) {
       <table class="table lg:table-fixed">
         <thead><tr><th scope="col" class="lg:w-44">Name</th><th v-for="d in days" :key="d" scope="col" class="lg:table-cell lg:px-1.5!" :class="[d !== chosen && 'hidden', d === today() && 'text-brand']">{{ weekday(d) }} {{ Number(d.slice(8)) }}</th></tr></thead>
         <tbody>
-          <tr v-for="p in data.people" :key="p.id">
+          <tr v-for="p in shown" :key="p.id">
             <th scope="row" class="whitespace-normal!"><span class="block break-words">{{ p.name }}</span><span class="block font-normal text-quiet">{{ p.department }}</span></th>
             <td v-for="s in p.days" :key="s.day" class="align-top lg:table-cell lg:px-1.5!" :class="s.day !== chosen && 'hidden'">
               <span v-if="!s.employed" class="text-quiet">Not here</span>
@@ -69,6 +72,7 @@ async function change(row: Row, s: Slot, to: string) {
           </tr>
         </tbody>
       </table>
+      <ShowMore :left @more="more" />
     </div>
     <p class="mt-3 text-xs text-quiet">A blue frame marks a day that differs from the usual week.</p>
   </template>

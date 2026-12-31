@@ -83,9 +83,9 @@ class FollowUps {
     public Made start(@PathVariable UUID id, @RequestBody Start asked) {
         if (asked.type() == null || !here(asked.type())) throw Problem.notFound();
         var me = Actor.current();
-        me.require(TICKET + ".edit");
-        me.require(asked.type() + ".create");
         var all = records.getObject();
+        all.need(TICKET, id, ".edit");
+        me.require(asked.type() + ".create");
         var ticket = all.lock(TICKET, id);
         if (ticket.archived()) throw Problem.conflict("Restore this ticket first.");
         var values = new HashMap<String, Object>(Map.of("name", asked.name() == null || asked.name().isBlank() ? ticket.text("subject") : asked.name().strip()));

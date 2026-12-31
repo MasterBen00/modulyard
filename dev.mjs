@@ -25,6 +25,7 @@ const commands = {
   test: ['Run backend, web and generator tests', test],
   e2e: ['Run browser tests, all or those of one file (needs `full`)', e2e],
   ...(existsSync(join(root, 'cli', 'check.mjs')) && { 'check-generator': ['Make new apps from the kits, test them, start them and remove them', () => run('node', [join('cli', 'check.mjs'), ...process.argv.slice(3)])] }),
+  ...(existsSync(join(root, 'cli', 'update-check.mjs')) && { 'check-update': ['Make an app from an older release, update it, and compare all its data: check-update <release> [kit]', () => run('node', [join('cli', 'update-check.mjs'), ...process.argv.slice(3)])] }),
   types: ['Write the TypeScript names of all records and fields again', types],
   backup: ['Save the database and files in a folder (needs `up` or `full`)', backup],
   restore: ['Put a backup back: restore <folder> --yes', restore],
@@ -180,6 +181,8 @@ async function test() {
     ...(existsSync(join(root, 'cli', 'modulyard.test.mjs')) ? [run('node', ['--test', join('cli', 'modulyard.test.mjs')])] : []),
     ...(hasFlutter() ? [testPhone()] : []),
   ])
+  // Needs what the backend tests wrote down.
+  if (results[0].status === 'fulfilled' && existsSync(join(webDir, 'check-answers.mjs'))) results.push(...await Promise.allSettled([run('node', ['check-answers.mjs'], { cwd: webDir })]))
   const failed = results.filter((r) => r.status === 'rejected')
   if (failed.length) throw new Error(failed.map((r) => r.reason.message).join('\n'))
   console.log('\nAll tests passed.')
@@ -214,20 +217,27 @@ async function backup() {
 async function restore() {
   const folder = resolve(process.argv[3] ?? '')
   if (!process.argv[3] || !existsSync(join(folder, 'database.dump')) || !existsSync(join(folder, 'files.tar.gz'))) throw new Error('Say which backup: node dev.mjs restore backups/<folder> --yes')
+  // It is written last.
+  if (!existsSync(join(folder, 'backup.json'))) throw new Error('This backup was never finished, so it cannot be put back. Choose another one.')
   const about = JSON.parse(readFileSync(join(folder, 'backup.json'), 'utf8'))
   if (about.app !== app.slug) throw new Error(`This backup is of ${about.name}, not of ${app.name}.`)
   if (!process.argv.includes('--yes')) throw new Error(`This replaces everything in ${app.name} with the backup from ${about.made}. To go ahead, add --yes`)
   settings()
-  await compose('--profile', 'full', 'stop', 'web', 'backend', 'files')
+  // Before anything stops: files that cannot be read must not replace those that are there.
+  await inFiles(folder, 'gzip', '-t', '/backup/files.tar.gz').catch(() => { throw new Error('The files in this backup cannot be read. Nothing was changed.') })
   await compose('up', '--wait', 'db')
   await compose('cp', join(folder, 'database.dump'), 'db:/tmp/database.dump')
   const sql = (text) => compose('exec', '-T', 'db', 'psql', '-q', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', text)
-  // Fill a new database first. The old one is only replaced once that worked.
+  // Fill a new database first. The old one is only replaced once that worked, and people can go on until then.
   await sql('DROP DATABASE IF EXISTS modulyard_restored')
   await sql('CREATE DATABASE modulyard_restored OWNER modulyard_owner')
-  await compose('exec', '-T', 'db', 'pg_restore', '-U', 'postgres', '--exit-on-error', '-d', 'modulyard_restored', '/tmp/database.dump')
+  await compose('exec', '-T', 'db', 'pg_restore', '-U', 'postgres', '--exit-on-error', '-d', 'modulyard_restored', '/tmp/database.dump').catch(async () => {
+    await sql('DROP DATABASE modulyard_restored')
+    throw new Error('The database in this backup cannot be read. Nothing was changed.')
+  })
   await sql('REVOKE ALL ON DATABASE modulyard_restored FROM PUBLIC')
   await sql('GRANT CONNECT ON DATABASE modulyard_restored TO modulyard_app')
+  await compose('--profile', 'full', 'stop', 'web', 'backend', 'files')
   await sql('DROP DATABASE modulyard WITH (FORCE)')
   await sql('ALTER DATABASE modulyard_restored RENAME TO modulyard')
   await compose('exec', '-T', 'db', 'rm', '/tmp/database.dump')

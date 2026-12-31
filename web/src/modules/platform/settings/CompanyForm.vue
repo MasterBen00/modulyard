@@ -18,7 +18,8 @@ const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat('en'
 const modules = useQuery({ queryKey: ['modules'], queryFn: () => get<{ key: string; title: string; alwaysOn: boolean }[]>('/api/company/modules') })
 
 async function save() {
-  if (!(await submit(async () => Object.assign(form, await put('/api/company', props.finish ? { ...form, setupDone: true } : form))))) return
+  const { hasLogo: _, ...company } = form
+  if (!(await submit(async () => Object.assign(form, await put('/api/company', props.finish ? { ...company, setupDone: true } : company))))) return
   await loadSession()
   toast('Saved')
   emit('saved')

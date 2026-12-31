@@ -568,7 +568,11 @@ class HrTest extends IntegrationTest {
         // A new claim for somebody else goes to one's own name.
         t.eve.post("/api/hr/me/claims", Map.of("name", "Trip", "employeeId", t.adaId, "lines", List.of())).ok();
         assertThat(t.ada.get("/api/hr/me").ok().body().get("requests").size()).isEqualTo(2);
-        t.eve.get("/api/hr/roster?from=2025-03-01&to=2025-03-07").is(403);
+        // Without a team, a person sees the own days and changes none.
+        var own = t.eve.get("/api/hr/roster?from=2025-03-01&to=2025-03-07").ok().body().get("people");
+        assertThat(own.size()).isEqualTo(1);
+        assertThat(own.get(0).get("id").asString()).isEqualTo(t.eveId);
+        assertThat(own.get(0).get("mayChange").asBoolean()).isFalse();
         assertThat(t.mia.get("/api/hr/roster?from=2025-03-01&to=2025-03-07").ok().body().get("people").size()).isEqualTo(2);
         t.mia.put("/api/hr/roster", with("employeeId", t.adaId, "day", "2025-03-02")).is(403);
         t.mia.put("/api/hr/roster", with("employeeId", t.adaId, "day", LocalDate.now().plusDays(9).toString(), "shiftId", t.d.day)).ok();

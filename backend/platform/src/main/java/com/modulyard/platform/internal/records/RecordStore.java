@@ -131,6 +131,29 @@ class RecordStore implements Records {
         return new Page(db.fetch(sql.text.toString(), sql.values.toArray()).map(r -> record(shown, r)), total);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public void each(String typeKey, Query query, java.util.function.Consumer<Rec> what) {
+        groupsOf(typeKey, query, groups -> groups.forEachRemaining(g -> g.forEach(what)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void groupsOf(String typeKey, Query query, java.util.function.Consumer<java.util.Iterator<List<Rec>>> what) {
+        var type = types.get(typeKey);
+        var scope = Actor.current().require(type.key() + ".view");
+        var fields = withLinked(visible(types.fields(type)), names(query));
+        var where = where(type, fields, scope, query);
+        var shown = fields.stream().filter(f -> f.kind() != Kind.LINES).toList();
+        var sql = select(type, shown).add(where.text.toString(), where.values.toArray()).add(orderBy(type, fields, query.sort()));
+        try (var rows = db.resultQuery(sql.text.toString(), sql.values.toArray()).fetchSize(500).fetchLazy()) {
+            what.accept(new java.util.Iterator<>() {
+                @Override public boolean hasNext() { return rows.hasNext(); }
+                @Override public List<Rec> next() { return rows.fetchNext(500).map(r -> record(shown, r)); }
+            });
+        }
+    }
+
     /** The first few with these words, for the search over every list. Only their names, and nothing is counted. */
     @Transactional(readOnly = true)
     public List<Rec> named(RecordType type, String text, int most) {
@@ -250,6 +273,19 @@ class RecordStore implements Records {
     public Rec get(String typeKey, UUID id) {
         var type = types.get(typeKey);
         return one(type, id, ".view", false, visible(types.fields(type)));
+    }
+
+    // On its own it needs a transaction as well: without one the database shows no rows of any company.
+    @Override
+    @Transactional(readOnly = true)
+    public void need(String type, UUID id, String right) { Records.super.need(type, id, right); }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean reaches(String typeKey, UUID id, String right) {
+        var type = types.get(typeKey);
+        var scope = Actor.current().scopeOf(typeKey + right).orElse(null);
+        return scope == Scope.ALL || scope != null && load(type, id, scope, false, List.of()) != null;
     }
 
     @Override
@@ -698,10 +734,9 @@ class RecordStore implements Records {
         stopOnProblems(draft);
         try {
             type.beforeSave().accept(draft);
-        } catch (Problem e) {
-            throw e;
         } catch (RuntimeException e) {
-            // Its rules may count on something that was left empty.
+            // Its rules may count on something that was left empty. Looking up an empty customer finds nothing, which helps nobody.
+            if (e instanceof Problem p && p.status() != 404) throw e;
             missing(fields, draft);
             stopOnProblems(draft);
             throw e;
@@ -823,7 +858,18 @@ class RecordStore implements Records {
         var action = type.actions().stream().filter(a -> a.key().equals(actionKey)).findFirst().orElseThrow(Problem::notFound);
         Actor.current().require(action.permission());
         var record = lock(typeKey, id);
+        if (!mayAct(typeKey, id, action)) throw Problem.notAllowed(Records.ONLY_OWN);
         if (record.archived() || !action.available().test(record)) throw Problem.conflict("This is no longer possible. Reload to see what changed.");
         action.run().accept(record);
+    }
+
+    /** Beside the right itself: whether it covers this record. A right for another kind of record says nothing about which. */
+    boolean mayAct(String type, UUID id, RecordType.Action action) {
+        if (action.startsNew() || !action.permission().startsWith(type + ".")) return true;
+        var right = action.permission().substring(type.length());
+        if (!right.equals(".create")) return reaches(type, id, right);
+        // Adding has no limits of its own. What changes a record asks for the reach of changing, or at least that it is the own one.
+        var scope = Actor.current().scopeOf(type + ".edit").orElse(Scope.OWN);
+        return scope == Scope.ALL || load(types.get(type), id, scope, false, List.of()) != null;
     }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageTitle } from '../../core/ui/title'
 import { useThumbs } from '../../core/records/thumbs'
 import { can } from '../../core/session'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -225,6 +226,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', keys); removeEventListene
 onBeforeRouteLeave((to) => { location.assign(to.fullPath); return false })
 // Without a network, or without the right to see items, the tiles show names only.
 const thumb = useThumbs(computed(() => 'catalogue.item'), computed(() => shown.value.map((i) => i.id)), computed(() => online.value && can('catalogue.item.view')))
+usePageTitle(() => 'Till')
 </script>
 
 <template>

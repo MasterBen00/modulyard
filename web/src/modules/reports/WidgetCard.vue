@@ -82,7 +82,7 @@ const table = ref(false)
             <p v-else class="mt-1 text-sm text-quiet">No target for these months. <RouterLink to="/figures" class="link">Set one</RouterLink></p>
           </template>
           <p v-else-if="percent !== null" class="mt-1 flex items-center gap-1 text-sm text-quiet" :title="`${formatDate(value.data.value.beforeFrom)} to ${formatDate(value.data.value.beforeTo)}: ${show(value.data.value.before)}`">
-            <span class="inline-flex items-center gap-0.5 font-medium" :class="good === null ? 'text-ink' : good ? 'text-(--ui-success)' : 'text-bad'"><UIcon :name="percent > 0 ? 'i-lucide-arrow-up-right' : percent < 0 ? 'i-lucide-arrow-down-right' : 'i-lucide-minus'" class="size-4" />{{ formatNumber(Math.abs(percent)) }}%<span class="sr-only">{{ percent < 0 ? 'less' : 'more' }}{{ good === null ? '' : good ? ', which is good' : ', which is not good' }}</span></span> than before
+            <span class="inline-flex items-center gap-0.5 font-medium" :class="good === null ? 'text-ink' : good ? 'text-success' : 'text-bad'"><UIcon :name="percent > 0 ? 'i-lucide-arrow-up-right' : percent < 0 ? 'i-lucide-arrow-down-right' : 'i-lucide-minus'" class="size-4" />{{ formatNumber(Math.abs(percent)) }}%<span class="sr-only">{{ percent < 0 ? 'less' : 'more' }}{{ good === null ? '' : good ? ', which is good' : ', which is not good' }}</span></span> than before
           </p>
           <p v-else class="mt-1 text-sm text-quiet">{{ value.data.value.before === null || !Number(value.data.value.before) ? 'No earlier figure' : '' }}</p>
         </template>

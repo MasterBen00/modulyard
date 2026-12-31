@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageTitle } from '../../core/ui/title'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -23,6 +24,7 @@ const minutes = (t: Ticket) => Math.max(0, Math.floor((now.value - Date.parse(t.
 const act = (path: string, body: object) => attempt(async () => { await post(path, body); await client.invalidateQueries({ queryKey: ['kitchen'] }) })
 const cooking = computed(() => data.value?.tickets.filter((t) => t.state === 'COOKING') ?? [])
 const ready = computed(() => data.value?.tickets.filter((t) => t.state === 'READY') ?? [])
+usePageTitle(() => 'Kitchen')
 </script>
 
 <template>

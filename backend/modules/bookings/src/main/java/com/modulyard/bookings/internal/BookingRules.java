@@ -101,6 +101,9 @@ class BookingRules {
                 var person = db.fetchOne("SELECT user_id FROM bookings.resource WHERE id = ?::uuid AND user_id IS NOT NULL", r);
                 if (person != null) d.set("ownerId", person.get(0, UUID.class));
             }
+            // Who gives a class looks after the people in it.
+            var teacher = d.get("sessionId") == null ? null : db.fetchOne("SELECT r.user_id FROM bookings.session_resource s JOIN bookings.resource r ON r.id = s.resource_id WHERE s.parent_id = ?::uuid AND r.user_id IS NOT NULL ORDER BY s.position LIMIT 1", (Object) d.link("sessionId"));
+            if (teacher != null) d.set("ownerId", teacher.get(0, UUID.class));
             d.set("number", numbers.next("BKG", d.date("date"), d.link("branchId")));
         }
     }

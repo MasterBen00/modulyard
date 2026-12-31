@@ -83,6 +83,6 @@ Everybody shares the same companies, so some things are switched off: passwords,
 
 ## Look after it
 
-- `bash deploy/server.sh status` shows what runs, `logs backend` what it writes. `https://app.example.com/api/system/status` can be watched by any service that tells you when a page is away.
+- `bash deploy/server.sh status` shows what runs, `logs backend` what it writes. `https://app.example.com/api/system/status` can be watched by any service that tells you when a page is away. It answers 503 when the database or the files are away, and when the disk has less than 1 GB left.
 - Install the updates of the server, and update the images when a new version of the app names newer ones.
-- Watch the disk. Files and backups grow, the logs do not.
+- Watch the disk. Files and backups grow, the logs do not. On a full disk nothing can be saved: people read that the disk is full, tills and phones keep their work and send it later. Make room, and everything goes on by itself. Never delete anything inside the database's own folder.

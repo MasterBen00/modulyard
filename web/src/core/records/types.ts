@@ -37,6 +37,9 @@ export const currencyOf = (field: Field, values?: Values) => {
   return typeof code === 'string' && /^[A-Za-z]{3}$/.test(code) ? code.toUpperCase() : undefined
 }
 /** A title such as "Price in its currency" says which one when the record is known. */
+/** The title above a column. What a form explains after it, such as "Name. Left empty, we choose one", is of no use there. */
+export const headingOf = (field: { title: string }) => field.title.replace(/(\. (?=[A-Z])|,? such as:? ).*$/, '')
+
 export const titleOf = (field: Field, values?: Values) => { const code = currencyOf(field, values); return code ? field.title.replace('its currency', code) : field.title }
 /** What a number is called in a formula, the same way the server names it. */
 export const word = (field: Field) => (field.custom ? field.name.slice(7) : field.name.replace(/([A-Z])/g, '_$1').toLowerCase())
@@ -58,7 +61,7 @@ export interface RecordType {
 
 export type Values = Record<string, unknown>
 export interface Rec { id: string; version: number; archived: boolean; values: Values; labels: Record<string, string> }
-export interface One { record: Rec; lockReason: string | null; actions: { key: string; title: string; confirm: boolean }[] }
+export interface One { record: Rec; lockReason: string | null; actions: { key: string; title: string; confirm: boolean }[]; /** For this very record, as a role can cover only some. */ canEdit: boolean; canArchive: boolean }
 export interface Filter { field: string; operator: string; value: unknown }
 export interface ListState { search: string; filters: Filter[]; sort: string; archived: boolean; columns: string[]; view?: 'list' | 'group' | 'board' | 'calendar'; by?: string }
 export interface Group { value: unknown; label: string | null; count: number }

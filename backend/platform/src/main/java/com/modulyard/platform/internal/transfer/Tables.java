@@ -9,16 +9,20 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.apache.commons.csv.CSVFormat;
 import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.reader.CellType;
 import org.dhatim.fastexcel.reader.ReadableWorkbook;
+import org.dhatim.fastexcel.reader.ReadingOptions;
 
 /** Reads and writes CSV and Excel files. */
 public final class Tables {
 
     static final int MAX_ROWS = 20_000;
     static final int MAX_COLUMNS = 200;
+    private static final Pattern FORMAT_LITERALS = Pattern.compile("\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.|[_*].");
+    private static final Pattern DATE_PART = Pattern.compile("[dy]", Pattern.CASE_INSENSITIVE);
 
     private Tables() {}
 
@@ -26,7 +30,7 @@ public final class Tables {
         var rows = new ArrayList<List<String>>();
         try {
             if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".xlsx")) {
-                try (var book = new ReadableWorkbook(new ByteArrayInputStream(content)); var sheet = book.getFirstSheet().openStream()) {
+                try (var book = new ReadableWorkbook(new ByteArrayInputStream(content), new ReadingOptions(true, false)); var sheet = book.getFirstSheet().openStream()) {
                     var all = sheet.iterator();
                     while (all.hasNext()) {
                         var row = new ArrayList<String>();
@@ -50,8 +54,11 @@ public final class Tables {
 
     private static String text(org.dhatim.fastexcel.reader.Cell cell) {
         if (cell.getType() == CellType.NUMBER) {
+            var id = cell.getDataFormatId();
             var format = cell.getDataFormatString();
-            if (format != null && format.toLowerCase(java.util.Locale.ROOT).matches(".*[dy].*") && !format.contains("[Red]")) return cell.asDate().toLocalDate().toString();
+            if (id != null && (id >= 14 && id <= 17 || id == 22) || format != null && DATE_PART.matcher(FORMAT_LITERALS.matcher(format).replaceAll("")).find()) {
+                return cell.asDate().toLocalDate().toString();
+            }
             return cell.asNumber().stripTrailingZeros().toPlainString();
         }
         return cell.getType() == CellType.BOOLEAN ? cell.asBoolean().toString() : cell.getText();

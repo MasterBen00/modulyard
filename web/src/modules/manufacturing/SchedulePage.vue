@@ -164,7 +164,7 @@ async function applyStart(row: Row) {
           </div>
           <div class="relative hidden min-h-10 self-center rounded bg-raised lg:block" aria-hidden="true">
             <div v-for="(d, n) in days" v-show="data.daysOff.includes(d.week)" :key="d.day" class="absolute inset-y-0 bg-line/60" :style="{ left: `${(n / days.length) * 100}%`, width: `${100 / days.length}%` }" />
-            <template v-for="(b, n) in r.blocks" :key="n"><div v-if="span(b.from, b.to, data.today, days.length)" class="absolute inset-y-1.5 overflow-hidden rounded px-1 text-xs leading-7 whitespace-nowrap text-white" :class="r.daysLate ? 'bg-bad' : b.centre ? 'bg-brand' : 'bg-quiet'" :style="span(b.from, b.to, data.today, days.length)" :title="`${b.step}${b.centreName ? `, ${b.centreName}` : ''}: ${formatDate(b.from)} to ${formatDate(b.to)}`">{{ b.step }}</div></template>
+            <template v-for="(b, n) in r.blocks" :key="n"><div v-if="span(b.from, b.to, data.today, days.length)" class="absolute inset-y-1.5 overflow-hidden rounded px-1 text-xs leading-7 whitespace-nowrap text-white" :class="r.daysLate ? 'bg-error-700' : b.centre ? 'bg-primary-600' : 'bg-neutral-600'" :style="span(b.from, b.to, data.today, days.length)" :title="`${b.step}${b.centreName ? `, ${b.centreName}` : ''}: ${formatDate(b.from)} to ${formatDate(b.to)}`">{{ b.step }}</div></template>
             <div v-if="span(r.dueOn, r.dueOn, data.today, days.length)" class="absolute inset-y-0 border-r-2 border-ink" :style="span(r.dueOn, r.dueOn, data.today, days.length)" />
           </div>
         </li>

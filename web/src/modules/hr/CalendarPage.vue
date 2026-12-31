@@ -4,6 +4,8 @@ import { computed, ref } from 'vue'
 import { get } from '../../core/api'
 import { formatDate, today } from '../../core/format'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 import { monthTitle, plus, week, weekday } from './hr'
 
 interface Off { day: string; part: string; type: string | null; state: string }
@@ -26,6 +28,7 @@ const parts: Record<string, string> = { FULL: '', FIRST: ', first half', SECOND:
 const say = (a: Off) => `${a.type ?? 'Away'}${parts[a.part]}${a.state === 'WAITING' ? ', waiting' : ''}`
 // On a phone the days with something to show, one under the other.
 const list = computed(() => days.value.filter((d) => holiday(d) || count(d)))
+const { shown, left, more } = useFirst(() => data.value?.people, 50, department)
 </script>
 
 <template>
@@ -49,7 +52,7 @@ const list = computed(() => days.value.filter((d) => holiday(d) || count(d)))
           </tr>
         </thead>
         <tbody class="divide-y divide-line">
-          <tr v-for="p in data.people" :key="p.id">
+          <tr v-for="p in shown" :key="p.id">
             <th scope="row" class="sticky left-0 z-10 bg-panel px-4 py-2 text-left text-sm font-medium">{{ p.name }}</th>
             <td v-for="d in days" :key="d" class="h-9 border-l border-line p-0.5" :class="holiday(d) && 'bg-brand/10'">
               <span v-for="a in at(p, d)" :key="a.part" class="block h-6 rounded" :class="[a.state === 'WAITING' ? 'border border-dashed border-warning bg-warning/15' : 'bg-brand', a.part === 'FULL' ? 'w-full' : a.part === 'FIRST' ? 'w-1/2' : 'ml-auto w-1/2']" :title="`${p.name}, ${formatDate(d)}: ${say(a)}`"><span class="sr-only">{{ say(a) }}</span></span>
@@ -60,6 +63,7 @@ const list = computed(() => days.value.filter((d) => holiday(d) || count(d)))
           <tr class="border-t border-line text-quiet"><th scope="row" class="sticky left-0 z-10 bg-panel px-4 py-2 text-left font-medium">Away</th><td v-for="d in days" :key="d" class="border-l border-line text-center tabular-nums" :class="many(d) && 'bg-warning/15 font-semibold text-ink'" :title="many(d) ? 'Many are away on this day' : undefined">{{ count(d) || '' }}</td></tr>
         </tfoot>
       </table>
+      <ShowMore :left @more="more" />
     </div>
     <div class="space-y-3 md:hidden">
       <p v-if="!list.length" class="panel p-5 text-sm text-quiet">Nobody is away in this month.</p>

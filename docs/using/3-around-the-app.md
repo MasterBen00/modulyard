@@ -48,17 +48,24 @@ Fields marked "required" must be filled in before you can save.
 
 ## Bring in your data
 
-Open **Settings**, **Move in**. It helps you in the right order: contacts first, then items and prices, goods in stock, and open balances. It knows the files of some well-known programs, and takes any `.csv` or `.xlsx` file.
+Open **Settings**, **Move in**. Start with contacts, items and prices, and goods in stock. There are also steps for opening balances, employees, fixed assets and open deals. Use a `.csv` or `.xlsx` file with headings in the first row.
 
 For one list only:
 
 1. Open the list, such as Contacts. In the three dots choose **Import a file**.
-2. Choose **Empty file with headings** to get a file with the right columns. Fill it in with Excel.
+2. Choose **Empty file with headings** to get a file with the right columns. Fill it in with your spreadsheet program.
 3. Choose your file and check which column goes where.
-4. Look at the problems it found, then choose **Import**.
-5. Something wrong? Choose **Undo this import** on the same page.
+4. Choose **Check first** to try every row without saving. When it finishes, you can download the rows to fix with the reason for each.
+5. Choose **Import the right rows** to bring in the rows that passed. You can also choose **Import** after matching the columns and skip the check.
+6. To take back records the import added, choose **Undo this import** on the result page. Records changed since then are kept.
 
-Try it with five rows first.
+A row may name a record from a row above it, such as the company a person works for.
+
+In **Accounting settings**, under **Opening balances**, choose the date and add your trial balance. Use Account code or Account name, with Debit and Credit or one signed Amount. A positive amount is a debit.
+
+Unpaid invoices and bills can be in one file or separate files. Use Contact, Number, Date, Due date and the Amount still unpaid in the company currency. For one file, add a Type column with Invoice or Bill. If the trial balance has customer and supplier totals, the unpaid documents replace those totals and must add up to the same amounts. Choose **Preview files**, review the lines and fix anything missing. Save when the preview is right.
+
+Set up asset categories before you bring fixed assets in. Use Cost, Start date and Accumulated depreciation for the opening value. In the trial balance file, put those assets' value after depreciation on the Opening balances account. Do the same for the value of goods you brought in through Stock. The stock and asset imports record these values in their own accounts.
 
 ## Take something back
 
