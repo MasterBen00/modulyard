@@ -20,6 +20,8 @@ public class FileStore implements com.modulyard.platform.FileContents {
 
     private final S3Client s3;
     private final String bucket;
+    /** Whether a file was kept since the start, so the bucket is there and the keys are right. */
+    private volatile boolean used;
 
     FileStore(@Value("${modulyard.files.url}") URI url, @Value("${modulyard.files.access-key}") String accessKey,
             @Value("${modulyard.files.secret-key}") String secretKey, @Value("${modulyard.files.bucket}") String bucket) {
@@ -36,13 +38,37 @@ public class FileStore implements com.modulyard.platform.FileContents {
     @Override
     public void save(UUID company, UUID file, byte[] content, String type) {
         if (ImportCheck.active()) return;
+        for (int tries = 0; ; tries++) {
+            try {
+                put(company, file, content, type);
+                used = true;
+                return;
+            } catch (S3Exception e) {
+                // Not always a NoSuchBucketException: for a large file the server can answer before it has read everything, without saying more than 404.
+                // While the bucket is being made by somebody else, the server also says 403 for a moment.
+                if (used || tries == 20 || (e.statusCode() != 404 && e.statusCode() != 403)) throw e;
+                if (tries == 0) makeBucket();
+                else pause(e);
+            }
+        }
+    }
+
+    /** On the first use of a new server. Several people, or several servers, may come here at the same moment. */
+    private synchronized void makeBucket() {
+        if (used) return;
         try {
-            put(company, file, content, type);
-        } catch (S3Exception firstUse) {
-            // Not always a NoSuchBucketException: for a large file the server can answer before it has read everything, without saying more than 404.
-            if (firstUse.statusCode() != 404) throw firstUse;
             s3.createBucket(b -> b.bucket(bucket));
-            put(company, file, content, type);
+        } catch (S3Exception e) {
+            // Somebody else made it, or is making it now. If not, the next try says what is wrong.
+        }
+    }
+
+    private static void pause(S3Exception e) {
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException stop) {
+            Thread.currentThread().interrupt();
+            throw e;
         }
     }
 
