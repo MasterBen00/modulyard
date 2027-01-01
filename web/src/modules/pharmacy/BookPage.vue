@@ -6,6 +6,7 @@ import { get, post } from '../../core/api'
 import { formatMoment, formatNumber } from '../../core/format'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
@@ -30,7 +31,7 @@ async function save() {
 </script>
 
 <template>
-  <p v-if="error && !b" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error && !b" :text="error.message" />
   <USkeleton v-else-if="!b" class="h-96 rounded-xl" aria-label="Loading" />
   <template v-else>
     <PageHeader :title="b.name" :note="`${formatNumber(b.balance)} in the book`" :back="{ to: '/pharmacy/book', title: 'Controlled medicines' }"><template v-if="b.canWrite"><UButton icon="i-lucide-list-checks" @click="show('COUNT')">Count it</UButton><UButton color="neutral" variant="outline" @click="show('IN')">Came in</UButton><UButton color="neutral" variant="outline" @click="show('DESTROYED')">Destroyed</UButton></template></PageHeader>

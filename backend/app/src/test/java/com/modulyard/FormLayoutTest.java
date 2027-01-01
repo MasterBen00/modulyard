@@ -25,6 +25,9 @@ class FormLayoutTest extends IntegrationTest {
         // A field that has to be filled in cannot disappear.
         owner.put(at, List.of(Map.of("field", "name", "hidden", true))).is(422);
         owner.put(at, List.of(Map.of("heading", " "))).is(422);
+        // Too many parts are refused, and the form stays as it was.
+        owner.put(at, java.util.Collections.nCopies(501, Map.of("heading", "More"))).is(422);
+        assertThat(layout(owner)).hasSize(2);
         addMember(owner, "Staff").put(at, List.of()).is(403);
         assertThat(layout(signUp("Others")).isNull()).isTrue();
         owner.delete(at).ok();

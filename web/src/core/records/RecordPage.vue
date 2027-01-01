@@ -9,6 +9,7 @@ import { panelsFor } from '../modules'
 import FormField from '../ui/FormField.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import PageProblem from '../ui/PageProblem.vue'
 import { useForm } from '../ui/form'
 import { attempt, toast } from '../ui/toast'
 import LinesInput from './LinesInput.vue'
@@ -133,7 +134,7 @@ onBeforeUnmount(() => { removeEventListener('beforeunload', warn); removeEventLi
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="panel p-5">{{ error.message }} <RouterLink :to="`/r/${type.key}`" class="link">Back to {{ type.pluralTitle.toLowerCase() }}</RouterLink></p>
+  <PageProblem v-if="error" :text="error.message" :back="{ to: `/r/${type.key}`, title: type.pluralTitle }" />
   <div v-else-if="id && !data" class="space-y-6" aria-label="Loading"><USkeleton class="h-8 w-64" /><USkeleton class="h-72 w-full rounded-xl" /></div>
   <template v-else>
     <PageHeader :title="id ? name : `New ${type.title.toLowerCase()}`" :back="{ to: `/r/${type.key}`, title: type.pluralTitle }">

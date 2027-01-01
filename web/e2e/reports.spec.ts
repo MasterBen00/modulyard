@@ -48,8 +48,10 @@ test('a report is built, saved, put on a dashboard and opened to its records', a
   await expect(page.getByRole('main').getByRole('region').nth(1)).toHaveAccessibleName(report)
   await page.getByRole('button', { name: 'Show Sales as a table' }).click()
   await expect(page.getByRole('columnheader', { name: 'Before' })).toBeVisible()
+  // Both show sales, so each also says what it is.
+  await expect(page.getByRole('region', { name: 'Sales, number', exact: true })).toBeVisible()
   if (!isMobile) {
-    const chart = page.getByRole('region', { name: 'Sales', exact: true }).last()
+    const chart = page.getByRole('region', { name: 'Sales, over time', exact: true })
     await page.getByRole('button', { name: 'Show Sales as a chart' }).click()
     await chart.getByRole('group').focus()
     await page.keyboard.press('ArrowRight')

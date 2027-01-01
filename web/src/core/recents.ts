@@ -16,7 +16,8 @@ export function opened(who: string, page: Recent) {
   const [last] = recentsOf(who)
   if (last?.to === page.to && last.title === page.title) return
   all.value = { ...all.value, [who]: [page, ...recentsOf(who).filter((r) => r.to !== page.to)].slice(0, KEEP) }
-  localStorage.setItem(KEY, JSON.stringify(all.value))
+  // A full or closed storage only means that the list ends with this visit.
+  try { localStorage.setItem(KEY, JSON.stringify(all.value)) } catch { /* kept in memory */ }
 }
 /** Names of customers and orders may not stay on a shared computer. */
 export function forgetRecents() {

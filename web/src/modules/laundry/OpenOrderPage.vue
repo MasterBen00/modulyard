@@ -19,7 +19,7 @@ async function pay() {
 
 <template>
   <main class="mx-auto max-w-lg space-y-4 px-4 py-8">
-    <p v-if="error" class="panel p-4 text-bad" role="alert">This order link cannot be opened.</p>
+    <div v-if="error" class="panel p-4 text-bad" role="alert"><h1>This order link cannot be opened.</h1></div>
     <template v-else-if="data">
       <header><p class="break-words text-sm text-quiet">{{ data.company }}</p><h1 class="break-words text-2xl font-semibold">Laundry order {{ data.number }}</h1></header>
       <section class="panel space-y-3 p-4">

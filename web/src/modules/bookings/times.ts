@@ -10,7 +10,6 @@ export function addDays(day: string, days: number) {
 export const mondayOf = (day: string) => addDays(day, -((utc(day).getUTCDay() + 6) % 7))
 export const dayText = (day: string, how: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...how, timeZone: 'UTC' }).format(utc(day))
 export const longDay = (day: string) => dayText(day, { weekday: 'long', day: 'numeric', month: 'long' })
-export const isDay = (text: unknown): text is string => typeof text === 'string' && /^\d{4}-\d\d-\d\d$/.test(text)
 
 /** 570 is 09:30. */
 export const clock = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`

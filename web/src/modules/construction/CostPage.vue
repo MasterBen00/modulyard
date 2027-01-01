@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { get } from '../../core/api'
 import { formatMoney, formatNumber } from '../../core/format'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import { percent, type Costs } from './kit'
 
 /** Whether a project earns money: what the finished work should have cost, what it did cost, and where it ends. */
@@ -16,7 +17,7 @@ const over = computed(() => Number(c.value?.spent) - Number(c.value?.earned))
 </script>
 
 <template>
-  <p v-if="error && !c" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error && !c" :text="error.message" />
   <USkeleton v-else-if="!c" class="h-96 rounded-xl" aria-label="Loading" />
   <template v-else>
     <PageHeader title="Budget and cost" :back="{ to: `/construction/site/${id}`, title: c.name }"><UButton color="neutral" variant="outline" icon="i-lucide-folder-kanban" :to="`/r/projects.project/${id}`">Project</UButton></PageHeader>

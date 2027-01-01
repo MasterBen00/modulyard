@@ -6,6 +6,7 @@ import { get, post, put } from '../../core/api'
 import { formatDate, formatMoment, formatMoney, formatNumber, today } from '../../core/format'
 import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import { attempt } from '../../core/ui/toast'
 import RunningBill from '../accounting/RunningBill.vue'
 import GiveDialog from './GiveDialog.vue'
@@ -39,7 +40,7 @@ const print = () => window.print()
 </script>
 
 <template>
-  <p v-if="error && !f" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error && !f" :text="error.message" />
   <USkeleton v-else-if="!f" class="h-96 rounded-xl" aria-label="Loading" />
   <template v-else>
     <PageHeader :title="f.patient" :note="[f.number, f.bornOn ? `born on ${formatDate(f.bornOn)}, ${age(f.bornOn, today())} years` : 'day of birth not known'].join(', ')" :back="{ to: '/pharmacy/counter', title: 'Counter' }"><UButton color="neutral" variant="outline" icon="i-lucide-printer" @click="print">Print labels</UButton></PageHeader>

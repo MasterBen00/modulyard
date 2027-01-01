@@ -69,8 +69,8 @@ onBeforeRouteLeave(mayLeave)
     </section>
     <section v-for="(p, i) in form.parts" :key="p.figure" class="break-inside-avoid">
       <div class="grid gap-4 md:grid-cols-[17rem_minmax(0,1fr)] print:grid-cols-[14rem_minmax(0,1fr)]">
-        <WidgetCard :widget="widget('NUMBER', p.figure)" :days="thisMonth" />
-        <div class="h-56"><WidgetCard :widget="widget('TREND', p.figure)" :days="year" /></div>
+        <WidgetCard :widget="widget('NUMBER', p.figure)" :twin="0" :days="thisMonth" />
+        <div class="h-56"><WidgetCard :widget="widget('TREND', p.figure)" :twin="0" :days="year" /></div>
       </div>
       <p v-if="figure(p.figure) && forecasts[i]?.data" class="mt-2 text-sm text-quiet"><template v-if="forecasts[i]!.data!.low !== null">{{ title(forecasts[i]!.data!.month) }} probably ends between {{ showFigure(figure(p.figure)!, forecasts[i]!.data!.low) }} and {{ showFigure(figure(p.figure)!, forecasts[i]!.data!.high) }}, going by the last {{ forecasts[i]!.data!.months }} months without looking at seasons. About 2 of 10 months end outside.</template><template v-else>There are too few finished months to say what comes next.</template></p>
       <div v-if="data.canWrite" class="mt-2 flex items-start gap-2 print:hidden">

@@ -6,6 +6,7 @@ import { get } from '../../core/api'
 import { formatDate } from '../../core/format'
 import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import DefectDialog from './DefectDialog.vue'
 import { WORDS, pinLook, spot, type Drawing } from './kit'
 
@@ -25,7 +26,7 @@ const picture = computed(() => (d.value?.file && d.value.kind?.startsWith('image
 </script>
 
 <template>
-  <p v-if="error && !d" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error && !d" :text="error.message" />
   <USkeleton v-else-if="!d" class="h-96 rounded-xl" aria-label="Loading" />
   <template v-else>
     <PageHeader :title="`${d.code} ${d.name}`" :note="`Revision ${d.revision}`" :back="{ to: `/construction/site/${d.project}`, title: d.projectName }"><select v-if="d.revisions.length > 1" class="input w-auto" aria-label="Revision" :value="d.id" @change="router.push(`/construction/drawing/${($event.target as HTMLSelectElement).value}`)"><option v-for="r in d.revisions" :key="r.id" :value="r.id">Revision {{ r.revision }}, {{ formatDate(r.issuedOn) }}</option></select><UButton v-if="d.file" color="neutral" variant="outline" icon="i-lucide-external-link" :to="`/api/files/${d.file}?preview=true`" target="_blank" external>Open the file</UButton><UButton color="neutral" variant="ghost" icon="i-lucide-pencil" :to="`/r/construction.drawing/${d.id}`">Change</UButton></PageHeader>

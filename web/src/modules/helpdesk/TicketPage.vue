@@ -11,6 +11,7 @@ import { can } from '../../core/session'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
 import AnswerBox from './AnswerBox.vue'
@@ -91,7 +92,7 @@ watch(record, (r) => { if (r) document.title = `${r.values.number} ${r.values.su
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="panel p-5">{{ error.message }} <RouterLink to="/r/helpdesk.ticket" class="link">Back to tickets</RouterLink></p>
+  <PageProblem v-if="error" :text="error.message" :back="{ to: '/r/helpdesk.ticket', title: 'Tickets' }" />
   <div v-else-if="!record" class="space-y-6" aria-label="Loading"><USkeleton class="h-8 w-64" /><USkeleton class="h-72 w-full rounded-xl" /></div>
   <template v-else>
     <PageHeader :title="String(values.subject)" :back="{ to: '/r/helpdesk.ticket', title: 'Tickets' }" :note="`${values.number}. ${text('source')}, ${formatMoment(values.createdAt as string)}`">

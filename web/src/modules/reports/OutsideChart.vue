@@ -20,7 +20,7 @@ watch(data, (d) => { if (d) document.title = d.title }, { immediate: true })
 
 <template>
   <main class="min-h-dvh bg-panel p-4">
-    <p v-if="error && !data" role="alert" class="text-sm text-quiet">{{ error.message }}</p>
+    <div v-if="error && !data" role="alert" class="text-sm text-quiet"><h1>{{ error.message }}</h1></div>
     <USkeleton v-else-if="!data" class="h-60 w-full rounded-xl" aria-label="Loading" />
     <template v-else>
       <h1 class="font-semibold tracking-tight break-words">{{ data.title }}</h1>

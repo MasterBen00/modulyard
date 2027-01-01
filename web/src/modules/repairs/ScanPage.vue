@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { post } from '../../core/api'
+import PageProblem from '../../core/ui/PageProblem.vue'
 
 /** The QR picture on a label leads here, and from here to the repair. */
 const route = useRoute()
@@ -17,6 +18,6 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="problem" role="alert" class="panel max-w-lg p-5 text-sm"><p>{{ problem }}</p><RouterLink to="/repairs/board" class="link mt-3 inline-block">Open the board</RouterLink></div>
+  <PageProblem v-if="problem" :text="problem" :back="{ to: '/repairs/board', title: 'Repairs' }" />
   <USkeleton v-else class="h-40 max-w-lg rounded-xl" aria-label="Loading" />
 </template>

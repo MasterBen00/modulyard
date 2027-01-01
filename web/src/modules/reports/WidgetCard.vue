@@ -9,7 +9,7 @@ import type { Days } from './PeriodPicker.vue'
 import ReportTable from './ReportTable.vue'
 import { change, figuresQuery, isGood, presetTitle, reportsQuery, savedQuery, showFigure, type FigureValue, type Made, type OwnMade, type Trend, type Widget } from './reports'
 
-const props = defineProps<{ widget: Widget; days: Days }>()
+const props = defineProps<{ widget: Widget; days: Days; twin?: number }>()
 const figures = useQuery(figuresQuery)
 const figure = computed(() => figures.data.value?.find((f) => f.key === props.widget.figure))
 const isReport = computed(() => props.widget.kind === 'REPORT')
@@ -35,6 +35,9 @@ const readyTitle = computed(() => {
   return view && by ? `${view.title} by ${by.toLowerCase()}` : view?.title
 })
 const title = computed(() => props.widget.title || figure.value?.title || (own.value ? saved.data.value?.find((r) => r.id === props.widget.report)?.name : readyTitle.value) || 'Report')
+/** A screen reader lists the parts of a page by name. Those with the same title also say what they are, and which one. */
+const KINDS = { NUMBER: 'number', TARGET: 'target', TREND: 'over time', REPORT: 'report' }
+const name = computed(() => (props.twin === undefined ? title.value : `${title.value}, ${KINDS[props.widget.kind]}${props.twin ? ` ${props.twin + 1}` : ''}`))
 const link = computed(() => (isReport.value ? (own.value ? `/reports/own/${props.widget.report}?${asked.value}` : `/reports/${props.widget.report}?${questions.value}`) : value.data.value?.link ?? null))
 const error = computed(() => (isReport.value ? report : props.widget.kind === 'TREND' ? trend : value).error.value?.message ?? (figures.data.value && !isReport.value && !figure.value ? 'Your role does not include this figure.' : null))
 const loading = computed(() => (isReport.value ? report : props.widget.kind === 'TREND' ? trend : value).isPlaceholderData.value)
@@ -58,7 +61,7 @@ const table = ref(false)
 </script>
 
 <template>
-  <section class="panel flex h-full min-w-0 flex-col p-4" :aria-label="title">
+  <section class="panel flex h-full min-w-0 flex-col p-4" :aria-label="name">
     <header class="mb-2 flex items-start justify-between gap-2">
       <h2 class="flex min-w-0 items-center gap-1.5 text-sm font-medium"><RouterLink v-if="link" :to="link" class="truncate hover:text-brand hover:underline">{{ title }}</RouterLink><span v-else class="truncate">{{ title }}</span>
         <UPopover v-if="figure || madeAt" :content="{ side: 'top' }"><button type="button" class="grid size-5 shrink-0 place-items-center rounded text-dimmed hover:text-ink" :aria-label="`About ${title}`"><UIcon name="i-lucide-info" class="size-3.5" /></button>

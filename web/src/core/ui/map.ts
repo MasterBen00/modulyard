@@ -52,6 +52,6 @@ export function tiles(middle: Middle, width: number, height: number) {
 /** A round number of km, and how wide it is here. */
 export function scale(middle: Middle, width: number) {
   const perKm = (TILE * 2 ** middle.zoom) / (40075 * Math.max(Math.cos((middle.lat * Math.PI) / 180), 0.05))
-  const km = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter((k) => k * perKm <= width / 4).at(-1) ?? 0.05
+  const km = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter((k) => k * perKm <= width / 4).at(-1) ?? 0.005
   return { km, width: km * perKm }
 }

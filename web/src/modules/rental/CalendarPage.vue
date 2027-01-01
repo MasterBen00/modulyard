@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get } from '../../core/api'
-import { formatMoment, today } from '../../core/format'
+import { formatMoment, today, isDay } from '../../core/format'
 import { can } from '../../core/session'
 import LinkInput from '../../core/records/LinkInput.vue'
 import ScanBox from '../../core/ui/ScanBox.vue'
@@ -15,7 +15,6 @@ import { lanes, spot, states, type Calendar, type Taken } from './kit'
 const route = useRoute()
 const router = useRouter()
 const shift = (day: string, days: number) => new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10)
-const isDay = (text: unknown): text is string => typeof text === 'string' && /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text))
 const from = computed(() => (isDay(route.query.day) ? route.query.day : today()))
 const days = computed(() => (route.query.days === '7' ? 7 : route.query.days === '30' ? 30 : 14))
 const page = computed(() => Math.max(Number(route.query.page) || 0, 0))

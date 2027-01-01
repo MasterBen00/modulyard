@@ -7,6 +7,7 @@ import { formatDate, formatNumber } from '../../core/format'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
 import ReportDialog from './ReportDialog.vue'
@@ -48,7 +49,7 @@ const open = computed(() => !!data.value && ['READY', 'DOING', 'PAUSED'].include
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="panel p-5 text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error" :text="error.message" />
   <USkeleton v-else-if="!data" class="h-96 rounded-xl" aria-label="Loading" />
   <template v-else>
     <PageHeader :title="data.name" :note="`${data.productName} · ${data.number} · step ${data.step} of ${data.steps}${data.centre ? ` · ${data.centre}` : ''}`" :back="{ to: '/manufacturing/floor', title: 'Floor' }" />

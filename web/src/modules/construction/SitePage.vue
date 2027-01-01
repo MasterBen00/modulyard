@@ -10,6 +10,7 @@ import { can } from '../../core/session'
 import FileButton from '../../core/ui/FileButton.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
@@ -57,7 +58,7 @@ const word = (type: string, r: Row) => (type === 'construction.inspection' && r.
 </script>
 
 <template>
-  <p v-if="error && !s" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error && !s" :text="error.message" />
   <USkeleton v-else-if="!s" class="h-96 rounded-xl" aria-label="Loading" />
   <template v-else>
     <PageHeader :title="s.name" :note="[s.client, s.address].filter(Boolean).join(', ')" :back="{ to: '/construction/sites', title: 'Building sites' }"><UButton v-if="s.seesMoney" color="neutral" variant="outline" icon="i-lucide-scale" :to="`/construction/cost/${id}`">Budget and cost</UButton><UButton v-if="can('projects.project.view')" color="neutral" variant="outline" icon="i-lucide-folder-kanban" :to="`/r/projects.project/${id}`">Project</UButton></PageHeader>

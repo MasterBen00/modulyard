@@ -49,7 +49,7 @@ export const groups: { title: string; text: string; pages: Listed[] }[] = [
     { file: 'guide/5-decisions.md', slug: 'decisions', short: 'Design decisions', summary: 'The reasons behind the main choices.' },
   ] },
   { title: 'Help build Modulyard', text: 'Change the suite itself, for everybody.', pages: [
-    { file: 'contribute/starter-tasks.md', slug: 'starter-tasks', summary: 'Small real tasks for a first change, with the files and the test.' },
+    { file: 'contribute/starter-tasks.md', slug: 'starter-tasks', summary: 'Where small tasks are, and what is always welcome.' },
     { file: 'contribute/first-module.md', slug: 'first-built-in-module', short: 'A built-in module', summary: 'Add a small module to the suite, from an empty folder to its kit.' },
     { file: 'contribute/map.md', slug: 'code-map', short: 'Code map', summary: 'What you want to change, and where to look.' },
   ] },

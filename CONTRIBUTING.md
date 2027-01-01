@@ -6,7 +6,7 @@ Try a workflow with sample data. Report a problem you can repeat, explain a miss
 
 ## Make your first change
 
-1. Fork the repository on GitHub and clone your fork. Create a branch from `main` for one small change. Pick something from the [starter tasks](docs/contribute/starter-tasks.md) or raise an issue for a larger change.
+1. Fork the repository on GitHub and clone your fork. Create a branch from `main` for one small change. [Find a first task](docs/contribute/starter-tasks.md) or raise an issue for a larger change.
 2. Run the suite from your checkout. The [local setup guide](docs/RUN-LOCALLY.md) covers what to install and how to sign in. From the repository root, `node dev.mjs full` builds and starts the suite with sample companies.
 3. Make the change and check it with sample data. Use the [code map](docs/contribute/map.md) to find the right files. For a built-in module, follow the [first module tutorial](docs/contribute/first-module.md).
 4. Try one backend test class. In `backend`, run the command below in PowerShell with Java 25 and Docker running. The test starts its own app and services. The [testing guide](docs/guide/4-testing.md#run-only-some-tests) has the Mac and Linux command and shows how to select another class.
