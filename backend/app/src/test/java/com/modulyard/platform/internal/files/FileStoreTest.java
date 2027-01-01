@@ -21,7 +21,7 @@ class FileStoreTest {
             server.start();
             var url = URI.create("http://" + server.getHost() + ":" + server.getMappedPort(9000));
             var company = UUID.randomUUID();
-            for (int round = 0; round < 15; round++) {
+            for (int round = 0; round < 60; round++) {
                 var one = new FileStore(url, "test-access", "test-secret-key", "files-" + round);
                 var two = new FileStore(url, "test-access", "test-secret-key", "files-" + round);
                 var work = new ArrayList<Callable<UUID>>();

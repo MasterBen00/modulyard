@@ -39,6 +39,8 @@ public class FileStore implements com.modulyard.platform.FileContents {
     public void save(UUID company, UUID file, byte[] content, String type) {
         if (ImportCheck.active()) return;
         for (int tries = 0; ; tries++) {
+            // Asked before the try: another file may be the first one while this one is still on its way.
+            boolean ready = used;
             try {
                 put(company, file, content, type);
                 used = true;
@@ -46,7 +48,7 @@ public class FileStore implements com.modulyard.platform.FileContents {
             } catch (S3Exception e) {
                 // Not always a NoSuchBucketException: for a large file the server can answer before it has read everything, without saying more than 404.
                 // While the bucket is being made by somebody else, the server also says 403 for a moment.
-                if (used || tries == 20 || (e.statusCode() != 404 && e.statusCode() != 403)) throw e;
+                if (ready || tries == 20 || (e.statusCode() != 404 && e.statusCode() != 403)) throw e;
                 if (tries == 0) makeBucket();
                 else pause(e);
             }
