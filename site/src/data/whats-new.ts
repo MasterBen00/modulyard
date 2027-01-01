@@ -14,6 +14,17 @@ export type Release = {
 /** Newest first. `npm run check` fails when the version of the app has no entry here. */
 export const releases: Release[] = [
   {
+    version: '0.3.5',
+    date: '2027-01-01',
+    summary: 'New videos with a voice, and a History tab that everybody can read.',
+    added: [
+      { title: 'A video with a voice for every kit', text: 'Slower and clearer than before, with subtitles and the text below. The main one follows a sale from the quote to the payment.', href: '/#video' },
+    ],
+    fixed: [
+      'The History tab of a record shows times, choices and numbers as the rest of the page does, and no longer as the database keeps them. This also counts for changes saved earlier.',
+    ],
+  },
+  {
     version: '0.3.4',
     date: '2027-01-01',
     summary: 'SSLCommerz payments, tried with their sandbox, and two problems fixed.',
