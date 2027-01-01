@@ -203,7 +203,11 @@ class MaterialPlan {
         if (chosen == null || chosen.isEmpty()) throw Problem.invalid("Choose at least one row.");
         if (chosen.size() > 200) throw Problem.invalid("Choose at most 200 rows at once.");
         var today = companies.get().today();
-        for (var c : chosen) if (c.quantity() == null || c.quantity().signum() <= 0) throw Problem.invalid("Each amount must be more than zero.");
+        if (warehouse == null) throw Problem.invalid("Choose a warehouse.");
+        for (var c : chosen) {
+            if (c.item() == null) throw Problem.invalid("Choose an item in each row.");
+            if (c.quantity() == null || c.quantity().signum() <= 0) throw Problem.invalid("Each amount must be more than zero.");
+        }
         int made = 0;
         for (var c : chosen) {
             if (!c.make()) continue;

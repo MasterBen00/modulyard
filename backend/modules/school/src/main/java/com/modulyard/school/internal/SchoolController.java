@@ -176,7 +176,7 @@ class SchoolController {
     }
     @PostMapping("/lessons") Id put(@RequestBody Put p) { need(SchoolTypes.PLAN); return transaction.execute(t -> new Id(timetable.put(p.course(), p.day(), p.period(), p.moved()))); }
     @DeleteMapping("/lessons/{id}") void take(@PathVariable UUID id) { need(SchoolTypes.PLAN); transaction.executeWithoutResult(t -> timetable.take(id)); }
-    @PostMapping("/timetable/fill") Timetable.Filled fill(@RequestBody FillIn f) { need(SchoolTypes.PLAN); return transaction.execute(t -> timetable.fill(f.year(), f.klass())); }
+    @PostMapping("/timetable/fill") Timetable.Filled fill(@RequestBody FillIn f) { need(SchoolTypes.PLAN); if (f.year() == null) throw Problem.invalidField("year", "Choose a school year."); return transaction.execute(t -> timetable.fill(f.year(), f.klass())); }
     @PostMapping("/timetable/clear") Count clear(@RequestBody FillIn f) {
         need(SchoolTypes.PLAN);
         if (f.klass() == null) throw Problem.invalidField("klass", "Choose a class.");

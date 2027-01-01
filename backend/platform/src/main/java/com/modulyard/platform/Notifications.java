@@ -79,6 +79,7 @@ public class Notifications {
 
     @Transactional
     public void choosePush(Set<Kind> kinds) {
+        if (kinds == null) throw Problem.invalid("Say about what.");
         var actor = Actor.current();
         db.execute("UPDATE platform.membership SET push_about = ?::text[] WHERE company_id = ?::uuid AND user_id = ?::uuid",
                 kinds.stream().map(Enum::name).toArray(String[]::new), actor.requireCompany(), actor.userId());
@@ -86,6 +87,7 @@ public class Notifications {
 
     @Transactional
     public void chooseEmails(Set<Kind> kinds) {
+        if (kinds == null) throw Problem.invalid("Say about what.");
         var actor = Actor.current();
         db.execute("UPDATE platform.membership SET email_about = ?::text[] WHERE company_id = ?::uuid AND user_id = ?::uuid",
                 kinds.stream().map(Enum::name).toArray(String[]::new), actor.requireCompany(), actor.userId());

@@ -75,6 +75,7 @@ public class RecordController {
     }
 
     static Records.Query clean(Records.Query q) {
+        if (q == null) q = new Records.Query(null, null, null, false, 0, 0);
         if (q.page() < 0 || q.page() > 1_000_000) throw Problem.invalid("This page does not exist.");
         return new Records.Query(q.search(), q.filters() == null ? List.of() : q.filters(), q.sort(), q.archived(), q.page(), q.size() <= 0 ? 50 : Math.min(q.size(), 200));
     }

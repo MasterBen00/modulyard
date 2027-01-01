@@ -233,7 +233,7 @@ class Restaurant {
     }
 
     void ticket(UUID id, String state) {
-        if (!List.of("COOKING", "READY", "SERVED").contains(state)) throw Problem.invalid("This is not possible.");
+        if (state == null || !List.of("COOKING", "READY", "SERVED").contains(state)) throw Problem.invalid("This is not possible.");
         if (db.execute("""
                 UPDATE pos.kitchen_ticket SET state = ?, ready_at = CASE ? WHEN 'COOKING' THEN NULL ELSE coalesce(ready_at, now()) END, served_at = CASE ? WHEN 'SERVED' THEN coalesce(served_at, now()) END WHERE id = ?::uuid""", state, state, state, id) == 0) throw Problem.notFound();
     }

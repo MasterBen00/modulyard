@@ -143,6 +143,7 @@ class MarketingController {
     @Transactional(readOnly = true)
     public Design.Mail preview(@RequestBody Preview wish) {
         designing();
+        if (wish.content() == null) throw Problem.invalid("There is nothing to show yet.");
         return designs.sample(wish.content(), wish.contact(), wish.dark());
     }
 

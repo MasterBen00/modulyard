@@ -81,6 +81,7 @@ class Teach {
     }
 
     void mark(UUID klass, LocalDate date, UUID period, List<Mark> marks) {
+        if (klass == null || date == null || marks == null) throw Problem.invalid("Choose a class and a day.");
         needClass(klass, date);
         if (date.isAfter(companies.get().today())) throw Problem.conflict("This day has not come yet.");
         var closed = timetable.closed(date);

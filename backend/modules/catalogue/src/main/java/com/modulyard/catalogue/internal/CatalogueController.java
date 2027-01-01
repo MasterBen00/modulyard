@@ -146,6 +146,7 @@ class CatalogueController {
     @Transactional
     public void apply(@RequestBody Apply body) {
         if (body.prices() == null || body.prices().isEmpty() || body.prices().size() > MOST_PRICES) throw Problem.invalid("Choose between 1 and " + MOST_PRICES + " prices.");
+        if (body.prices().stream().anyMatch(p -> p.id() == null || p.to() == null)) throw Problem.invalid("Each row needs an item and a price.");
         body.prices().stream().sorted(Comparator.comparing(NewPrice::id)).forEach(p -> records.change(ITEM, p.id(), p.version(), Map.of("salesPrice", p.to())));
     }
 }

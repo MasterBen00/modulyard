@@ -47,6 +47,7 @@ public class Types {
     }
 
     public RecordType get(String key) {
+        if (key == null) throw Problem.notFound();
         var type = types.get(key);
         return type == null ? own.find(key).orElseThrow(Problem::notFound) : type;
     }
