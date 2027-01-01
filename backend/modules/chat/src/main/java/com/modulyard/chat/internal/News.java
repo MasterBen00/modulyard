@@ -83,7 +83,7 @@ class News {
     @Transactional(readOnly = true)
     public List<Reader> readers(@PathVariable UUID id) {
         Actor.current().require(NEWS + ".view");
-        if (db.fetchOne("SELECT 1 FROM chat.news WHERE id = ?::uuid", id) == null) throw Problem.notFound();
+        if (db.fetchOne("SELECT 1 FROM chat.news WHERE id = ?::uuid LIMIT 1", id) == null) throw Problem.notFound();
         return db.fetch("""
                 SELECT u.name, r.read_at, r.confirmed_at FROM platform.membership m JOIN platform.app_user u ON u.id = m.user_id LEFT JOIN chat.news_reading r ON r.news_id = ?::uuid AND r.person_id = m.user_id
                  WHERE m.company_id = platform.current_company() AND m.active AND chat.may_use(m.user_id) AND NOT chat.is_guest(m.user_id) ORDER BY r.confirmed_at NULLS FIRST, r.read_at NULLS FIRST, lower(u.name) LIMIT 2000""", id)
