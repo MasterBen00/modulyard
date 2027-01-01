@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Gives every error the same shape: a message for the person, and messages for single fields. */
@@ -20,6 +21,12 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
         var detail = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(problem.status()), problem.getMessage());
         detail.setProperty("fields", problem.fields());
         return ResponseEntity.status(problem.status()).body(detail);
+    }
+
+    /** The address expects a file, but none came, or it stopped on the way. One that is too large is answered by the class this builds on. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> withoutFile(MultipartException e) {
+        return ResponseEntity.badRequest().body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "No file arrived. Choose the file and try again."));
     }
 
     @ExceptionHandler

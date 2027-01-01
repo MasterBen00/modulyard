@@ -239,5 +239,8 @@ class Restaurant {
     }
 
     /** Somebody carried everything that was ready to the table. */
-    void served(UUID order) { db.execute("UPDATE pos.kitchen_ticket SET state = 'SERVED', served_at = now() WHERE order_id = ?::uuid AND state = 'READY'", order); }
+    void served(UUID order) {
+        if (db.fetchOne("SELECT 1 FROM pos.guest_order WHERE id = ?::uuid LIMIT 1", order) == null) throw Problem.notFound();
+        db.execute("UPDATE pos.kitchen_ticket SET state = 'SERVED', served_at = now() WHERE order_id = ?::uuid AND state = 'READY'", order);
+    }
 }

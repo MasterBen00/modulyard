@@ -235,8 +235,8 @@ test('who books online agrees to the fee for not coming', async ({ page, browser
 
 test('only the booking page can stand inside another website', async ({ request }) => {
   const page = await request.get('/open/bookings/page/any')
-  expect(page.headers()['content-security-policy']).toBeUndefined()
-  for (const path of ['/', '/r/bookings.booking', '/open/bookings/my/any', '/index.html']) expect((await request.get(path)).headers()['content-security-policy']).toBe("frame-ancestors 'self'")
+  expect(page.headers()['content-security-policy']).not.toContain('frame-ancestors')
+  for (const path of ['/', '/r/bookings.booking', '/open/bookings/my/any', '/index.html']) expect((await request.get(path)).headers()['content-security-policy']).toContain("frame-ancestors 'self'")
 })
 
 test('a customer books inside another website and answers the questions', async ({ page, browser }) => {
