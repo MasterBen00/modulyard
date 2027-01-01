@@ -108,7 +108,7 @@ const keep = () => act(() => post(`${path}/keep`), 'It stays with us')
         <UButton v-if="state === 'RETURNED' && a.canDesk" size="sm" color="neutral" variant="outline" icon="i-lucide-undo-2" @click="problem = ''; open('again')">It came back</UButton>
       </div>
       <p v-if="state === 'RETURNED' && v.warrantyUntil" class="text-quiet">Warranty until {{ formatDate(v.warrantyUntil as string) }}</p>
-      <p v-if="v.stars" class="flex items-center gap-1" :aria-label="`${v.stars} of 5 stars`"><UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-4" :class="i <= Number(v.stars) ? 'text-warning' : 'text-line'" /></p>
+      <p v-if="v.stars" class="flex items-center gap-1" role="img" :aria-label="`${v.stars} of 5 stars`"><UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-4" :class="i <= Number(v.stars) ? 'text-warning' : 'text-line'" /></p>
     </section>
 
     <section v-if="a.canBench && (active || a.minutes)" class="panel space-y-3 p-4 text-sm" aria-label="At the bench">

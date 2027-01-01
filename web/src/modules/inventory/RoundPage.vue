@@ -68,7 +68,7 @@ async function cancel() {
     <USkeleton v-else-if="!data" class="h-64 w-full rounded-xl" aria-label="Loading" />
     <template v-else>
       <section class="panel p-4 text-sm" aria-label="Baskets">
-        <ul class="grid gap-2 sm:grid-cols-2"><li v-for="b in data.baskets" :key="b.number" class="flex items-center gap-3"><span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand font-semibold text-white">{{ b.number }}</span><RouterLink :to="`/r/inventory.delivery/${b.delivery}`" class="min-w-0 break-words hover:text-brand hover:underline">{{ [b.contact, b.order].filter(Boolean).join(', ') }}</RouterLink></li></ul>
+        <ul class="grid gap-2 sm:grid-cols-2"><li v-for="b in data.baskets" :key="b.number" class="flex items-center gap-3"><span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand font-semibold text-white dark:text-black">{{ b.number }}</span><RouterLink :to="`/r/inventory.delivery/${b.delivery}`" class="min-w-0 break-words hover:text-brand hover:underline">{{ [b.contact, b.order].filter(Boolean).join(', ') }}</RouterLink></li></ul>
       </section>
       <p v-if="data.state !== 'OPEN'" class="panel mt-4 p-4 text-sm">{{ data.state === 'DONE' ? 'This round is finished. Pack the baskets, then deliver each delivery.' : 'This round was cancelled.' }}</p>
       <form v-else class="panel mt-4 space-y-3 p-4" @submit.prevent="scan">

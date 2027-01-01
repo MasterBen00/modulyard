@@ -130,7 +130,7 @@ test('From the prescription to the patient, the insurer and the next time', asyn
     const fridgeName = unique('Fridge')
     await create(pharmacist, 'pharmacy.fridge', { name: fridgeName, lowest: 2, highest: 8, everyHours: 24 })
     await pharmacist.goto(`${origin}/pharmacy/fridges`)
-    await pharmacist.getByRole('button', { name: `Write down the temperature of ${fridgeName}` }).click()
+    await pharmacist.getByRole('button', { name: `Write it down, temperature of ${fridgeName}` }).click()
     const read = pharmacist.getByRole('dialog')
     await read.getByLabel(/^Temperature/).fill('11,5')
     await read.getByLabel(/^It is outside the limits/).fill('Closed the door')

@@ -50,7 +50,7 @@ const { shown, left, more } = useFirst(() => data.value?.people, 50, department)
   <UEmpty v-else-if="!data.people.length" class="panel py-14" variant="naked" icon="i-lucide-users" title="Nobody here" description="Add employees first, or choose another department." />
   <template v-else>
     <div class="mb-4 flex gap-1 lg:hidden" role="group" aria-label="Day">
-      <button v-for="d in days" :key="d" type="button" class="min-w-0 flex-1 rounded-lg border py-2 text-center text-xs" :class="chosen === d ? 'border-brand bg-brand/10 font-semibold' : 'border-line bg-panel'" :aria-pressed="chosen === d" :aria-label="formatDate(d)" @click="chosen = d"><span class="block">{{ weekday(d) }}</span><span class="block tabular-nums">{{ Number(d.slice(8)) }}</span></button>
+      <button v-for="d in days" :key="d" type="button" class="min-w-0 flex-1 rounded-lg border py-2 text-center text-xs" :class="chosen === d ? 'border-brand bg-brand/10 font-semibold' : 'border-line bg-panel'" :aria-pressed="chosen === d" :aria-label="`${weekday(d)} ${formatDate(d)}`" @click="chosen = d"><span class="block">{{ weekday(d) }}</span><span class="block tabular-nums">{{ Number(d.slice(8)) }}</span></button>
     </div>
     <div class="panel overflow-x-auto">
       <table class="table lg:table-fixed">

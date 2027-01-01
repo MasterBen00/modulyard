@@ -74,7 +74,7 @@ const rate = () => act.submit(async () => { await post(`${path}/stars`, { stars:
       <section v-if="j.advice" class="panel p-5" aria-label="Our advice"><h2 class="text-base font-semibold">Our advice</h2><p class="mt-2 whitespace-pre-line">{{ j.advice }}</p></section>
 
       <section v-if="j.state === 'RETURNED' && j.outcome === 'FIXED'" class="panel p-5" aria-label="How did we do"><h2 class="text-base font-semibold">{{ j.stars ? 'Thank you for your stars' : 'How did we do?' }}</h2>
-        <p v-if="j.stars" class="mt-2 flex gap-1" :aria-label="`${j.stars} of 5 stars`"><UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-6" :class="i <= j.stars ? 'text-warning' : 'text-line'" /></p>
+        <p v-if="j.stars" class="mt-2 flex gap-1" role="img" :aria-label="`${j.stars} of 5 stars`"><UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-6" :class="i <= j.stars ? 'text-warning' : 'text-line'" /></p>
         <form v-else class="mt-3 space-y-3" @submit.prevent="rate"><div class="flex gap-1" role="radiogroup" aria-label="Stars"><label v-for="i in 5" :key="i" class="cursor-pointer rounded p-1 has-focus-visible:outline-2"><input v-model="stars" type="radio" :value="i" class="sr-only" :aria-label="`${i} of 5`"><UIcon name="i-lucide-star" class="size-8" :class="i <= stars ? 'text-warning' : 'text-quiet'" /></label></div><TextField v-if="stars" v-model="opinion" label="Tell us more" maxlength="2000" /><UButton v-if="stars" type="submit" :loading="act.busy.value">Send</UButton></form></section>
 
       <section class="panel space-y-4 p-5" aria-label="Messages"><h2 class="text-base font-semibold">Messages and steps</h2>

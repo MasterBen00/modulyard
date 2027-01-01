@@ -116,7 +116,7 @@ async function open(item: Item) {
       <p v-if="!shown && !data.charts.length" class="panel p-8 text-center text-quiet">Nothing is shared with you yet. Quotes, orders and invoices appear here.</p>
       <template v-else-if="shown">
         <nav class="mb-4 flex gap-1 overflow-x-auto border-b border-line" aria-label="Kinds of papers">
-          <button v-for="p in data.parts" :key="p.key" type="button" class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm" :class="p.key === shown.key ? 'border-brand font-medium text-brand' : 'border-transparent text-quiet hover:text-ink'" :aria-current="p.key === shown.key ? 'page' : undefined" @click="said = ''; router.replace({ query: { part: p.key } })">{{ p.title }}<span v-if="count(p.items)" class="rounded bg-brand px-1.5 text-xs text-white">{{ count(p.items) }}<span class="sr-only"> waiting for you</span></span></button>
+          <button v-for="p in data.parts" :key="p.key" type="button" class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm" :class="p.key === shown.key ? 'border-brand font-medium text-brand' : 'border-transparent text-quiet hover:text-ink'" :aria-current="p.key === shown.key ? 'page' : undefined" @click="said = ''; router.replace({ query: { part: p.key } })">{{ p.title }}<span v-if="count(p.items)" class="rounded bg-brand px-1.5 text-xs text-white dark:text-black">{{ count(p.items) }}<span class="sr-only"> waiting for you</span></span></button>
         </nav>
         <ul class="space-y-3">
           <li v-for="i in shown.items.slice(0, more)" :key="i.id" class="panel p-4 sm:p-5">

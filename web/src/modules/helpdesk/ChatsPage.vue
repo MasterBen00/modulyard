@@ -59,7 +59,7 @@ async function send(then: 'WAITING' | 'SOLVED') {
       <header class="flex items-center gap-3 border-b border-line px-4 py-2.5"><UButton class="md:hidden" color="neutral" variant="ghost" icon="i-lucide-arrow-left" aria-label="All chats" @click="open('')" /><div class="min-w-0 flex-1"><p class="truncate font-semibold">{{ chat?.name }}</p><p class="truncate text-quiet">{{ chat ? (chat.here ? 'Is here' : 'Left. Your answer goes out by email.') : '' }}{{ chat?.page ? ` ${chat.page}` : '' }}</p></div><RouterLink class="link shrink-0" :to="`/r/helpdesk.ticket/${id}`">{{ chat?.number ?? 'Open ticket' }}</RouterLink></header>
       <div ref="list" class="flex-1 space-y-3 overflow-y-auto p-4" role="log" aria-label="Messages">
         <div v-for="m in talk.data.value?.messages" :key="m.id" class="flex flex-col" :class="m.kind === 'CUSTOMER' ? 'items-start' : 'items-end'">
-          <p class="max-w-[80%] rounded-2xl px-3.5 py-2 break-words whitespace-pre-wrap" :class="m.kind === 'CUSTOMER' ? 'bg-raised' : m.kind === 'NOTE' ? 'border border-warning/40 bg-warning/10' : 'bg-brand text-white'">{{ m.text }}</p>
+          <p class="max-w-[80%] rounded-2xl px-3.5 py-2 break-words whitespace-pre-wrap" :class="m.kind === 'CUSTOMER' ? 'bg-raised' : m.kind === 'NOTE' ? 'border border-warning/40 bg-warning/10' : 'bg-brand text-white dark:text-black'">{{ m.text }}</p>
           <p class="mt-0.5 px-1 text-xs text-quiet">{{ m.kind === 'NOTE' ? 'Private note, ' : m.name ? `${m.name}, ` : '' }}{{ formatMoment(m.at) }}</p>
         </div>
         <p v-if="chat?.writing" role="status" class="text-quiet">{{ chat.name }} is typing…</p>

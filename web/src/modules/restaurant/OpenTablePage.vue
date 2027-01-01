@@ -54,7 +54,7 @@ async function send() {
           </div>
           <p v-if="error" role="alert" class="text-sm text-bad">{{ error.message }}</p>
           <div v-else :aria-busy="isFetching" class="space-y-4">
-            <fieldset v-for="s in services" :key="s"><legend class="mb-2 text-sm font-medium">{{ s }}</legend><div class="grid grid-cols-4 gap-2 sm:grid-cols-6"><label v-for="t in data.slots.filter((t) => t.service === s)" :key="t.time" class="cursor-pointer rounded-md border border-line py-2 text-center text-sm tabular-nums has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-brand"><input v-model="v.time" type="radio" name="time" :value="t.time" class="sr-only">{{ t.time }}</label></div></fieldset>
+            <fieldset v-for="s in services" :key="s"><legend class="mb-2 text-sm font-medium">{{ s }}</legend><div class="grid grid-cols-4 gap-2 sm:grid-cols-6"><label v-for="t in data.slots.filter((t) => t.service === s)" :key="t.time" class="cursor-pointer rounded-md border border-line py-2 text-center text-sm tabular-nums has-checked:border-brand has-checked:bg-brand has-checked:text-white dark:has-checked:text-black has-focus-visible:ring-2 has-focus-visible:ring-brand"><input v-model="v.time" type="radio" name="time" :value="t.time" class="sr-only">{{ t.time }}</label></div></fieldset>
             <p v-if="v.date && !data.slots.length && !isFetching" class="text-sm">No table is free online on this day. Choose another day, or call us.</p>
           </div>
         </section>
