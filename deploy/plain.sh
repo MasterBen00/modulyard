@@ -185,9 +185,12 @@ $(setting SITE_HOSTS) {
 	handle {
 		root * $home/web
 		header Cache-Control no-cache
-		# No other website may show the app inside its own page. Only these are made for it.
+		header X-Content-Type-Options nosniff
+		header Referrer-Policy strict-origin-when-cross-origin
+		# Only programs of this server run in the app. No other website may show it inside its own page, except the pages made for that.
+		header Content-Security-Policy "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'"
 		@closed not path /open/bookings/page/* /help/chat/* /open/chart/*
-		header @closed Content-Security-Policy "frame-ancestors 'self'"
+		header @closed Content-Security-Policy "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 		try_files {path} /index.html
 		file_server
 	}
