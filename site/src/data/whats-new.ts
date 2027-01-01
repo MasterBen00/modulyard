@@ -15,13 +15,20 @@ export type Release = {
 export const releases: Release[] = [
   {
     version: '0.3.5',
-    date: '2027-01-01',
-    summary: 'New videos with a voice, and a History tab that everybody can read.',
+    date: '2027-01-02',
+    summary: 'New videos with a voice, quick with a huge company, and a security review.',
     added: [
       { title: 'A video with a voice for every kit', text: 'Slower and clearer than before, with subtitles and the text below. The main one follows a sale from the quote to the payment.', href: '/#video' },
     ],
     fixed: [
       'The History tab of a record shows times, choices and numbers as the rest of the page does, and no longer as the database keeps them. This also counts for changes saved earlier.',
+      'The first files of a new server are kept when several arrive at the same moment.',
+      'When a whole company starts its day together, the first page no longer keeps people waiting. Tried with 200 people at once and about five million rows.',
+      'The room board, the hotel prices and the dispatch board stay quick with thousands of rows.',
+      'At the till, one item that is gone no longer spoils the prices of the whole basket.',
+      'Security: pages may run no scripts but our own, the server images have newer system packages, and a test calls every address without rights.',
+      'Buttons, stars and calendars say the right thing to screen readers, and text on blue is readable in dark mode.',
+      'The tutorial in your app uses the Java package of your app, so its code can be copied as it is.',
     ],
   },
   {
