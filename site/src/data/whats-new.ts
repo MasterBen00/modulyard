@@ -14,6 +14,19 @@ export type Release = {
 /** Newest first. `npm run check` fails when the version of the app has no entry here. */
 export const releases: Release[] = [
   {
+    version: '0.3.4',
+    date: '2027-01-01',
+    summary: 'SSLCommerz payments, tried with their sandbox, and two problems fixed.',
+    added: [
+      { title: 'Try SSLCommerz with a test card', text: 'The guide names the card and what to choose on their page.', href: '/docs/money/' },
+    ],
+    fixed: [
+      'With SSLCommerz, a customer who opened the payment page and turned back can pay again.',
+      'A wrong store ID or password of SSLCommerz is named as such.',
+    ],
+    note: 'bKash, Nagad and Rocket were not part of that test, and no real money was moved.',
+  },
+  {
     version: '0.3.3',
     date: '2026-12-31',
     summary: 'Stripe payments, tried with a real test space, and two problems fixed.',

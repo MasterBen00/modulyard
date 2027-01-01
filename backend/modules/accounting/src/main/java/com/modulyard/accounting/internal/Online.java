@@ -170,7 +170,11 @@ class Online implements OnlinePayments, Connections.Listener, Connections.Receiv
         var row = db.fetchOne("SELECT state, subject, subject_id, contact_id, amount, number, about FROM accounting.online_payment WHERE id = ?::uuid FOR UPDATE", id);
         if (row == null || !List.of("OPEN", "PENDING").contains(row.get(0, String.class))) return;
         var state = String.valueOf(said.get("state"));
-        if (state.equals("OPEN")) return;
+        if (state.equals("OPEN")) {
+            // Nothing is on its way after all: the customer can pay again.
+            if (row.get(0, String.class).equals("PENDING")) records.getObject().set(ONLINE_PAYMENT, id, Map.of("state", "OPEN"), "can be paid again");
+            return;
+        }
         if (state.equals("PENDING") || state.equals("ENDED")) {
             if (!state.equals(row.get(0, String.class))) records.getObject().set(ONLINE_PAYMENT, id, Map.of("state", state), state.equals("ENDED") ? "not paid" : "waits for the bank");
             return;
