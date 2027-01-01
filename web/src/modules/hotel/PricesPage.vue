@@ -8,6 +8,8 @@ import { can, company } from '../../core/session'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
@@ -23,6 +25,8 @@ const from = computed(() => (/^\d{4}-\d{2}-\d{2}$/.test(String(route.query.from 
 const { data, error } = useQuery({ queryKey: computed(() => ['hotel', 'prices', from.value]), queryFn: () => get<Prices>(`/api/hotel/prices?from=${from.value}&days=14`), placeholderData: (d) => d })
 const heads = computed(() => Array.from({ length: data.value?.sold.length ?? 0 }, (_, i) => plus(data.value!.from, i)))
 const types = computed(() => [...new Map(data.value?.rows.map((r) => [r.type, r.typeName]) ?? [])])
+const { shown: typesShown, left, more } = useFirst(types, 50)
+const rowsOf = computed(() => Map.groupBy(data.value?.rows ?? [], (r) => r.type))
 const plans = computed(() => [...new Map(data.value?.rows.map((r) => [r.plan, r.planName]) ?? [])])
 const word = (day: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`))
 const full = (i: number) => (data.value?.rooms ? Math.round((data.value.sold[i]! / data.value.rooms) * 100) : 0)
@@ -66,12 +70,13 @@ async function save() {
     <table class="w-full min-w-[70rem] text-sm">
       <thead class="text-xs text-quiet"><tr class="border-b border-line"><th class="sticky left-0 z-10 w-44 bg-panel px-3 py-2 text-left font-medium">Price plan</th><th v-for="h in heads" :key="h" class="px-1 py-2 font-medium" :class="h === data.today && 'text-brand'">{{ word(h) }}</th></tr>
         <tr class="border-b border-line"><th class="sticky left-0 z-10 bg-panel px-3 py-1.5 text-left font-medium">Full</th><td v-for="(h, i) in heads" :key="h" class="px-1 py-1.5 text-center tabular-nums"><span class="rounded px-1.5 py-0.5" :class="full(i) >= 90 ? 'bg-success/20 text-success' : full(i) >= 60 ? 'bg-brand/15 text-brand' : ''">{{ full(i) }}%</span></td></tr></thead>
-      <tbody v-for="[id, name] in types" :key="id">
-        <tr class="border-b border-line bg-quiet/5 text-xs"><th class="sticky left-0 z-10 bg-panel px-3 py-1.5 text-left font-semibold">{{ name }}</th><td v-for="d in data.rows.find((r) => r.type === id)!.days" :key="d.date" class="px-1 py-1.5 text-center" :class="d.left <= 0 ? 'text-bad' : 'text-quiet'">{{ d.left <= 0 ? 'full' : `${d.left} free` }}</td></tr>
-        <tr v-for="r in data.rows.filter((r) => r.type === id)" :key="r.plan" class="border-b border-line"><th class="sticky left-0 z-10 max-w-44 truncate bg-panel px-3 py-2 text-left font-normal" :title="r.planName">{{ r.planName }}</th>
+      <tbody v-for="[id, name] in typesShown" :key="id">
+        <tr class="border-b border-line bg-quiet/5 text-xs"><th class="sticky left-0 z-10 bg-panel px-3 py-1.5 text-left font-semibold">{{ name }}</th><td v-for="d in rowsOf.get(id)![0]!.days" :key="d.date" class="px-1 py-1.5 text-center" :class="d.left <= 0 ? 'text-bad' : 'text-quiet'">{{ d.left <= 0 ? 'full' : `${d.left} free` }}</td></tr>
+        <tr v-for="r in rowsOf.get(id)" :key="r.plan" class="border-b border-line"><th class="sticky left-0 z-10 max-w-44 truncate bg-panel px-3 py-2 text-left font-normal" :title="r.planName">{{ r.planName }}</th>
           <td v-for="d in r.days" :key="d.date" class="p-0.5 text-center"><button type="button" class="w-full cursor-pointer rounded px-1 py-1.5 tabular-nums hover:bg-brand/10" :class="d.why && 'text-quiet line-through'" :title="d.why ?? undefined" :aria-label="`${r.typeName}, ${r.planName}, ${formatDate(d.date)}: ${formatNumber(d.price)}${d.why ? `, ${d.why}` : ''}`" @click="change(d.date, r)">{{ formatNumber(d.price) }}</button></td></tr>
       </tbody>
     </table>
+    <ShowMore :left @more="more" />
   </section>
   <p v-if="data?.rows.length" class="mt-2 text-xs text-quiet">Prices that are crossed out cannot be booked for one night on that day. Point at them to see why.</p>
   <ModalDialog v-if="open" title="Change prices" @close="open = false">

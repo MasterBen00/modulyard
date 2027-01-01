@@ -67,7 +67,9 @@ class MaterialLists {
     }
 
     int digits(UUID item) {
-        return db.fetchSingle("SELECT coalesce(u.decimals, 0) FROM catalogue.item i JOIN catalogue.unit u ON u.id = i.unit_id WHERE i.id = ?::uuid", item).get(0, Integer.class);
+        var found = db.fetchOne("SELECT coalesce(u.decimals, 0) FROM catalogue.item i JOIN catalogue.unit u ON u.id = i.unit_id WHERE i.id = ?::uuid", item);
+        if (found == null) throw Problem.invalid("Choose an item from the list.");
+        return found.get(0, Integer.class);
     }
 
     /** Checks an amount in the item's own unit and says what is wrong with it. */
