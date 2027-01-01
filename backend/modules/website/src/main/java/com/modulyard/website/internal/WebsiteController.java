@@ -227,6 +227,7 @@ class WebsiteController {
     @Transactional
     public void pictures(@PathVariable UUID id, @RequestBody PictureList list) {
         Actor.current().require(PRODUCT + ".edit");
+        if (list.pictures() == null) throw Problem.invalid("Say which pictures belong to it.");
         products.pictures(id, list.pictures());
     }
 

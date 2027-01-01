@@ -139,9 +139,19 @@ public class RecordController {
         records.archive(type, id, false);
     }
 
+    /** What is being done at this moment. */
+    private final java.util.Set<String> doing = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A double click asks twice at once. The second one would make a second quote, or move a date twice. */
     @PostMapping("/{type}/{id}/actions/{action}")
     void act(@PathVariable String type, @PathVariable UUID id, @PathVariable String action) {
-        records.act(type, id, action);
+        var what = Actor.current().companyId() + " " + id + " " + action;
+        if (!doing.add(what)) throw Problem.conflict("This is being done already.");
+        try {
+            records.act(type, id, action);
+        } finally {
+            doing.remove(what);
+        }
     }
 
     /** All or nothing: if one record cannot be changed, none are. */

@@ -45,9 +45,12 @@ public record Field(String name, String title, Kind kind, boolean required, bool
         return new Field(name, title, Kind.CHOICE, false, false, false, true, List.copyOf(choices), null, null, null, null, List.of(), false, null, null, null);
     }
 
-    /** Rows that belong to the record, such as invoice lines. The table needs parent_id and position columns. */
+    /**
+     * Rows that belong to the record, such as invoice lines. The table needs parent_id and position columns.
+     * Lines in which the system sets every column are read-only as a whole. Nobody can add or remove one.
+     */
     public static Field lines(String name, String title, String table, Field... fields) {
-        return new Field(name, title, Kind.LINES, false, false, false, false, List.of(), null, null, null, table, Arrays.asList(fields), false, null, null, null);
+        return new Field(name, title, Kind.LINES, false, fields.length > 0 && Arrays.stream(fields).allMatch(Field::readOnly), false, false, List.of(), null, null, null, table, Arrays.asList(fields), false, null, null, null);
     }
 
     public Field asRequired() {

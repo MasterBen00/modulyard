@@ -86,6 +86,10 @@ class GarageTest extends IntegrationTest {
         assertThat(g.line(check, "Pads").get("colour").asString()).isEqualTo("RED");
         assertThat(n(g.line(check, "Pads").get("price"))).as("from the price list").isEqualByComparingTo("80");
         assertThat(g.line(check, "Play").get("colour").asString()).as("more play is worse").isEqualTo("GREEN");
+        // The app writes these lines. What a form sends for them changes nothing.
+        for (var lines : List.of(List.of(), List.of(Map.of())))
+            owner.put("/api/records/" + CHECK + "/" + check, Map.of("version", owner.get("/api/records/" + CHECK + "/" + check).ok().body().get("record").get("version").asInt(), "values", Map.of("lines", lines))).ok();
+        assertThat(g.line(check, "Play").get("colour").asString()).isEqualTo("GREEN");
         g.look(check, "Play", "value", 2.5);
         assertThat(g.line(check, "Play").get("colour").asString()).isEqualTo("RED");
         g.look(check, "Play", "value", 2.5, "colour", "AMBER");

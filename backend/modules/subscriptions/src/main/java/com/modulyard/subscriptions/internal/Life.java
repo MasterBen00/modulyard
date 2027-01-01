@@ -172,6 +172,7 @@ class Life {
     // ---- change
 
     List<Part> parts(Sub s, Change ask) {
+        if (ask == null) throw Problem.invalid("Say what should change.");
         var parts = new ArrayList<Part>();
         var old = s.main();
         parts.add(part(s, ask.planId() == null || ask.planId().equals(old.plan().id()) ? old : null, ask.planId(), ask.people() == null ? old.quantity() : ask.people(), "planId"));
