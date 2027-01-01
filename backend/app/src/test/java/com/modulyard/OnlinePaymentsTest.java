@@ -110,6 +110,13 @@ class OnlinePaymentsTest extends IntegrationTest {
         // Coming back proves nothing.
         assertThat(where(guest, back)).endsWith("paid=no");
         assertThat(b.get("accounting.invoice", invoice).get("state").asString()).isEqualTo("OPEN");
+        // Money on its way locks the button, and a page that turns out to be still open frees it again.
+        KNOWN.put(page, Map.of("state", "PENDING"));
+        assertThat(where(guest, back)).endsWith("paid=soon");
+        guest.post("/api/open/" + token + "/pay").is(409);
+        KNOWN.put(page, Map.of("state", "OPEN"));
+        assertThat(where(guest, back)).endsWith("paid=no");
+        assertThat(guest.post("/api/open/" + token + "/pay").ok().body().get("url").asString()).isEqualTo(url);
         paid(page, "pi_" + key, "1000");
         // The message comes twice, and the customer comes back as well.
         message(owner, "e1", "page", page, "none");
