@@ -18,7 +18,7 @@ Use it as it is, or generate your own app with only the parts you need.
 
 <a href="https://modulyard.baniamin.com/#video"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo-still.webp"><img src="docs/images/demo.webp" alt="A quote becomes an order, a delivery, an invoice and a payment" width="100%"></picture></a>
 
-[Watch the whole video, 78 seconds](https://modulyard.baniamin.com/#video)
+[Watch the whole video, with a voice and subtitles](https://modulyard.baniamin.com/#video)
 
 </div>
 

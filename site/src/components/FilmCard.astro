@@ -1,0 +1,16 @@
+---
+import { Play } from '@lucide/astro';
+import films from '../data/films.json';
+
+interface Props { id: string; title: string }
+const { id, title } = Astro.props;
+const { seconds } = (films as Record<string, { seconds: number }>)[id]!;
+---
+<a class="film-card" href={`/kits/${id}/#video`}>
+  <span class="film-card-picture">
+    <img src={`/video/${id}-small.webp`} width="640" height="360" alt="" loading="lazy" decoding="async" />
+    <span class="film-button"><Play size={18} aria-hidden="true" /></span>
+    <span class="film-time">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>
+  </span>
+  <span class="film-card-title">{title}</span>
+</a>
