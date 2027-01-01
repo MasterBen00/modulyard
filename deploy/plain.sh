@@ -69,12 +69,13 @@ place() {
     POSTGRES_USER=postgres MODULYARD_OWNER_PASSWORD=$(setting MODULYARD_OWNER_PASSWORD) MODULYARD_APP_PASSWORD=$(setting MODULYARD_APP_PASSWORD) as_postgres bash -s < docker/db/init.sh
   fi
 
-  local key db files
+  local key db files heap
   db=$(setting DB_URL); files=$(setting FILES_URL)
   (umask 077
   {
     line SERVER_ADDRESS 127.0.0.1
-    line JAVA_TOOL_OPTIONS -XX:MaxRAMPercentage=65
+    heap=$(setting HEAP_PERCENT)
+    line JAVA_TOOL_OPTIONS "-XX:MaxRAMPercentage=${heap:-65}"
     line MODULYARD_DB_URL "${db:-jdbc:postgresql://127.0.0.1:5432/modulyard}"
     line MODULYARD_FILES_URL "${files:-http://127.0.0.1:9000}"
     line MODULYARD_PDF_URL http://127.0.0.1:3000
@@ -141,7 +142,7 @@ Wants=$slug-files.service $slug-pdf.service
 [Service]
 User=$slug
 EnvironmentFile=$settings/backend.env
-ExecStart=/usr/bin/java -jar $home/modulyard.jar
+ExecStart=/usr/bin/java -XX:+UseCompactObjectHeaders -jar $home/modulyard.jar
 WorkingDirectory=$data
 Restart=always
 RestartSec=5

@@ -554,8 +554,9 @@ class RecordStore implements Records {
     public void moveLinks(String target, UUID from, UUID to) {
         var link = Field.link("link", "Link", target);
         var changed = Map.of("Merged record", new History.Change(linkName(link, from), linkName(link, to)));
+        var fields = types.fieldsOfAll();
         for (var type : types.all()) {
-            for (var field : types.fields(type)) {
+            for (var field : fields.apply(type)) {
                 List<UUID> ids = List.of();
                 if (field.kind() == Kind.LINK && field.linkTo().equals(target)) {
                     var set = field.custom() ? "custom = t.custom || jsonb_build_object('" + field.name().substring("custom.".length()) + "', ?::text)" : field.column() + " = ?::uuid";

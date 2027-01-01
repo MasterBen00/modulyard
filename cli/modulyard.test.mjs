@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { after, test } from 'node:test'
@@ -91,6 +92,22 @@ test('fields become a table and a description, and a link adds what it needs', (
   assert.throws(() => createRecord({ module: 'garage', record: 'Spare part' }, app), /already a spare part/)
   assert.throws(() => createRecord({ module: 'contacts', record: 'Thing' }, app), /not a module of your own/)
   for (const wrong of ['a:nothing', 'state:choice(One)', 'x:link(sales.order)', 'name', 'a, a', 'a";drop:text']) assert.throws(() => readFields(wrong, ['contacts']), undefined, wrong)
+})
+
+test('a server with little memory gets smaller settings', () => {
+  const here = fileURLToPath(new URL('..', import.meta.url)), at = join(temp, 'server'), env = join(at, 'deploy', 'server.env')
+  mkdirSync(at)
+  cpSync(join(here, 'deploy'), join(at, 'deploy'), { recursive: true, filter: (f) => !f.endsWith('server.env') && !f.endsWith('backups') })
+  cpSync(join(here, 'modulyard.json'), join(at, 'modulyard.json'))
+  const made = (kB) => {
+    rmSync(env, { force: true })
+    writeFileSync(join(at, 'memory'), `MemTotal:       ${kB} kB\n`)
+    const done = spawnSync('bash', ['deploy/server.sh', 'setup', 'app.example.com'], { cwd: at, encoding: 'utf8', env: { ...process.env, MEMINFO: 'memory' } })
+    assert.equal(done.status, 0, done.stderr)
+    return Object.fromEntries(readFileSync(env, 'utf8').split('\n').filter((l) => /^(BACKEND_MEMORY|HEAP_PERCENT|DB_CONNECTIONS|PDFS_AT_ONCE)=/.test(l)).map((l) => l.split('=')))
+  }
+  assert.deepEqual(made(2014436), { BACKEND_MEMORY: '900m', HEAP_PERCENT: '45', DB_CONNECTIONS: '6', PDFS_AT_ONCE: '1' })
+  assert.deepEqual(made(4014436), { BACKEND_MEMORY: '2g', HEAP_PERCENT: '65', DB_CONNECTIONS: '20', PDFS_AT_ONCE: '2' })
 })
 
 test('a connector comes with a test of the rules', () => {

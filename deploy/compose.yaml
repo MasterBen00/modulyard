@@ -41,6 +41,11 @@ services:
   pdf:
     <<: *always
     image: gotenberg/gotenberg:9.16.0
+    environment:
+      CHROMIUM_MAX_CONCURRENCY: ${PDFS_AT_ONCE:-2}
+      # Its browser and its office program hold memory only while somebody needs them.
+      CHROMIUM_IDLE_SHUTDOWN_TIMEOUT: 10m
+      LIBREOFFICE_IDLE_SHUTDOWN_TIMEOUT: 10m
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
       interval: 10s
@@ -57,7 +62,7 @@ services:
     mem_limit: ${BACKEND_MEMORY:-2g}
     stop_grace_period: 1m
     environment:
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=${HEAP_PERCENT:-65}
       MODULYARD_DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/modulyard}
       MODULYARD_OWNER_PASSWORD: ${MODULYARD_OWNER_PASSWORD:?missing}
       MODULYARD_APP_PASSWORD: ${MODULYARD_APP_PASSWORD:?missing}
