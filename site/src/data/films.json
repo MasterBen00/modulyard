@@ -1,0 +1,473 @@
+{
+  "agency": {
+    "seconds": 114,
+    "says": [
+      "This is the starter kit for agencies. It takes you from the first talk with a client to the finished project.",
+      "All your deals stand on one board. Each column is a step, and shows how much money is in it.",
+      "The line at the top adds everything up. It also weighs each deal by how likely it is.",
+      "We sent an offer today, so we move this deal to the next step. The numbers change at once.",
+      "The client said yes, and the work becomes a project. Here is its client, its manager, its dates, and how it is billed.",
+      "You can bill by time, or agree on a fixed price.",
+      "Everybody writes down their hours in one small table for the week. Or they start a timer, and the app counts for them.",
+      "At the end of the week, one click sends the hours to the manager for approval.",
+      "After the launch, clients will have questions. Every question is a ticket, with its state and the time when an answer is due.",
+      "Open a ticket to read the whole talk. You can answer the client, or leave a private note that only your team can see.",
+      "Can we take one more job? The team plan shows how full each person is, week by week, and on which project they work.",
+      "The manager looks at the hours, and approves them. After that, the price is fixed, and the hours can go on an invoice.",
+      "Every project keeps its history. You see who changed what, and when.",
+      "Out of the office? Write down your hours on the phone, or look at your deals. In light or in dark."
+    ]
+  },
+  "car-workshop": {
+    "seconds": 113,
+    "says": [
+      "This is the starter kit for car workshops. It plans your lifts, checks each car, and keeps the owner informed.",
+      "The day starts here. You see which cars are on the lifts, and why they came.",
+      "On the right are the checks. One owner still has to say yes to extra work, and the price is next to it.",
+      "The plan shows two weeks at once. The blue bars tell you how full each day is.",
+      "Below, each lift has its own line. Every car has its place and its time, so two cars never need the same lift.",
+      "Open a car to see its repair. What is wrong, how urgent it is, and when it was promised.",
+      "You found something more? Send the price to the owner first, and start when they agree.",
+      "The board shows all repairs, from the first call until the car is collected.",
+      "The customer needs a car meanwhile? Lend them one of yours. The agreement keeps the driving licence, the distance and the fuel.",
+      "The app also reminds you which car needs its safety inspection soon, so you can call the owner first.",
+      "This is the check of a car. For each part, you say if it is good, if it can wait, or if it must be done now.",
+      "You also keep the winter tyres of your customers. Each set has a place on the shelf, and you know which car it belongs to.",
+      "The owner can have a page for the car, too. You copy the link here, and send it to them.",
+      "Your mechanics can use it next to the car, on a phone or a tablet. In light or in dark."
+    ]
+  },
+  "charity": {
+    "seconds": 96,
+    "says": [
+      "This is the starter kit for charities. It looks after your givers, your appeals, and the people you help.",
+      "It is the start of a new month, so the first number is still small. Next to it are the regular gifts, and how many people gave.",
+      "Here is what needs you today. And below are the names of people you have not thanked yet.",
+      "Now we write down a gift. First we choose who gave it.",
+      "Then the amount, and we save. You can write down a whole list at once, for example after a collection.",
+      "An appeal collects money for one goal. This one is for a new kitchen, with its story, its goal and its last day.",
+      "The first page shows how far each appeal has come, and who helps at the next lunch.",
+      "People can also ask you for help. Each request says what they need, and waits for your decision.",
+      "Some gifts are only for one purpose. So the money is kept in separate funds, and the kitchen money stays for the kitchen.",
+      "At the end of the year, everybody who gave gets a statement. You send all of them with one button.",
+      "People trust you with their money. So the history shows who changed what, and when.",
+      "At a collection in the street, a phone is enough to write down the gifts. In light or in dark."
+    ]
+  },
+  "construction": {
+    "seconds": 104,
+    "says": [
+      "This is the starter kit for construction companies. It keeps the building site and the office together.",
+      "Each site is a card. You see at once how many defects are open, which questions are late, and what you still have to approve.",
+      "Open the site. When it must be ready, how many days went by without an accident, and who waits for an answer.",
+      "You walk through the house and see a door that does not close. Write it down on the spot, with the place.",
+      "Save it, and it is on the list. Each defect has a place, a company that repairs it, and a date.",
+      "The client wants something extra? Write a variation. It has its own price and its own cost, and goes to the client before anybody builds it.",
+      "Every evening, the site writes a day sheet with its hours. You approve it, and the cost goes to the project.",
+      "So you know what a house really costs while you still build it, and not months later.",
+      "Everybody must build from the newest drawing. So each drawing has its revisions, and the site always sees the latest one.",
+      "It all begins with an estimate. You see which ones you still work on, which are sent, and which you won.",
+      "Did the client really agree? They answer on a page of their own, or you write down the answer here.",
+      "On the site, you use your phone. Take a photo of a defect, or write the day sheet, in light or in dark."
+    ]
+  },
+  "courier": {
+    "seconds": 102,
+    "says": [
+      "This is the starter kit for couriers. It brings parcels from your desk to the door, and the cash back to you.",
+      "The dispatch board shows the jobs of the day. This list has those that nobody drives yet.",
+      "This one is late, because nobody was at home. You can try again, or send it back.",
+      "We choose all of them, and give them to a driver.",
+      "The app suggests somebody. It looks at working hours, at the room in the vehicle, and at who is nearest.",
+      "The map shows the routes. Each driver has a colour, and the numbers are the order of the stops.",
+      "The driver opens this page on a phone. It shows the next stop, the address, and a note about the door bell.",
+      "Some customers pay at the door. Back at the desk, the app knows how much cash each driver should have.",
+      "Count it together, and write down what you really got. So no money gets lost on the way.",
+      "Things go wrong every day. This page collects what is late, and where nobody was at home, so you can act before the customer calls.",
+      "The app knows your vehicles: how much weight they carry, how many parcels fit in, and what a kilometre costs.",
+      "Where is my parcel? The history of each job shows what happened, and when.",
+      "For drivers, the phone is all they need: the route, the address, and the cash. In light or in dark."
+    ]
+  },
+  "events": {
+    "seconds": 95,
+    "says": [
+      "This is the starter kit for events and tickets. It sells your tickets, keeps the seats, and checks the guests at the door.",
+      "Here is everything that is on. Each event shows its place, its time, how many tickets are sold, and the money.",
+      "This tasting is sold out, and somebody is on the waiting list.",
+      "Now we sell tickets at the counter. An event can have several kinds: downstairs, balcony, or standing, each with its own price.",
+      "Write down who buys. The tickets are sent to this email address.",
+      "Every booking is kept in one place. This one was made online, and the seats are kept until it is paid.",
+      "On the evening, you open the door page. Scan the code on a ticket, or look for the name of the guest.",
+      "Press let in, and the list counts along. Nobody can use the same ticket twice.",
+      "A concert, a tasting or a conference: you plan them all the same way, and decide when the sale begins.",
+      "All bookings are in one list. You can search for a name, and filter for those that are not paid yet.",
+      "Is there a question about a booking? The history shows what happened, and when.",
+      "At the door, a phone is enough to scan the tickets. And it works in light or in dark."
+    ]
+  },
+  "factory": {
+    "seconds": 102,
+    "says": [
+      "This is the starter kit for factories. It plans what you make, buys the materials, and shows the floor what to do.",
+      "A production order says what to make, how many, and until when. This one is urgent, and two pieces are already done.",
+      "It uses a material list. When the order is released, it keeps its own copy, so later changes cannot disturb it.",
+      "Material planning looks ahead. It tells you what will run out, and how much to buy, and from whom.",
+      "The schedule works with the hours that your machines really have. It warns you which customer will wait too long.",
+      "Below are the orders in line. Move one up, and it gets the hours first.",
+      "On the floor, workers see only their own work, with large buttons.",
+      "They open a job, and find the instructions and the materials that they need.",
+      "They press start, and the clock runs. When they are done, they report how many pieces are good.",
+      "This is the material list of the shelf. It says what goes into one piece, and which steps it takes.",
+      "What you have to buy becomes a purchase order. The supplier, the day and the total stand in one list.",
+      "Why did it take longer this time? The history shows who did what, and when.",
+      "Workers can use a phone or a tablet next to the machine. In light or in dark."
+    ]
+  },
+  "farm": {
+    "seconds": 94,
+    "says": [
+      "This is the starter kit for farms. It plans the work, weighs the harvest, and remembers what happened on every field.",
+      "The yellow box is important. This field was sprayed, so nobody should go in before this time.",
+      "Here is the work of today and tomorrow. When something is finished, press done.",
+      "The tomatoes are ripe. We press harvest, and write down how much we picked, and how good it is.",
+      "We bring it in, and it is in the stock. The app also shows how much of the expected harvest is already here.",
+      "This page shows your fields through the year: what grows where, from when until when, and how much room is free.",
+      "Every harvest has a batch number. So you can follow a box of tomatoes back to its field, and to the day.",
+      "That helps when a customer asks, and when somebody comes to check your farm.",
+      "Here are your crops. The app knows their plant family, so you can see what should not follow on the same field.",
+      "And these are your plantings: what stands on which field, since when, and how much you expect.",
+      "Every entry keeps its history. You see who wrote it down, and when.",
+      "You are outside most of the day, so it works on your phone. In light or in dark."
+    ]
+  },
+  "field-service": {
+    "seconds": 98,
+    "says": [
+      "This is the starter kit for field service. It sends the right person to the right place, with everything they need to know.",
+      "On the planning board you see the visits that still need a time. The red one is urgent.",
+      "We press plan. The app offers the next free times, and who can go. One click, and the visit has its time.",
+      "Technicians have their own page for the day, and it works well on a phone.",
+      "Each visit shows the address, what is broken, and small things that matter, like a dog in the garden.",
+      "One button opens the way, and another one calls the customer.",
+      "At the door, they press: I am there. The time is counted, and the office knows it too.",
+      "Every place of a customer has its own page. How to get in, whom to ask for, and which machines stand there.",
+      "So a new colleague is never lost, even on the first day.",
+      "Each visit has a checklist. So nobody forgets a step, and the office sees that the work is complete.",
+      "Boilers and air conditioners need a visit every year. You write a service plan once, and the next visit comes back on your list.",
+      "Every place keeps its history, so you see who changed what, and when.",
+      "This is how it looks on the phone of a technician. In light or in dark."
+    ]
+  },
+  "gym": {
+    "seconds": 100,
+    "says": [
+      "This is the starter kit for gyms. It runs your front desk, your trainers, and your lockers.",
+      "The front desk shows who is here now, how full it is, and when it gets busy.",
+      "A member comes in. They scan their card, or you type the name.",
+      "We let Finn in. The app says that there is still a small bill to pay, so you can talk about it right now.",
+      "Trainers see their own members: what they want to reach, and how often they train.",
+      "Members can write to their trainer. And new records are shown here, so nobody forgets to say well done.",
+      "This is the locker room. You see which lockers are free, and you rent one out with a click.",
+      "And this page is worth a lot of money. It shows who may leave soon: people who stay away, or come half as often as before.",
+      "Call them, and write down what you talked about. Often, one friendly call is enough.",
+      "Some people only want to try it first. The front desk shows who comes for a trial visit, so you can welcome them by name.",
+      "Memberships run by themselves. You see who has which plan, since when, and if it is still running.",
+      "And each membership keeps its history. So you can always explain a bill.",
+      "Trainers carry it with them on the phone, between the machines. In light or in dark."
+    ]
+  },
+  "hotel": {
+    "seconds": 100,
+    "says": [
+      "This is the starter kit for hotels. It sells your rooms, welcomes your guests, and tells the cleaners what to do.",
+      "The front desk begins with the numbers of the day: how full you are, and how many rooms are still to clean.",
+      "A guest arrives. You see the room, that it is clean, and what there is to pay.",
+      "We check the guest in with two clicks.",
+      "The room board shows every room for the next two weeks. Green guests are in the house, and blue ones are still to come.",
+      "A reservation without a room has a line of its own. The app can give out the rooms for you.",
+      "Cleaners have a page of their own. They see which room is next, and how long it takes.",
+      "They press start, and later clean. The front desk sees it at the same moment.",
+      "The price calendar shows what each night costs. Weekends and seasons can have their own prices.",
+      "A guest wants a wake-up call at half past six. Write it down, and it is on the list for the right room and the right time.",
+      "All reservations are in one list, too. You can search for a name, filter by day, or save the view that you need every morning.",
+      "Did somebody change the dates? The history of the reservation shows who, and when.",
+      "The cleaners use it on their phone, going from room to room. In light or in dark."
+    ]
+  },
+  "laundry": {
+    "seconds": 89,
+    "says": [
+      "This is the starter kit for laundries. It knows where every shirt is, from the counter and back.",
+      "A customer brings some clothes. We find the customer, and choose what it is, and what we should do with it.",
+      "There are three pieces. We save the order, and each piece gets its own tag.",
+      "The order has a number, a price, and the day when it is promised.",
+      "On the counter page you see all orders. Green means that it is ready to collect.",
+      "The customer is back, so we open the order, and take the payment.",
+      "Now we hand out all pieces. Each tag says so, and no shirt is forgotten.",
+      "The customer can also follow the order on a page of their own, without calling you.",
+      "Before a machine starts, you scan the tags that go in. So you know which piece was washed when, and with which program.",
+      "And this list shows all orders with their day and their price. You can filter it, or send it to a spreadsheet.",
+      "Is a shirt missing? The history shows who did what with the order, and when.",
+      "It works on a phone as well, at the counter or behind it. In light or in dark."
+    ]
+  },
+  "law-office": {
+    "seconds": 93,
+    "says": [
+      "This is the starter kit for law offices. It keeps your matters, your dates and your time in order.",
+      "Every matter has a number, a client, and the other side. You find it again in seconds.",
+      "Open one to see the lawyer who is responsible, the field of law, and how the fees are agreed.",
+      "Before the work starts, the kit asks for the important things. Is the identity checked, and did the client agree to the terms?",
+      "The court week shows all hearings and deadlines, day by day.",
+      "Here is a hearing, with its time, its court and its room, and who goes there.",
+      "And this report shows work that is not billed yet. So many minutes, worth so much money, for each matter.",
+      "You can send it by email, or save it for a spreadsheet, or as a PDF.",
+      "You do not have to count the days yourself. A rule says: fourteen days after this letter, and remind me three days before.",
+      "The money of your clients needs special care. Each month, you compare it with the statement of the bank, and the app keeps the result.",
+      "And every matter keeps its history. You can show who changed what, and when.",
+      "In court, you have your dates and your matters on the phone. In light or in dark."
+    ]
+  },
+  "main": {
+    "seconds": 193,
+    "says": [
+      "This is Modulyard. One app for the whole business, and it is free and open source.",
+      "The first page shows what needs you today. On the left are the parts of the app, which we call modules. You take only those you need.",
+      "Let us follow one sale from the first offer to the money. We start with a quote.",
+      "We choose the customer. A few letters are enough.",
+      "Then we add what they want to buy: a cedar candle, and they want six of them. The app knows the price.",
+      "We save the quote, and finish it. Now it has a number, and can be sent to the customer.",
+      "The customer says yes. We press one button, and the app makes an order from the quote.",
+      "Here is the order, with the same customer and the same goods. We confirm it, and the warehouse gets its work.",
+      "The goods go out. When we press deliver, the six candles leave the stock.",
+      "Now the invoice. We start it from the order, so nobody has to type anything again.",
+      "We post it. It gets its number, and from now on it is in the books.",
+      "The customer pays by bank. We write down the payment, and choose the account.",
+      "And the invoice says that nothing is left open. Quote, order, delivery, invoice and payment are linked, and everybody sees the same.",
+      "Do you have a shop? This is the till. We look for the candle, and put it on the bill.",
+      "The customer gives us twenty, and the app works out the change. It keeps working when the internet is gone.",
+      "The same goods can be sold in an online store of your own. The order from the store lands in the same app, and uses the same stock.",
+      "Every business works in its own way. So there are twenty-five ready-made kits, for example for a hotel.",
+      "Or for a courier, with the routes of the drivers.",
+      "There are kits for workshops, restaurants, schools, gyms, farms and many more. Each one has a video of its own on our site.",
+      "And you always see how it goes. These numbers come straight from your daily work.",
+      "Not everybody should see everything. Each person has a role, and the role says what they may see, and what they may change.",
+      "There are reports for each part of the business. And every number opens, so you can see where it comes from.",
+      "You can also talk about the work, right where the work is. There is a team chat, and each order, customer or project has its own comments and tasks.",
+      "It works on a phone as well, in light and in dark.",
+      "Because the code is open, it is yours. You run it on your own computer or server, and you can change whatever you like."
+    ]
+  },
+  "online-shop": {
+    "seconds": 90,
+    "says": [
+      "This is the starter kit for online shops. It gives you a store of your own, and everything behind it.",
+      "This is what your customers see. You choose the design, the colours and the pictures.",
+      "They look around, open a product, read what others think of it, and see the price.",
+      "They put it in the basket, and go to the checkout. They can pay by card, when you connect a payment service.",
+      "Now the other side. The order is in your app, and nobody had to type it.",
+      "Open it to see the customer, the address, and how it should be sent.",
+      "The order is also a normal sales order. So the goods leave your stock, and the invoice is made from it.",
+      "This list shows what is for sale online, and what stands on the first page.",
+      "Your customers write reviews. You read them here, and decide which ones are shown in the store.",
+      "A store can also tell stories. Write about your products in a blog, and people will find you more easily.",
+      "Does a customer have a question about an order? Its history shows what happened, and when.",
+      "Most people shop on their phone. So the store looks good there, and you can check your orders on the way."
+    ]
+  },
+  "pharmacy": {
+    "seconds": 98,
+    "says": [
+      "This is the starter kit for pharmacies. It helps you to hand out the right medicine, and to notice what could be dangerous.",
+      "The counter shows what is being made ready, and what lies ready to collect.",
+      "This one lies in the fridge, and there is still something to pay.",
+      "Look at the red mark. The app found something that a person has to decide. We open it.",
+      "The patient is allergic to a medicine of the same family. You cannot go on before you write down what you decided, and why.",
+      "Every prescription stays as the doctor wrote it. You see how long it can be used, and who pays for it.",
+      "The app also knows whose medicine runs out soon. You can make the next one ready before they ask.",
+      "And it keeps an eye on the fridge. You write down the temperature, and it tells you what is allowed.",
+      "Some medicines are controlled by law. Each one that comes in or goes out is a line in this book, and no line can be changed.",
+      "For every medicine, you see who may get it: anybody, only after a word with you, or only with a prescription.",
+      "And every prescription has its history. You can prove who did what, and when.",
+      "It works on a phone, too. For example, to write down the temperature right at the fridge. In light or in dark."
+    ]
+  },
+  "property": {
+    "seconds": 92,
+    "says": [
+      "This is the starter kit for property. It looks after your homes and shops, your tenants, and the rent.",
+      "Here are the places that are free now, with their size and their rent.",
+      "You also see what becomes free soon. So you can look for the next tenant in time.",
+      "Somebody is interested? Press enquiry, and write down who it is.",
+      "A lease has its tenant, its first and last day, its rent and its deposit. While it runs, every change keeps its reason.",
+      "The kitchen tap drips. The tenant reports it, you start the work, and you see until the end who does it.",
+      "Each morning, the app works out the rent. You check the list here.",
+      "Then one click makes the invoices for everybody. That is the work of a whole day, done in a moment.",
+      "All your homes, shops and parking places are in one list, with their building, their floor and their size.",
+      "Each home has its meter for electricity. You write down the number, and the app works out what the tenant used.",
+      "Did the rent change? The history of the lease shows who changed it, and when.",
+      "Show a free home to somebody, or look at a repair, with only your phone. In light or in dark."
+    ]
+  },
+  "rental": {
+    "seconds": 95,
+    "says": [
+      "This is the starter kit for rental companies. It shows what is free, what is out, and when it comes back.",
+      "Each line is one thing that you rent out. The bars show who has it, and from when until when.",
+      "The small lines after a rental are time to clean and check. Nobody can rent it in that time.",
+      "This camera is on repair, so the app does not offer it.",
+      "We open a reservation. It has the days, the price and the deposit.",
+      "The customer is here, so we hand it over. The app lists what goes out.",
+      "And it asks what to look at. Is the lens clean, and is the battery in the bag? You can add photos too.",
+      "So when it comes back, there is no argument about a scratch.",
+      "Every single camera has its own page, with its serial number and its state.",
+      "This one is yellow. It waits for papers, for example a copy of an identity card, before you may hand it over.",
+      "And this list has every single thing that you rent out, with its number and its state. So you always know what you own.",
+      "Why is this camera away? Its history shows what changed, and when.",
+      "In the yard or at the counter, a phone is enough. In light or in dark."
+    ]
+  },
+  "repair-shop": {
+    "seconds": 113,
+    "says": [
+      "This is the starter kit for repair shops. It follows every repair, from the counter until the customer collects it.",
+      "A customer comes to the counter. We type a few letters, and the app finds the person, and what they brought before.",
+      "Is it somebody new? One button adds them, and you stay on the same page.",
+      "Every repair is a card on this board. It moves from left to right: asked for, came in, we look at it, and so on until it is done.",
+      "A card tells you who it belongs to, what it costs, and on which shelf it lies.",
+      "Open a card to see the whole repair: what is wrong, who works on it, and when it is promised.",
+      "Before you start, you can send the price. The customer reads it, and says yes or no online.",
+      "Is a part missing? This list shows everything that your repairs are waiting for.",
+      "One click starts the order to your supplier. The part and the quantity are already filled in.",
+      "These customers keep you waiting. Some can collect their things, and some still have to say yes to the price.",
+      "Send a reminder with one click, or call the number right next to it.",
+      "Parts, goods and services stand in one list, each with its price. The counter, the workshop and the office all use the same one.",
+      "Every customer gets a page of their own. There they follow the repair, answer the price, and pay, without a password.",
+      "And all of this works on a phone, too. So you can look up a repair right at the workbench, in light or in dark."
+    ]
+  },
+  "restaurant": {
+    "seconds": 96,
+    "says": [
+      "This is the starter kit for restaurants. It looks after your tables, your kitchen, and your food.",
+      "A family walks in without a reservation. We write down the name, choose a table, and seat them.",
+      "Now the table has a green bar. You see who sits where, and when the table should be free again.",
+      "The kitchen has its own list. It knows what must be prepared, and how much.",
+      "Bread rolls and tomato soup: how many you need, how many you have, and how long it takes.",
+      "The list also asks for the daily checks. Is the fridge cold enough, and are the surfaces clean?",
+      "Every dish knows its allergens. So a waiter can answer a guest without running to the kitchen.",
+      "And what is thrown away is written down, with the reason and the cost. That is how you find out where money is lost.",
+      "The telephone rings, and somebody wants a table. You write down the name, the time, and how many people come.",
+      "All dishes are in one list. You see at once which ones are vegan, which are vegetarian, and which are made with meat or fish.",
+      "Did somebody change a dish? The history shows who it was, and when.",
+      "Waiters have the tables on their phone, and the cook has the kitchen list. In light or in dark."
+    ]
+  },
+  "retail": {
+    "seconds": 91,
+    "says": [
+      "This is the starter kit for shops. It has a till, and everything that fills your shelves.",
+      "Your favourites are always in front. You can touch them, scan a barcode, or search.",
+      "A customer wants biscuits. We type a few letters, and choose them.",
+      "We press pay, and finish the sale.",
+      "Here is the receipt. You can print it, or send it by email. The till keeps working when the internet is gone.",
+      "The goods left your stock with the sale. When something gets low, you order more.",
+      "This order shows the supplier, the day when it should come, and the price of every item.",
+      "The goods arrive, and you count them. Only what really came goes into the stock.",
+      "So the number on the screen is the number on the shelf.",
+      "All your goods are in one list, with their code, their category and their price. Change a price here, and the till knows it.",
+      "In the evening, you look at the numbers. What did you sell, what is left after the cost, and who buys the most?",
+      "And every order keeps its history. You see who changed what, and when.",
+      "You are not in the shop today? Look at your numbers on the phone. In light or in dark."
+    ]
+  },
+  "salon": {
+    "seconds": 92,
+    "says": [
+      "This is the starter kit for salons. It fills your day, and nobody is booked twice.",
+      "The front desk shows the whole day. Each person has a column, and so has each room.",
+      "A customer calls. We press new booking, and choose the service and the person.",
+      "The app only offers times when somebody is free. We take one of them, and book it.",
+      "There it is. The room is booked together with the person, and the lines below are time to clean up.",
+      "Every booking has its own page. Check the customer in, move the time, or cancel it.",
+      "There is still a free time this week? This page looks for people who may like to come.",
+      "It knows how often somebody comes, and who should come again soon. You only have to call.",
+      "You decide what people can book. A service has a length and a price, for one person, for a group, or as a class.",
+      "Is everything full? Then people go on the waiting list. When somebody cancels, you know whom to call.",
+      "Did a booking move to another time? Its history shows who did it, and when.",
+      "Look at your day on the phone, before you leave home. In light or in dark."
+    ]
+  },
+  "school": {
+    "seconds": 98,
+    "says": [
+      "This is the starter kit for schools. It knows your lessons, your students, and their families.",
+      "A teacher opens the app in the morning, and sees the lessons of the day, with the room.",
+      "Homework and tests are on the same page. New applications wait at the top.",
+      "The lesson begins, so we open the register. Everybody is marked as here, and you only change what is different.",
+      "Clara is late. One click, and we save.",
+      "The register also warns the teacher. This child is allergic to peanuts, and it says where the medicine is.",
+      "In the timetable, every subject shows how many lessons are planned, and how many it needs.",
+      "And every student has a page, with the family, the photo, and the first day at school.",
+      "Families get a page of their own, too. So they can see what you want to share with them.",
+      "Parents apply for a place, and you see all applications in one list. Who the child is, and for which class.",
+      "Marks are written down for a whole class at once. Choose the class, the subject and the term, and there are the tests.",
+      "Each student has a history, too. You see who changed what, and when.",
+      "Teachers can mark the register on a phone, in the classroom or on a trip. In light or in dark."
+    ]
+  },
+  "storage-rooms": {
+    "seconds": 95,
+    "says": [
+      "This is the starter kit for storage rooms. It rents out your rooms, and keeps boxes for other people.",
+      "The first page shows the work of the day: late payers, people who come or leave, and boxes that somebody wants back.",
+      "Somebody walks around and checks the locks and the lights. Each round is on this list.",
+      "This is the plan of the house. Green rooms are free, and show their price. Blue ones are rented, and show the name.",
+      "A customer needs a small room. We choose a green one.",
+      "The price and the deposit are already there. The customer reads the terms, and signs with the name.",
+      "The app works out what the first month costs, by days.",
+      "The contract keeps all of this, and the bill of every month is made from it.",
+      "And for people who only bring boxes, you see how many are here, and on which shelf.",
+      "All contracts are in one list. You see who rents which house, since when, and who is leaving soon.",
+      "And for each round, the app makes the tasks. One for every room, with the day when it is due.",
+      "Every contract keeps its history. So you can show what was agreed, and when.",
+      "On your round through the house, you take your phone with you. In light or in dark."
+    ]
+  },
+  "training": {
+    "seconds": 85,
+    "says": [
+      "This is the starter kit for training. You build courses, people learn, and you see how far they are.",
+      "We open a course. It has a text for the learners, and a number of days to finish it.",
+      "You decide who can join. Only people you invite, your own staff, or everybody on a public page.",
+      "This list shows all learners. How far they are, their score, and when they should be done.",
+      "The app marks simple questions by itself. Answers in own words come to you.",
+      "You read the answer, give points, and write a few words back.",
+      "Whoever finishes gets a certificate. It has a code, so anybody can check that it is real.",
+      "And it says until when it counts. So you know who has to learn it again.",
+      "This is what a learner sees: the courses, how far they are, and what comes next.",
+      "One click, and the lesson opens, exactly where they stopped the last time.",
+      "Did somebody change a course? Its history shows who it was, and when.",
+      "People can learn on their phone, on the bus or at home. In light or in dark."
+    ]
+  },
+  "wholesale": {
+    "seconds": 92,
+    "says": [
+      "This is the starter kit for wholesale. It takes an order, sends the goods, and gets you paid.",
+      "All orders are in one list, with the customer, the promised day, and the total.",
+      "One of them is held. The app stopped it, and a person should look at it first.",
+      "We open a confirmed order. It says where the goods go, and when the invoice is sent.",
+      "In the warehouse, the delivery is waiting. We pick the goods, and press deliver.",
+      "The goods have left the stock. And the order knows that there is something to bill.",
+      "So we go back to the order, and start the invoice. Customer, goods and prices are filled in.",
+      "In the list of invoices you see who still has to pay, and since when.",
+      "Nobody typed anything twice, and the books are always up to date.",
+      "New goods have arrived, and still stand at the door. This page tells the warehouse what to put away, and how much.",
+      "And here are your numbers: what you sold, what is left after the cost, and which customer buys the most.",
+      "Who changed this order? The history shows the name, and the time.",
+      "At the customer or in the warehouse, you have it on your phone. In light or in dark."
+    ]
+  }
+}

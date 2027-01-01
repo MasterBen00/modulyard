@@ -6,6 +6,7 @@ import { formatDate, formatMoment, today } from '../format'
 import { me } from '../session'
 import FileButton from '../ui/FileButton.vue'
 import { attempt } from '../ui/toast'
+import { changeText } from './changes'
 import LinkInput from './LinkInput.vue'
 import type { RecordType } from './types'
 
@@ -62,7 +63,6 @@ async function upload(event: globalThis.Event) {
   input.value = ''
 }
 const size = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`)
-const plain = (v: unknown) => (v === null || v === undefined || v === '' ? 'empty' : typeof v === 'object' ? JSON.stringify(v) : String(v))
 </script>
 
 <template>
@@ -144,7 +144,7 @@ const plain = (v: unknown) => (v === null || v === undefined || v === '' ? 'empt
       <ul v-else class="ml-1.5 border-l border-line">
         <li v-for="(e, i) in events.data.value" :key="i" class="relative pb-5 pl-5 last:pb-0 before:absolute before:top-1.5 before:-left-[4.5px] before:size-2 before:rounded-full before:bg-brand">
           <p><span class="font-medium">{{ e.person ?? 'The system' }}</span> {{ e.action }}<span class="text-quiet">, {{ formatMoment(e.at) }}</span></p>
-          <p v-for="(change, field) in e.changes" :key="field" class="mt-0.5 break-words text-quiet">{{ field }}: {{ plain(change.from) }} → {{ plain(change.to) }}</p>
+          <p v-for="(change, field) in e.changes" :key="field" class="mt-0.5 break-words text-quiet">{{ field }}: {{ changeText(type.fields, String(field), change.from) }} → {{ changeText(type.fields, String(field), change.to) }}</p>
         </li>
       </ul>
     </div>

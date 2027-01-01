@@ -207,10 +207,10 @@ test('every kit page has a video that plays', async ({ page }) => {
   for (const { id } of kits) {
     await page.goto(`/kits/${id}/`);
     const video = page.locator('#video video');
-    for (const address of [await video.getAttribute('poster'), await video.locator('source').getAttribute('src')]) {
+    for (const address of [await page.locator('#video .film-cover img').getAttribute('src'), await video.locator('source').getAttribute('src')]) {
       expect((await page.request.head(address)).status(), address).toBe(200);
     }
   }
-  await page.locator('#video video').evaluate((video) => video.play());
+  await page.getByRole('link', { name: /Watch the video/ }).click();
   await expect.poll(() => page.locator('#video video').evaluate((video) => video.currentTime)).toBeGreaterThan(0.2);
 });

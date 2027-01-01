@@ -5,10 +5,10 @@ import Site from '../../layouts/Site.astro';
 import SaveKitButton from '../../components/SaveKitButton.astro';
 import CatalogCard from '../../components/CatalogCard.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
+import Film from '../../components/Film.astro';
 import { getKitModules, kits } from '../../data/catalog';
 import { getKitExample } from '../../data/kit-examples';
 import { kitSetupHref } from '../../data/kit-setup-paths';
-import videos from '../../data/kit-videos.json';
 
 export function getStaticPaths() {
   return kits.map((kit) => ({ params: { slug: kit.id }, props: { kit } }));
@@ -16,7 +16,6 @@ export function getStaticPaths() {
 const { kit } = Astro.props;
 const selectedModules = getKitModules(kit.modules);
 const example = getKitExample(kit.id);
-const video = (videos as Record<string, { seconds: number; shows: string[] }>)[kit.id];
 ---
 <Site title={`${kit.title} starter kit`} description={kit.description}>
   <div class="shell page-stack">
@@ -35,17 +34,10 @@ const video = (videos as Record<string, { seconds: number; shows: string[] }>)[k
       <div><dt>Starter roles</dt><dd>{kit.roles.length}</dd></div>
       <div><dt>First workflow</dt><dd>{example.flow}</dd></div>
     </dl>
-    {video && <section id="video" aria-labelledby="video-heading">
-      <div class="section-heading"><div><h2 id="video-heading">See it in {video.seconds} seconds</h2><p>The real app with sample data. No sound needed.</p></div></div>
-      <video class="site-video" controls muted playsinline preload="none" poster={`/video/kits/${kit.id}.webp`} width="1280" height="720" aria-describedby="video-text">
-        <source src={`/video/kits/${kit.id}.mp4`} type="video/mp4" />
-        <a href={`/video/kits/${kit.id}.mp4`}>Download the video</a>
-      </video>
-      <details class="site-video-text">
-        <summary>What the video shows</summary>
-        <ol id="video-text">{video.shows.map((step) => <li>{step}</li>)}</ol>
-      </details>
-    </section>}
+    <section id="video" aria-labelledby="video-heading">
+      <div class="section-heading"><div><h2 id="video-heading">See it at work</h2><p>The real app with sample data. With a voice and subtitles.</p></div></div>
+      <Film id={kit.id} title={kit.title} label="Starter kit" />
+    </section>
     <section aria-labelledby="selected-heading">
       <div class="section-heading"><div><h2 id="selected-heading">Modules in this kit</h2><p>The generator also adds the modules they depend on.</p></div></div>
       <div class="catalog-grid grid gap-4 md:grid-cols-2 lg:grid-cols-3">
