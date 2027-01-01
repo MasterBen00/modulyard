@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jooq.DSLContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -109,10 +112,7 @@ class InsightController {
             boolean failed = false;
             // Each on its own, so one that fails does not hide the others.
             try {
-                found = careful.read(() -> {
-                    var findings = watch.find().apply(companies.get().today());
-                    return scopedQueue ? attachFollowUps(watch, findings) : findings;
-                });
+                found = scopedQueue ? careful.read(() -> attachFollowUps(watch, watch.find().apply(companies.get().today()))) : shared(actor.requireCompany(), watch);
             } catch (RuntimeException e) {
                 LOG.warn("{} could not be looked up", watch.key(), e);
                 failed = true;
@@ -122,6 +122,36 @@ class InsightController {
         results.sort(java.util.Comparator.comparing(Result::kind));
         return results;
     }
+
+    /**
+     * Everybody who may see all records gets the same answer. When a whole company starts its day at the same moment, each check is made once
+     * and not once for every person, who would otherwise wait for each other. Nothing is kept: who asks after the answer is there gets a new one.
+     */
+    private List<Watch.Finding> shared(UUID company, Watch watch) {
+        var mine = new CompletableFuture<List<Watch.Finding>>();
+        var key = new Asked(company, watch.key());
+        var theirs = asked.putIfAbsent(key, mine);
+        if (theirs != null) {
+            try {
+                return theirs.join();
+            } catch (CompletionException e) {
+                throw e.getCause() instanceof RuntimeException known ? known : e;
+            }
+        }
+        try {
+            var found = careful.read(() -> watch.find().apply(companies.get().today()));
+            mine.complete(found);
+            return found;
+        } catch (Throwable e) {
+            mine.completeExceptionally(e);
+            throw e;
+        } finally {
+            asked.remove(key, mine);
+        }
+    }
+
+    private record Asked(UUID company, String watch) {}
+    private final Map<Asked, CompletableFuture<List<Watch.Finding>>> asked = new ConcurrentHashMap<>();
 
     private List<Watch.Finding> attachFollowUps(Watch watch, List<Watch.Finding> findings) {
         if (findings.isEmpty()) return findings;
