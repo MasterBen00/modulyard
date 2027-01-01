@@ -44,6 +44,10 @@ test('a module is added once, and an app can be made from an app', () => {
   createModule({ name: 'workshop', record: 'Repair job' }, app)
   assert.ok(existsSync(join(app, 'backend/modules/workshop/src/main/java/com/example/shop/workshop/internal/RepairJobType.java')))
   assert.match(readFileSync(join(app, 'backend/app/pom.xml'), 'utf8'), /modulyard-workshop/)
+  // The tutorial in an app shows the folders and names of that app, so its code can be copied as it is.
+  const tutorial = (from) => readFileSync(join(from, 'docs/guide/2-your-own-module.md'), 'utf8')
+  assert.match(tutorial(app), /java\/com\/example\/shop\/workshop\/internal\/RepairJobType\.java/)
+  assert.doesNotMatch(tutorial(app).replace(/in place of .*/, ''), /example[./]wholesale/)
   assert.throws(() => createModule({ name: 'workshop' }, app), /already/)
   assert.throws(() => createModule({ name: 'platform' }, app), /of its own/)
   assert.match(readFileSync(join(app, 'mobile/android/app/src/main/AndroidManifest.xml'), 'utf8'), /android:label="(?!Modulyard")/)

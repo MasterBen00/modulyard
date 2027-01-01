@@ -181,7 +181,7 @@ export function createApp({ name, target, modules, kit: kitName, country, packag
   for (const [page, text] of Object.entries(pages)) write(text, app, 'docs', 'modules', `${page}.md`)
   for (const folder of ['using', 'guide']) for (const file of readdirSync(join(app, 'docs', folder)).filter((f) => f.endsWith('.md'))) {
     const text = readFileSync(join(app, 'docs', folder, file), 'utf8')
-    const right = linksToPages(text, pages)
+    const right = withPackage(linksToPages(text, pages), before.slug === 'modulyard' ? GUIDE_PACKAGE : before.package, javaPackage)
     if (right !== text) write(right, app, 'docs', folder, file)
   }
   write(runGuide(name, ports, empty), app, 'docs', 'RUN.md')
@@ -192,6 +192,10 @@ export function createApp({ name, target, modules, kit: kitName, country, packag
 }
 
 /** Its own name under the icon, and its own id, so two apps can be on one phone. */
+// The package in the tutorial. In the copy of an app it is the app's own, so its code can be copied as it is.
+const GUIDE_PACKAGE = 'com.example.wholesale'
+const withPackage = (text, from, to) => text.replaceAll(`/java/${from.replaceAll('.', '/')}/`, `/java/${to.replaceAll('.', '/')}/`).replaceAll(`package ${from}.`, `package ${to}.`).replaceAll(`import ${from}.`, `import ${to}.`)
+
 function nameThePhoneApp(app, before, name, id) {
   const android = join(app, 'mobile', 'android', 'app')
   change(join(app, 'mobile', 'lib', 'main.dart'), `const appName = '${before.replaceAll("'", "\\'")}'`, `const appName = '${name.replaceAll("'", "\\'")}'`)

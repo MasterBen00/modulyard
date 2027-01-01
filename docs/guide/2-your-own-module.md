@@ -2,7 +2,7 @@
 
 You will turn the plain "Repair job" from [the first page](1-start.md) into something a workshop can use: numbered jobs, rules, a button, a morning reminder and a panel beside the job. It takes about half an hour.
 
-All code on this page is built and tested with every Modulyard release, so you can copy it as it is.
+All code on this page is built and tested with every Modulyard release, so you can copy it as it is. Read this page in the `docs` folder of **your app**: there it already has the Java package of your app. Anywhere else, put your own package in place of `com.example.wholesale`.
 
 If you skipped the first page, make the module now:
 
@@ -35,12 +35,12 @@ ALTER TABLE workshop.repair_job ADD COLUMN number text NOT NULL DEFAULT 'New';
 
 ## 2. Add the rules
 
-In `backend/modules/workshop/src/main/java/com/example/repairs/workshop/internal/RepairJobType.java`:
+In `backend/modules/workshop/src/main/java/com/example/wholesale/workshop/internal/RepairJobType.java`:
 
 ```java
-package com.example.repairs.workshop.internal;
+package com.example.wholesale.workshop.internal;
 
-import com.example.repairs.workshop.Workshop;
+import com.example.wholesale.workshop.Workshop;
 import com.modulyard.platform.Company;
 import com.modulyard.platform.NumberSeries;
 import com.modulyard.platform.Numbers;
@@ -125,12 +125,12 @@ What each part gives you:
 
 Provide a `Daily` bean and it runs once a day for each company, early in the morning there.
 
-In `backend/modules/workshop/src/main/java/com/example/repairs/workshop/internal/PromisedToday.java`:
+In `backend/modules/workshop/src/main/java/com/example/wholesale/workshop/internal/PromisedToday.java`:
 
 ```java
-package com.example.repairs.workshop.internal;
+package com.example.wholesale.workshop.internal;
 
-import com.example.repairs.workshop.Workshop;
+import com.example.wholesale.workshop.Workshop;
 import com.modulyard.platform.Daily;
 import com.modulyard.platform.Notifications;
 import com.modulyard.platform.records.Records;

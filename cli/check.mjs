@@ -9,10 +9,10 @@ import { parseArgs } from 'node:util'
 import { createApp, createModule, createRecord, createConnector, kits } from './modulyard.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const guide = readFileSync(join(root, 'docs', 'guide', '2-your-own-module.md'), 'utf8').replaceAll('\r\n', '\n')
 
 /** What the tutorial tells people to type: its commands, then its files. */
 function followTutorial(app) {
+  const guide = readFileSync(join(app, 'docs', 'guide', '2-your-own-module.md'), 'utf8').replaceAll('\r\n', '\n')
   const options = (line) => parseArgs({ args: [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]), options: { title: { type: 'string' }, record: { type: 'string' }, fields: { type: 'string' } }, allowPositionals: true })
   const module = options(/^node cli\/modulyard\.mjs module (.+)$/m.exec(guide)[1])
   createModule({ name: module.positionals[0], ...module.values }, app)
