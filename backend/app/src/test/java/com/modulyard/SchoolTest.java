@@ -66,7 +66,7 @@ class SchoolTest extends IntegrationTest {
         assertThat(s.charged(ben)).as("10% for the second child is better than their own 5%").isEqualByComparingTo(BigDecimal.valueOf(90L * months + 30 + 50));
         assertThat(s.bill(ben).toString()).contains("brother or sister here");
         assertThat(s.owner.post("/api/school/fees", with()).ok().body().get("count").asInt()).isZero();
-        s.owner.post("/api/accounting/running/" + YEAR + "/" + ada + "/payments", with("amount", 80, "accountId", Fill.account(s.owner), "method", "CASH")).ok();
+        s.owner.post("/api/accounting/running/" + YEAR + "/" + ada + "/payments", with("amount", 80, "accountId", Books.account(s.owner), "method", "CASH")).ok();
         s.owner.post("/api/accounting/running/" + YEAR + "/" + ada + "/invoice", with()).ok();
         assertThat(s.owner.post("/api/records/" + YEAR + "/" + ada + "/archive").is(409).body().toString()).contains("fees or payments");
         var report = s.owner.get("/api/reports/school.fees").ok().body().get("result").get("rows");

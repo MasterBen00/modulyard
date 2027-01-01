@@ -157,7 +157,7 @@ class GymTest extends IntegrationTest {
         assertThat(g.owner.post("/api/gym/lockers/charge").ok().body().get("count").asInt()).isZero();
         assertThat(g.charged(ada)).isEqualByComparingTo("15");
         assertThat(g.enter(ada, null).get("warnings").toString()).contains("Still to pay");
-        g.owner.post("/api/accounting/running/" + MEMBER + "/" + ada + "/payments", with("amount", 15, "accountId", Fill.account(g.owner), "method", "CASH")).ok();
+        g.owner.post("/api/accounting/running/" + MEMBER + "/" + ada + "/payments", with("amount", 15, "accountId", Books.account(g.owner), "method", "CASH")).ok();
         g.owner.post("/api/accounting/running/" + MEMBER + "/" + ada + "/invoice", with()).ok();
         g.owner.post("/api/records/gym.locker/" + locker + "/archive").is(409);
         var map = g.owner.get("/api/gym/lockers").ok().body().get("lockers");

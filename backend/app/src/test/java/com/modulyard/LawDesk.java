@@ -15,7 +15,7 @@ class LawDesk {
 
     LawDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        Fill.account(owner);
+        Books.account(owner);
         client = client("Kite Studio", IntegrationTest.newEmail());
         settings(List.of());
     }

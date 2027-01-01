@@ -21,7 +21,7 @@ class BuildDesk {
 
     BuildDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        Fill.account(owner);
+        Books.account(owner);
         owner.put("/api/construction/settings", with("overhead", 10, "risk", 5, "profit", 5, "validDays", 30, "holdPercent", 5, "terms", "Pay each month")).ok();
         mason = Fill.add(owner, RESOURCE, with("name", "Mason", "kind", "LABOUR", "unit", "hour", "cost", 20));
         bricks = Fill.add(owner, RESOURCE, with("name", "Bricks", "kind", "MATERIAL", "unit", "piece", "cost", "0.5", "waste", 10));

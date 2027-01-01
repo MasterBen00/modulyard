@@ -21,7 +21,7 @@ class EventsDesk {
 
     EventsDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        bank = Fill.account(owner);
+        bank = Books.account(owner);
     }
 
     static LocalDate day(int ahead) { return LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }

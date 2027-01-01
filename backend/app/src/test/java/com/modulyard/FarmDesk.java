@@ -18,7 +18,7 @@ class FarmDesk {
 
     FarmDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        Fill.account(owner);
+        Books.account(owner);
         store = Fill.add(owner, "inventory.warehouse", with("name", "Barn store " + System.nanoTime()));
         supplier = Fill.add(owner, "contacts.contact", with("name", "Seed trader", "kind", "ORGANISATION", "supplier", true));
         unit = Fill.add(owner, "catalogue.unit", with("name", "Kilo " + System.nanoTime(), "symbol", "kg", "decimals", 2));
