@@ -104,7 +104,9 @@ class SslCommerz implements Connector {
         boolean waits = false, over = false;
         for (var one : found(call, number)) switch (String.valueOf(string(one, "status"))) {
             case "VALID", "VALIDATED" -> paid = one;
-            case "PENDING", "PROCESSING" -> waits = true;
+            case "PENDING" -> waits = true;
+            // They say this from the moment the page is made, also when the customer turned back. Only with a number of the bank is money on its way.
+            case "PROCESSING" -> waits = waits || string(one, "bank_tran_id") != null && !string(one, "bank_tran_id").isBlank();
             case "FAILED", "CANCELLED", "EXPIRED" -> over = true;
             // UNATTEMPTED: the page is open and nothing was chosen yet.
             default -> { }
@@ -182,7 +184,8 @@ class SslCommerz implements Connector {
         query.put("format", "json");
         var said = read(web.look(address(call) + "/validator/api/merchantTransIDvalidationAPI.php?" + encoded(query), Map.of("Accept", "application/json"), MOST), call);
         var allowed = String.valueOf(string(said, "APIConnect"));
-        if (List.of("INVALID_REQUEST", "INACTIVE").contains(allowed)) throw new KeyRefused("SSLCommerz does not accept this store. Check the store ID and the password, and whether they are for testing or live.");
+        // A wrong store or password is FAILED, an empty one INVALID_REQUEST.
+        if (List.of("FAILED", "INVALID_REQUEST", "INACTIVE").contains(allowed)) throw new KeyRefused("SSLCommerz does not accept this store. Check the store ID and the password, and whether they are for testing or live.");
         if (!allowed.equals("DONE")) throw new IOException("SSLCommerz is not ready");
         return said;
     }

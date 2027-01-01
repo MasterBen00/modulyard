@@ -141,6 +141,6 @@ Connect a payment service under Settings, Connections. From then on these pages 
 
 **Given back at Stripe instead?** The payment then waits under **Needs a look**, so you can book it here too. It is better to give money back here, then both sides agree by themselves.
 
-**What was tried.** Stripe was tried with a real test space: a paid invoice, a refused card, a customer who turns back or closes the page, one who pays in another currency, a store order, a saved card for a subscription, and money given back in part and in full. Its payouts, fees and disputes, and all of SSLCommerz, are tested with a stand-in that answers like the services. No real money was moved. Try your own test keys and one small real payment before you open.
+**What was tried.** Stripe was tried with a real test space: a paid invoice, a refused card, a customer who turns back or closes the page, one who pays in another currency, a store order, a saved card for a subscription, and money given back in part and in full. SSLCommerz was tried with its sandbox and a card: a paid invoice with its fee, a failed and a risky payment, a customer who cancels, turns back or closes the page, a message from them, a store order, and money given back in part and in full. Payouts, fees and disputes of Stripe, and bKash, Nagad and Rocket, were not tried. No real money was moved. Try your own test keys and one small real payment before you open.
 
 **Limits.** One payment service at a time. Payments are in the currency of the company.
