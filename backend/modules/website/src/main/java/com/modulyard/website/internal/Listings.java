@@ -76,7 +76,7 @@ class Listings implements Daily {
 
     private boolean large() { return db.fetchSingle("SELECT count(*)::int FROM (SELECT 1 FROM website.product WHERE online LIMIT ?) p", WHILE_LOOKING + 1).get(0, Integer.class) > WHILE_LOOKING; }
 
-    @Scheduled(fixedDelayString = "${modulyard.jobs.delay:1s}")
+    @Scheduled(initialDelayString = "${modulyard.jobs.delay:1s}", fixedDelayString = "${modulyard.jobs.delay:1s}")
     public void keepUp() {
         var waiting = transaction.execute(s -> {
             db.execute("SELECT set_config('modulyard.worker', 'on', true)");

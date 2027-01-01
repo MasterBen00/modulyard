@@ -52,10 +52,20 @@ class SslCommerzTest extends ConnectorKit {
         assertThat(ask("look", Map.of("id", "M1"), "a")).containsKey("warning");
         answersAt(LOOK, found("PENDING", ""));
         assertThat(ask("look", Map.of("id", "M1"), "a")).containsEntry("state", "PENDING");
+        // Their sandbox says this for a page that was only opened. The customer may turn back and press the button again.
+        answersAt(LOOK, "{\"APIConnect\":\"DONE\",\"no_of_trans_found\":1,\"element\":[{\"status\":\"PROCESSING\",\"val_id\":\"\",\"amount\":\"1250.50\",\"store_amount\":\"0.00\",\"currency_type\":\"BDT\",\"bank_tran_id\":null,\"risk_level\":\"0\"}]}");
+        assertThat(ask("look", Map.of("id", "M1"), "a")).containsEntry("state", "OPEN");
+        answersAt(LOOK, "{\"APIConnect\":\"DONE\",\"element\":[{\"status\":\"PROCESSING\",\"bank_tran_id\":\"B77\"}]}");
+        assertThat(ask("look", Map.of("id", "M1"), "a")).containsEntry("state", "PENDING");
+        // What it says for a number that it does not know.
+        answersAt(LOOK, "{\"APIConnect\":\"DONE\",\"no_of_trans_found\":0,\"element\":[{\"tran_id\":\"M1\",\"status\":\"INVALID\"}]}");
+        assertThat(ask("look", Map.of("id", "M1"), "a")).containsEntry("state", "OPEN");
         answersAt(LOOK, found("CANCELLED", ""));
         assertThat(ask("look", Map.of("id", "M1"), "a")).containsEntry("state", "ENDED");
-        answersAt(LOOK, "{\"APIConnect\":\"INVALID_REQUEST\"}");
-        assertThatThrownBy(() -> ask("look", Map.of("id", "M1"), "a")).isInstanceOf(Connector.KeyRefused.class);
+        for (var no : java.util.List.of("FAILED", "INVALID_REQUEST", "INACTIVE")) {
+            answersAt(LOOK, "{\"APIConnect\":\"" + no + "\",\"no_of_trans_found\":0,\"element\":[]}");
+            assertThatThrownBy(() -> ask("look", Map.of("id", "M1"), "a")).as(no).isInstanceOf(Connector.KeyRefused.class).hasMessageContaining("store ID and the password");
+        }
     }
 
     @Test

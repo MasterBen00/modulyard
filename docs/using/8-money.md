@@ -66,7 +66,7 @@ It shows a secret that starts with `whsec_`. Enter that one in the connection in
 
 **Customers may pay in their own currency.** Stripe can offer that on its page. Your invoice, your books and a refund stay in the currency of your company.
 
-**With SSLCommerz, in Bangladesh.** Make a sandbox store at [developer.sslcommerz.com](https://developer.sslcommerz.com). Enter its store ID and password as a connection. In their panel, enter the address for messages as the IPN address. For real payments use your live store ID and password, and tick **These are live keys**.
+**With SSLCommerz, in Bangladesh.** Make a sandbox store at [developer.sslcommerz.com](https://developer.sslcommerz.com). Enter its store ID and password as a connection. In their panel, enter the address for messages as the IPN address. Pay an invoice to yourself with the test card `4111 1111 1111 1111`, a later date and `111`. Their page then asks for a code: type any, and choose **Success** or **Failed**. On your own computer their messages do not arrive, but the app asks them when the customer comes back. For real payments use your live store ID and password, and tick **These are live keys**.
 
 Under **Accounting settings**, choose the bank account your payouts arrive in. [What is booked, and what to do when something does not fit](../modules/02-accounting.md#getting-paid-online).
 
