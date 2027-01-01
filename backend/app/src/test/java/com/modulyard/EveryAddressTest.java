@@ -87,6 +87,23 @@ class EveryAddressTest extends IntegrationTest {
         assertThat(refused).isGreaterThan(1300);
     }
 
+    /** The owner may do everything, but these records are not there, and the values make little sense. The answer has to say so. */
+    @Test
+    void whatIsNotThereIsNoErrorOfTheServer() {
+        var owner = signUp("Nothing there");
+        var broken = new ArrayList<String>();
+        for (var a : addresses()) {
+            // Signing out would end the work here.
+            if (OPEN.stream().anyMatch(a.path()::startsWith) || a.path().equals("/api/chat/live")) continue;
+            Object body = null;
+            for (var p : a.handler().getMethodParameters()) if (p.hasParameterAnnotation(RequestBody.class)) body = sample(p.getGenericParameterType(), null, 0);
+            var answer = owner.send(a.method(), filled(a), body);
+            // 503: a service that the tests leave out.
+            if (answer.status() >= 500 && answer.status() != 503) broken.add(a + " breaks with " + answer.status());
+        }
+        assertThat(broken).isEmpty();
+    }
+
     @Test
     void openAddressesDoNotBreakOnWrongKeys() {
         var visitor = new Browser();

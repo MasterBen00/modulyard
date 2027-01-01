@@ -100,7 +100,7 @@ async function forget(c: Copy) {
   await attempt(() => remove(`/api/manufacturing/schedule/copies/${c.id}`), 'Copy deleted')
   await client.invalidateQueries({ queryKey: ['list', 'schedule-copies'] })
 }
-const tone = (s: number) => (s > 0.95 ? 'bg-brand text-white' : s > 0.5 ? 'bg-brand/50' : s > 0 ? 'bg-brand/20' : 'bg-raised')
+const tone = (s: number) => (s > 0.95 ? 'bg-brand text-white dark:text-black' : s > 0.5 ? 'bg-brand/50' : s > 0 ? 'bg-brand/20' : 'bg-raised')
 const savingOrder = ref<string | null>(null)
 async function applyStart(row: Row) {
   savingOrder.value = row.id

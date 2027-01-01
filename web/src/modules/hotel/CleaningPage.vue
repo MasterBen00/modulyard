@@ -72,12 +72,12 @@ async function share() {
       <p>{{ WHY[t.why] }}<template v-if="t.why === 'STAY' && t.leaves">, {{ many(t.people, 'person', 'people') }} until {{ formatDate(t.leaves) }}</template><span v-if="t.arriving && t.why !== 'ARRIVAL'" class="font-medium">, and a new guest arrives</span><span v-if="t.arriving && t.comesAt" class="font-medium"> at {{ t.comesAt }}</span></p>
       <p v-if="t.doNotDisturb" class="flex items-center gap-1.5 text-warning"><UIcon name="i-lucide-bell-off" class="size-4 shrink-0" />Do not disturb</p>
       <p v-if="t.note" class="break-words">{{ t.note }}</p>
-      <button type="button" class="link self-start text-xs" :aria-label="`Person and note for room ${t.name}`" @click="edit(t)">{{ t.person ?? 'Nobody yet' }}</button>
+      <button type="button" class="link self-start text-xs" :aria-label="`${t.person ?? 'Nobody yet'}, person and note for room ${t.name}`" @click="edit(t)">{{ t.person ?? 'Nobody yet' }}</button>
       <div class="mt-auto flex flex-wrap gap-2 pt-1">
         <UButton v-if="t.state === 'OPEN' || t.state === 'NOT_NOW'" size="lg" class="flex-1 justify-center" :aria-label="`Start room ${t.name}`" @click="step(t, 'STARTED')">Start</UButton>
         <UButton v-if="t.state === 'STARTED'" size="lg" class="flex-1 justify-center" :aria-label="`Room ${t.name} is clean`" @click="step(t, 'DONE')">Clean</UButton>
         <UButton v-if="t.state === 'DONE'" size="lg" color="neutral" variant="outline" class="flex-1 justify-center" :aria-label="`Room ${t.name} is checked`" @click="step(t, 'CHECKED')">Checked</UButton>
-        <UButton v-if="t.state === 'OPEN'" size="lg" color="neutral" variant="outline" :aria-label="`Room ${t.name} is not possible now`" @click="step(t, 'NOT_NOW')">Not now</UButton>
+        <UButton v-if="t.state === 'OPEN'" size="lg" color="neutral" variant="outline" :aria-label="`Not now, room ${t.name}`" @click="step(t, 'NOT_NOW')">Not now</UButton>
         <UButton v-if="!open(t)" size="lg" color="neutral" variant="ghost" :aria-label="`Clean room ${t.name} again`" @click="step(t, 'OPEN')">Again</UButton>
         <UButton v-if="can('hotel.found.create')" size="lg" color="neutral" variant="ghost" icon="i-lucide-umbrella" :aria-label="`Something was left in room ${t.name}`" :to="newWith('hotel.found', { roomId: t.room }, { roomId: t.name })" />
         <UButton v-if="can('hotel.request.create')" size="lg" color="neutral" variant="ghost" icon="i-lucide-wrench" :aria-label="`Something is broken in room ${t.name}`" :to="newWith('hotel.request', { roomId: t.room, kind: 'REPAIR' }, { roomId: t.name })" />

@@ -160,7 +160,7 @@ test('a day of a driver, half of it without a connection', async ({ page, browse
   await noSidewaysScroll(page)
 
   await page.goto(`/delivery/cash?driver=${driver.id}`)
-  await page.getByRole('button', { name: `Take cash from ${driver.name}` }).click()
+  await page.getByRole('button', { name: `Take the cash from ${driver.name}` }).click()
   await page.getByRole('dialog').getByLabel('Amount received (required)').fill('125')
   await page.getByRole('dialog').getByRole('button', { name: 'I have received it' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)

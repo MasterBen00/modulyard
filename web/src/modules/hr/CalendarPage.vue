@@ -43,7 +43,7 @@ const { shown, left, more } = useFirst(() => data.value?.people, 50, department)
   <p v-if="error" role="alert" class="panel p-5 text-bad">{{ error.message }}</p>
   <USkeleton v-else-if="!data" class="h-72 rounded-xl" aria-label="Loading" />
   <template v-else>
-    <div class="panel hidden overflow-x-auto md:block">
+    <div class="panel hidden overflow-x-auto md:block" tabindex="0" role="region" aria-label="Who is away">
       <table class="w-full border-collapse text-xs">
         <thead>
           <tr class="border-b border-line bg-raised/50 text-quiet">

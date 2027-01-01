@@ -46,7 +46,7 @@ const old = (since: string | null) => !!since && Date.now() - Date.parse(since) 
           <div class="flex items-start justify-between gap-3"><button type="button" class="min-w-0 text-left font-semibold hover:underline" :aria-pressed="who === p.driver" @click="router.replace({ query: { driver: p.driver } })">{{ p.name }}</button><span class="text-right"><span class="block text-lg font-semibold tabular-nums">{{ formatMoney(p.held) }}</span><span class="text-xs text-quiet">still has</span></span></div>
           <p class="mt-1 text-quiet tabular-nums">Collected {{ formatMoney(p.collected) }}, handed over {{ formatMoney(p.handedOver) }}</p>
           <p v-if="p.since" :class="old(p.since) ? 'text-warning' : 'text-quiet'">Oldest from {{ formatMoment(p.since) }}</p>
-          <UButton v-if="Number(p.held)" class="mt-3" size="sm" icon="i-lucide-hand-coins" :aria-label="`Take cash from ${p.name}`" @click="take(p)">Take the cash</UButton>
+          <UButton v-if="Number(p.held)" class="mt-3" size="sm" icon="i-lucide-hand-coins" :aria-label="`Take the cash from ${p.name}`" @click="take(p)">Take the cash</UButton>
         </li>
       </ul>
     </section>

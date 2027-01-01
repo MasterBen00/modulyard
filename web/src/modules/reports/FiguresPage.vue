@@ -46,7 +46,7 @@ const save = (figure: string, month: string) => {
   <section v-for="g in groups" :key="g.title" class="mb-8" :aria-label="g.title">
     <h2 class="mb-3 flex items-center gap-2 font-semibold"><UIcon :name="g.icon" class="size-4 text-quiet" />{{ g.title }}</h2>
     <div class="panel overflow-x-auto"><table class="table stack">
-      <thead><tr><th scope="col" class="min-w-72">Figure</th><th v-for="m in months" :key="m.day" scope="col" class="text-right">{{ m.title }}</th></tr></thead>
+      <thead class="max-sm:hidden!"><tr><th scope="col" class="min-w-72">Figure</th><th v-for="m in months" :key="m.day" scope="col" class="text-right">{{ m.title }}</th></tr></thead>
       <tbody><tr v-for="f in g.figures" :id="f.key" :key="f.key" class="scroll-mt-20 align-top target:bg-brand/6">
         <td><span class="font-medium">{{ f.title }}</span><span class="mt-0.5 block max-w-prose text-quiet">{{ f.about }}</span></td>
         <td v-for="m in months" :key="m.day" class="sm:px-1!" :data-label="m.title"><input v-if="can('reports.targets.edit')" v-model="typed[`${f.key} ${m.day}`]" class="input w-28 text-right tabular-nums max-sm:w-20" inputmode="decimal" :aria-label="`Target for ${f.title}, ${m.title}`" @change="save(f.key, m.day)" /><span v-else class="block text-right tabular-nums">{{ typed[`${f.key} ${m.day}`] ?? '' }}</span></td>

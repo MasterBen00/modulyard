@@ -15,7 +15,7 @@ function press(seat: string) {
   // One more than wanted takes the place of the first.
   else chosen.value = [...chosen.value, seat].slice(-(props.most ?? 1))
 }
-const look = (seat: string) => chosen.value.includes(seat) ? 'bg-brand text-white border-brand' : taken.value.has(seat) ? 'bg-line border-line text-quiet' : 'border-quiet/60 hover:border-brand'
+const look = (seat: string) => chosen.value.includes(seat) ? 'bg-brand text-white dark:text-black border-brand' : taken.value.has(seat) ? 'bg-line border-line text-quiet' : 'border-quiet/60 hover:border-brand'
 </script>
 
 <template>

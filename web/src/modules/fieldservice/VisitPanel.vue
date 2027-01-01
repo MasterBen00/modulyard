@@ -62,7 +62,7 @@ const outcome = computed(() => OUTCOMES.find(([k]) => k === v.value.outcome)?.[1
         <UButton v-if="a.canPlan && ['ASKED', 'PLANNED', 'ON_WAY'].includes(state)" size="sm" color="neutral" variant="ghost" @click="show('cancel')">Cancel the visit</UButton>
       </div>
       <p v-if="state === 'DONE'" class="text-quiet">{{ time(Number(v.worked ?? 0)) }} of work{{ v.signedBy ? `, signed by ${v.signedBy}` : '' }}{{ v.warrantyUntil ? `, warranty until ${formatDate(v.warrantyUntil as string)}` : '' }}</p>
-      <p v-if="v.stars" class="flex items-center gap-1" :aria-label="`${v.stars} of 5 stars`"><UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-4" :class="i <= Number(v.stars) ? 'text-warning' : 'text-line'" /></p>
+      <p v-if="v.stars" class="flex items-center gap-1" role="img" :aria-label="`${v.stars} of 5 stars`"><UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-4" :class="i <= Number(v.stars) ? 'text-warning' : 'text-line'" /></p>
     </section>
 
     <section v-if="a.access || a.equipment" class="panel space-y-2 p-4 text-sm" aria-label="Good to know"><h2 class="font-semibold">Good to know</h2><p v-if="a.access" class="flex items-start gap-1.5 whitespace-pre-line"><UIcon name="i-lucide-key-round" class="mt-0.5 size-4 shrink-0 text-quiet" />{{ a.access }}</p><p v-if="a.equipment">{{ a.equipment }}<span class="block text-quiet">{{ [a.equipmentSpot, a.equipmentSerial].filter(Boolean).join(', ') }}</span></p></section>

@@ -7,6 +7,8 @@ import { formatDate, formatMoney, formatNumber, today } from '../../core/format'
 import { newWith } from '../../core/records/types'
 import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 import { attempt } from '../../core/ui/toast'
 import AssignDialog from './AssignDialog.vue'
 import DayPlanDialog from './DayPlanDialog.vue'
@@ -33,6 +35,7 @@ const search = ref('')
 const area = ref('')
 const listed = computed(() => (data.value?.waiting ?? []).filter((w) => (!area.value || w.area === area.value) && `${w.recipient} ${w.address} ${w.number}`.toLowerCase().includes(search.value.trim().toLowerCase())))
 const ticked = ref<string[]>([])
+const { shown: jobsShown, left: jobsLeft, more: moreJobs } = useFirst(listed, 100, () => [area.value, search.value])
 const chosen = computed(() => (data.value?.waiting ?? []).filter((w) => ticked.value.includes(w.id)))
 const areas = computed(() => [...new Map((data.value?.waiting ?? []).flatMap((w) => (w.area ? [[w.area, w.areaName!] as const] : []))).entries()])
 const full = computed(() => (data.value?.areas ?? []).filter((a) => a.capacity !== null && a.jobs > a.capacity))
@@ -95,7 +98,7 @@ async function act(id: string, action: string, done: string) {
         </div>
         <p v-if="!listed.length" class="p-6 text-center text-sm text-quiet">{{ data.waiting.length ? 'Nothing found.' : 'Everything has a driver.' }}</p>
         <ul class="max-h-[70vh] divide-y divide-line overflow-y-auto">
-          <li v-for="w in listed" :key="w.id" class="flex gap-3 p-3 text-sm" :class="[!past && 'xl:cursor-grab', dragged?.job === w.id && 'opacity-50']" :draggable="!past" @dragstart="drag(w.id, $event)" @dragend="dragged = null">
+          <li v-for="w in jobsShown" :key="w.id" class="flex gap-3 p-3 text-sm" :class="[!past && 'xl:cursor-grab', dragged?.job === w.id && 'opacity-50']" :draggable="!past" @dragstart="drag(w.id, $event)" @dragend="dragged = null">
             <input v-if="!past" v-model="ticked" type="checkbox" class="mt-0.5" :value="w.id" :aria-label="`Choose ${w.recipient}`" />
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2"><RouterLink :to="`/r/delivery.job/${w.id}`" class="min-w-0 truncate font-medium hover:underline">{{ w.recipient }}</RouterLink><span class="shrink-0 text-xs text-quiet">{{ w.number }}</span></div>
@@ -114,6 +117,7 @@ async function act(id: string, action: string, done: string) {
             </div>
           </li>
         </ul>
+        <ShowMore :left="jobsLeft" @more="moreJobs" />
       </section>
       <div class="min-w-0 space-y-4">
         <RouteMap :class="tab !== 'map' && 'max-xl:hidden'" :depot="data.depot" :routes="data.routes" :waiting="data.waiting" :here="data.here" @job="openJob" />

@@ -84,7 +84,7 @@ const here = computed(() => talk.value?.here ?? data.value?.here ?? false)
       <template v-else>
         <div ref="list" class="flex-1 space-y-3 overflow-y-auto p-4" role="log" aria-label="Messages">
           <div v-for="(m, i) in talk?.messages" :key="i" class="flex flex-col" :class="m.customer ? 'items-end' : 'items-start'">
-            <p class="max-w-[85%] rounded-2xl px-3.5 py-2 break-words whitespace-pre-wrap" :class="m.customer ? 'bg-brand text-white' : 'bg-raised'">{{ m.text }}</p>
+            <p class="max-w-[85%] rounded-2xl px-3.5 py-2 break-words whitespace-pre-wrap" :class="m.customer ? 'bg-brand text-white dark:text-black' : 'bg-raised'">{{ m.text }}</p>
             <p class="mt-0.5 px-1 text-xs text-quiet">{{ m.customer ? '' : m.automatic ? `${data.company}, ` : `${m.name?.split(' ')[0] ?? data.company}, ` }}{{ time(m.at) }}</p>
           </div>
           <p v-if="talk?.typing" role="status" class="text-quiet">{{ talk.typing }} is typing…</p>

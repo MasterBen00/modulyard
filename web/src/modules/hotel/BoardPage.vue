@@ -7,6 +7,8 @@ import { formatDate, today } from '../../core/format'
 import { newWith } from '../../core/records/types'
 import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import ShowMore from '../../core/ui/ShowMore.vue'
+import { useFirst } from '../../core/ui/first'
 import { attempt, toast } from '../../core/ui/toast'
 import ArriveDialog from './ArriveDialog.vue'
 import OfferDialog from './OfferDialog.vue'
@@ -24,18 +26,20 @@ function show(more: Record<string, string | undefined>) { void router.replace({ 
 const heads = computed(() => (data.value ? Array.from({ length: data.value.days }, (_, i) => plus(data.value!.from, i)) : []))
 const word = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`))
 const weekend = (day: string) => [0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())
-const kinds = computed(() => {
-  const d = data.value
-  if (!d) return []
-  return d.left.map((k) => ({ ...k, rooms: d.rooms.filter((r) => r.type === k.type), waiting: lanes(d.stays.filter((s) => !s.room && s.type === k.type)) }))
-})
+// A big hotel has thousands of rooms, so each room finds its stays at once, and the last rooms come when somebody asks.
+const { shown: rooms, left: roomsLeft, more: moreRooms } = useFirst(() => data.value?.rooms, 200)
+const byType = computed(() => Map.groupBy(rooms.value, (r) => r.type))
+const openByType = computed(() => Map.groupBy(data.value?.stays.filter((s) => !s.room) ?? [], (s) => s.type))
+const staysOf = computed(() => Map.groupBy(data.value?.stays.filter((s) => s.room) ?? [], (s) => s.room))
+const blocksOf = computed(() => Map.groupBy(data.value?.blocks ?? [], (b) => b.room))
+const kinds = computed(() => (data.value?.left ?? []).map((k) => ({ ...k, rooms: byType.value.get(k.type) ?? [], waiting: lanes(openByType.value.get(k.type) ?? []) })).filter((k) => !roomsLeft.value || k.rooms.length || k.waiting.length))
 const waiting = computed(() => data.value?.stays.filter((s) => !s.room && s.state === 'BOOKED').length ?? 0)
 const spot = (arrival: string, departure: string) => { const p = data.value && place(data.value.from, data.value.days, arrival, departure); return p ? { style: { left: `${p.left}%`, width: `calc(${p.width}% - 2px)` }, cut: [p.before && 'rounded-l-none', p.after && 'rounded-r-none'] } : null }
 const looks: Record<string, string> = { OFFER: 'border-dashed border-warning bg-warning/10', BOOKED: 'border-brand bg-brand/15', IN_HOUSE: 'border-success bg-success/15', OUT: 'border-line bg-quiet/10 text-quiet' }
 const says = (s: Bar) => `${s.guest}, ${many(s.people, 'person', 'people')}, ${formatDate(s.arrival)} to ${formatDate(s.departure)}, ${STATES[s.state]}`
 const adding = ref<{ arrival: string; type: string; room?: string; roomName?: string } | null>(null)
 const moving = ref<Bar | null>(null)
-function free(room: Room, day: string) { return !data.value?.stays.some((s) => s.room === room.id && s.arrival <= day && s.departure > day) && !data.value?.blocks.some((b) => b.room === room.id && b.firstDay <= day && b.lastDay >= day) }
+function free(room: Room, day: string) { return !staysOf.value.get(room.id)?.some((s) => s.arrival <= day && s.departure > day) && !blocksOf.value.get(room.id)?.some((b) => b.firstDay <= day && b.lastDay >= day) }
 async function assign() {
   let n = 0
   if (await attempt(async () => { n = (await post<{ count: number }>('/api/hotel/assign', { from: from.value, to: plus(from.value, days.value - 1) })).count })) { toast(n ? `${many(n, 'reservation')} got a room` : 'Nobody could get a room'); await refresh() }
@@ -70,12 +74,13 @@ async function moved() { moving.value = null; toast('Moved'); await refresh() }
           <div class="sticky left-0 z-20 flex w-32 shrink-0 items-center justify-between gap-2 border-r border-line bg-panel px-3" :title="r.note ?? undefined"><RouterLink :to="`/r/hotel.room/${r.id}`" class="truncate font-medium hover:underline">{{ r.name }}</RouterLink><span class="size-2 shrink-0 rounded-full" :class="r.clean === 'DIRTY' ? 'bg-warning' : 'bg-success'" role="img" :aria-label="CLEAN[r.clean]" :title="CLEAN[r.clean]" /></div>
           <div class="relative h-10 flex-1">
             <div class="absolute inset-0 flex"><template v-for="h in heads" :key="h"><button v-if="data.canAdd && h >= data.today && free(r, h)" type="button" class="group min-w-0 flex-1 cursor-pointer border-l border-line first:border-l-0 hover:bg-brand/10" :class="weekend(h) && 'bg-quiet/5'" :aria-label="`Sell room ${r.name} from ${formatDate(h)}`" @click="adding = { arrival: h, type: r.type, room: r.id, roomName: r.name }" /><div v-else class="min-w-0 flex-1 border-l border-line first:border-l-0" :class="weekend(h) && 'bg-quiet/5'" /></template></div>
-            <template v-for="s in data.stays.filter((s) => s.room === r.id)" :key="s.id"><RouterLink v-if="spot(s.arrival, s.departure)" :to="`/r/hotel.reservation/${s.id}`" class="absolute top-1 z-10 flex h-8 items-center gap-1 truncate rounded-md border px-2 text-xs hover:brightness-95" :class="[looks[s.state], spot(s.arrival, s.departure)!.cut]" :style="spot(s.arrival, s.departure)!.style" :title="says(s)" :aria-label="says(s)"><UIcon v-if="s.group" name="i-lucide-users" class="size-3 shrink-0" /><span class="truncate">{{ s.guest }}</span></RouterLink></template>
-            <template v-for="b in data.blocks.filter((b) => b.room === r.id)" :key="b.id"><RouterLink v-if="spot(b.firstDay, plus(b.lastDay, 1))" :to="`/r/hotel.block/${b.id}`" class="absolute top-1 z-10 flex h-8 items-center gap-1 truncate rounded-md border border-line bg-quiet/20 px-2 text-xs text-ink" :class="spot(b.firstDay, plus(b.lastDay, 1))!.cut" :style="spot(b.firstDay, plus(b.lastDay, 1))!.style" :title="b.name" :aria-label="`${b.name}, ${formatDate(b.firstDay)} to ${formatDate(b.lastDay)}`"><UIcon :name="b.reason === 'CALENDAR' ? 'i-lucide-calendar-sync' : 'i-lucide-construction'" class="size-3 shrink-0" /><span class="truncate">{{ b.name }}</span></RouterLink></template>
+            <template v-for="s in staysOf.get(r.id)" :key="s.id"><RouterLink v-if="spot(s.arrival, s.departure)" :to="`/r/hotel.reservation/${s.id}`" class="absolute top-1 z-10 flex h-8 items-center gap-1 truncate rounded-md border px-2 text-xs hover:brightness-95" :class="[looks[s.state], spot(s.arrival, s.departure)!.cut]" :style="spot(s.arrival, s.departure)!.style" :title="says(s)" :aria-label="says(s)"><UIcon v-if="s.group" name="i-lucide-users" class="size-3 shrink-0" /><span class="truncate">{{ s.guest }}</span></RouterLink></template>
+            <template v-for="b in blocksOf.get(r.id)" :key="b.id"><RouterLink v-if="spot(b.firstDay, plus(b.lastDay, 1))" :to="`/r/hotel.block/${b.id}`" class="absolute top-1 z-10 flex h-8 items-center gap-1 truncate rounded-md border border-line bg-quiet/20 px-2 text-xs text-ink" :class="spot(b.firstDay, plus(b.lastDay, 1))!.cut" :style="spot(b.firstDay, plus(b.lastDay, 1))!.style" :title="b.name" :aria-label="`${b.name}, ${formatDate(b.firstDay)} to ${formatDate(b.lastDay)}`"><UIcon :name="b.reason === 'CALENDAR' ? 'i-lucide-calendar-sync' : 'i-lucide-construction'" class="size-3 shrink-0" /><span class="truncate">{{ b.name }}</span></RouterLink></template>
           </div>
         </div>
       </template>
     </div>
+    <ShowMore :left="roomsLeft" @more="moreRooms" />
   </section>
   <ul v-if="data?.rooms.length" class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-quiet" aria-label="What the colours mean"><li v-for="(look, state) in looks" :key="state" class="flex items-center gap-1.5"><span class="h-3 w-5 rounded border" :class="look" />{{ STATES[state] }}</li></ul>
   <OfferDialog v-if="adding" v-bind="adding" @close="adding = null" />

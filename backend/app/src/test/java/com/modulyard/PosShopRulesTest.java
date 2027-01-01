@@ -25,6 +25,9 @@ class PosShopRulesTest extends IntegrationTest {
         assertThat(price(owner, tea, null, 1)).isEqualTo(9);
         assertThat(price(owner, tea, p.till, 1)).as("a till without rules").isEqualTo(9);
         assertThat(breaks(owner, tea, p.till)).containsExactly("0=10", "1=9");
+        var basket = owner.post("/api/pos/prices", Map.of("lines", List.of(Map.of("itemId", java.util.UUID.randomUUID(), "quantity", 1), Map.of("itemId", tea, "quantity", 1)))).ok().body();
+        assertThat(basket.get(0).isNull()).as("an item that is gone has no price").isTrue();
+        assertThat(basket.get(1).asDouble()).as("and does not spoil the others").isEqualTo(9);
 
         var till = owner.get("/api/records/pos.till/" + p.till).ok().body().get("record");
         assertThat(till.get("values").get("pricesAt").isNull()).isFalse();

@@ -32,7 +32,8 @@ public class ItemLookup {
         this.db = db;
     }
 
-    @Transactional(readOnly = true)
+    // An item or a unit that is gone is a normal answer, so the caller may go on with the others.
+    @Transactional(readOnly = true, noRollbackFor = Problem.class)
     public Info get(UUID id) {
         var item = db.resultQuery("SELECT id, name, code, kind, state, unit_id, category_id, tax_group_id, sales_price, cost, variant_of_id FROM catalogue.item WHERE id = ?::uuid", id)
                 .fetchOne(r -> new Info(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(5, UUID.class),
@@ -52,7 +53,7 @@ public class ItemLookup {
     }
 
     /** @param unit the item's own unit, one of its packs, or null for its own unit */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, noRollbackFor = Problem.class)
     public Pack pack(Info item, UUID unit) {
         if (unit == null || unit.equals(item.unit())) return new Pack(item.id(), item.unit(), BigDecimal.ONE, null);
         var pack = db.resultQuery("SELECT quantity, price FROM catalogue.item_pack WHERE parent_id = ?::uuid AND unit_id = ?::uuid", item.id(), unit)

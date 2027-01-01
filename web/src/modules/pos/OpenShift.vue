@@ -18,13 +18,13 @@ const missing = computed(() => [!start.value!.booksReady && 'Accounting is not s
   <div class="grid flex-1 place-items-center p-4">
     <div class="panel w-full max-w-md p-5 sm:p-6">
       <template v-if="phase === 'empty'">
-        <h1 class="text-lg font-semibold">The till is not ready yet</h1>
+        <h2 class="text-lg font-semibold">The till is not ready yet</h2>
         <p class="mt-2 text-sm text-quiet">Before you can sell: {{ missing.join(', ') }}.</p>
         <UButton v-if="can('pos.settings.manage')" class="mt-4" to="/pos/settings">Open till settings</UButton>
         <p v-else class="mt-2 text-sm text-quiet">Ask somebody who may change the till settings.</p>
       </template>
       <template v-else>
-        <h1 class="mb-4 text-lg font-semibold">Open the till</h1>
+        <h2 class="mb-4 text-lg font-semibold">Open the till</h2>
         <p v-if="!online" role="alert" class="mb-4 text-sm text-bad">Opening a shift needs a connection.</p>
         <PinForm button="Open" :disabled="!online || !!till?.shift || amount === null" :work="(who, pin) => openShift(chosen, who, pin, amount!)">
           <template #default="{ fields }">

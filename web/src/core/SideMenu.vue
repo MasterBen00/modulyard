@@ -81,7 +81,7 @@ const person = computed<DropdownMenuItem[][]>(() => [
   <div class="flex h-full flex-col">
     <div class="flex h-14 shrink-0 items-center border-b border-line px-2">
       <UDropdownMenu :items="companies" :content="{ align: 'start' }" :ui="{ content: 'w-60' }">
-        <button type="button" class="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-raised" :aria-label="`Company: ${me?.company?.name ?? 'none'}`">
+        <button type="button" class="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-raised" :aria-label="`${me?.company?.name ?? 'Choose a company'}, company`">
           <img v-if="me?.company?.hasLogo" :src="`/api/company/logo?v=${me.company.version}`" alt="" class="size-7 shrink-0 rounded-md object-contain" />
           <span v-else aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md text-sm font-semibold text-white" :style="{ background: me?.company?.brandColor ?? '#0b6cff' }">{{ (me?.company?.name ?? 'M').charAt(0).toUpperCase() }}</span>
           <template v-if="!small"><span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ me?.company?.name ?? 'Choose a company' }}</span><UIcon name="i-lucide-chevrons-up-down" class="size-4 shrink-0 text-quiet" /></template>
