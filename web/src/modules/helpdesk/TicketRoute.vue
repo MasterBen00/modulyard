@@ -6,6 +6,7 @@ import NotFound from '../../core/NotFound.vue'
 import RecordPage from '../../core/records/RecordPage.vue'
 import { typesQuery } from '../../core/records/types'
 import TicketPage from './TicketPage.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 
 const route = useRoute()
 const { data, error } = useQuery(typesQuery)
@@ -15,7 +16,7 @@ const short = computed(() => type.value && { ...type.value, fields: type.value.f
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error" :text="error.message" />
   <p v-else-if="!data" class="text-quiet">Loading…</p>
   <NotFound v-else-if="!type || !short" />
   <RecordPage v-else-if="route.params.id === 'new'" :id="null" :type="short" />

@@ -29,5 +29,12 @@ describe('the map', () => {
     expect(found.some((t) => t.x === 769 && t.y === 442)).toBe(true)
     expect(tiles({ lat: 0, lng: 179, zoom: 2 }, 800, 500).every((t) => t.x >= 0 && t.x < 4 && t.y >= 0 && t.y < 4)).toBe(true)
   })
-  it('has a scale that fits', () => expect(scale({ ...dhaka, zoom: 12 }, 800).width).toBeLessThanOrEqual(200))
+  it('has a scale that fits', () => {
+    expect(scale({ ...dhaka, zoom: 12 }, 800).width).toBeLessThanOrEqual(200)
+    // The closest look on a phone.
+    const close = scale({ lat: 0, lng: 0, zoom: 18 }, 320)
+    expect(close.width).toBeLessThanOrEqual(80)
+    expect(close.width).toBeGreaterThan(20)
+    expect(close.km).toBeGreaterThan(0)
+  })
 })

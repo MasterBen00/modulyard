@@ -63,8 +63,10 @@ test('every kit names modules that exist, and leaves its roles and shortcuts in 
     resolveModules(kit.modules, needs())
     const { app, chosen } = createApp({ name: `Kit ${key}`, target: join(temp, `kit-${key}`), kit: key, country: 'GB' })
     assert.ok(kit.modules.every((m) => [...chosen.keys()].includes(m)))
-    assert.deepEqual(JSON.parse(readFileSync(join(app, 'backend/app/src/main/resources/kit.json'), 'utf8')).roles, kit.roles)
-    assert.equal(JSON.parse(readFileSync(join(app, 'web/src/app.json'), 'utf8')).country, 'GB')
+    const server = JSON.parse(readFileSync(join(app, 'backend/app/src/main/resources/kit.json'), 'utf8'))
+    assert.deepEqual([server.roles, server.samples], [kit.roles, kit.samples])
+    const web = JSON.parse(readFileSync(join(app, 'web/src/app.json'), 'utf8'))
+    assert.deepEqual([web.country, web.shortcuts], ['GB', kit.shortcuts])
   }
   assert.throws(() => createApp({ name: 'No kit', target: join(temp, 'nokit'), kit: 'nothing' }), /no kit called/)
 })

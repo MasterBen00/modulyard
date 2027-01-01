@@ -5,6 +5,7 @@ import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { get, post, put } from '../../core/api'
 import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 import BlockList from './BlockList.vue'
@@ -67,7 +68,7 @@ const states: Record<string, string> = { DRAFT: 'Not published', LIVE: 'Online',
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error" :text="error.message" />
   <template v-else>
     <PageHeader :title="data?.page.title ?? 'Page'" :note="data && states[data.page.state]" :back="{ to: `/r/website.page/${id}`, title: 'Page details' }">
       <UButton v-if="data?.url" :to="data.url" target="_blank" color="neutral" variant="outline" icon="i-lucide-external-link">Open online</UButton>

@@ -7,6 +7,7 @@ import { formatDate } from '../../core/format'
 import type { One } from '../../core/records/types'
 import { can } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import { attempt } from '../../core/ui/toast'
 import { RESULTS, many } from './kit'
 
@@ -25,7 +26,7 @@ const finish = () => attempt(async () => { await post(`/api/records/construction
 </script>
 
 <template>
-  <p v-if="error && !r" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error && !r" :text="error.message" />
   <USkeleton v-else-if="!r" class="h-96 max-w-2xl rounded-xl" aria-label="Loading" />
   <template v-else>
     <PageHeader :title="r.labels.checklistId ?? 'Inspection'" :note="[r.values.place, formatDate(r.values.date as string)].filter(Boolean).join(', ')" :back="{ to: `/construction/site/${r.values.projectId}`, title: r.labels.projectId ?? 'The site' }" />

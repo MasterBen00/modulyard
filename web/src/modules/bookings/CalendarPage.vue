@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get, post, Problem } from '../../core/api'
-import { today } from '../../core/format'
+import { today, isDay } from '../../core/format'
 import type { One } from '../../core/records/types'
 import { can, company } from '../../core/session'
 import PageHeader from '../../core/ui/PageHeader.vue'
@@ -14,7 +14,7 @@ import BookDialog from './BookDialog.vue'
 import VisitDialog from './VisitDialog.vue'
 import CancelDialog from './CancelDialog.vue'
 import MoveDialog, { type Moving } from './MoveDialog.vue'
-import { addDays, clock, dayText, hoursShown, isDay, longDay, mondayOf, nowIn, useRefresh, zoneName, type Block, type Desk, type DeskResource } from './times'
+import { addDays, clock, dayText, hoursShown, longDay, mondayOf, nowIn, useRefresh, zoneName, type Block, type Desk, type DeskResource } from './times'
 
 /** The front desk: a day with a column for everyone and everything, or a week of one of them. */
 interface Column { key: string; title: string; about: string; resource: DeskResource; date: string; open: { from: number; to: number }[]; off: string | null; blocks: Block[] }

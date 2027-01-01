@@ -39,16 +39,22 @@ const drop = (field: Field) => (fixed.value = Object.fromEntries(Object.entries(
 const SOURCES: Record<string, string> = { SUITE: 'another business suite', SHEET: 'your own list' }
 const missing = computed(() => fields.value.filter((f) => f.required && !Object.values(mapping.value).includes(f.name) && !fixed.value[f.name]))
 
-const upload = (event: Event) => form.submit(async () => {
-  const file = (event.target as HTMLInputElement).files?.[0]
+async function upload(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
   if (!file) return
+  await form.submit(() => send(file))
+  // Otherwise the browser says nothing when somebody mends the file and chooses it again.
+  input.value = ''
+}
+async function send(file: File) {
   const body = new FormData()
   body.append('file', file)
   uploaded.value = await post<Uploaded>(`/api/imports/${props.type.key}${route.query.from ? `?source=${encodeURIComponent(String(route.query.from))}` : ''}`, body)
   mapping.value = { ...uploaded.value.suggested }
   fixed.value = { ...uploaded.value.fixed }
   together.value = uploaded.value.together
-})
+}
 const path = () => `/api/imports/run/${encodeURIComponent(runId.value)}`
 const start = (action: 'check' | 'start') => form.submit(async () => {
   const id = uploaded.value!.id

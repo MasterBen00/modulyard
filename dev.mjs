@@ -178,7 +178,7 @@ async function test() {
   const results = await Promise.allSettled([
     run(mvnw, ['-q', 'verify'], { cwd: backendDir }),
     run('npm', ['run', 'check'], { cwd: webDir }),
-    ...(existsSync(join(root, 'cli', 'modulyard.test.mjs')) ? [run('node', ['--test', join('cli', 'modulyard.test.mjs')])] : []),
+    ...(existsSync(join(root, 'cli', 'modulyard.test.mjs')) ? [run('node', ['--test', join('cli', 'modulyard.test.mjs'), join('cli', 'scan-folder.test.mjs')])] : []),
     ...(hasFlutter() ? [testPhone()] : []),
   ])
   // Needs what the backend tests wrote down.

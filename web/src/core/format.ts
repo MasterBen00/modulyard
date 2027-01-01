@@ -23,6 +23,13 @@ export const formatMoney = (value: string | number | null | undefined, code?: st
   return text && code ? `${code} ${text}` : text
 }
 
+/** Whether this is a real day, written year-month-day. Addresses can hold anything, also 30 February. */
+export function isDay(text: unknown): text is string {
+  if (typeof text !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(text)) return false
+  const day = new Date(`${text}T00:00:00Z`)
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text)
+}
+
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** @param value year-month-day; no time zone is involved, so the day never shifts */

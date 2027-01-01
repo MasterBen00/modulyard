@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { get, post } from '../../core/api'
-import { formatDate, formatNumber } from '../../core/format'
+import { formatDate, formatNumber, isDay } from '../../core/format'
 import FormField from '../../core/ui/FormField.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
@@ -17,7 +17,6 @@ const PER: Record<string, string> = { STAY: 'for the stay', NIGHT: 'each night',
 const route = useRoute()
 const router = useRouter()
 const path = `/api/open/hotel/${route.params.company as string}`
-const isDay = (s: unknown) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
 const number = (s: unknown, least: number, normal: number) => (/^\d{1,2}$/.test(String(s ?? '')) && Number(s) >= least ? Number(s) : normal)
 const find = reactive({ arrival: isDay(route.query.arrival) ? String(route.query.arrival) : '', departure: isDay(route.query.departure) ? String(route.query.departure) : '', adults: number(route.query.adults, 1, 2), children: number(route.query.children, 0, 0), code: String(route.query.code ?? '') })
 const asked = computed(() => (isDay(route.query.arrival) && isDay(route.query.departure) ? new URLSearchParams({ arrival: String(route.query.arrival), departure: String(route.query.departure), adults: String(number(route.query.adults, 1, 2)), children: String(number(route.query.children, 0, 0)), ...(route.query.code ? { code: String(route.query.code) } : {}) }).toString() : ''))

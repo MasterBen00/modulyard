@@ -6,6 +6,7 @@ import { get, post, remove } from '../../../core/api'
 import { formatMoment } from '../../../core/format'
 import { typesQuery } from '../../../core/records/types'
 import PageHeader from '../../../core/ui/PageHeader.vue'
+import PageProblem from '../../../core/ui/PageProblem.vue'
 import { attempt } from '../../../core/ui/toast'
 import { often, sum, type Item, type Run, type Sync, type SyncHealth } from './syncs'
 
@@ -49,7 +50,7 @@ function select(run: string) {
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error" :text="error.message" />
   <template v-else-if="data">
     <PageHeader :title="data.sync.feedTitle" :note="`From ${data.sync.service}. ${often.find(([m]) => m === data!.sync.everyMinutes)?.[1] ?? `Every ${data.sync.everyMinutes} minutes`}${data.sync.nextAt ? `, next ${formatMoment(data.sync.nextAt)}` : ''}.`" :back="{ to: '/settings/connections', title: 'Connections' }">
       <UButton color="error" variant="ghost" @click="stop">Stop</UButton>

@@ -48,7 +48,7 @@ const order = () => send('ORDER', [...chosen.values()].map((c) => `${c.quantity}
 
 <template>
   <main class="mx-auto min-h-screen max-w-2xl px-4 pt-8 pb-32">
-    <p v-if="error" role="alert" class="py-20 text-center text-quiet">This menu is not here. Please ask our staff.</p>
+    <div v-if="error" role="alert" class="py-20 text-center text-quiet"><h1>This menu is not here.</h1><p>Please ask our staff.</p></div>
     <USkeleton v-else-if="!data" class="h-64 rounded-xl" aria-label="Loading the menu" />
     <template v-else>
       <header><p class="text-sm text-quiet">{{ data.table }}</p><h1 class="text-2xl font-semibold break-words">{{ data.company }}</h1></header>

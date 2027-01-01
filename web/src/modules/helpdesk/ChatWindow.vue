@@ -70,7 +70,7 @@ const here = computed(() => talk.value?.here ?? data.value?.here ?? false)
 
 <template>
   <main class="mx-auto flex h-dvh max-w-xl flex-col bg-panel text-sm">
-    <p v-if="error" role="alert" class="p-6">This chat is not available.</p>
+    <div v-if="error" role="alert" class="p-6"><h1>This chat is not available.</h1></div>
     <template v-else-if="data">
       <header class="border-b border-line px-4 py-3"><h1 class="font-semibold">{{ data.company }}</h1><p class="flex items-center gap-1.5 text-quiet"><span class="size-2 rounded-full" :class="here ? 'bg-success' : 'bg-edge'" />{{ here ? 'We are here' : 'Nobody is here right now. We answer by email.' }}</p></header>
       <form v-if="!token" class="flex-1 space-y-4 overflow-y-auto p-4" novalidate @submit.prevent="begin">

@@ -1,6 +1,6 @@
 # Testing
 
-`node dev.mjs test` runs everything. Tests start the whole app once, with a real PostgreSQL in Docker, and use it the way a browser does. Put yours in `backend/app/src/test/java/com/modulyard`, and extend `IntegrationTest`.
+`node dev.mjs test` runs the backend and web tests, and those of the phone app when Flutter is installed. Browser tests have a command of their own, `node dev.mjs e2e`, and need the app running with `node dev.mjs full`. Backend tests start the whole app once, with a real PostgreSQL in Docker, and use it the way a browser does. Put yours in `backend/app/src/test/java/com/modulyard`, and extend `IntegrationTest`.
 
 ## Run only some tests
 

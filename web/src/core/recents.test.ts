@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { forgetRecents, opened, recentsOf } from './recents'
 
 const page = (n: number) => ({ to: `/r/sales.order/${n}`, title: `SO-${n}`, about: 'Sales order' })
@@ -22,4 +22,12 @@ test('only a dozen are kept, and signing out forgets them', () => {
   forgetRecents()
   expect(recentsOf('a')).toEqual([])
   expect(localStorage.getItem('modulyard-recents')).toBeNull()
+})
+test('a full storage does not stop the list of this visit', () => {
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
+  try {
+    expect(() => opened('a', page(1))).not.toThrow()
+    expect(full).toHaveBeenCalled()
+    expect(recentsOf('a').map((r) => r.title)).toEqual(['SO-1'])
+  } finally { full.mockRestore() }
 })

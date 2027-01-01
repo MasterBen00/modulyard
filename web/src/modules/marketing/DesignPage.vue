@@ -8,6 +8,7 @@ import { can } from '../../core/session'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import TextField from '../../core/ui/TextField.vue'
 import { useForm } from '../../core/ui/form'
 import { attempt, toast } from '../../core/ui/toast'
@@ -99,7 +100,7 @@ const back = computed(() => ({ to: `/r/marketing.${type}/${id}`, title: data.val
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error" :text="error.message" />
   <template v-else>
     <PageHeader :title="mail ? 'Email' : 'Text on the form page'" :back>
       <UButton v-if="type === 'campaign' && data?.changeable" color="neutral" variant="outline" icon="i-lucide-send" :loading="testing" @click="test">Send me a test</UButton>

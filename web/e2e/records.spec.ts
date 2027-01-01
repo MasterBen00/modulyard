@@ -57,6 +57,25 @@ test('a file is imported, problems are explained, and it is undone', async ({ pa
   await expect(page.getByRole('heading', { name: 'Import undone' })).toBeVisible()
 })
 
+test('the same import file can be chosen again after a problem', async ({ page }) => {
+  const file = { name: 'branches.csv', mimeType: 'text/csv', buffer: Buffer.from(`Name,Notes\n${unique('Again')},x\n`) }
+  await page.route('**/api/imports/organisation.branch', (route) => route.abort(), { times: 1 })
+  await page.goto('/import/organisation.branch')
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles(file)
+  await expect(page.getByRole('alert')).toContainText('cannot be reached')
+  await expect(input).toHaveValue('')
+  await input.setInputFiles(file)
+  await expect(page.getByRole('heading', { name: 'Match the columns' })).toBeVisible()
+})
+
+test('a page with a wrong address still has one heading', async ({ page }) => {
+  for (const path of ['/r/organisation.branch/00000000-0000-7000-8000-000000000000', '/r/nothing.here']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  }
+})
+
 test('search opens a record with the keyboard', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Your tasks' })).toBeVisible()

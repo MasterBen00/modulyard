@@ -28,6 +28,12 @@ const days = computed<Days>({
 const draft = ref<{ name: string; shared: boolean; widgets: (Widget & { id: number })[] } | null>(null)
 let count = 0
 const widgets = computed(() => draft.value?.widgets ?? board.value?.widgets.map((w, i) => ({ ...w, id: -i - 1 })) ?? [])
+/** For parts with the same title: how many of the same kind come before. */
+const titleKey = (w: Widget) => w.title || `${w.figure} ${w.report} ${w.answers.by}`
+const twins = computed(() => widgets.value.map((w, i) => {
+  const same = widgets.value.filter((x) => titleKey(x) === titleKey(w))
+  return same.length > 1 ? widgets.value.slice(0, i).filter((x) => x.kind === w.kind && same.includes(x)).length : undefined
+}))
 const start = (name: string, from: Widget[], shared: boolean) => (draft.value = { name, shared, widgets: from.map((w) => ({ ...w, id: ++count })) })
 watch(() => route.params.key, () => (draft.value = null))
 const creating = ref(false)
@@ -164,8 +170,8 @@ const tall = ['', 'min-h-34', 'h-80', 'h-124']
     <div ref="wall" :class="onWall && 'overflow-y-auto bg-page p-8'">
     <div v-if="onWall" class="mb-6 flex items-baseline justify-between gap-4"><h1 class="text-3xl font-semibold">{{ board?.name }}</h1><p class="text-xl text-quiet tabular-nums">{{ clock }}</p></div>
     <div ref="grid" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      <div v-for="w in widgets" :key="w.id" class="relative min-w-0" :class="[wide[w.width], tall[w.height], draft && 'cursor-grab rounded-xl outline-2 outline-offset-2 outline-transparent hover:outline-brand/40', dragged === w.id && 'opacity-50']" :draggable="!!draft" @dragstart="dragged = w.id" @dragenter.prevent="over(w.id)" @dragover.prevent @dragend="dragged = null">
-        <WidgetCard :widget="w" :days :class="draft && 'pointer-events-none'" />
+      <div v-for="(w, i) in widgets" :key="w.id" class="relative min-w-0" :class="[wide[w.width], tall[w.height], draft && 'cursor-grab rounded-xl outline-2 outline-offset-2 outline-transparent hover:outline-brand/40', dragged === w.id && 'opacity-50']" :draggable="!!draft" @dragstart="dragged = w.id" @dragenter.prevent="over(w.id)" @dragover.prevent @dragend="dragged = null">
+        <WidgetCard :widget="w" :days :twin="twins[i]" :class="draft && 'pointer-events-none'" />
         <template v-if="draft">
           <div class="absolute top-2 right-2 flex rounded-lg border border-line bg-panel shadow-sm">
             <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-arrow-left" aria-label="Move earlier" @click="move(w.id, -1)" /><UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-arrow-right" aria-label="Move later" @click="move(w.id, 1)" /><UButton size="xs" color="error" variant="ghost" icon="i-lucide-x" aria-label="Remove this part" @click="draft.widgets.splice(draft.widgets.indexOf(w), 1)" />

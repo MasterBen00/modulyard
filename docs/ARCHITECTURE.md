@@ -67,7 +67,6 @@ modulyard/
     platform/            the core
     modules/<name>/      one folder per business module
     bridges/<a>-<b>/     code that connects two optional modules
-    countries/bd/        Bangladesh pack
   web/src/
     core/                layout, lists, forms, design system
     modules/<name>/      screens for each module
@@ -76,6 +75,8 @@ modulyard/
   examples/custom-app/   tests that updates do not break custom code
   docs/
 ```
+
+There is no separate folder for a country. Each module sets up its own rules when a company starts. For Bangladesh, `BangladeshStart.java` in `backend/modules/hr/src/main/java/com/modulyard/hr/internal/` sets up working hours and leave, and `Start.java` in `backend/modules/payroll/src/main/java/com/modulyard/payroll/internal/` sets up the pay structure.
 
 ## Module rules
 

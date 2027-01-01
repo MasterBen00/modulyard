@@ -7,6 +7,7 @@ import ImportPage from './ImportPage.vue'
 import ListPage from './ListPage.vue'
 import RecordPage from './RecordPage.vue'
 import { typesQuery } from './types'
+import PageProblem from '../ui/PageProblem.vue'
 
 const route = useRoute()
 const { data, error } = useQuery(typesQuery)
@@ -15,7 +16,7 @@ const id = computed(() => (route.params.id === 'new' ? null : (route.params.id a
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error" :text="error.message" />
   <p v-else-if="!data" class="text-quiet">Loading…</p>
   <NotFound v-else-if="!type" />
   <ImportPage v-else-if="route.name === 'import'" :key="type.key" :type />

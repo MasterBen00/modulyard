@@ -128,7 +128,7 @@ There is now a Workshop menu with repair jobs. It has a list, form, search, filt
 
 | Command | What it does |
 |---|---|
-| `node dev.mjs test` | runs all tests |
+| `node dev.mjs test` | runs the backend and web tests |
 | `node dev.mjs backup` | saves the database and files in `backups/` |
 | `node dev.mjs restore backups/<folder> --yes` | puts them back |
 | `node dev.mjs save-company <name or id>` | saves one company in a folder of its own |

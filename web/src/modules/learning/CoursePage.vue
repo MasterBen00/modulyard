@@ -6,6 +6,7 @@ import { get, post, put } from '../../core/api'
 import FormField from '../../core/ui/FormField.vue'
 import ModalDialog from '../../core/ui/ModalDialog.vue'
 import PageHeader from '../../core/ui/PageHeader.vue'
+import PageProblem from '../../core/ui/PageProblem.vue'
 import { useForm } from '../../core/ui/form'
 import { toast } from '../../core/ui/toast'
 import LessonEditor from './LessonEditor.vue'
@@ -109,7 +110,7 @@ async function publish() {
 </script>
 
 <template>
-  <p v-if="error" role="alert" class="text-bad">{{ error.message }}</p>
+  <PageProblem v-if="error" :text="error.message" />
   <template v-else>
     <PageHeader :title="data?.name ?? 'Course'" :back="{ to: `/r/learning.course/${id}`, title: 'Course' }">
       <template v-if="data?.canEdit">

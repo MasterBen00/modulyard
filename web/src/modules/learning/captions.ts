@@ -1,7 +1,8 @@
 import { Problem } from '../../core/api'
 import type { Cue } from './types'
 
-const TIME = /^\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/
+// Seconds end at 59. Minutes may go on without hours, as some programs write them.
+const TIME = /^\s*(?:(\d+):)?(\d{1,2}):([0-5]\d)[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):([0-5]\d)[.,](\d{1,3})/
 const seconds = (h: string | undefined, m: string, s: string, part: string) => Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s) + Number(part.padEnd(3, '0')) / 1000
 const signs: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&nbsp;': ' ', '&lrm;': '', '&rlm;': '', '&amp;': '&' }
 

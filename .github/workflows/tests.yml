@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
-      - run: node --test cli/modulyard.test.mjs
+      - run: node --test cli/modulyard.test.mjs cli/scan-folder.test.mjs
 
   try:
     runs-on: ubuntu-latest
