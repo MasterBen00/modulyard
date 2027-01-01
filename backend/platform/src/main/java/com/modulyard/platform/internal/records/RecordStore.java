@@ -384,6 +384,7 @@ class RecordStore implements Records {
             sql.add(" AND (" + String.join(" OR ", searched) + ")", searched.stream().map(s -> pattern).toArray());
         }
         for (var filter : query.filters()) {
+            if (filter == null || filter.field() == null || filter.operator() == null) throw Problem.invalid("A filter needs a field and an operator.");
             if (filter.field().equals("id")) {
                 try {
                     var ids = (filter.value() instanceof Collection<?> many ? many : java.util.Collections.singletonList(filter.value())).stream().map(v -> (Object) UUID.fromString(String.valueOf(v))).toList();
@@ -418,7 +419,7 @@ class RecordStore implements Records {
                 case "contains" -> sql.add(column + "::text ILIKE ?", "%" + likeText(String.valueOf(filter.value())) + "%");
                 case "one_of" -> {
                     var options = new ArrayList<Object>();
-                    for (var value : filter.value() instanceof Collection<?> c ? c : List.of(filter.value())) options.add(Values.read(field, value));
+                    for (var value : filter.value() instanceof Collection<?> c ? c : java.util.Collections.singletonList(filter.value())) options.add(Values.read(field, value));
                     if (options.isEmpty()) sql.add("false");
                     else sql.add(column + " IN (" + options.stream().map(o -> "?::" + type).collect(Collectors.joining(", ")) + ")", options.toArray());
                 }

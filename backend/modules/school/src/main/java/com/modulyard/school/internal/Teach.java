@@ -81,6 +81,7 @@ class Teach {
     }
 
     void mark(UUID klass, LocalDate date, UUID period, List<Mark> marks) {
+        if (klass == null || date == null || marks == null) throw Problem.invalid("Choose a class and a day.");
         needClass(klass, date);
         if (date.isAfter(companies.get().today())) throw Problem.conflict("This day has not come yet.");
         var closed = timetable.closed(date);
@@ -165,6 +166,7 @@ class Teach {
                 .map(r -> new Answer(r.get(0, UUID.class), r.get(1, UUID.class), r.get(2, String.class), r.get(3, String.class), r.get(4, String.class), r.get(5, String.class), r.get(6, java.time.OffsetDateTime.class)));
     }
     void judge(Rec h, List<Judged> all) {
+        if (all == null) throw Problem.invalid("There is nothing to save.");
         needCourse(h.link("courseId"));
         var known = answers(h).stream().map(Answer::enrolment).collect(Collectors.toSet());
         for (var j : all) {

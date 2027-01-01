@@ -53,6 +53,7 @@ class LowStock implements Daily {
     int order(List<Take> rows, UUID owner) {
         var groups = new LinkedHashMap<List<UUID>, List<Map<String, Object>>>();
         for (var row : rows) {
+            if (row.item() == null) throw Problem.invalid("Choose an item in each row.");
             if (row.supplier() == null) throw Problem.invalid("Choose a supplier for everything you want to order.");
             if (row.amount() == null || row.amount().signum() <= 0) throw Problem.invalid("Each amount must be more than zero.");
             groups.computeIfAbsent(java.util.Arrays.asList(row.supplier(), row.warehouse()), k -> new ArrayList<>()).add(Map.of("itemId", row.item(), "quantity", row.amount()));

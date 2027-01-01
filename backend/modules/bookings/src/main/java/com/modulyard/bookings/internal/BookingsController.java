@@ -390,6 +390,7 @@ class BookingsController {
     public void change(@RequestBody SettingsChange change) {
         Actor.current().require(BookingsTypes.SETTINGS);
         var v = change.values();
+        if (v == null) throw Problem.invalid("There is nothing to save.");
         var problems = new LinkedHashMap<String, String>();
         if (v.title() == null || v.title().isBlank()) problems.put("title", "Enter a heading for the page.");
         else if (v.title().length() > 200) problems.put("title", "Use at most 200 characters.");

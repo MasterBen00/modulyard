@@ -167,7 +167,7 @@ class CompanySignIn {
         var client = clean(ask.clientId());
         var secret = clean(ask.secret());
         boolean active = Boolean.TRUE.equals(ask.active()), required = active && Boolean.TRUE.equals(ask.required());
-        var domains = (ask.domains() == null ? List.<String>of() : ask.domains()).stream().map(d -> d.strip().toLowerCase(Locale.ROOT).replaceFirst("^@", "")).filter(d -> !d.isEmpty()).distinct().toList();
+        var domains = (ask.domains() == null ? List.<String>of() : ask.domains()).stream().filter(java.util.Objects::nonNull).map(d -> d.strip().toLowerCase(Locale.ROOT).replaceFirst("^@", "")).filter(d -> !d.isEmpty()).distinct().toList();
         if (domains.size() > 50 || domains.stream().anyMatch(d -> !d.matches("[a-z0-9-]+(\\.[a-z0-9-]+)+"))) throw Problem.invalidField("domains", "Enter the part after the @ of your email addresses, such as example.com.");
         if (ask.roleId() != null && domains.isEmpty()) throw Problem.invalidField("domains", "Say which email addresses are yours, or anybody with an account there could join.");
         if (active && saml) {

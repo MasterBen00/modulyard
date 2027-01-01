@@ -154,7 +154,7 @@ onBeforeUnmount(() => { removeEventListener('beforeunload', warn); removeEventLi
         <template v-for="{ key, heading, field: f, wide } in shown.filter((r) => !waiting.has(r.key))" :key="key">
         <h2 v-if="heading" class="border-b border-line pb-1.5 font-semibold not-first:mt-2 sm:col-span-2">{{ heading }}</h2>
         <div v-else-if="f" class="min-w-0" :class="wide && 'sm:col-span-2'">
-          <LinesInput v-if="f.kind === 'LINES'" :record="values" :model-value="(values[f.name] as Values[]) ?? []" :field="f" :errors="form.fields.value" :disabled="!editable" @update:model-value="values[f.name] = $event" />
+          <LinesInput v-if="f.kind === 'LINES'" :record="values" :model-value="(values[f.name] as Values[]) ?? []" :field="f" :errors="form.fields.value" :disabled="!editable || f.readOnly" @update:model-value="values[f.name] = $event" />
           <FormField v-else-if="!editable || f.readOnly" v-slot="x" :label="titleOf(f, values)">
             <output :id="x.id" class="block min-h-6 text-sm whitespace-pre-wrap break-words" :class="!values[f.name] && 'text-quiet'">
               <RouterLink v-if="f.kind === 'LINK' && values[f.name] && !['platform.member', 'platform.role'].includes(f.linkTo!)" :to="`/r/${f.linkTo}/${values[f.name]}`" class="link">{{ labels[f.name] }}</RouterLink>

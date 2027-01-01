@@ -355,6 +355,7 @@ class ManufacturingController {
     public List<UUID> make(@RequestBody Plan plan) {
         if (plan.rows() == null || plan.rows().isEmpty()) throw Problem.invalid("Choose at least one product.");
         if (plan.rows().size() > 200) throw Problem.invalid("Choose at most 200 products at once.");
+        if (plan.rows().stream().anyMatch(w -> w.item() == null || w.warehouse() == null || w.quantity() == null || w.quantity().signum() <= 0)) throw Problem.invalid("Each row needs a product, a warehouse and an amount above zero.");
         var today = companies.get().today();
         return plan.rows().stream().flatMap(w -> lists.batches(w.item(), w.quantity(), today).stream().map(part -> {
             var due = w.dueOn() == null || w.dueOn().isBefore(today) ? today : w.dueOn();

@@ -43,6 +43,7 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
                 case "22021", "22P05" -> "This text has a character that cannot be saved. Type it again instead of copying it.";
                 case "22003" -> "A number is too large.";
                 case "22008" -> "A date is too far away.";
+                case "23503" -> "Something in this no longer exists, or something else still needs it. Nothing was saved.";
                 case "23514" -> "One of the values is not possible here. Nothing was saved.";
                 default -> null;
             };

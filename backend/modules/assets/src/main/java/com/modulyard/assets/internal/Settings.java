@@ -48,7 +48,7 @@ class Settings {
     void save(Values v) {
         if (v.hourlyRate() != null && v.hourlyRate().signum() < 0) throw Problem.invalidField("hourlyRate", "This cannot be below zero.");
         if (v.alertUserId() != null && db.fetchOne("SELECT 1 FROM platform.membership WHERE company_id = platform.current_company() AND user_id = ?::uuid AND active LIMIT 1", v.alertUserId()) == null) throw Problem.invalidField("alertUserId", "Choose one from the list.");
-        if (v.repairsAccountId() != null && !List.of("EXPENSE", "COST_OF_SALES").contains(kind(v.repairsAccountId()))) throw Problem.invalidField("repairsAccountId", "Choose an account for costs.");
+        if (v.repairsAccountId() != null && !java.util.Arrays.asList("EXPENSE", "COST_OF_SALES").contains(kind(v.repairsAccountId()))) throw Problem.invalidField("repairsAccountId", "Choose an account for costs.");
         db.execute("""
                 INSERT INTO assets.settings (company_id, hourly_rate, alert_user_id, auto_depreciation, repairs_account_id) VALUES (?::uuid, ?, ?::uuid, ?, ?::uuid)
                 ON CONFLICT (company_id) DO UPDATE SET hourly_rate = excluded.hourly_rate, alert_user_id = excluded.alert_user_id, auto_depreciation = excluded.auto_depreciation, repairs_account_id = excluded.repairs_account_id""",

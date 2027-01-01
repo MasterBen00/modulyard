@@ -61,7 +61,7 @@ class Promises implements Connections.Listener, Daily {
     Rec start(Start s, String state) {
         Gifts.positive(s.amount(), companies.get());
         if (s.every() == null || !MONTHS.containsKey(s.every())) throw Problem.invalidField("every", "Choose how often.");
-        if (!List.of("CARD", "BANK").contains(s.payBy())) throw Problem.invalidField("payBy", "Choose how it is paid.");
+        if (s.payBy() == null || !List.of("CARD", "BANK").contains(s.payBy())) throw Problem.invalidField("payBy", "Choose how it is paid.");
         var from = s.startsOn() == null ? companies.get().today() : s.startsOn();
         if (from.isBefore(companies.get().today().minusYears(1)) || from.isAfter(companies.get().today().plusYears(2))) throw Problem.invalidField("startsOn", "Use a day within a year.");
         if (s.untilOn() != null && s.untilOn().isBefore(from)) throw Problem.invalidField("untilOn", "This is before it starts.");

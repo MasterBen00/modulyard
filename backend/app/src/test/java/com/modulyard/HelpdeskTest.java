@@ -41,6 +41,28 @@ class HelpdeskTest extends IntegrationTest {
     }
     private static OffsetDateTime moment(JsonNode value) { return OffsetDateTime.parse(value.asString()); }
 
+    @Test
+    void aDoubleClickDoesItOnce() throws Exception {
+        var d = desk("Double click");
+        var ticket = d.ticket("Lamp", newEmail());
+        var press = "/api/records/" + TICKET + "/" + ticket + "/actions/solve";
+        try (var pool = Executors.newFixedThreadPool(1); var slow = java.sql.DriverManager.getConnection(databaseUrl(), "postgres", "test-only")) {
+            // The first press waits for somebody who holds the ticket.
+            slow.setAutoCommit(false);
+            slow.createStatement().execute("SELECT 1 FROM helpdesk.ticket WHERE id = '" + ticket + "' FOR UPDATE");
+            var first = pool.submit(() -> d.owner.post(press));
+            for (int i = 0; everything().sql("SELECT count(*)::int FROM pg_locks WHERE NOT granted").query(Integer.class).single() == 0; i++) {
+                assertThat(i).as("the first press waits").isLessThan(200);
+                Thread.sleep(50);
+            }
+            assertThat(d.owner.post(press).is(409).body().toString()).contains("This is being done already.");
+            slow.rollback();
+            first.get().ok();
+        }
+        // Afterwards the same button works again, or says why not.
+        assertThat(d.owner.post(press).body().toString()).doesNotContain("being done already");
+    }
+
     // A private note is never sent to a customer.
 
     @Test

@@ -104,6 +104,54 @@ class EveryAddressTest extends IntegrationTest {
         assertThat(broken).isEmpty();
     }
 
+    /** One value after the other is missing, far too long or far too large. The answer has to say what is wrong. */
+    @Test
+    void aWrongValueIsNoErrorOfTheServer() {
+        var owner = signUp("Odd values");
+        var broken = new ArrayList<String>();
+        int asked = 0;
+        for (var a : addresses()) {
+            if (OPEN.stream().anyMatch(a.path()::startsWith) || a.path().equals("/api/chat/live")) continue;
+            for (var p : a.handler().getMethodParameters()) {
+                if (!p.hasParameterAnnotation(RequestBody.class)) continue;
+                for (var body : odd(sample(p.getGenericParameterType(), null, 0))) {
+                    asked++;
+                    int status = owner.send(a.method(), filled(a), body).status();
+                    if (status >= 500 && status != 503) broken.add(a + " breaks with " + status + " for " + String.valueOf(body).replaceAll("x{9,}", "xxx").replaceAll("9{9,}", "999"));
+                }
+            }
+        }
+        if (!broken.isEmpty()) try { java.nio.file.Files.write(java.nio.file.Path.of("target/broken.txt"), broken); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        assertThat(broken).isEmpty();
+        assertThat(asked).isGreaterThan(3000);
+    }
+
+    /** The same body again and again, each time with one value changed. */
+    private static List<Object> odd(Object body) {
+        var all = new ArrayList<Object>();
+        if (body instanceof Map<?, ?> parts) {
+            all.add(Map.of());
+            parts.forEach((name, value) -> {
+                var others = new ArrayList<Object>();
+                others.add(null);
+                if (value instanceof String s && s.equals("Something")) others.addAll(List.of("", "x".repeat(30_000), "\0"));
+                else if (value instanceof Number || "1".equals(value)) others.addAll(List.of(-1, Integer.MAX_VALUE, "1E+40"));
+                else if (value instanceof String s && s.startsWith("2027-01-04")) others.add(s.replace("2027", "9999"));
+                else if (value instanceof Collection<?> c) { others.add(List.of()); others.add(java.util.Collections.singletonList(null)); c.stream().limit(1).forEach(x -> odd(x).forEach(y -> others.add(java.util.Collections.singletonList(y)))); }
+                else if (value instanceof Map<?, ?> m && !m.isEmpty()) others.addAll(odd(m));
+                for (var other : others) {
+                    var next = new LinkedHashMap<Object, Object>(parts);
+                    next.put(name, other);
+                    all.add(next);
+                }
+            });
+        } else if (body instanceof Collection<?> c) {
+            all.add(java.util.Collections.singletonList(null));
+            c.stream().limit(1).forEach(x -> odd(x).forEach(y -> all.add(List.of(y))));
+        }
+        return all;
+    }
+
     @Test
     void openAddressesDoNotBreakOnWrongKeys() {
         var visitor = new Browser();
