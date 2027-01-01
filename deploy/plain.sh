@@ -172,8 +172,8 @@ $(setting SITE_HOSTS) {
 	request_body {
 		max_size 27MB
 	}
-	# Public websites under /s/ are whole pages made by the backend.
-	@backend path /api/* /s/*
+	# Public websites under /s/ are whole pages made by the backend. Assistants ask at /mcp.
+	@backend path /api/* /s/* /mcp /.well-known/oauth-*
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
 	}

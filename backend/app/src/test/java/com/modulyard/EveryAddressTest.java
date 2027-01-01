@@ -46,7 +46,7 @@ class EveryAddressTest extends IntegrationTest {
     }
 
     /** Open to everybody, signed in or not. Each checks its own key. */
-    private static final List<String> OPEN = List.of("/api/open", "/s/", "/o/", "/api/auth", "/api/scim", "/api/system/status");
+    private static final List<String> OPEN = List.of("/api/open", "/s/", "/o/", "/api/auth", "/api/scim", "/api/system/status", "/.well-known/oauth-");
 
     /**
      * What everybody in a company may call without any right. Each gives or changes only the person's own things, shows only what the person's rights allow,

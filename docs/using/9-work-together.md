@@ -1,6 +1,6 @@
 # Work together
 
-[Contacts](#contacts) · [Documents](#documents) · [Team chat](#team-chat) · [Your team](#your-team) · [Approvals](#approvals) · [Automation](#automation) · [Connections](#connections) · [AI helper](#ai-helper)
+[Contacts](#contacts) · [Documents](#documents) · [Team chat](#team-chat) · [Your team](#your-team) · [Approvals](#approvals) · [Automation](#automation) · [Connections](#connections) · [AI helper](#ai-helper) · [Your own assistant](#your-own-assistant)
 
 ## Contacts
 
@@ -69,5 +69,28 @@ Then ask from the button at the top right, such as "which invoices are late?". I
 It also builds reports: ask for "a report of sales for each customer this year", read what it will show, and choose **Keep this report**. You find it under **Reports** and can change it like one you made yourself.
 
 It has not been tested with a real key yet.
+
+## Your own assistant
+
+Do you already talk to Claude, ChatGPT or another AI assistant? Let it look things up in Modulyard. Ask "Which invoices are late?" or "Make a quote for Anna for two chairs". You need no extra key, and it costs nothing in Modulyard.
+
+1. Open **Settings**, **Your assistants** and copy the address. It ends with `/mcp`.
+2. In the assistant, add a custom connector (some call it an MCP server) with this address.
+3. It opens Modulyard. Read who asks, and press **Allow**.
+
+What to know:
+
+- It sees what you may see, without wages, papers of staff, job applications and other private details. What it reads goes to the company that makes the assistant.
+- It changes nothing by itself. It prepares a change and gives you a link. There you see each field before and after, and press **Accept** or **Refuse**. If somebody changed the record meanwhile, nothing happens.
+- **Your assistants** shows what is connected and when it was last used. **Disconnect** stops it at once. It also stops when you leave the company or lose the right.
+- An owner can do this straight away. Others need a role with "Connect an own AI assistant".
+
+An assistant on the web, such as claude.ai, can only reach an app [on a server](../guide/9-on-a-server.md) with https. One that runs on your computer also reaches an app there. In Claude Code:
+
+```
+claude mcp add --transport http modulyard http://localhost:8088/mcp
+```
+
+Then type `/mcp` in Claude Code, choose `modulyard` and sign in.
 
 Back to [New here?](README.md)

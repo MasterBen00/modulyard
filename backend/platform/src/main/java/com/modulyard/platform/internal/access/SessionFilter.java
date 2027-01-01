@@ -17,8 +17,10 @@ class SessionFilter extends OncePerRequestFilter {
 
     private final Sessions sessions;
     private final ApiKeys keys;
+    private final Assistants assistants;
 
-    SessionFilter(Sessions sessions, ApiKeys keys) {
+    SessionFilter(Sessions sessions, ApiKeys keys, Assistants assistants) {
+        this.assistants = assistants;
         this.keys = keys;
         this.sessions = sessions;
     }
@@ -28,7 +30,11 @@ class SessionFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         Actor actor;
         try {
-            actor = keys.isKeyRequest(request) ? keys.actorFor(request) : sessions.actorFor(request);
+            // A browser's cookie does not count at the address for assistants, so another website cannot use it.
+            if (assistants.isRequest(request)) {
+                actor = assistants.actorFor(request);
+                if (actor == null && keys.isKeyRequest(request)) actor = keys.actorFor(request);
+            } else actor = keys.isKeyRequest(request) ? keys.actorFor(request) : sessions.actorFor(request);
         } catch (Problem tooMany) {
             // Controllers have not started yet, so the usual problem handler cannot answer.
             response.setStatus(tooMany.status());

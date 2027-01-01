@@ -75,6 +75,7 @@ The shared base that every app has: sign-in, companies, roles, lists, forms, fil
 - [x] Undo centre: shows what can be reversed, what else it affects, and why some things cannot be undone
 - [x] What-if mode: a separate copy of the company for testing prices, staffing or stock plans, then comparing results
 - [x] AI helper: finds, explains and drafts, using only what the person may see
+- [x] Your own AI assistant, such as Claude or ChatGPT, looks things up as you and suggests changes that wait for your yes (MCP)
 
 Each module adds its own checks, summary items and undo steps through one shared contract.
 
@@ -88,6 +89,10 @@ Each module adds its own checks, summary items and undo steps through one shared
 - What-if mode never sends messages, moves money or changes the real company.
 - The AI helper never changes a record until a person approves that exact change.
 - Undo adds a linked correction and never erases posted history.
+
+## How people connect their own assistant
+
+The app answers at `/mcp` in the Model Context Protocol, versions 2025-03-26 to 2026-07-28, with the tools of the AI helper. Nothing is kept between two requests. An assistant signs in with OAuth 2.1: it registers itself or has a description at its own address, the person presses Allow in the app, and it gets a token that lasts an hour and one to renew it. Both are bound to one person in one company and open no other address. A code or an old token that is used twice closes the connection. An API key whose role has "Connect an own AI assistant" works too, for an assistant without sign-in. What it wants to change is stored as a suggestion, tried out and taken back, and only the person can accept it in the app.
 
 ## How the AI helper works
 
