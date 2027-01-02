@@ -14,6 +14,17 @@ export type Release = {
 /** Newest first. `npm run check` fails when the version of the app has no entry here. */
 export const releases: Release[] = [
   {
+    version: '0.4.2',
+    date: '2027-01-02',
+    summary: 'Making and starting an app works on slow and broken internet lines.',
+    fixed: [
+      'Making a new app no longer gives up after 5 minutes on a slow line, and goes on where it was when the line breaks. Each release has a smaller file for it, 9.5 MB instead of 15.5.',
+      'The first start tries again by itself when a download of Docker breaks off.',
+      'Building the app tries again when its build tool, Maven, does not come at once.',
+      'Modules from the gallery no longer stop after 30 seconds on a slow line.',
+    ],
+  },
+  {
     version: '0.4.1',
     date: '2027-01-02',
     summary: 'Installing and restoring a server works in cases where it stopped before, and limits of a company are kept everywhere.',
