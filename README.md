@@ -29,7 +29,7 @@ Use it as it is, or generate your own app with only the parts you need.
 
 ## Why Modulyard
 
-- **All of it is free.** Every module is here, under the MIT licence. No paid edition and no fee for each person.
+- **All of it is free.** Every module is here, under the MIT licence. It stays free, with no fee for each person. Paid [setup and hosting](https://modulyard.baniamin.com/get-help/) are there if you want them.
 - **Make it your own app.** One command gives you a separate project with your name, your modules and your own code beside ours. Later updates leave your code alone.
 - **Runs on your server.** One script sets up HTTPS, backups and updates.
 - **Works without internet** where it matters: the till, the driver's route, stock counts and site checks.

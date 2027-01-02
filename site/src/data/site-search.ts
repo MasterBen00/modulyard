@@ -18,6 +18,7 @@ type SearchEntry = {
 export const searchKinds = ['Documentation', 'Guide', 'Demo', 'Workflow', 'Module', 'Starter kit'] as const;
 
 export const siteSearch: SearchEntry[] = [
+  { title: 'Get help', summary: 'Have Modulyard set up, hosted, or changed for your business.', kind: 'Guide', href: '/get-help/', keywords: 'help support contact email hire setup hosting training custom work price paid service' },
   { title: "What's new", summary: 'What each version of Modulyard added and fixed.', kind: 'Guide', href: '/whats-new/', keywords: `release notes changelog version update history ${releases.map(({ version }) => version).join(' ')}` },
   { title: 'Module gallery', summary: 'Modules that people share, and how to put one in your app or share your own.', kind: 'Guide', href: '/gallery/', keywords: `gallery share community directory plans ${gallery.plans.map(({ title, about }) => `${title} ${about}`).join(' ')} ${gallery.modules.map(({ title }: { title: string }) => title).join(' ')}` },
   { title: 'Ready for your country', summary: 'The accounts, tax rates, and leave rules that a new company can start with.', kind: 'Guide', href: '/your-country/', keywords: 'country pack tax vat gst tds cis sales tax leave holiday law india united kingdom uk united states usa european union eu europe bangladesh localisation' },

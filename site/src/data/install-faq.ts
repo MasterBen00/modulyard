@@ -2,7 +2,7 @@ export const installFaq = [
   {
     id: 'price',
     question: 'What does Modulyard cost?',
-    answer: 'Nothing. Modulyard is open source under the MIT licence. You can use every module, change the code, run it for your business, and sell the app you build with it. There is no fee for each person. You pay only for what you add yourself, such as a server, a domain name, or a developer’s time. Keep the copyright notice with copies of the code. It comes without a warranty.',
+    answer: 'Nothing. Modulyard is open source under the MIT licence. You can use every module, change the code, run it for your business, and sell the app you build with it. There is no fee for each person. You pay only for what you add yourself, such as a server, a domain name, or help with setting it up. Keep the copyright notice with copies of the code. It comes without a warranty.',
     href: '/modules/',
     label: 'See all the modules',
     keywords: 'price cost free open source licence license mit commercial sell fee subscription',

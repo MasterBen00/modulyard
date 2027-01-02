@@ -1,0 +1,62 @@
+---
+import { ArrowRight, Mail } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import { sourceUrl } from '../../data/release';
+
+const source = sourceUrl()?.replace(/\/$/, '');
+const email = 'itsbaniamin@gmail.com';
+const questions = ['What does your business do, and in which country?', 'How many people will use it?', 'What do you use today?', 'What should get easier first?'];
+const write = `mailto:${email}?subject=${encodeURIComponent('Help with Modulyard')}&body=${encodeURIComponent(questions.join('\n\n\n') + '\n\n\n')}`;
+const jobs = [
+  { title: 'Set it up', text: 'Your company, items, prices, taxes, staff, and roles, ready for the first day.' },
+  { title: 'Put it on a server', text: 'Under your own name, with HTTPS and a backup every night.' },
+  { title: 'Look after it', text: 'Updates, backups, and an answer when something does not work.' },
+  { title: 'Move your data', text: 'From spreadsheets or your old software.' },
+  { title: 'Show your team', text: 'How to do their own work in it, role by role.' },
+  { title: 'Build what is missing', text: 'A new screen, report, or module for the way you work.' },
+];
+---
+<Site title="Get help" description="Modulyard is free, and you can do everything yourself. If you would rather have it set up, hosted, or changed for your business, write to its maker.">
+  <div class="shell page-stack guide-page">
+    <header class="page-heading">
+      <h1>Want us to set it up for you?</h1>
+      <p>Modulyard is free, and the guides show how to do everything yourself. If you would rather run your business than set up software, we can do it with you.</p>
+      <p class="help-write"><a class="button button-primary" href={write}><Mail size={17} aria-hidden="true" /> Write to us</a><span>or to <a class="inline-link" href={`mailto:${email}`}>{email}</a></span></p>
+    </header>
+    <section class="guide-section" aria-labelledby="jobs-title">
+      <h2 id="jobs-title">What we can do</h2>
+      <ul class="help-jobs">{jobs.map(({ title, text }) => <li class="workflow-card"><h3>{title}</h3><p>{text}</p></li>)}</ul>
+    </section>
+    <div class="workflow-grid">
+      <section class="workflow-card" aria-labelledby="first-title">
+        <h2 id="first-title">What to write</h2>
+        <ul>{questions.map((question) => <li>{question}</li>)}</ul>
+        <p>Please send no passwords and no customer data.</p>
+      </section>
+      <section class="workflow-card" aria-labelledby="price-title">
+        <h2 id="price-title">What it costs</h2>
+        <p>You get a fixed price before any work begins. It depends on your business and on what you need.</p>
+        <p>The software stays free, and the app and its data are yours. You can go on without us at any time.</p>
+      </section>
+    </div>
+    <section class="guide-callout" aria-labelledby="self-title">
+      <div>
+        <h2 id="self-title">Doing it yourself?</h2>
+        <p>Start with the guides. Did you find a mistake in Modulyard? {source ? <>Tell us <a class="inline-link" href={`${source}/issues`} target="_blank" rel="noopener">on GitHub</a>, which is free.</> : 'Tell us, which is free.'}</p>
+      </div>
+      <a class="button button-outline" href="/docs/">Open the guides <ArrowRight size={16} aria-hidden="true" /></a>
+    </section>
+  </div>
+</Site>
+
+<style>
+  .page-stack > * { min-width: 0; }
+  .help-write { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; }
+  .help-write span { overflow-wrap: anywhere; }
+  .help-jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin-top: 1rem; padding: 0; list-style: none; }
+  .help-jobs h3 { font-size: 1.05rem; font-weight: 650; }
+  .help-jobs p { margin-top: .3rem; }
+  .workflow-card h2 { margin-bottom: .5rem; font-size: 1.17rem; font-weight: 650; letter-spacing: -.012em; }
+  .workflow-card > ul { margin-block: .75rem; padding-left: 1.15rem; list-style: disc; color: var(--color-copy); line-height: 1.58; }
+  .workflow-card > p + p { margin-top: .6rem; }
+</style>

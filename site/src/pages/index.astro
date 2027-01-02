@@ -41,7 +41,7 @@ const steps = [
 ];
 const reasons = [
   { title: 'One app, one login', text: 'A sale updates the stock, the invoice, and the books. Nobody types it twice.' },
-  { title: 'Free and open source', text: 'All the code, under the MIT licence. No fee for each person, and no paid edition with the good parts.' },
+  { title: 'Free and open source', text: 'All the code, under the MIT licence. Everything here is free and stays free. Paid setup and hosting are there if you want them.' },
   { title: 'Your data on your server', text: 'Run it where you choose, with the included script for HTTPS, backups, and updates.' },
   { title: 'Works without internet', text: 'The till, the driver’s route, stock counts, and site checks go on offline and catch up later.' },
   { title: 'Everyone sees only their part', text: 'Set rights for each role, ask for approvals, and see who changed what.' },
@@ -205,6 +205,7 @@ const tryStart = `curl -fLO ${new URL('/try.yaml', Astro.site ?? 'https://moduly
     <ul class="home-reasons">
       {reasons.map(({ title, text }) => <li><Check size={20} aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div></li>)}
     </ul>
+    <p class="home-country">Want it set up for your business? <a class="inline-link" href="/get-help/">See how we can help</a></p>
   </section>
 
   <nav class="home-resources" aria-label="Setup and business tools">
