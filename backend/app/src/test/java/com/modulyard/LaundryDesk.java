@@ -17,7 +17,7 @@ class LaundryDesk {
     final String contact;
     final String email = IntegrationTest.newEmail();
     final String shirt;
-    final LocalDate today = LocalDate.now(ZoneId.of("Asia/Dhaka"));
+    final LocalDate today = com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka"));
 
     LaundryDesk(IntegrationTest.Browser owner) {
         this.owner = owner;

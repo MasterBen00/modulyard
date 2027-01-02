@@ -16,13 +16,16 @@ class SchoolDesk {
     static final List<String> DAYS = List.of("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY");
     final IntegrationTest.Browser owner;
     final String me, year, term, second, level, up, klass, maths, music, one, two, plan, parent, email = IntegrationTest.newEmail();
-    final LocalDate first = day(-60);
+    final LocalDate first;
 
-    SchoolDesk(IntegrationTest.Browser owner) {
+    SchoolDesk(IntegrationTest.Browser owner) { this(owner, day(-60), day(30), day(200)); }
+
+    SchoolDesk(IntegrationTest.Browser owner, LocalDate first, LocalDate half, LocalDate last) {
+        this.first = first;
         this.owner = owner;
         me = owner.me().get("userId").asString();
         settings();
-        year = Fill.add(owner, "school.year", with("name", "This year", "firstDay", first, "lastDay", day(200), "terms", List.of(with("name", "Term 1", "firstDay", first, "lastDay", day(30), "weight", 1), with("name", "Term 2", "firstDay", day(31), "lastDay", day(200), "weight", 2))));
+        year = Fill.add(owner, "school.year", with("name", "This year", "firstDay", first, "lastDay", last, "terms", List.of(with("name", "Term 1", "firstDay", first, "lastDay", half, "weight", 1), with("name", "Term 2", "firstDay", half.plusDays(1), "lastDay", last, "weight", 2))));
         var terms = owner.get("/api/school/years").ok().body().get(0).get("terms");
         term = terms.get(0).get("id").asString();
         second = terms.get(1).get("id").asString();
@@ -38,7 +41,7 @@ class SchoolDesk {
         parent = Fill.add(owner, "contacts.contact", with("name", "Karim", "kind", "PERSON", "customer", true, "email", email));
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(ahead); }
     void settings(Object... more) {
         var v = with("applyOpen", true, "note", "Welcome", "lessonDays", DAYS, "byLesson", false, "tellAbsent", true, "showMarks", true, "showPlace", true, "passPercent", 40, "chargeDay", 1, "autoCharge", false, "autoInvoice", false, "secondChild", 10, "thirdChild", 20);
         v.putAll(with(more));

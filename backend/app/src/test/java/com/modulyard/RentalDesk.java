@@ -29,7 +29,7 @@ class RentalDesk {
         customer = customer("Rena");
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(ahead); }
     static Map<String, Object> line(String item, int quantity) { return with("itemId", item, "quantity", quantity); }
 
     String unit(String item, String name) { return Fill.add(owner, UNIT, Map.of("name", name, "itemId", item, "state", "READY")); }

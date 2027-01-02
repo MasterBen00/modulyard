@@ -24,7 +24,7 @@ class RestaurantDesk {
         guest = guest("Ada");
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(ahead); }
     String table(String name, int seats) { return Fill.add(owner, TABLE, with("name", name, "seats", seats)); }
     String guest(String name) { return Fill.add(owner, "contacts.contact", with("name", name, "kind", "PERSON", "customer", true, "email", email)); }
     void settings(Object... more) {

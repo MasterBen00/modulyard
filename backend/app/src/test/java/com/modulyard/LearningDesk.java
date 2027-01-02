@@ -133,7 +133,7 @@ class LearningDesk {
     }
 
     String session(String course, Map<String, Object> lesson, int days, int places) {
-        return owner.post(API + "/courses/" + course + "/sessions", with("lesson", key(lesson), "kind", "CLASSROOM", "date", LocalDate.now().plusDays(days), "starts", "10:00", "minutes", 60, "place", "Room 1", "places", places)).ok().body().get("id").asString();
+        return owner.post(API + "/courses/" + course + "/sessions", with("lesson", key(lesson), "kind", "CLASSROOM", "date", com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(days), "starts", "10:00", "minutes", 60, "place", "Room 1", "places", places)).ok().body().get("id").asString();
     }
 
     // ---- records

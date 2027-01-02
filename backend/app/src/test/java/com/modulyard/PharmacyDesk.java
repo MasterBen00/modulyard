@@ -31,7 +31,7 @@ class PharmacyDesk {
         owner.put("/api/pharmacy/settings", with("validDays", 180, "remindDays", 5, "warehouseId", room.main, "secondPerson", false, "fee", 0, "remind", true, "texts", false)).ok();
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
     String item(String name, Object price) { return Fill.add(owner, "catalogue.item", with("name", name, "kind", "GOODS", "state", "ACTIVE", "unitId", room.unit, "salesPrice", price, "cost", 1)); }
     /** On the shelf, 100 of it. */
     String medicine(String name, String substance, Object price, Object... more) {

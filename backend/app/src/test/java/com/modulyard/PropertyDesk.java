@@ -15,14 +15,14 @@ class PropertyDesk {
     /** The smallest PNG there is. */
     static final String PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
     /** Taken again for each desk, since the tests may run past midnight. */
-    static LocalDate TODAY = LocalDate.now(), MONTH = TODAY.withDayOfMonth(1);
+    static LocalDate TODAY = com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()), MONTH = TODAY.withDayOfMonth(1);
 
     final IntegrationTest.Browser owner;
     final String house, block, landlord, a, b, c;
 
     PropertyDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        TODAY = LocalDate.now();
+        TODAY = com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault());
         MONTH = TODAY.withDayOfMonth(1);
         // Nothing is charged ahead, so the tests give the same sums on every day of the month.
         settings(false);

@@ -133,7 +133,7 @@ class PosTest extends IntegrationTest {
         var p = s.till.open(50);
         var sales = new java.util.ArrayList<Callable<Answer>>();
         for (int i = 0; i < 15; i++) {
-            var sale = p.sale(100, List.of(line(s.item, 1, 100)), List.of(pay(p.cash, 100)), "offline", true, "madeAt", java.time.OffsetDateTime.now().minusMinutes(60 - 4 * i));
+            var sale = p.sale(100, List.of(line(s.item, 1, 100)), List.of(pay(p.cash, 100)), "offline", true, "soldAt", java.time.OffsetDateTime.now().minusMinutes(60 - 4 * i));
             sales.add(() -> p.send(sale));
             sales.add(() -> p.send(sale));
         }
