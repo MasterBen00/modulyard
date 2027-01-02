@@ -12,10 +12,12 @@ const LEAVE_OUT = /^(site|\.github)\//
  * Gets a whole file. A slow line may take as long as it needs, so only silence counts as a problem.
  * When the line breaks it goes on from there, if the server can do that, and begins again if not.
  * @param quiet how long nothing may come, in milliseconds  @param told hears how many bytes are here, and again with each piece
- * @param tries how often in a row it may fail without getting any further  @param pause how long to wait after the first failure
+ * @param tries how often in a row it may fail without getting any further
+ * @param pause how long to wait after the first failure. It doubles each time, up to 30 times as long
+ * @param waits hears how long the next wait is, in milliseconds
  * @returns the answer, and its bytes when it is a good one
  */
-export async function getFile(address, { quiet = 60_000, told, ask = fetch, tries = 3, pause = 1000 } = {}) {
+export async function getFile(address, { quiet = 60_000, told, waits, ask = fetch, tries = 7, pause = 1000 } = {}) {
   let pieces = [], size = 0, whole
   for (let failed = 0; ;) {
     const stop = new AbortController()
@@ -40,7 +42,9 @@ export async function getFile(address, { quiet = 60_000, told, ask = fetch, trie
     } catch (error) {
       failed = goesOn && size > before ? 1 : failed + 1
       if (failed >= tries) throw error
-      await new Promise((done) => setTimeout(done, pause * failed))
+      const wait = pause * Math.min(2 ** (failed - 1), 30)
+      waits?.(wait)
+      await new Promise((done) => setTimeout(done, wait))
     } finally { clearTimeout(clock) }
   }
 }
@@ -51,6 +55,8 @@ function counter(out = process.stdout) {
   return {
     told: (bytes) => { const mb = Math.floor(bytes / 1_000_000); if (out.isTTY && mb !== shown) out.write(`\r  ${shown = mb} MB`) },
     end: () => { if (shown) out.write('\r          \r'); shown = 0 },
+    // The first waits are so short that nobody needs to know.
+    waits(wait) { if (wait < 4000) return; this.end(); out.write(`The internet line broke. Trying again in ${wait / 1000} seconds ...\n`) },
   }
 }
 
@@ -83,9 +89,15 @@ export function unpackDownload(bytes, folder) {
 }
 
 /** The newest version that was released. What was merged after it may not be finished. */
-export async function newestRelease(ask = fetch) {
+export async function newestRelease(ask = fetch, pause = 1000) {
   let answer
-  try { answer = await ask(`https://github.com/${REPOSITORY}/releases/latest`, { redirect: 'manual', signal: AbortSignal.timeout(30_000) }) } catch { throw new Error(OFFLINE) }
+  for (let failed = 0; !answer;) {
+    try { answer = await ask(`https://github.com/${REPOSITORY}/releases/latest`, { redirect: 'manual', signal: AbortSignal.timeout(30_000) }) } catch {
+      // Who has no internet at all should hear it soon.
+      if (++failed === 3) throw new Error(OFFLINE)
+      await new Promise((done) => setTimeout(done, pause * failed))
+    }
+  }
   const version = /\/releases\/tag\/(\d+\.\d+\.\d+)$/.exec(answer.headers.get('location') ?? '')?.[1]
   if (!version) throw new Error('GitHub did not say which version is the newest. Try again in some minutes.')
   return version
@@ -97,8 +109,8 @@ export async function newestRelease(ask = fetch) {
  */
 export async function download(folder, commit, options = {}) {
   const line = counter()
-  const get = async (address) => { try { return await getFile(address, { told: line.told, ...options }) } catch { throw new Error(OFFLINE) } finally { line.end() } }
-  const version = commit ? undefined : await newestRelease(options.ask)
+  const get = async (address) => { try { return await getFile(address, { told: line.told, waits: (wait) => line.waits(wait), ...options }) } catch { throw new Error(OFFLINE) } finally { line.end() } }
+  const version = commit ? undefined : await newestRelease(options.ask, options.pause)
   let address = `https://github.com/${REPOSITORY}/releases/download/${version}/modulyard.tar.gz`
   let got = version && await get(address)
   if (!got || got.answer.status === 404) got = await get(address = `https://codeload.github.com/${REPOSITORY}/tar.gz/${commit ?? `refs/tags/${version}`}`)

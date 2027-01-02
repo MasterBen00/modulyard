@@ -1,6 +1,6 @@
 {
   "name": "create-modulyard",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Make a business app of your own with one command: sales, stock, accounting, projects, staff and more.",
   "type": "module",
   "bin": { "create-modulyard": "index.mjs" },
