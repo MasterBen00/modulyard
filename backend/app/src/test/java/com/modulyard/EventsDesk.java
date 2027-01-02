@@ -24,7 +24,7 @@ class EventsDesk {
         bank = Fill.account(owner);
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
     static String at(int ahead, int hour) { return day(ahead).atTime(hour, 0).atZone(ZoneId.of("Asia/Dhaka")).toOffsetDateTime().toString(); }
     static Map<String, Object> kind(String name, Object price, Object... more) {
         var v = with("name", name, "price", price);

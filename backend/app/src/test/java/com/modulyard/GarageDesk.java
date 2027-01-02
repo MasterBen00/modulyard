@@ -29,7 +29,7 @@ class GarageDesk {
         ada = person("Ada", email);
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZONE).plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZONE).plusDays(ahead); }
     static String at(int ahead, int hour, int minute) { return day(ahead).atTime(hour, minute).atZone(ZONE).toOffsetDateTime().toString(); }
     static String at(int ahead, int hour) { return at(ahead, hour, 0); }
 

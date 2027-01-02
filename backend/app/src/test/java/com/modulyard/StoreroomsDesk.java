@@ -35,8 +35,8 @@ class StoreroomsDesk {
         ada = person("Ada", email);
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZONE).plusDays(ahead); }
-    static LocalDate month(int ahead) { return LocalDate.now(ZONE).withDayOfMonth(1).plusMonths(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZONE).plusDays(ahead); }
+    static LocalDate month(int ahead) { return com.modulyard.platform.Today.in(ZONE).withDayOfMonth(1).plusMonths(ahead); }
 
     String person(String name, String email) { return Fill.add(owner, "contacts.contact", with("name", name, "kind", "PERSON", "customer", true, "email", email)); }
     String room(String name, Object price, int column) {

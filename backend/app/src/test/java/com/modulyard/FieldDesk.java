@@ -34,7 +34,7 @@ class FieldDesk {
         worker = Fill.add(owner, WORKER, with("personId", me, "skills", List.of("heating"), "starts", "08:00", "ends", "17:00", "days", ALL_DAYS));
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
     static OffsetDateTime at(int ahead, int hour) { return day(ahead).atTime(hour, 0).atZone(ZoneId.of("Asia/Dhaka")).toOffsetDateTime(); }
     void settings(Object... more) {
         var v = with("pageOpen", true, "note", "Welcome", "terms", "Keep the way free", "warrantyDays", 90, "aheadDays", 14, "roundMinutes", 15, "tellPlanned", true, "tellDayBefore", true, "tellWay", true, "texts", false, "signature", false, "billDone", false);

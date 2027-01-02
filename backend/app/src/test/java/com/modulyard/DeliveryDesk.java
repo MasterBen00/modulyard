@@ -39,7 +39,7 @@ class DeliveryDesk {
         return values;
     }
 
-    LocalDate today() { return LocalDate.now(zone); }
+    LocalDate today() { return com.modulyard.platform.Today.in(zone); }
 
     IntegrationTest.Answer settings(Object... more) {
         var values = with("depotName", "Depot", "depotLat", "23.80", "depotLng", "90.40", "startTime", "09:00", "speed", 20, "stopMinutes", 5, "proof", "NONE", "mostTries", 3, "locationDays", 14, "trackDays", 30, "tellPlanned", true, "tellOnWay", true, "tellResult", true, "sms", false, "autoJobs", false);

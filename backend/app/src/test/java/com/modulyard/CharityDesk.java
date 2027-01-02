@@ -23,7 +23,7 @@ class CharityDesk {
         bank = Fill.account(owner);
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
     static String at(int ahead, int hour) { return day(ahead).atTime(hour, 0).atZone(ZoneId.of("Asia/Dhaka")).toOffsetDateTime().toString(); }
 
     void settings(Object... more) {

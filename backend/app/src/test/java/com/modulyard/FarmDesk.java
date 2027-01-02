@@ -41,7 +41,7 @@ class FarmDesk {
         hens = Fill.add(owner, HERD, with("name", "Hens", "species", "POULTRY", "purpose", "EGGS", "eachAnimal", false, "heads", 50, "itemId", eggs, "feedId", feed));
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZONE).plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZONE).plusDays(ahead); }
     static String at(int ahead) { return ahead == 0 ? java.time.OffsetDateTime.now().toString() : day(ahead).atTime(8, 0).atZone(ZONE).toOffsetDateTime().toString(); }
 
     void settings(Object... more) {

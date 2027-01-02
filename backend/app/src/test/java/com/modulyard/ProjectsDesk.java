@@ -24,7 +24,7 @@ class ProjectsDesk {
 
     static String id(Browser person) { return person.me().get("userId").asString(); }
     /** Yesterday is 1. Today is left out, as it may be another day where the company is. */
-    static LocalDate day(int ago) { return LocalDate.now().minusDays(ago); }
+    static LocalDate day(int ago) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).minusDays(ago); }
 
     String project(String name, Map<String, Object> more) {
         var values = new HashMap<String, Object>(Map.of("name", name, "contactId", client, "startsOn", day(30)));

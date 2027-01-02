@@ -104,6 +104,25 @@ class PurchasingTest extends IntegrationTest {
         books.check();
     }
 
+    /** 100 with 15% inside is 86.9565... for one. */
+    @Test
+    void goodsBoughtAtAPriceWithTaxInsideArrive() {
+        var owner = signUp("Tax inside");
+        var books = new Books(owner);
+        var s = new Stockroom(owner);
+        var p = new PurchasingDesk(owner);
+        var order = Fill.add(owner, ORDER, Map.of("contactId", p.supplier, "taxIncluded", true, "lines", List.of(line(s.item("Lamp", 9), 7, "price", 100, "taxGroupId", books.tax("VAT 15%")))));
+        p.act(ORDER, order, "place").ok();
+        p.act(RECEIPT, receipt(p), "receive").ok();
+        assertThat(s.value()).isEqualByComparingTo("608.70");
+        p.act(ORDER, order, "bill").ok();
+        var bill = p.bill();
+        p.edit(BILL, bill, Map.of("reference", "S-1"), Map.of()).ok();
+        p.act(BILL, bill, "post").ok();
+        assertThat(waiting(books)).isEqualByComparingTo("0");
+        books.check();
+    }
+
     @Test
     void sendingGoodsBackExpectsACredit() {
         var owner = signUp("Back");

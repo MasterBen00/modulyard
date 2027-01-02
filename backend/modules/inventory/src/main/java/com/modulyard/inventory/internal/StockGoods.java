@@ -55,7 +55,8 @@ class StockGoods implements Goods {
         values.put("lines", order.lines().stream().map(l -> {
             var line = new HashMap<String, Object>(Map.of("itemId", l.item(), "quantity", l.quantity()));
             line.put("unitId", l.unit());
-            if (in) line.put("cost", l.cost());
+            // A cost that was divided goes on forever. A record takes six decimals.
+            if (in && l.cost() != null) line.put("cost", l.cost().setScale(6, java.math.RoundingMode.HALF_UP));
             if (!l.lots().isEmpty()) line.put("lots", l.lots());
             return line;
         }).toList());

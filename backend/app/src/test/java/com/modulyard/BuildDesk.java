@@ -30,7 +30,7 @@ class BuildDesk {
         other = Fill.add(owner, "contacts.contact", with("name", "Architect", "kind", "ORGANISATION", "supplier", true, "email", IntegrationTest.newEmail()));
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
     JsonNode values(String type, String id) { return owner.get("/api/records/" + type + "/" + id).ok().body().get("record").get("values"); }
     BigDecimal number(String type, String id, String field) { return new BigDecimal(values(type, id).get(field).asString()); }
     String text(String type, String id, String field) { return values(type, id).get(field).asString(); }

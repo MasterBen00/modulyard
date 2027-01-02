@@ -28,7 +28,7 @@ class HotelDesk {
         guest = guest("Ada");
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(ahead); }
     String room(String name, String type) { return Fill.add(owner, "hotel.room", with("name", name, "typeId", type, "floor", "1")); }
     String guest(String name) { return Fill.add(owner, "contacts.contact", with("name", name, "kind", "PERSON", "customer", true, "email", email)); }
     void settings(Object... more) {

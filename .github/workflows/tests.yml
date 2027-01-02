@@ -27,7 +27,7 @@ jobs:
       - name: Choose every eighth test class, the longest ones first so that they are spread
         working-directory: backend
         run: |
-          printf 'com/modulyard/%s.java\n' PersonalDataTest BigCompanyTest CompanySeparationTest PayrollTest SalesTest DeliveryTest ConnectionsTest HrTest > "$RUNNER_TEMP/long.txt"
+          printf 'com/modulyard/%s.java\n' PersonalDataTest BigCompanyTest CompanySeparationTest PayrollTest SalesTest DeliveryTest ConnectionsTest HrTest SalesYearTest HotelYearTest SubscriptionsYearTest WebsiteYearTest BookingsYearTest PosYearTest ManufacturingYearTest > "$RUNNER_TEMP/long.txt"
           find . -path '*/src/test/java/*' -name '*Test.java' | sed 's#.*/src/test/java/##' | sort > "$RUNNER_TEMP/all.txt"
           { grep -xFf "$RUNNER_TEMP/long.txt" "$RUNNER_TEMP/all.txt"; grep -vxFf "$RUNNER_TEMP/long.txt" "$RUNNER_TEMP/all.txt"; } | awk 'NR % 8 == ${{ matrix.part }}' > "$RUNNER_TEMP/tests.txt"
           wc -l "$RUNNER_TEMP/tests.txt"

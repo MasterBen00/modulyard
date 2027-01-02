@@ -31,7 +31,7 @@ class RepairsDesk {
         ada = Fill.add(owner, "contacts.contact", with("name", "Ada", "kind", "PERSON", "customer", true, "email", email, "phone", "+880 1711 223344"));
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(ahead); }
     void settings(Object... more) {
         var v = with("pageOpen", true, "note", "Welcome", "trackOpen", true, "terms", "Save your data", "warrantyDays", 90, "checkFee", 15, "quoteDays", 14, "remindDays", 7, "tellSteps", true, "remindMail", true, "serviceMail", true, "payFirst", true, "warehouseId", stock.main, "distanceUnit", "KM");
         v.putAll(with(more));
