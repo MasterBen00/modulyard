@@ -10,6 +10,7 @@ import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { filesOf } from './change.mjs'
 import { download, getFile, newestRelease, unpackDownload } from './download.mjs'
+import { getImages, missingImages } from './images.mjs'
 import { makePlanned, question, readPlan, showPlan } from './describe.mjs'
 import { checkModules, readGallery, share } from './gallery.mjs'
 import { modulePages } from './guides.mjs'
@@ -487,6 +488,25 @@ test('a release comes as its small file, and older ones and commits whole from G
   await download(to, 'abc', { ask: github(true) })
   assert.deepEqual(asked, ['tar.gz/abc'])
   await assert.rejects(download(to, 'abc', { pause: 1, ask: async () => { throw new TypeError('terminated') } }), /internet connection/)
+})
+
+test('only images that are not here yet are fetched, and what an app is built on only before the first time', () => {
+  const services = { db: { image: 'postgres:18' }, copy: { image: 'postgres:18' }, mail: { image: 'mail:1' }, backend: { build: { context: 'b' } }, web: { build: { context: 'w', dockerfile: 'Other' }, image: 'mine/web' } }
+  const files = { 'b/Dockerfile': '# FROM a comment\nFROM --platform=$BUILDPLATFORM jdk:25 AS build\nRUN x\nFROM jre:25\nCOPY --from=build a b\n', 'w/Other': 'FROM node:24 AS build\nfrom build as next\nFROM $BASE\nFROM nginx' }
+  const missing = (...here) => missingImages(services, (folder, file) => files[`${folder}/${file}`], (image) => here.includes(image), 'shop')
+  assert.deepEqual(missing(), ['postgres:18', 'mail:1', 'jdk:25', 'jre:25', 'node:24', 'nginx'])
+  assert.deepEqual(missing('mail:1', 'shop-backend', 'nginx'), ['postgres:18', 'node:24'])
+  assert.deepEqual(missing('postgres:18', 'mail:1', 'shop-backend', 'mine/web'), [])
+})
+
+test('an image that breaks off is fetched again, and the app starts also when it never comes', async () => {
+  const asked = []
+  const line = (breaks) => async (image) => { asked.push(image); if (image === 'b' && asked.filter((x) => x === 'b').length <= breaks) throw new Error('reset by peer') }
+  const quick = { pauses: [1, 1], say: () => {} }
+  assert.equal(await getImages(['a', 'b', 'c'], line(2), quick), true)
+  assert.deepEqual(asked.splice(0), ['a', 'b', 'b', 'b', 'c'])
+  assert.equal(await getImages(['a', 'b', 'c'], line(9), quick), false)
+  assert.deepEqual(asked, ['a', 'b', 'b', 'b'])
 })
 
 /** The app that updates reads these with its own older generator, so a mistake here stops every update. */
