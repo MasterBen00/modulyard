@@ -127,6 +127,7 @@ public class RecordController {
 
     @PutMapping("/{type}/{id}")
     void change(@PathVariable String type, @PathVariable UUID id, @RequestBody Change change) {
+        if (change.values() == null) throw Problem.invalid("Send what changes under values, and the version that you read.");
         records.change(type, id, change.version(), change.values());
     }
 
