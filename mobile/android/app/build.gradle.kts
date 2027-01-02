@@ -15,7 +15,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "app.modulyard.mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -29,11 +28,19 @@ android {
         versionName = flutter.versionName
     }
 
+    System.getenv("PHONE_KEY_FILE")?.let { path ->
+        signingConfigs.create("own") {
+            storeFile = file(path)
+            storePassword = System.getenv("PHONE_KEY_PASSWORD")
+            keyAlias = "app"
+            keyPassword = System.getenv("PHONE_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // `node dev.mjs phone-build` names the key. Without one this is only for trying out.
+            signingConfig = signingConfigs.getByName(if (signingConfigs.findByName("own") != null) "own" else "debug")
         }
     }
 }

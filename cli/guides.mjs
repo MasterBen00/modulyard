@@ -307,7 +307,7 @@ Start the app with \`node dev.mjs full\`, start an emulator or connect a phone, 
 node dev.mjs phone
 \`\`\`
 
-The address to enter in the phone app is in its [README](../mobile/README.md#run-it).
+The address to enter in the phone app is in its [README](../mobile/README.md#run-it). There you also find how to [give the app to people](../mobile/README.md#before-you-give-it-to-people).
 
 ## Addresses
 
@@ -330,6 +330,8 @@ The ports and the random passwords are in \`.env\`. Is a port used by another pr
 | \`node dev.mjs backend\` | runs the backend on this computer. Needs \`up\` and Java |
 | \`node dev.mjs web\` | runs the web app with live reload. Needs \`backend\` |
 | \`node dev.mjs phone\` | runs the phone app. Needs Flutter |
+| \`node dev.mjs phone-key\` | makes the key that signs your Android app, once. Needs Java |
+| \`node dev.mjs phone-build\` | builds your Android app as a file people can install. Needs Flutter and the key |
 | \`node dev.mjs sample-data\` | adds the sample companies. Safe to repeat. Needs \`up\` and Java |
 | \`node dev.mjs test\` | runs all tests. Needs Docker and Java |
 | \`node dev.mjs e2e\` | runs the browser tests against \`full\`. They use the sample companies. Add a file name to run only that one |

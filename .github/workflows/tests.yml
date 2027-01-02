@@ -54,6 +54,19 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          git clone -q --depth 1 --branch "$(cat .flutter-version)" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+
   # Whether every screen expects what the server really answers.
   answers:
     runs-on: ubuntu-latest

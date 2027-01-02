@@ -3,8 +3,9 @@
 import { companyTools } from './company.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
+import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,6 +22,8 @@ const commands = {
   backend: ['Run the backend on this computer (needs `up`)', backend],
   web: ['Run the web app with live reload (needs `backend`)', web],
   phone: ['Run the phone app on a connected phone or emulator (needs Flutter, and `full` or `backend` and `web`)', phone],
+  'phone-key': ['Make the key that signs your Android app, once. With --github, GitHub gets it too, to build releases', phoneKey],
+  'phone-build': ['Build the Android app as a file people can install (needs Flutter and `phone-key`)', phoneBuild],
   'sample-data': ['Add the sample companies (needs `up`)', sampleData],
   test: ['Run backend, web and generator tests', test],
   e2e: ['Run browser tests, all or those of one file (needs `full`)', e2e],
@@ -168,6 +171,47 @@ async function phone() {
   console.log(`In an Android emulator the address of this computer is 10.0.2.2:${settings().WEB_PORT}, and on an iPhone simulator localhost:${settings().WEB_PORT}.`)
   await run(flutter, ['run', ...process.argv.slice(3)], { cwd: phoneDir })
 }
+
+// Android installs a new version over the old one only when the same key signed both. So the key lives outside this folder, where no clean-up or git reaches it.
+const phoneId = () => /applicationId = "([^"]+)"/.exec(readFileSync(join(phoneDir, 'android', 'app', 'build.gradle.kts'), 'utf8'))[1]
+const keyFolder = () => join(process.env.MODULYARD_KEYS ?? join(homedir(), 'modulyard-keys'), phoneId())
+function keytool() {
+  // On Windows, java is often only a shortcut that stands apart from the rest of the JDK. Java itself knows where it is.
+  const home = /java\.home = (.+)/.exec(spawnSync('java', ['-XshowSettings:properties', '-version'], { encoding: 'utf8' }).stderr ?? '')?.[1].trim()
+  const found = [home, process.env.JAVA_HOME].filter(Boolean).map((h) => join(h, 'bin', windows ? 'keytool.exe' : 'keytool')).find(existsSync)
+  if (!found) throw new Error('Install Java first (a JDK), such as https://adoptium.net')
+  return found
+}
+function phoneKey() {
+  const folder = keyFolder(), key = join(folder, 'key.p12'), password = join(folder, 'password.txt')
+  if (!existsSync(key)) {
+    mkdirSync(folder, { recursive: true })
+    const secret = randomBytes(24).toString('hex')
+    writeFileSync(password, secret, { mode: 0o600 })
+    const made = spawnSync(keytool(), ['-genkeypair', '-keystore', key, '-storetype', 'PKCS12', '-storepass:env', 'KEY_PASSWORD', '-alias', 'app', '-keyalg', 'RSA', '-keysize', '4096', '-validity', '18250', '-dname', `CN=${phoneId()}`], { encoding: 'utf8', env: { ...process.env, KEY_PASSWORD: secret } })
+    if (made.status !== 0) throw new Error(`The key could not be made. ${made.stdout ?? ''}${made.stderr ?? ''}`)
+    console.log('Made a key.')
+  }
+  console.log(`Your key is in ${folder}. Keep a copy of this folder in a safe place, and show it to nobody.\nWithout it, people have to remove the app before they can install a newer one.`)
+  if (!process.argv.includes('--github')) return
+  for (const [name, input] of [['PHONE_KEY', readFileSync(key).toString('base64')], ['PHONE_KEY_PASSWORD', readFileSync(password, 'utf8').trim()]]) {
+    const sent = spawnSync('gh', ['secret', 'set', name], { cwd: root, input, encoding: 'utf8' })
+    if (sent.status !== 0) throw new Error(`GitHub did not take it. Is gh installed and signed in (gh auth login)? ${sent.stderr ?? sent.error?.message ?? ''}`)
+  }
+  console.log('GitHub has the key as the secrets PHONE_KEY and PHONE_KEY_PASSWORD. From now on, every release gets the Android app.')
+}
+async function phoneBuild() {
+  const key = join(keyFolder(), 'key.p12')
+  if (!existsSync(key)) throw new Error('There is no key for this app on this computer yet. Make one with `node dev.mjs phone-key`, or put back the copy you kept.')
+  if (!hasFlutter()) throw new Error('Install Flutter first: https://docs.flutter.dev/get-started/install')
+  // Android takes only a higher number as newer, and minutes only go up.
+  await run(flutter, ['build', 'apk', '--release', '--build-name', app.foundation, '--build-number', String(Math.floor(Date.now() / 60_000))],
+    { cwd: phoneDir, env: { PHONE_KEY_FILE: key, PHONE_KEY_PASSWORD: readFileSync(join(keyFolder(), 'password.txt'), 'utf8').trim() } })
+  const file = join(phoneDir, 'build', `${app.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app'}.apk`)
+  copyFileSync(join(phoneDir, 'build', 'app', 'outputs', 'flutter-apk', 'app-release.apk'), file)
+  console.log(`\nReady: ${file}\nSend it to an Android phone and open it there.`)
+}
+
 async function testPhone() {
   await run(flutter, ['analyze'], { cwd: phoneDir })
   await run(flutter, ['test'], { cwd: phoneDir })

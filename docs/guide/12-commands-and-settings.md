@@ -12,6 +12,8 @@ Everything you can run, and everything you can set. Run commands in the folder o
 | `node dev.mjs backend` | Run the backend on this computer. Needs `up` |
 | `node dev.mjs web` | Run the web app, which shows your changes at once. Needs `backend` |
 | `node dev.mjs phone` | Run the phone app on a phone or emulator. Needs Flutter |
+| `node dev.mjs phone-key` | Make the key that signs your Android app, once. Needs Java |
+| `node dev.mjs phone-build` | Build the Android app as a file people can install. Needs Flutter and the key |
 | `node dev.mjs sample-data` | Add the sample companies |
 | `node dev.mjs test` | Run the tests |
 | `node dev.mjs e2e` | Run the browser tests. Needs `full` |
