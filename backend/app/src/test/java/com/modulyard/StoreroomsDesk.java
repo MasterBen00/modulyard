@@ -25,7 +25,7 @@ class StoreroomsDesk {
 
     StoreroomsDesk(IntegrationTest.Browser owner, Object... more) {
         this.owner = owner;
-        account = Fill.account(owner);
+        account = Books.account(owner);
         var h = with("name", "North House", "online", true, "payOnline", false, "terms", TERMS, "opens", "00:00", "closes", "00:00", "noticeDays", 0, "riseDays", 10, "reminderDays", 3, "blockDays", 14, "warningDays", 28, "lateDays", 7, "lateFee", 25, "coverBasic", 1, "coverExtended", 2);
         h.putAll(with(more));
         house = Fill.add(owner, HOUSE, h);

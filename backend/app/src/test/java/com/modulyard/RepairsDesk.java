@@ -19,7 +19,7 @@ class RepairsDesk {
 
     RepairsDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        account = Fill.account(owner);
+        account = Books.account(owner);
         me = owner.me().get("userId").asString();
         stock = new Stockroom(owner);
         settings();

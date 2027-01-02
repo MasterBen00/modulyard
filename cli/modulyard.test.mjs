@@ -8,6 +8,7 @@ import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { filesOf } from './change.mjs'
 import { newestRelease, unpackDownload } from './download.mjs'
+import { makePlanned, question, readPlan, showPlan } from './describe.mjs'
 import { modulePages } from './guides.mjs'
 import { makeDirectory } from './packages.mjs'
 import { addModule, createApp, createConnector, createModule, createRecord, directory, installModule, kits, needs, packModule, readFields, resolveModules, takeOutModule, upgradeApp } from './modulyard.mjs'
@@ -32,6 +33,8 @@ test('the same answers make the same files, without modules left out, secrets or
   assert.deepEqual(names.filter((f) => /catalogue|node_modules|\/target\/|\/\.env$|PLAN\.md/i.test(f)), [])
   assert.ok(names.includes('/web/src/modules/contacts/index.ts'))
   assert.doesNotMatch(readFileSync(join(one, 'backend', 'pom.xml'), 'utf8') + readFileSync(join(one, 'backend', 'app', 'pom.xml'), 'utf8'), /catalogue/)
+  // The tests of the core stay, whatever is left out. They also watch over modules people make.
+  for (const kept of ['Fill', 'CompanySeparationTest', 'ModuleBoundariesTest', 'PushTest']) assert.ok(names.includes(`/backend/app/src/test/java/com/modulyard/${kept}.java`), kept)
   assert.match(readFileSync(join(one, 'LICENSE-MODULYARD'), 'utf8'), /^MIT License/)
   assert.ok(!names.includes('/LICENSE'))
   assert.match(readFileSync(join(one, 'compose.yaml'), 'utf8'), /^name: repair-desk$/m)
@@ -91,6 +94,41 @@ test('fields become a table and a description, and a link adds what it needs', (
   assert.throws(() => createRecord({ module: 'garage', record: 'Spare part' }, app), /already a spare part/)
   assert.throws(() => createRecord({ module: 'contacts', record: 'Thing' }, app), /not a module of your own/)
   for (const wrong of ['a:nothing', 'state:choice(One)', 'x:link(sales.order)', 'name', 'a, a', 'a";drop:text']) assert.throws(() => readFields(wrong, ['contacts']), undefined, wrong)
+})
+
+test('a described module is checked as a plan, and only the generator writes code', () => {
+  const app = createApp({ name: 'Park App', target: join(temp, 'park'), modules: ['contacts'] }).app
+  const field = (title, kind, more) => ({ title, kind, required: false, choices: [], link: '', ...more })
+  const plan = () => ({ name: 'parking', title: 'Car parking', about: 'From the barrier to the payment.', icon: 'car', records: [
+    { title: 'Space', plural: 'Spaces', number: '', icon: 'square-parking', steps: [], fields: [field('Size', 'choice', { required: true, choices: ['Normal', 'Large'] })] },
+    { title: 'Stay', plural: 'Stays', number: 'STY', icon: 'car', steps: ['Inside', 'Pay: Paid'], fields: [field('Space', 'link', { required: true, link: 'parking.space' }), field('Branch', 'link', { required: true, link: 'organisation.branch' })] },
+  ] })
+  const before = print(app)
+  const refused = (change, why) => { const bad = plan(); change(bad); assert.throws(() => readPlan(JSON.stringify(bad), app), why) }
+  refused((p) => { p.name = '../../x' }, /one word/)
+  refused((p) => { p.name = 'contacts' }, /already/)
+  refused((p) => { p.title = 'Car "); System.exit(1); //' }, /letters, digits/)
+  refused((p) => { p.records[0].plural = 'Spaces */ class X {}' }, /letters, digits/)
+  refused((p) => { p.records[0].fields[0].choices = ['Normal', "x')); DROP"] }, /letters, digits/)
+  refused((p) => { p.records[0].fields[0].kind = 'constructor' }, /not a kind/)
+  refused((p) => { p.records[1].steps = ['Inside', 'Pay: Paid"'] }, /not a step/)
+  refused((p) => { p.records[1].number = 'sty' }, /capital letters/)
+  refused((p) => { p.records.reverse() }, /links to "parking.space"/)
+  refused((p) => { p.records[0].fields.push(field('State', 'text')); p.records[0].steps = ['New', 'Done'] }, /made for you/)
+  assert.throws(() => readPlan('Sorry, I cannot do that.', app), /not a plan/)
+  assert.deepEqual(print(app), before)
+
+  const good = readPlan(`Here it is:\n${JSON.stringify(plan())}\nAnything else?`, app)
+  assert.deepEqual(good.notes.length, 1)
+  assert.match(showPlan(good), /Steps +Inside > Paid/)
+  makePlanned(good, app)
+  const at = (path) => readFileSync(join(app, path), 'utf8')
+  const java = files(join(app, 'backend/modules/parking')).find((f) => f.endsWith('StayType.java'))
+  assert.match(readFileSync(java, 'utf8'), /new NumberSeries\("STY", "Stays"\)[\s\S]*Action\("pay", "Pay"/)
+  assert.match(at('backend/app/src/test/java/com/modulyard/ParkingStayStepsTest.java'), /"spaceId", add\(owner, "parking\.space", Map\.of\("name", "First", "size", "NORMAL"\)\)/)
+  assert.match(at('web/src/modules/parking/index.ts'), /'parking\.space': 'i-lucide-square-parking'/)
+  // What is there now can be linked to, and its numbers are taken.
+  assert.match(question('More parking', app), /Taken: STY\.[\s\S]*parking\.stay \(stay\)/i)
 })
 
 test('a connector comes with a test of the rules', () => {

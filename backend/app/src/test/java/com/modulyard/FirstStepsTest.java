@@ -18,7 +18,7 @@ class FirstStepsTest extends IntegrationTest {
         var other = signUp("Has contacts");
         add(other, "contacts.contact", Map.of("name", "Rahim", "kind", "PERSON"));
         var owner = signUp("New here");
-        var path = "/api/first-steps?types=contacts.contact,catalogue.item";
+        var path = "/api/first-steps?types=contacts.contact,organisation.branch";
         var before = owner.get(path).ok().body();
         assertThat(before.get("begun")).isEmpty();
         assertThat(before.get("hidden").asBoolean()).isFalse();

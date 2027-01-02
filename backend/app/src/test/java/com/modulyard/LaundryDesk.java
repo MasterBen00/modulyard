@@ -21,7 +21,7 @@ class LaundryDesk {
 
     LaundryDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        cash = account(owner);
+        cash = Books.account(owner);
         contact = add(owner, "contacts.contact", with("name", "Ada Stone", "kind", "PERSON", "customer", true, "email", email, "phone", "01700001111"));
         shirt = rate("Shirt", "WASH", "PIECE", today.minusDays(30), 0, 100);
         settings();

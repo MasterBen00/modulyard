@@ -42,6 +42,7 @@ Everything you can run, and everything you can set. Run commands in the folder o
 | `node cli/modulyard.mjs remove-module rental` | The same for taking one out. `--drop-data` also deletes its data |
 | `node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"` | Make a module of your own |
 | `node cli/modulyard.mjs record workshop "Spare part"` | Add a record to your module |
+| `node cli/modulyard.mjs describe "I need a module for car parking"` | Let an AI plan a module, look at the plan, and make it. See [the tutorial](2-your-own-module.md#or-describe-it) |
 | `node cli/modulyard.mjs connector workshop "Bright SMS" --kind sms` | Begin a connection to an outside service |
 | `node cli/modulyard.mjs pack-module workshop --version 1.0.0 --key ../my-key.pem` | Pack a module for others |
 | `node cli/modulyard.mjs install-module <file>` | Put in a module that somebody packed |

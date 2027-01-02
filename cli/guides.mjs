@@ -166,6 +166,12 @@ This makes a Workshop menu with a list, form, search, permissions, history, an A
 node cli/modulyard.mjs module workshop --title Workshop --record "Repair job" --fields "promised on:date, price:money"
 \`\`\`
 
+Or say in plain words what you need, and [let an AI plan it](docs/guide/2-your-own-module.md#or-describe-it):
+
+\`\`\`powershell
+node cli/modulyard.mjs describe "I need a module for car parking"
+\`\`\`
+
 | Your code | Folder |
 |---|---|
 | on the server, in Java | \`backend/modules/workshop\` |
