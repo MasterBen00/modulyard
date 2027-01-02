@@ -39,6 +39,8 @@ ask() { # method path, then more for curl
   curl -fsSk --resolve "$name:443:$(address)" -b "$jar" -c "$jar" -X "$method" -H "X-XSRF-TOKEN: $(awk '$6 == "XSRF-TOKEN" { print $7 }' "$jar" 2> /dev/null)" "$@" "https://$name$path"
 }
 json() { ask "$1" "$2" -H 'Content-Type: application/json' -d "$3"; }
+# The certificate of a new server takes some seconds.
+answers() { for _ in $(seq 30); do if ask GET /api/auth/start > /dev/null 2>&1; then return; fi; sleep 2; done; ask GET /api/auth/start; }
 # How many rows each table has, and a sum over all that is in them. Jobs go on by themselves and change theirs.
 fingerprint() {
   sql <<'SQL'
@@ -55,11 +57,11 @@ on "sed -i 's/^SMTP_HOST=.*/SMTP_HOST=mail.invalid/' deploy/server.env"
 on "bash $script start"
 
 part "Somebody works on it"
-ask GET /api/auth/start > /dev/null
+answers
 json POST /api/auth/sign-up '{"name":"Ann Lee","email":"ann@example.com","password":"a long practice password","companyName":"Practice Ltd","countryCode":"GB","currencyCode":"GBP","timeZone":"Europe/London"}' > /dev/null
 contact=$(json POST /api/records/contacts.contact '{"name":"First customer","kind":"PERSON"}' | sed 's/.*"id":"\([0-9a-f-]*\)".*/\1/')
-head -c 300000 /dev/urandom > "$work/photo.bin"
-ask POST "/api/files/of/contacts.contact/$contact" -F "file=@$work/photo.bin;filename=notes.txt;type=text/plain" > /dev/null
+seq 60000 > "$work/notes.txt"
+ask POST "/api/files/of/contacts.contact/$contact" -F "file=@$work/notes.txt;type=text/plain" > /dev/null
 
 part "A backup, copied to another place"
 on "bash $script backup --tidy"
@@ -79,13 +81,14 @@ part "Is everything back?"
 fingerprint > "$work/after"
 diff "$work/before" "$work/after"
 rm "$jar"
-ask GET /api/auth/start > /dev/null
+answers
 json POST /api/auth/sign-in '{"email":"ann@example.com","password":"a long practice password"}' > /dev/null
 file=$(ask GET "/api/files/of/contacts.contact/$contact" | grep -o '"id":"[0-9a-f-]*"' | head -1 | cut -d'"' -f4)
-ask GET "/api/files/$file" | cmp - "$work/photo.bin"
+ask GET "/api/files/$file" | cmp - "$work/notes.txt"
 echo "Yes: $(wc -l < "$work/after") tables, the person and the file."
 
 part "An update"
 on "bash $script update"
+answers
 ask GET /api/auth/me > /dev/null
 echo "Still signed in."
