@@ -82,6 +82,8 @@ start() {
   ready
   [ -n "$(setting SMTP_HOST)" ] || stop "Put your mail service in $ENV first. Without mail nobody can confirm an account or get a new password."
   # Images that were carried here or come from a registry are used as they are.
+  # Docker stops at the first hiccup of the line, so these try again. What goes wrong in the end is told below.
+  for wait in 5 15 30; do compose pull -q --ignore-buildable --policy missing && break; sleep $wait; done
   if [ -z "${VERSION:-}" ]; then compose build; fi
   compose up -d --wait --remove-orphans
   if is_demo; then samples; fi

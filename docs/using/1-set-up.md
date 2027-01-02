@@ -256,7 +256,7 @@ Run the same command with `--apply` at the end to do it, and start the app again
 | "Docker is not running", "Cannot connect to the Docker daemon", or something about `docker_engine` | Open Docker Desktop and wait until it is running |
 | "Another program uses this port", or "port is already allocated" | Stop that program. Or open `.env`, change the port, such as `WEB_PORT=8090`, and start again |
 | "This part did not start" | The lines above it say why. Often the last one that starts with "Caused by" names the reason |
-| An error with "429" or "timeout" | A download server is busy. Wait some minutes and run the same command again. What is done already is kept |
+| An error with "429" or "timeout" | A download server is busy, also after the app tried some times by itself. Wait some minutes and run the same command again. What is done already is kept |
 | It stops halfway through the first start | Check the internet connection and the free disk space, then run the same command again |
 | The password is not accepted | Copy it from the `.env` in the folder of **this** app, without a space at the end |
 | Anything else | Run `node cli/modulyard.mjs doctor`, or see [Windows help](https://modulyard.baniamin.com/how-it-works/windows/) |

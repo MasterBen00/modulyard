@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Local development commands. Run `node dev.mjs` to see them.
 import { companyTools } from './company.mjs'
+import { getImages, missingImages } from './cli/images.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -70,6 +71,8 @@ async function start(ports, ...args) {
   const taken = []
   for (const [key, port] of ports) if (!ours.has(port) && !(await free(port))) taken.push(`${key}=${port}`)
   if (taken.length) throw new Error(`Another program uses ${taken.length > 1 ? 'these ports' : 'this port'}: ${taken.join(', ')}. Stop that program, or choose another number in the file .env, and try again.`)
+  const { services } = JSON.parse(ask('compose', ...args.slice(0, args.indexOf('up')), 'config', '--format', 'json').stdout || '{}')
+  if (services) await getImages(missingImages(services, (folder, file) => readFileSync(join(folder, file), 'utf8'), (image) => ask('image', 'inspect', image).status === 0, app.slug), (image) => run('docker', ['pull', image]))
   try { await compose(...args) } catch (error) {
     const broken = containers('-a').filter((c) => c.Health === 'unhealthy' || (c.State === 'exited' && c.ExitCode !== 0) || c.State === 'restarting')
     for (const { Service } of broken) {
