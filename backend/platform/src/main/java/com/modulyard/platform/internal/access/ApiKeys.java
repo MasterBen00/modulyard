@@ -23,7 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class ApiKeys {
 
     private static final String PREFIX = "Bearer mk_";
-    private static final List<String> REACHABLE = List.of("/api/records", "/api/files", "/api/search", "/api/hooks", "/api/m/");
+    private static final List<String> REACHABLE = List.of("/api/records", "/api/files", "/api/search", "/api/hooks", "/api/m/", Assistants.PLACE);
 
     record View(UUID id, String name, String role, String person, OffsetDateTime createdAt, OffsetDateTime lastUsedAt, OffsetDateTime expiresAt) {}
 

@@ -89,6 +89,7 @@ class Helper implements Daily {
 
     @Override
     public void run(LocalDate today) {
+        db.execute("DELETE FROM platform.helper_suggestion WHERE user_id IS NOT NULL AND made_at < now() - make_interval(days => ?)", KEPT_DAYS);
         db.execute("DELETE FROM platform.helper_talk WHERE updated_at < now() - make_interval(days => ?)", KEPT_DAYS);
     }
 
@@ -263,7 +264,7 @@ class Helper implements Daily {
                     if (!progress(talk, run, HelperTools.doing(part.get("name").asString(), part.get("input"), types))) return true;
                     var result = new LinkedHashMap<String, Object>(Map.of("type", "tool_result", "tool_use_id", part.get("id").asString()));
                     try {
-                        result.put("content", tools.use(talk, part.get("name").asString(), part.get("input")));
+                        result.put("content", tools.use(HelperTools.From.talk(talk), part.get("name").asString(), part.get("input")));
                     } catch (Problem e) {
                         result.put("content", e.getMessage() + (e.fields().isEmpty() ? "" : " " + e.fields()));
                         result.put("is_error", true);
@@ -330,10 +331,34 @@ class Helper implements Daily {
                     records.act(type, record, row.get(4, String.class));
                 }
             }
-            if (!type.equals("reports.saved")) history.add(type, record, "accepted a suggestion of the AI helper");
+            if (!type.equals("reports.saved")) history.add(type, record, row.get(8) == null ? "accepted a suggestion of the AI helper" : "accepted a suggestion of an AI assistant");
             db.execute("UPDATE platform.helper_suggestion SET status = 'DONE', record_id = ?::uuid, decided_at = now() WHERE id = ?::uuid", record, id);
             return new Done(type, record);
         });
+    }
+
+    // Of the person's own assistants
+
+    record OwnSuggestion(UUID id, String assistant, String kind, String type, UUID record, String title, List<HelperTools.Line> lines, String status, OffsetDateTime at) {}
+    record Status(String status, String type, UUID record) {}
+
+    /** The ones that wait first, then the newest. */
+    List<OwnSuggestion> ownSuggestions(UUID person) {
+        return transaction.execute(s -> db.resultQuery("SELECT id, assistant, kind, record_type, record_id, title, shown::text, status, made_at FROM platform.helper_suggestion WHERE user_id = ?::uuid ORDER BY status = 'WAITING' DESC, id DESC LIMIT 100", person)
+                .fetch(r -> new OwnSuggestion(r.get(0, UUID.class), r.get(1, String.class), r.get(2, String.class), r.get(3, String.class), r.get(4, UUID.class), r.get(5, String.class),
+                        json.readValue(r.get(6, String.class), new TypeReference<>() {}), r.get(7, String.class), r.get(8, OffsetDateTime.class))));
+    }
+
+    Status status(UUID person, String id) {
+        UUID key;
+        try {
+            key = UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            throw Problem.invalid("Give the id of the suggestion.");
+        }
+        var row = transaction.execute(s -> db.fetchOne("SELECT status, record_type, record_id FROM platform.helper_suggestion WHERE id = ?::uuid AND user_id = ?::uuid", key, person));
+        if (row == null) throw Problem.notFound();
+        return new Status(row.get(0, String.class), row.get(1, String.class), row.get(2, UUID.class));
     }
 
     void refuse(UUID person, UUID id) {
@@ -345,8 +370,8 @@ class Helper implements Daily {
 
     private org.jooq.Record waiting(UUID person, UUID id) {
         var row = db.fetchOne("""
-                SELECT x.kind, x.record_type, x.record_id, x.version, x.action, x.given::text, x.status, x.title FROM platform.helper_suggestion x JOIN platform.helper_talk t ON t.id = x.talk_id
-                 WHERE x.id = ?::uuid AND t.user_id = ?::uuid FOR UPDATE OF x""", id, person);
+                SELECT x.kind, x.record_type, x.record_id, x.version, x.action, x.given::text, x.status, x.title, x.assistant FROM platform.helper_suggestion x LEFT JOIN platform.helper_talk t ON t.id = x.talk_id
+                 WHERE x.id = ?::uuid AND coalesce(x.user_id, t.user_id) = ?::uuid FOR UPDATE OF x""", id, person);
         if (row == null) throw Problem.notFound();
         if (!row.get(6, String.class).equals("WAITING")) throw Problem.conflict("This was decided already.");
         return row;
