@@ -19,5 +19,6 @@ class CrmPlanTest extends IntegrationTest {
         operator.put("/api/operator/companies/" + owner.companyId(), Map.of("planId", id, "held", false)).ok();
         owner.get(options).is(403);
         assertThat(owner.me().get("modules").toString()).doesNotContain("\"crm\"");
+        assertThat(owner.me().get("off").toString()).isEqualTo("[\"crm\"]");
     }
 }

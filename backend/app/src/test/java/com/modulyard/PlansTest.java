@@ -67,6 +67,22 @@ class PlansTest extends IntegrationTest {
         operator.delete("/api/operator/plans/" + id).ok();
     }
 
+    /** Otherwise somebody on hold goes on working in a copy made before. */
+    @Test
+    void copiesFollowTheirCompany() {
+        var operator = operator();
+        var owner = signUp("With a copy");
+        var real = owner.companyId().toString();
+        var copy = owner.post("/api/trials", Map.of("name", "Other prices")).ok().body().get("id").asString();
+        operator.put("/api/operator/companies/" + copy, Map.of("held", true)).is(404);
+        operator.put("/api/operator/companies/" + real, Map.of("held", true, "heldText", "Please call us.")).ok();
+        owner.post("/api/companies/choose", Map.of("companyId", copy)).ok();
+        owner.post("/api/records/organisation.branch", Map.of("name", "In the copy")).is(403);
+        assertThat(owner.get("/api/company/plan").ok().body().get("heldText").asString()).isEqualTo("Please call us.");
+        operator.put("/api/operator/companies/" + real, Map.of("held", false)).ok();
+        owner.post("/api/records/organisation.branch", Map.of("name", "In the copy")).ok();
+    }
+
     @Test
     void aNewCompanyStartsWithThePlanForNewOnes() {
         var operator = operator();
