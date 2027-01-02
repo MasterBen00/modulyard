@@ -417,7 +417,7 @@ test('without a commit the newest release is taken, never unfinished work', asyn
   const answers = (location) => async () => ({ headers: new Headers(location ? { location } : {}) })
   assert.equal(await newestRelease(answers('https://github.com/MasterBen00/modulyard/releases/tag/0.3.0')), '0.3.0')
   await assert.rejects(newestRelease(answers('https://github.com/MasterBen00/modulyard/releases')), /which version/)
-  await assert.rejects(newestRelease(async () => { throw new TypeError('fetch failed') }), /internet connection/)
+  await assert.rejects(newestRelease(async () => { throw new TypeError('fetch failed') }, 1), /internet connection/)
 })
 
 test('a download from GitHub is unpacked, remembers its commit, and stays in its folder', () => {
@@ -488,6 +488,20 @@ test('a release comes as its small file, and older ones and commits whole from G
   await download(to, 'abc', { ask: github(true) })
   assert.deepEqual(asked, ['tar.gz/abc'])
   await assert.rejects(download(to, 'abc', { pause: 1, ask: async () => { throw new TypeError('terminated') } }), /internet connection/)
+})
+
+test('a line that is gone for a while is waited for, longer each time', async () => {
+  const good = gzipSync(Buffer.alloc(1024)), waited = []
+  const gone = (times) => { let asked = 0; return async (address) => {
+    if (++asked <= times) throw new TypeError('fetch failed')
+    return address.endsWith('/latest') ? { headers: new Headers({ location: 'https://github.com/MasterBen00/modulyard/releases/tag/0.5.0' }) } : new Response(good)
+  } }
+  const options = { pause: 1, waits: (wait) => waited.push(wait) }
+  await download(join(temp, 'gone'), 'abc', { ...options, ask: gone(6) })
+  assert.deepEqual(waited.splice(0), [1, 2, 4, 8, 16, 30])
+  await assert.rejects(download(join(temp, 'gone'), 'abc', { ...options, ask: gone(7) }), /internet connection/)
+  await download(join(temp, 'gone'), undefined, { ...options, ask: gone(2) })
+  await assert.rejects(download(join(temp, 'gone'), undefined, { ...options, ask: gone(3) }), /internet connection/)
 })
 
 test('only images that are not here yet are fetched, and what an app is built on only before the first time', () => {

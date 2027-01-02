@@ -82,7 +82,7 @@ export async function readAt(at, file) {
   if (!/^https?:\/\//.test(`${at}`) && !/^https:\/\//.test(file)) return readFileSync(join(at, file))
   const address = /^https:\/\//.test(file) ? file : new URL(file, at.endsWith('/') ? at : `${at}/`)
   let got
-  try { got = await getFile(address) } catch { throw new Error(`Could not get ${address}. Check your internet connection and try again.`) }
+  try { got = await getFile(address, { tries: 3 }) } catch { throw new Error(`Could not get ${address}. Check your internet connection and try again.`) }
   if (!got.answer.ok) throw new Error(`${got.answer.url} answered ${got.answer.status}.`)
   return got.bytes
 }
