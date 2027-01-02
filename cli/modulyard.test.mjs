@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { filesOf } from './change.mjs'
-import { newestRelease, unpackDownload } from './download.mjs'
+import { download, getFile, newestRelease, unpackDownload } from './download.mjs'
 import { makePlanned, question, readPlan, showPlan } from './describe.mjs'
 import { checkModules, readGallery, share } from './gallery.mjs'
 import { modulePages } from './guides.mjs'
@@ -431,6 +432,39 @@ test('a download from GitHub is unpacked, remembers its commit, and stays in its
   assert.equal(unpackDownload(pack(entry('pax_global_header', 'g', `52 comment=${commit}\n`), entry('top/', '5', ''), entry('top/a.txt', '0', 'one'), entry('top/site/b.txt', '0', 'no'), entry('x', 'x', `${long.length + 10} path=${long}\n`), entry('short', '0', 'two')), to), commit)
   assert.deepEqual(files(to).map((f) => f.slice(to.length + 1).replaceAll('\\', '/')).sort(), ['.commit', 'a.txt', `${'deep/'.repeat(30)}file.txt`])
   assert.throws(() => unpackDownload(pack(entry('top/../../out.txt', '0', 'bad')), join(temp, 'outside')), /outside/)
+})
+
+test('a slow line may take its time, and only silence stops a download', async () => {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  const server = createServer(async (request, answer) => {
+    if (request.url === '/missing') return answer.writeHead(404).end('no')
+    if (request.url === '/never') return
+    answer.writeHead(200)
+    for (let i = 0; i < 6; i++) { answer.write('piece '); await wait(150); if (request.url === '/silent' && i === 1) return; if (request.url === '/broken' && i === 1) return answer.destroy() }
+    answer.end()
+  })
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  const at = `http://127.0.0.1:${server.address().port}`
+  try {
+    const sizes = []
+    // Takes 0.9 seconds in all, which is longer than the 0.5 that may pass without anything.
+    assert.equal((await getFile(`${at}/slow`, { quiet: 500, told: (n) => sizes.push(n) })).bytes.toString(), 'piece '.repeat(6))
+    assert.equal(sizes.at(-1), 36)
+    for (const path of ['silent', 'never', 'broken']) await assert.rejects(getFile(`${at}/${path}`, { quiet: 500 }), path)
+    const missing = await getFile(`${at}/missing`, { quiet: 500 })
+    assert.deepEqual([missing.answer.status, missing.bytes], [404, undefined])
+  } finally { server.closeAllConnections(); server.close() }
+})
+
+test('a download that breaks off is tried once more, and then says so', async () => {
+  const good = gzipSync(Buffer.alloc(1024))
+  let asked = 0
+  const line = (breaks) => async () => { if (++asked <= breaks) throw new TypeError('terminated'); return new Response(good) }
+  await download(join(temp, 'again'), 'abc', line(1))
+  assert.equal(asked, 2)
+  asked = 0
+  await assert.rejects(download(join(temp, 'again'), 'abc', line(9)), /internet connection/)
+  assert.equal(asked, 2)
 })
 
 /** The app that updates reads these with its own older generator, so a mistake here stops every update. */

@@ -8,6 +8,38 @@ const OFFLINE = 'Could not reach github.com. Check your internet connection and 
 /** Not needed to make an app. */
 const LEAVE_OUT = /^(site|\.github)\//
 
+/**
+ * Gets a whole file. A slow line may take as long as it needs, so only silence counts as a problem.
+ * @param quiet how long nothing may come, in milliseconds  @param told hears how many bytes are here, and again with each piece
+ * @returns the answer, and its bytes when it is a good one
+ */
+export async function getFile(address, { quiet = 60_000, told, ask = fetch } = {}) {
+  const stop = new AbortController()
+  let clock = setTimeout(() => stop.abort(), quiet)
+  try {
+    const answer = await ask(address, { signal: stop.signal })
+    if (!answer.ok) { await answer.body?.cancel(); return { answer } }
+    const pieces = []
+    let size = 0
+    for await (const piece of answer.body ?? []) {
+      clearTimeout(clock)
+      clock = setTimeout(() => stop.abort(), quiet)
+      pieces.push(piece)
+      told?.(size += piece.length)
+    }
+    return { answer, bytes: Buffer.concat(pieces) }
+  } finally { clearTimeout(clock) }
+}
+
+/** Shows on one line how much has come, so nobody thinks it hangs. */
+function counter(out = process.stdout) {
+  let shown = 0
+  return {
+    told: (bytes) => { const mb = Math.floor(bytes / 1_000_000); if (out.isTTY && mb > shown) out.write(`\r  ${shown = mb} MB`) },
+    end: () => { if (shown) out.write('\r          \r'); shown = 0 },
+  }
+}
+
 /** Puts the files of a .tar.gz from GitHub in a folder. @returns the commit they are from */
 export function unpackDownload(bytes, folder) {
   const tar = gunzipSync(bytes)
@@ -46,10 +78,17 @@ export async function newestRelease(ask = fetch) {
 }
 
 /** @param commit which one, or nothing for the newest release */
-export async function download(folder, commit) {
-  const address = `https://codeload.github.com/${REPOSITORY}/tar.gz/${commit ?? `refs/tags/${await newestRelease()}`}`
-  let answer
-  try { answer = await fetch(address, { signal: AbortSignal.timeout(300_000) }) } catch { throw new Error(OFFLINE) }
-  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} for ${address}. Try again in some minutes.`)
-  return unpackDownload(Buffer.from(await answer.arrayBuffer()), folder)
+export async function download(folder, commit, ask = fetch) {
+  const address = `https://codeload.github.com/${REPOSITORY}/tar.gz/${commit ?? `refs/tags/${await newestRelease(ask)}`}`
+  const line = counter()
+  for (let turn = 1; ; turn++) {
+    let got
+    try { got = await getFile(address, { told: line.told, ask }) } catch {
+      // The line broke on the way. One more try, from the start.
+      if (turn < 2) continue
+      throw new Error(OFFLINE)
+    } finally { line.end() }
+    if (!got.answer.ok) throw new Error(`GitHub answered ${got.answer.status} for ${address}. Try again in some minutes.`)
+    return unpackDownload(got.bytes, folder)
+  }
 }
