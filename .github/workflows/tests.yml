@@ -125,6 +125,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-wholesale" --name "Wholesale Release Check" --kit wholesale
           cd "$RUNNER_TEMP/modulyard-wholesale"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e wholesale.spec.ts --workers=1
 
@@ -139,6 +140,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-retail" --name "Retail Release Check" --kit retail
           cd "$RUNNER_TEMP/modulyard-retail"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e retail.spec.ts --workers=1
 
@@ -153,6 +155,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-online-shop" --name "Online Shop Release Check" --kit online-shop
           cd "$RUNNER_TEMP/modulyard-online-shop"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e online-shop.spec.ts --workers=1
 
@@ -167,6 +170,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-agency" --name "Agency Release Check" --kit agency
           cd "$RUNNER_TEMP/modulyard-agency"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e agency.spec.ts --workers=1
 
@@ -181,6 +185,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-salon" --name "Salon Release Check" --kit salon
           cd "$RUNNER_TEMP/modulyard-salon"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e salon.spec.ts --workers=1
 
@@ -195,6 +200,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-courier" --name "Courier Release Check" --kit courier
           cd "$RUNNER_TEMP/modulyard-courier"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e courier-kit.spec.ts --workers=1
 
@@ -209,6 +215,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-factory" --name "Factory Release Check" --kit factory
           cd "$RUNNER_TEMP/modulyard-factory"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e factory-kit.spec.ts --workers=1
 
@@ -223,6 +230,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-rental" --name "Rental Release Check" --kit rental
           cd "$RUNNER_TEMP/modulyard-rental"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e rental-kit.spec.ts --workers=1
 
@@ -237,6 +245,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-property" --name "Property Release Check" --kit property
           cd "$RUNNER_TEMP/modulyard-property"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e property-kit.spec.ts --workers=1
 
@@ -251,6 +260,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-training" --name "Training Release Check" --kit training
           cd "$RUNNER_TEMP/modulyard-training"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e training-kit.spec.ts --workers=1
 
@@ -265,6 +275,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-restaurant" --name "Restaurant Release Check" --kit restaurant
           cd "$RUNNER_TEMP/modulyard-restaurant"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e restaurant-kit.spec.ts --workers=1
 
@@ -279,6 +290,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-hotel" --name "Hotel Release Check" --kit hotel
           cd "$RUNNER_TEMP/modulyard-hotel"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e hotel-kit.spec.ts --workers=1
 
@@ -293,6 +305,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-school" --name "School Release Check" --kit school
           cd "$RUNNER_TEMP/modulyard-school"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e school-kit.spec.ts --workers=1
 
@@ -307,6 +320,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-gym" --name "Gym Release Check" --kit gym
           cd "$RUNNER_TEMP/modulyard-gym"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e gym-kit.spec.ts --workers=1
 
@@ -321,6 +335,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-repair-shop" --name "Repair shop Release Check" --kit repair-shop
           cd "$RUNNER_TEMP/modulyard-repair-shop"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e repair-shop-kit.spec.ts --workers=1
 
@@ -335,6 +350,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-field-service" --name "Field service Release Check" --kit field-service
           cd "$RUNNER_TEMP/modulyard-field-service"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e field-service-kit.spec.ts --workers=1
 
@@ -349,6 +365,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-construction" --name "Construction Release Check" --kit construction
           cd "$RUNNER_TEMP/modulyard-construction"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e construction-kit.spec.ts --workers=1
 
@@ -363,6 +380,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-pharmacy" --name "Pharmacy Release Check" --kit pharmacy
           cd "$RUNNER_TEMP/modulyard-pharmacy"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e pharmacy-kit.spec.ts --workers=1
 
@@ -377,6 +395,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-events" --name "Events Release Check" --kit events
           cd "$RUNNER_TEMP/modulyard-events"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e events-kit.spec.ts --workers=1
 
@@ -391,6 +410,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-charity" --name "Charity Release Check" --kit charity
           cd "$RUNNER_TEMP/modulyard-charity"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e charity-kit.spec.ts --workers=1
 
@@ -405,6 +425,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-car-workshop" --name "Car Workshop Release Check" --kit car-workshop
           cd "$RUNNER_TEMP/modulyard-car-workshop"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e car-workshop-kit.spec.ts --workers=1
 
@@ -419,6 +440,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-farm" --name "Farm Release Check" --kit farm
           cd "$RUNNER_TEMP/modulyard-farm"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e farm-kit.spec.ts --workers=1
 
@@ -433,6 +455,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-law-office" --name "Law Release Check" --kit law-office
           cd "$RUNNER_TEMP/modulyard-law-office"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e law-office-kit.spec.ts --workers=1
 
@@ -447,6 +470,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-laundry" --name "Laundry Release Check" --kit laundry
           cd "$RUNNER_TEMP/modulyard-laundry"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e laundry-kit.spec.ts --workers=1
 
@@ -461,6 +485,7 @@ jobs:
         run: |
           node cli/modulyard.mjs new "$RUNNER_TEMP/modulyard-storage-rooms" --name "Storage Release Check" --kit storage-rooms
           cd "$RUNNER_TEMP/modulyard-storage-rooms"
+          sudo sysctl -qw net.ipv4.ip_local_port_range='50000 60999' # the ports of the app stay free
           node dev.mjs full
           node dev.mjs e2e storage-rooms-kit.spec.ts --workers=1
 
