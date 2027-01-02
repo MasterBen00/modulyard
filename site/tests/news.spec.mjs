@@ -28,7 +28,7 @@ test('the home page shows the connections and how to look around', async ({ page
 
 test('links to our own pages on the new parts all work', async ({ page, request }) => {
   const links = new Set();
-  for (const path of ['/', '/whats-new/', '/your-country/', '/gallery/']) {
+  for (const path of ['/', '/whats-new/', '/your-country/', '/gallery/', '/get-help/']) {
     await page.goto(path);
     for (const href of await page.locator('a[href^="/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')))) links.add(href.split('#')[0]);
   }
@@ -57,7 +57,7 @@ for (const [look, width] of [['light', 1280], ['dark', 1280], ['light', 375]]) {
   test(`the new pages can be read by everybody: ${look}, ${width} wide`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: look });
     await page.setViewportSize({ width, height: 850 });
-    for (const path of ['/', '/whats-new/', '/your-country/', '/gallery/']) {
+    for (const path of ['/', '/whats-new/', '/your-country/', '/gallery/', '/get-help/']) {
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
       expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes[0].html]), path).toEqual([]);
