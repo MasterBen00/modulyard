@@ -239,6 +239,8 @@ backup() {
   # A backup holds everything of every company, so only its maker may read it, also in a folder that others can open.
   local mask; mask=$(umask); umask 077
   mkdir -p "$folder"
+  # Half a backup must not look like one.
+  trap "rm -f '$folder/database.part' '$folder/files.part'; rmdir '$folder' 2> /dev/null || true" EXIT
   # The database first: a file added in between is then only an extra, never a missing one.
   as_postgres pg_dump -Fc modulyard > "$folder/database.part"
   as_postgres pg_restore --list < "$folder/database.part" > /dev/null || stop "The backup of the database cannot be read. Is the disk full?"
@@ -247,6 +249,7 @@ backup() {
   mv "$folder/files.part" "$folder/files.tar.gz"
   mv "$folder/database.part" "$folder/database.dump"
   printf '{ "app": "%s", "name": "%s", "made": "%s" }\n' "$slug" "$name" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$folder/backup.json"
+  trap - EXIT
   umask "$mask"
   if [ "$tidy" = yes ]; then
     local days; days=$(setting KEEP_BACKUP_DAYS)

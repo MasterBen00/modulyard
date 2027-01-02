@@ -55,6 +55,13 @@ saves the database and all files in `deploy/backups`, while people go on working
 
 Put one back with `bash deploy/server.sh restore deploy/backups/<folder> --yes`. Try this on another machine before you need it.
 
+**The whole server is gone.** You need the code, a copy of a backup, and your copy of `deploy/server.env`. On a new server, in this order:
+
+1. Get the code, as at the first time. Do **not** run `setup`, which would make new passwords.
+2. Put your copy of `server.env` in the folder `deploy`, and the backup in `deploy/backups`.
+3. Run `bash deploy/server.sh start`, and then `bash deploy/server.sh restore deploy/backups/<folder> --yes`.
+4. Lead the name to the address of the new server. Until then the certificate is missing.
+
 ## A new version
 
 Bring the new files to the server, then run `bash deploy/server.sh update`. It saves a backup, builds, and starts. The app is away for about a minute. The database changes itself when the app starts, and there is no way back except the backup.
@@ -79,9 +86,9 @@ Everybody shares the same companies, so some things are switched off: passwords,
 
 ## Other ways
 
-**A server with 2 GB.** It runs the app, but cannot build it. Build on your own computer and send the result over: `bash deploy/server.sh carry person@server`. Then run `VERSION=carried bash deploy/server.sh update` on the server.
+**A server with 2 GB.** It runs the app, but cannot build it. Build on your own computer and send the result over: `bash deploy/server.sh carry person@server`. On the server, put the line `VERSION=carried` in `deploy/server.env` once, and run `bash deploy/server.sh update`. From then on nothing is built there, also not by `restore`.
 
-**Images from a registry.** Build and push `<your address>-backend` and `<your address>-web` from your build service. On the server set `IMAGES=registry.example.com/me/app` and `VERSION=1.4.0` before `start`. Nothing is built then.
+**Images from a registry.** Build and push `<your address>-backend` and `<your address>-web` from your build service. On the server put `IMAGES=registry.example.com/me/app` and `VERSION=1.4.0` in `deploy/server.env` before `start`. Nothing is built then.
 
 **A database from your cloud.** Use PostgreSQL 18. Make the two people and the database with the commands in `docker/db/init.sh`, and set `DB_URL=jdbc:postgresql://host:5432/modulyard?sslmode=verify-full` with their passwords in `server.env`. The database in Docker then stays empty, and `backup` and `restore` do not cover yours: use what your cloud offers. The app must not sign in as somebody who may ignore row rules, or companies would no longer be kept apart.
 
