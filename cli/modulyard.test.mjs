@@ -434,37 +434,59 @@ test('a download from GitHub is unpacked, remembers its commit, and stays in its
   assert.throws(() => unpackDownload(pack(entry('top/../../out.txt', '0', 'bad')), join(temp, 'outside')), /outside/)
 })
 
-test('a slow line may take its time, and only silence stops a download', async () => {
+test('a slow line may take its time, silence stops it, and a broken one goes on where it was', async () => {
   const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  const text = 'piece '.repeat(6)
+  let asked = []
   const server = createServer(async (request, answer) => {
+    const from = Number(/bytes=(\d+)-/.exec(request.headers.range ?? '')?.[1] ?? 0)
+    asked.push(from)
     if (request.url === '/missing') return answer.writeHead(404).end('no')
     if (request.url === '/never') return
-    answer.writeHead(200)
-    for (let i = 0; i < 6; i++) { answer.write('piece '); await wait(150); if (request.url === '/silent' && i === 1) return; if (request.url === '/broken' && i === 1) return answer.destroy() }
+    // Each time only two pieces come.
+    if (request.url === '/breaks' || request.url === '/changes') {
+      const all = request.url === '/changes' && asked.length === 2 ? 99 : text.length
+      answer.writeHead(from ? 206 : 200, { 'content-length': text.length - from, ...(from ? { 'content-range': `bytes ${from}-${text.length - 1}/${all}` } : {}) })
+      const end = Math.min(text.length, request.url === '/changes' && asked.length > 2 ? 99 : from + 12)
+      return answer.write(text.slice(from, end), () => (end === text.length ? answer.end() : setTimeout(() => answer.destroy(), 50)))
+    }
+    answer.writeHead(200, { 'content-length': text.length })
+    for (let i = 0; i < 6; i++) { answer.write('piece '); await wait(150); if (i === 1 && (request.url === '/silent' || (request.url === '/restarts' && asked.length === 1))) return request.url === '/silent' ? undefined : answer.destroy() }
     answer.end()
   })
   await new Promise((done) => server.listen(0, '127.0.0.1', done))
-  const at = `http://127.0.0.1:${server.address().port}`
+  const get = async (path, more) => { asked = []; return getFile(`http://127.0.0.1:${server.address().port}/${path}`, { quiet: 500, pause: 5, tries: 2, ...more }) }
   try {
     const sizes = []
     // Takes 0.9 seconds in all, which is longer than the 0.5 that may pass without anything.
-    assert.equal((await getFile(`${at}/slow`, { quiet: 500, told: (n) => sizes.push(n) })).bytes.toString(), 'piece '.repeat(6))
+    assert.equal((await get('slow', { told: (n) => sizes.push(n) })).bytes.toString(), text)
     assert.equal(sizes.at(-1), 36)
-    for (const path of ['silent', 'never', 'broken']) await assert.rejects(getFile(`${at}/${path}`, { quiet: 500 }), path)
-    const missing = await getFile(`${at}/missing`, { quiet: 500 })
+    assert.equal((await get('breaks')).bytes.toString(), text)
+    assert.deepEqual(asked, [0, 12, 24])
+    assert.equal((await get('restarts')).bytes.toString(), text, 'a server that cannot go on sends all of it again')
+    assert.equal((await get('changes', { tries: 3 })).bytes.toString(), text, 'never two halves of different files')
+    for (const path of ['silent', 'never']) { await assert.rejects(get(path), path); assert.equal(asked.length, 2) }
+    const missing = await get('missing')
     assert.deepEqual([missing.answer.status, missing.bytes], [404, undefined])
   } finally { server.closeAllConnections(); server.close() }
 })
 
-test('a download that breaks off is tried once more, and then says so', async () => {
+test('a release comes as its small file, and older ones and commits whole from GitHub', async () => {
   const good = gzipSync(Buffer.alloc(1024))
-  let asked = 0
-  const line = (breaks) => async () => { if (++asked <= breaks) throw new TypeError('terminated'); return new Response(good) }
-  await download(join(temp, 'again'), 'abc', line(1))
-  assert.equal(asked, 2)
-  asked = 0
-  await assert.rejects(download(join(temp, 'again'), 'abc', line(9)), /internet connection/)
-  assert.equal(asked, 2)
+  let asked = []
+  const github = (small) => async (address) => {
+    asked.push(`${address}`.replace(/^https:\/\/[^/]+\/MasterBen00\/modulyard\//, ''))
+    if (address.endsWith('/latest')) return { headers: new Headers({ location: 'https://github.com/MasterBen00/modulyard/releases/tag/0.5.0' }) }
+    return address.includes('/releases/') && !small ? new Response('no', { status: 404 }) : new Response(good)
+  }
+  const to = join(temp, 'releases')
+  await download(to, undefined, { ask: github(true) })
+  assert.deepEqual(asked.splice(0), ['releases/latest', 'releases/download/0.5.0/modulyard.tar.gz'])
+  await download(to, undefined, { ask: github(false) })
+  assert.deepEqual(asked.splice(0), ['releases/latest', 'releases/download/0.5.0/modulyard.tar.gz', 'tar.gz/refs/tags/0.5.0'])
+  await download(to, 'abc', { ask: github(true) })
+  assert.deepEqual(asked, ['tar.gz/abc'])
+  await assert.rejects(download(to, 'abc', { pause: 1, ask: async () => { throw new TypeError('terminated') } }), /internet connection/)
 })
 
 /** The app that updates reads these with its own older generator, so a mistake here stops every update. */

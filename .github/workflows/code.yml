@@ -1,0 +1,35 @@
+name: Code for new apps
+
+# Puts a small file with the code beside each release. "npm create modulyard" takes it, and can go on after a broken line.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version: { description: 'The release that should get it, such as 0.4.1', required: true }
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ inputs.version || github.event.release.tag_name }}
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: { ref: "refs/tags/${{ inputs.version || github.event.release.tag_name }}" }
+      - name: Pack what a new app needs
+        run: |
+          git archive --format=tar --prefix="modulyard-$VERSION/" HEAD . ':!site' ':!.github' ':!docs/images' | gzip -9 -n > "$RUNNER_TEMP/modulyard.tar.gz"
+          ls -l "$RUNNER_TEMP/modulyard.tar.gz"
+      - name: Make an app from it
+        run: |
+          mkdir "$RUNNER_TEMP/code"; tar -xzf "$RUNNER_TEMP/modulyard.tar.gz" -C "$RUNNER_TEMP/code"
+          cd "$RUNNER_TEMP"; node "code/modulyard-$VERSION/cli/modulyard.mjs" new try --name Try --modules crm --country GB --empty
+          grep "\"foundation\": \"$VERSION\"" try/modulyard.json
+      - name: Put it beside the release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release upload "$VERSION" "$RUNNER_TEMP/modulyard.tar.gz" --clobber --repo "$GITHUB_REPOSITORY"

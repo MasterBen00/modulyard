@@ -10,32 +10,46 @@ const LEAVE_OUT = /^(site|\.github)\//
 
 /**
  * Gets a whole file. A slow line may take as long as it needs, so only silence counts as a problem.
+ * When the line breaks it goes on from there, if the server can do that, and begins again if not.
  * @param quiet how long nothing may come, in milliseconds  @param told hears how many bytes are here, and again with each piece
+ * @param tries how often in a row it may fail without getting any further  @param pause how long to wait after the first failure
  * @returns the answer, and its bytes when it is a good one
  */
-export async function getFile(address, { quiet = 60_000, told, ask = fetch } = {}) {
-  const stop = new AbortController()
-  let clock = setTimeout(() => stop.abort(), quiet)
-  try {
-    const answer = await ask(address, { signal: stop.signal })
-    if (!answer.ok) { await answer.body?.cancel(); return { answer } }
-    const pieces = []
-    let size = 0
-    for await (const piece of answer.body ?? []) {
-      clearTimeout(clock)
-      clock = setTimeout(() => stop.abort(), quiet)
-      pieces.push(piece)
-      told?.(size += piece.length)
-    }
-    return { answer, bytes: Buffer.concat(pieces) }
-  } finally { clearTimeout(clock) }
+export async function getFile(address, { quiet = 60_000, told, ask = fetch, tries = 3, pause = 1000 } = {}) {
+  let pieces = [], size = 0, whole
+  for (let failed = 0; ;) {
+    const stop = new AbortController()
+    const before = size
+    let goesOn = false
+    let clock = setTimeout(() => stop.abort(), quiet)
+    try {
+      const answer = await ask(address, { signal: stop.signal, headers: size ? { range: `bytes=${size}-` } : {} })
+      const [, from, all] = /^bytes (\d+)-\d+\/(\d+)$/.exec(answer.headers.get('content-range') ?? '') ?? []
+      goesOn = size > 0 && answer.status === 206 && Number(from) === size && all === whole
+      if (!answer.ok) { await answer.body?.cancel(); return { answer } }
+      if (!goesOn) { pieces = []; size = 0; whole = answer.headers.get('content-length') ?? undefined }
+      if (!goesOn && answer.status === 206) throw new Error('The file changed on the way.')
+      for await (const piece of answer.body ?? []) {
+        clearTimeout(clock)
+        clock = setTimeout(() => stop.abort(), quiet)
+        pieces.push(piece)
+        size += piece.length
+        told?.(size)
+      }
+      return { answer, bytes: Buffer.concat(pieces) }
+    } catch (error) {
+      failed = goesOn && size > before ? 1 : failed + 1
+      if (failed >= tries) throw error
+      await new Promise((done) => setTimeout(done, pause * failed))
+    } finally { clearTimeout(clock) }
+  }
 }
 
 /** Shows on one line how much has come, so nobody thinks it hangs. */
 function counter(out = process.stdout) {
   let shown = 0
   return {
-    told: (bytes) => { const mb = Math.floor(bytes / 1_000_000); if (out.isTTY && mb > shown) out.write(`\r  ${shown = mb} MB`) },
+    told: (bytes) => { const mb = Math.floor(bytes / 1_000_000); if (out.isTTY && mb !== shown) out.write(`\r  ${shown = mb} MB`) },
     end: () => { if (shown) out.write('\r          \r'); shown = 0 },
   }
 }
@@ -77,18 +91,17 @@ export async function newestRelease(ask = fetch) {
   return version
 }
 
-/** @param commit which one, or nothing for the newest release */
-export async function download(folder, commit, ask = fetch) {
-  const address = `https://codeload.github.com/${REPOSITORY}/tar.gz/${commit ?? `refs/tags/${await newestRelease(ask)}`}`
+/**
+ * @param commit which one, or nothing for the newest release
+ * A release has a small file that goes on after a broken line. A commit, and a release from before that file, come whole from GitHub.
+ */
+export async function download(folder, commit, options = {}) {
   const line = counter()
-  for (let turn = 1; ; turn++) {
-    let got
-    try { got = await getFile(address, { told: line.told, ask }) } catch {
-      // The line broke on the way. One more try, from the start.
-      if (turn < 2) continue
-      throw new Error(OFFLINE)
-    } finally { line.end() }
-    if (!got.answer.ok) throw new Error(`GitHub answered ${got.answer.status} for ${address}. Try again in some minutes.`)
-    return unpackDownload(got.bytes, folder)
-  }
+  const get = async (address) => { try { return await getFile(address, { told: line.told, ...options }) } catch { throw new Error(OFFLINE) } finally { line.end() } }
+  const version = commit ? undefined : await newestRelease(options.ask)
+  let address = `https://github.com/${REPOSITORY}/releases/download/${version}/modulyard.tar.gz`
+  let got = version && await get(address)
+  if (!got || got.answer.status === 404) got = await get(address = `https://codeload.github.com/${REPOSITORY}/tar.gz/${commit ?? `refs/tags/${version}`}`)
+  if (!got.answer.ok) throw new Error(`GitHub answered ${got.answer.status} for ${address}. Try again in some minutes.`)
+  return unpackDownload(got.bytes, folder)
 }
