@@ -1,0 +1,27 @@
+name: Server
+
+# Installs the app on a new server, makes a backup, throws the server away, and brings everything back on another one.
+on:
+  pull_request:
+    paths: ["deploy/**", "docker/db/**", "backend/Dockerfile", "web/Dockerfile", ".github/rehearse-server.sh", ".github/workflows/server.yml"]
+  # The programs it downloads change without us.
+  schedule: [{ cron: "20 3 1 * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { way: [plain, docker] }
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash .github/rehearse-server.sh ${{ matrix.way }}

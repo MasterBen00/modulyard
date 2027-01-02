@@ -7,11 +7,17 @@ ENV=deploy/server.env
 slug=$(sed -n 's/^ *"slug": *"\([a-z0-9-]*\)".*/\1/p' modulyard.json | head -1)
 name=$(sed -n 's/^ *"name": *"\([^"]*\)".*/\1/p' modulyard.json | head -1)
 project="$slug-server"
-export IMAGES=${IMAGES:-$slug-server}
 
 stop() { echo "$*" >&2; exit 1; }
 compose() { docker compose -p "$project" -f deploy/compose.yaml --env-file "$ENV" "$@"; }
 setting() { sed -n "s/^$1=//p" "$ENV" | tail -1 | tr -d '\r'; }
+# Which images to use may stand in the settings file, so that nobody has to think of it each time.
+if [ -f "$ENV" ]; then
+  VERSION=${VERSION:-$(setting VERSION)}
+  IMAGES=${IMAGES:-$(setting IMAGES)}
+fi
+export IMAGES=${IMAGES:-$slug-server}
+if [ -n "${VERSION:-}" ]; then export VERSION; else unset VERSION; fi
 ready() { [ -f "$ENV" ] || stop "Run this first: deploy/server.sh setup app.example.com"; }
 sql() { compose exec -T db psql -q -U postgres -v ON_ERROR_STOP=1 -c "$1"; }
 # Works on the files while nothing else is installed on the server.
@@ -91,6 +97,8 @@ backup() {
   # A backup holds everything of every company, so only its maker may read it, also in a folder that others can open.
   local mask; mask=$(umask); umask 077
   mkdir -p "$folder"
+  # Half a backup must not look like one.
+  trap "rm -f '$folder/database.part' '$folder/files.part'; rmdir '$folder' 2> /dev/null || true" EXIT
   # The database first: a file added in between is then only an extra, never a missing one.
   compose exec -T db pg_dump -U postgres -Fc modulyard > "$folder/database.part"
   # A backup that cannot be read is no backup.
@@ -100,6 +108,7 @@ backup() {
   mv "$folder/files.part" "$folder/files.tar.gz"
   mv "$folder/database.part" "$folder/database.dump"
   printf '{ "app": "%s", "name": "%s", "made": "%s" }\n' "$slug" "$name" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$folder/backup.json"
+  trap - EXIT
   umask "$mask"
   if [ "$tidy" = yes ]; then
     local days; days=$(setting KEEP_BACKUP_DAYS)
@@ -133,7 +142,11 @@ restore() {
 
 update() {
   ready
-  backup
+  # On a new server there is nothing to save yet.
+  if docker volume inspect "${project}_db-data" > /dev/null 2>&1; then
+    compose up -d --wait db
+    backup
+  fi
   start
   docker image prune -f > /dev/null
 }
@@ -145,7 +158,7 @@ carry() {
   docker build -t "$IMAGES-backend:carried" --build-arg "TEXT_LANGUAGES=${TEXT_LANGUAGES:-}" backend
   docker build -t "$IMAGES-web:carried" web
   docker save "$IMAGES-backend:carried" "$IMAGES-web:carried" | gzip -1 | ssh "$to" 'gunzip | docker load'
-  echo "Now run this on the server, in the folder of the app: VERSION=carried deploy/server.sh update"
+  echo "The server has it. Put the line VERSION=carried in deploy/server.env there, once. Then run on the server, in the folder of the app: deploy/server.sh update"
 }
 
 case "${1:-}" in

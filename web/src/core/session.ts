@@ -33,6 +33,8 @@ export interface Me {
   owner: boolean
   permissions: Record<string, string>
   modules: string[]
+  /** Modules that this company turned off, or that its plan does not have. */
+  off: string[]
   /** The real company, when this one is only a copy to try things in. */
   trialOf: { id: string; name: string } | null
   /** This person runs the server for many companies. */
@@ -47,9 +49,12 @@ export const me = ref<Me | null>(null)
 /** A public server where anybody tries the sample companies. */
 export const demo = ref(false)
 export const company = computed(() => me.value?.company ?? null)
-export const can = (permission: string) => !!me.value && (permission === 'operator' ? me.value.operator : me.value.owner || permission in me.value.permissions)
+/** Whether a module is not turned off. What was kept for working offline may be from before the server told this. */
+export const uses = (module: string) => !me.value?.off?.includes(module)
+/** The same rule as on the server: a part that is turned off is closed for everybody, also for owners. */
+export const can = (permission: string) => !!me.value && (permission === 'operator' ? me.value.operator : uses(permission.split('.')[0]!) && (me.value.owner || permission in me.value.permissions))
 /** Not only for the person's own records, or those of a team or branch. */
-export const canAll = (permission: string) => !!me.value && (me.value.owner || me.value.permissions[permission] === 'ALL')
+export const canAll = (permission: string) => can(permission) && (me.value!.owner || me.value!.permissions[permission] === 'ALL')
 
 const KEPT = 'modulyard-offline'
 interface Kept { paths: string[]; me: Me }

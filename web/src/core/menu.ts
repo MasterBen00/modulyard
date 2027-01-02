@@ -1,6 +1,6 @@
 import { menuGroups, webModules, type MenuGroup } from './modules'
 import type { RecordType } from './records/types'
-import { can } from './session'
+import { can, uses } from './session'
 
 export interface Link { to: string; title: string; icon: string }
 export interface Section { title: string; group: MenuGroup; icon: string; links: Link[]; badge?: () => number }
@@ -15,7 +15,7 @@ const place = (list: Record<string, string> | undefined, key: string) => (Object
 export function menu(types: RecordType[]): Section[] {
   const mine = types.filter((t) => t.key.startsWith('own.')).map((t) => ({ to: `/r/${t.key}`, title: t.pluralTitle, icon: t.icon ? `i-lucide-${t.icon}` : iconOf(t.key) }))
   return [...(mine.length ? [{ title: 'Your own records', group: 'Your own' as const, icon: 'i-lucide-shapes', links: mine }] : []), ...webModules.map((module) => {
-    const own = (module.links ?? []).filter((l) => !l.permission || can(l.permission))
+    const own = (uses(module.key) ? module.links ?? [] : []).filter((l) => !l.permission || can(l.permission))
     return {
       title: module.title,
       group: module.group ?? 'Your own' as const,

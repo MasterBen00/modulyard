@@ -63,7 +63,7 @@ class AccountController {
 
     record Me(UUID userId, String name, String email, boolean emailConfirmed, boolean twoStepOn, UUID companyId,
             Companies.Settings company, List<Companies.Company> companies, boolean owner, Map<String, Scope> permissions,
-            List<String> modules, Companies.Company trialOf, boolean operator, boolean held, boolean throughCompany) {}
+            List<String> modules, List<String> off, Companies.Company trialOf, boolean operator, boolean held, boolean throughCompany) {}
 
     private final Accounts accounts;
     private final Plans plans;
@@ -97,7 +97,7 @@ class AccountController {
         boolean through = sessions.throughCompany(actor.sessionId());
         return new Me(user.id(), user.name(), user.email(), user.confirmed(), user.twoStepOn(), actor.companyId(),
                 actor.companyId() == null ? null : companies.settings(), companies.mine(), actor.everything(),
-                new TreeMap<>(actor.permissions()), modules.stream().map(ModuleManifest::key).filter(k -> !actor.modulesOff().contains(k)).toList(), actor.companyId() == null ? null : companies.real(), !through && plans.operator(), actor.companyId() != null && companies.held(), through);
+                new TreeMap<>(actor.permissions()), modules.stream().map(ModuleManifest::key).filter(k -> !actor.modulesOff().contains(k)).toList(), actor.modulesOff().stream().sorted().toList(), actor.companyId() == null ? null : companies.real(), !through && plans.operator(), actor.companyId() != null && companies.held(), through);
     }
 
     @PostMapping("/api/auth/sign-up")

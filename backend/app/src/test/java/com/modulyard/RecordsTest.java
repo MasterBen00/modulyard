@@ -37,6 +37,7 @@ class RecordsTest extends IntegrationTest {
 
         owner.put(BRANCHES + "/" + id, Map.of("version", 1, "values", Map.of("name", "Uttara North"))).ok();
         owner.put(BRANCHES + "/" + id, Map.of("version", 1, "values", Map.of("name", "Too late"))).is(409);
+        owner.put(BRANCHES + "/" + id, Map.of("version", 2, "name", "Not under values")).is(422);
         owner.post(BRANCHES + "/" + id + "/archive").ok();
         assertThat(find(owner, Map.of()).get("total").asInt()).isEqualTo(1);
         assertThat(names(find(owner, Map.of("archived", true)))).containsExactly("Uttara North");
