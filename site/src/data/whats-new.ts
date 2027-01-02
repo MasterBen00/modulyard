@@ -14,6 +14,29 @@ export type Release = {
 /** Newest first. `npm run check` fails when the version of the app has no entry here. */
 export const releases: Release[] = [
   {
+    version: '0.4.0',
+    date: '2027-01-02',
+    summary: 'Connect your AI assistant, describe a module in words, share it in the gallery, and download the Android app.',
+    added: [
+      { title: 'Connect your own AI assistant', text: 'Ask it which invoices are late, or let it suggest a quote. It sees what you may see, and changes nothing before you accept it.', href: '/docs/work-together/#your-own-assistant' },
+      { title: 'Build a module by describing it', text: 'Say in plain words what you need. You see the plan first, and the command writes the code.', href: '/docs/your-own-module/#or-describe-it' },
+      { title: 'The module gallery', text: 'Twelve modules to start with, such as car parking, a library and a vet clinic. You can share your own.', href: '/gallery/' },
+      { title: 'The Android app, ready to install', text: 'Every release now has it as modulyard.apk, signed, so you need not build it.', href: '/docs/around-the-app/#on-a-phone' },
+      { title: 'A small server is enough', text: 'Measured with a company of about a million rows: 2 GB of memory for up to 20 people at work, 4 GB for 100 and 8 GB for 200.', href: '/docs/on-a-server/#which-server' },
+      { title: 'A business year for each module', text: '34 tests live through a made-up year of buying, selling, returns and month ends, and compare the books and stock with what should come out.' },
+    ],
+    fixed: [
+      'A customer return, and goods received from an order, are no longer refused when the cost of one piece has no end, such as 10 divided by 3.',
+      'A double click on an action does it once, and wrong values get a clear message.',
+      'Opening the app asks the database far less, and the morning summary reads a company once.',
+      'A calendar whose address holds a day that does not exist opens on today.',
+      'The same import file can be chosen again after a problem, and the ruler of a map fits on a phone.',
+      'An app with only some modules keeps the tests that prove that companies cannot see each other.',
+      'A module of your own can send a customer to the page where they pay, change or cancel a subscription.',
+    ],
+    note: 'The assistant was tried with the official client library, not yet with claude.ai or ChatGPT. The Android app was tried in an emulator, and the servers were measured on a copy held to their size, not on rented ones.',
+  },
+  {
     version: '0.3.5',
     date: '2027-01-02',
     summary: 'New videos with a voice, quick with a huge company, and a security review.',
