@@ -20,7 +20,7 @@ class LawDesk {
         settings(List.of());
     }
 
-    static LocalDate day(int offset) { return LocalDate.now(ZoneId.of("Asia/Dhaka")).plusDays(offset); }
+    static LocalDate day(int offset) { return com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka")).plusDays(offset); }
     static String path(String id) { return "/api/law/matters/" + id; }
     static String key() { return UUID.randomUUID().toString(); }
     static String id(IntegrationTest.Answer a) { return a.ok().body().get("id").asString(); }

@@ -26,7 +26,7 @@ class BookingsDesk {
     }
 
     /** Far enough ahead that it is still to come in every time zone. */
-    static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(ahead); }
 
     static Map<String, Object> with(Object... pairs) {
         var values = new HashMap<String, Object>();

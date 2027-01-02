@@ -64,6 +64,24 @@ On a Mac or Linux:
 - Your data is safe. The tests make their own database in Docker and remove it afterwards.
 - `BUILD SUCCESS` at the end means that all passed. After `BUILD FAILURE`, the lines above it name the test and what it expected.
 
+## Try a whole business year
+
+Some mistakes show only after months: a rounding that adds up, a month end, a return of something bought at another price. Tests whose names end in `YearTest` live through a made-up year. On each day something is bought, sold, sent back or paid, and the morning work is done. The test writes down by itself what should come out, and compares it with the app at every month end.
+
+`Mornings.live` goes through the days. In an app with Accounting, `BusinessYear` also checks every account and closes each month:
+
+```java
+try (var y = new BusinessYear(owner).everyDays(4)) {
+    y.capital(1000);
+    y.live(day -> {
+        // Do something in the app, then say which accounts it moved.
+        y.move("1100", "4000", 50);
+    });
+}
+```
+
+When the two differ, the message names the day and each account, with what it holds and what it should hold. One year takes about a minute.
+
 ## Let GitHub run the tests
 
 GitHub can run them after every push, so you see when a change broke something. The file [tests.yml](https://github.com/MasterBen00/modulyard/blob/main/.github/workflows/tests.yml) of Modulyard shows how. A new app does not have this file. Copy only the parts `backend` and `web` into `.github/workflows/tests.yml` of your app, because the others test Modulyard itself.

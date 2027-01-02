@@ -30,7 +30,7 @@ class GymDesk {
         Fill.add(owner, "gym.question", with("name", "Trouble with joints?", "place", 2));
     }
 
-    static LocalDate day(int ahead) { return LocalDate.now().plusDays(ahead); }
+    static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(java.time.ZoneId.systemDefault()).plusDays(ahead); }
     static Map<String, Object> line(String day, String exercise, int sets, String reps, Object step) { return with("day", day, "exerciseId", exercise, "sets", sets, "reps", reps, "rest", 60, "step", step); }
     void settings(Object... more) {
         var v = with("pageOpen", true, "note", "Welcome", "places", 10, "stayMinutes", 60, "riskDays", 14, "weightUnit", "KG", "lengthUnit", "CM", "needHealth", true, "missMail", false, "birthdayMail", false, "autoCharge", false);
