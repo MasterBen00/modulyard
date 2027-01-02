@@ -38,6 +38,10 @@ class HelperTools {
 
     /** @param before null for a new record */
     record Line(String title, String before, String after) {}
+    /** Whose suggestion it is: of a conversation in the app, or of the person's own assistant. */
+    record From(UUID talk, UUID person, String assistant) {
+        static From talk(UUID id) { return new From(id, null, null); }
+    }
 
     private static final int LONGEST = 30_000, LONG_TEXT = 4_000;
 
@@ -52,8 +56,10 @@ class HelperTools {
     private final JsonMapper json;
     private final List<KeptPrivate> kept;
     private final ReportDrafts drafts;
+    private final String webUrl;
 
-    HelperTools(Records records, RecordController pages, SearchController search, Types types, ReportRunner reports, Company.Current companies, DSLContext db, TransactionTemplate transaction, JsonMapper json, List<KeptPrivate> kept, ObjectProvider<ReportDrafts> drafts) {
+    HelperTools(Records records, RecordController pages, SearchController search, Types types, ReportRunner reports, Company.Current companies, DSLContext db, TransactionTemplate transaction, JsonMapper json, List<KeptPrivate> kept, ObjectProvider<ReportDrafts> drafts, @org.springframework.beans.factory.annotation.Value("${modulyard.web-url}") String webUrl) {
+        this.webUrl = webUrl.replaceAll("/+$", "");
         this.drafts = drafts.getIfAvailable();
         this.kept = kept;
         this.records = records;
@@ -113,7 +119,7 @@ class HelperTools {
     // Looking things up
 
     /** Not inside a transaction. @return the answer as JSON; a problem says what was wrong */
-    String use(UUID talk, String tool, JsonNode in) {
+    String use(From from, String tool, JsonNode in) {
         Object answer = switch (tool) {
             case "search" -> search.search(Map.of("text", need(in, "text"))).stream().filter(h -> !kept(h.type())).toList();
             case "describe" -> describe(type(in));
@@ -122,8 +128,8 @@ class HelperTools {
             case "add_up" -> records.totals(type(in).key(), new Records.Query(null, filters(type(in), in), null, false, 0, 50), by(type(in), in), measures(type(in), in));
             case "list_reports" -> listReports(in);
             case "report" -> report(in);
-            case "suggest_change" -> suggest(talk, in);
-            case "build_report" -> build(talk, in);
+            case "suggest_change" -> suggest(from, in);
+            case "build_report" -> build(from, in);
             default -> throw Problem.invalid("There is no tool called " + tool + ".");
         };
         var text = json.writeValueAsString(answer);
@@ -299,20 +305,20 @@ class HelperTools {
 
     UUID saveReport(String name, String definition) { return drafts.save(name, json.readTree(definition)); }
 
-    private Object build(UUID talk, JsonNode in) {
+    private Object build(From from, JsonNode in) {
         if (drafts == null) throw Problem.invalid("This app has no reports.");
         var name = need(in, "name");
         if (name.length() > 120) throw Problem.invalid("Make the name shorter.");
         var definition = in.path("definition");
         open(type(definition.path("source").isMissingNode() ? json.createObjectNode() : json.createObjectNode().put("type", definition.path("source").asString(""))).key());
         var draft = drafts.tryOut(definition);
-        transaction.executeWithoutResult(s -> db.execute("INSERT INTO platform.helper_suggestion (company_id, talk_id, kind, record_type, title, given, shown) VALUES (?::uuid, ?::uuid, 'REPORT', 'reports.saved', ?, ?::jsonb, ?::jsonb)",
-                Actor.current().requireCompany(), talk, name, json.writeValueAsString(definition), json.writeValueAsString(draft.parts().stream().map(p -> new Line(p.title(), null, p.text())).toList())));
-        return Map.of("shown", "The person sees the report's description now and has not decided yet.", "columns", draft.columns(), "rows", draft.rows());
+        var id = transaction.execute(s -> db.fetchSingle("INSERT INTO platform.helper_suggestion (company_id, talk_id, user_id, assistant, kind, record_type, title, given, shown) VALUES (?::uuid, ?::uuid, ?::uuid, ?, 'REPORT', 'reports.saved', ?, ?::jsonb, ?::jsonb) RETURNING id",
+                Actor.current().requireCompany(), from.talk(), from.person(), from.assistant(), name, json.writeValueAsString(definition), json.writeValueAsString(draft.parts().stream().map(p -> new Line(p.title(), null, p.text())).toList())).get(0, UUID.class));
+        return shown(from, id, Map.of("columns", draft.columns(), "rows", draft.rows()));
     }
 
     /** Tries a new or changed record and takes it back at once, so that the person only sees what will work. */
-    private Object suggest(UUID talk, JsonNode in) {
+    private Object suggest(From from, JsonNode in) {
         var type = type(in);
         var kind = need(in, "kind");
         var title = need(in, "title");
@@ -338,11 +344,23 @@ class HelperTools {
         }
         for (var e : values.entrySet()) lines.add(line(type, field(type, e.getKey()), e.getValue(), now == null ? null : now.record()));
         if (action == null) tryOut(type, id, now, values);
-        transaction.executeWithoutResult(s -> db.execute("""
-                INSERT INTO platform.helper_suggestion (company_id, talk_id, kind, record_type, record_id, version, action, title, given, shown)
-                VALUES (?::uuid, ?::uuid, ?, ?, ?::uuid, ?, ?, ?, ?::jsonb, ?::jsonb)""",
-                Actor.current().requireCompany(), talk, kind, type.key(), id, now == null ? null : now.record().version(), action, title, json.writeValueAsString(values), json.writeValueAsString(lines)));
-        return Map.of("shown", "The person sees the suggestion now and has not decided yet.");
+        var made = transaction.execute(s -> db.fetchSingle("""
+                INSERT INTO platform.helper_suggestion (company_id, talk_id, user_id, assistant, kind, record_type, record_id, version, action, title, given, shown)
+                VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?::uuid, ?, ?, ?, ?::jsonb, ?::jsonb) RETURNING id""",
+                Actor.current().requireCompany(), from.talk(), from.person(), from.assistant(), kind, type.key(), id, now == null ? null : now.record().version(), action, title, json.writeValueAsString(values), json.writeValueAsString(lines)).get(0, UUID.class));
+        return shown(from, made, Map.of());
+    }
+
+    /** In the app the person sees it at once. Somebody who talks to their own assistant has to open it. */
+    private Map<String, Object> shown(From from, UUID id, Map<String, Object> more) {
+        var all = new LinkedHashMap<String, Object>(more);
+        if (from.talk() != null) all.put("shown", "The person sees the suggestion now and has not decided yet.");
+        else {
+            all.put("suggestion", id);
+            all.put("link", webUrl + "/assistants?open=" + id);
+            all.put("next", "Nothing has changed yet. Give the person this link. There they see exactly what will happen and accept or refuse it. Use suggestion_status to learn what they chose.");
+        }
+        return all;
     }
 
     private void tryOut(RecordType type, UUID id, RecordController.One now, Map<String, Object> values) {

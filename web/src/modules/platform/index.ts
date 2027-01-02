@@ -26,6 +26,7 @@ export default {
     { to: '/settings/what-if', title: 'What if', icon: 'i-lucide-flask-conical', permission: 'owner' },
     { to: '/settings/api-keys', title: 'API keys', icon: 'i-lucide-key-round', permission: 'platform.api_keys.manage' },
     { to: '/settings/jobs', title: 'Background work', icon: 'i-lucide-activity', permission: 'platform.jobs.manage' },
+    { to: '/assistants', title: 'Your assistants', icon: 'i-lucide-bot', permission: 'platform.assistants.use' },
     { to: '/health', title: 'Health check', icon: 'i-lucide-stethoscope' },
     { to: '/undo', title: 'Undo', icon: 'i-lucide-undo-2' },
     { to: '/operator', title: 'Operator', icon: 'i-lucide-server', permission: 'operator' },
@@ -69,6 +70,8 @@ export default {
     { path: '/settings/api-keys', component: () => import('./settings/ApiKeysPage.vue') },
     { path: '/settings/numbers', component: () => import('./settings/NumbersPage.vue') },
     { path: '/settings/sign-in', component: () => import('./settings/SignInSettingsPage.vue') },
+    { path: '/assistants', component: () => import('./assistants/AssistantsPage.vue') },
+    { path: '/connect-assistant', component: () => import('./assistants/ConnectPage.vue') },
     { path: '/settings/account', component: () => import('./settings/AccountPage.vue') },
   ],
 } satisfies WebModule

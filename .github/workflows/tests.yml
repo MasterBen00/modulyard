@@ -54,6 +54,19 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          git clone -q --depth 1 --branch "$(cat .flutter-version)" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+
   # Whether every screen expects what the server really answers.
   answers:
     runs-on: ubuntu-latest
@@ -76,6 +89,13 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - run: node --test cli/modulyard.test.mjs cli/scan-folder.test.mjs
+      # Modules in the gallery lie at their makers. Only what a change adds is fetched, so nobody else's server can break the tests.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --depth 1 origin "$BASE"
+          git diff --name-only --diff-filter=d FETCH_HEAD -- gallery/modules | xargs -r node cli/check-gallery.mjs
 
   try:
     runs-on: ubuntu-latest

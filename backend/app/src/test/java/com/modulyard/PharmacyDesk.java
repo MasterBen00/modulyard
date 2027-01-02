@@ -20,7 +20,7 @@ class PharmacyDesk {
 
     PharmacyDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        Fill.account(owner);
+        Books.account(owner);
         room = new Stockroom(owner);
         penicillin = Fill.add(owner, SUBSTANCE, with("name", "Penicillin V", "family", "Penicillins"));
         amoxicillin = Fill.add(owner, SUBSTANCE, with("name", "Amoxicillin", "family", "penicillins"));

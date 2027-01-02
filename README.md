@@ -45,7 +45,7 @@ Use it as it is, or generate your own app with only the parts you need.
 | For one trade | Restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity, car workshop, farm, law office, laundry, storage for others |
 | Money | Accounting, reports, risk and compliance |
 | People | HR, payroll, learning |
-| Work together | Contacts, documents and wiki, team chat, automation, AI helper |
+| Work together | Contacts, documents and wiki, team chat, automation, AI helper, your own AI assistant (MCP) |
 
 Starter kits choose the modules, roles and sample data for you: wholesale, retail, online shop, agency, salon, courier, factory, rental, property, training, restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity, car workshop, farm, law office, laundry and storage for others.
 

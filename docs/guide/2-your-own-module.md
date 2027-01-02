@@ -10,6 +10,28 @@ If you skipped the first page, make the module now:
 node cli/modulyard.mjs module workshop --title Workshop --record "Repair job" --fields "customer:link(contacts.contact), promised on:date, price:money, state:choice(New|In work|Done)!, notes:long"
 ```
 
+## Or describe it
+
+You can also say in plain words what you need, and let an AI plan the module:
+
+```powershell
+node cli/modulyard.mjs describe "I need a module for car parking, with permits for people who live here and a price for each stay"
+```
+
+1. This writes `module-question.txt`. Paste all of it into any AI chat, such as Claude or ChatGPT.
+2. Save the answer as `plan.json` in the folder of your app.
+3. Look at the plan, and say yes:
+
+```powershell
+node cli/modulyard.mjs describe --plan plan.json
+```
+
+You get the records with their fields, links, numbers and steps, the lists and forms, and tests. With a key from [platform.claude.com](https://platform.claude.com) in `ANTHROPIC_API_KEY`, the command asks Claude by itself. That costs a few cents.
+
+The AI only writes the plan, never code. The command checks the plan and writes the code itself, the same kind as on this page. So read on to add the rules that only your business has. The question holds your words and the names of the records in your app, and no data.
+
+Steps go one way, from the first to the last, and anybody who may edit the record may press the button. Calculations, reports and special pages are not planned. Add those yourself.
+
 ## What you have
 
 | File | What it is |

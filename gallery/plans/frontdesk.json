@@ -1,0 +1,103 @@
+{
+  "name": "frontdesk",
+  "title": "Front desk",
+  "about": "Visitors who are expected, who is in the building, and parcels to hand over.",
+  "icon": "concierge-bell",
+  "by": "MasterBen00",
+  "group": "Office",
+  "records": [
+    {
+      "title": "Visit",
+      "plural": "Visits",
+      "number": "VISIT",
+      "icon": "door-open",
+      "steps": [
+        "Expected",
+        "Arrives: In the building",
+        "Leaves: Gone"
+      ],
+      "fields": [
+        {
+          "title": "From firm",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Comes at",
+          "kind": "moment",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Meets",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Badge",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Reason",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Meeting",
+            "Delivery",
+            "Interview",
+            "Repair"
+          ],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Parcel",
+      "plural": "Parcels",
+      "number": "",
+      "icon": "package",
+      "steps": [
+        "Arrived",
+        "Hand it over: Handed over"
+      ],
+      "fields": [
+        {
+          "title": "For",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "From",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Pieces",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Photo",
+          "kind": "file",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

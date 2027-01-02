@@ -185,6 +185,10 @@ class CompanySeparationTest extends IntegrationTest {
         owner.post("/api/push", PushTest.device("https://push.example.net/fill")).ok();
         owner.post("/api/connections", Map.of("connector", "fake-calendar", "settings", Map.of("account", "a", "key", "k"))).ok();
         Practice.calendar(owner);
+        // Somebody's own AI assistant, allowed but not used yet.
+        var back = "https://assistant.example/back";
+        var client = new Browser().post("/api/open/assistants/register", Map.of("client_name", "Assistant", "redirect_uris", java.util.List.of(back))).is(201).body().get("client_id").asString();
+        owner.post("/api/assistants/allow", Map.of("client_id", client, "redirect_uri", back, "response_type", "code", "code_challenge", "a".repeat(43), "code_challenge_method", "S256")).ok();
         everything().sql("INSERT INTO platform.own_calendar_busy (company_id, calendar_id, starts_at, ends_at) SELECT company_id, id, now(), now() + interval '1 hour' FROM platform.own_calendar WHERE company_id = ?").param(owner.companyId()).update();
         owner.post("/api/connections/lists-out", Map.of("title", "Teams", "recordType", "organisation.department", "fields", java.util.List.of("name"), "format", "json", "place", "address")).ok();
         owner.post("/api/api-keys", Map.of("name", "Shop", "roleId", owner.roleId("Staff"))).ok();

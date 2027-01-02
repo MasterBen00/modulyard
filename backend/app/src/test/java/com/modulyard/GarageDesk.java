@@ -18,7 +18,7 @@ class GarageDesk {
 
     GarageDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        account = Fill.account(owner);
+        account = Books.account(owner);
         settings();
         kind = Fill.add(owner, "repairs.kind", with("name", "Car", "plate", true, "meter", "DISTANCE", "open", true));
         service = Fill.add(owner, "repairs.fault", with("name", "Service", "kindId", kind, "price", 100, "minutes", 120, "open", true));

@@ -81,7 +81,7 @@ class CompanyDataController {
                            (SELECT array_agg(a.attname::text ORDER BY a.attnum) FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped AND a.atttypid <> 'bytea'::regtype
                                AND a.attname <> 'company_id' AND a.attname !~ '(hash|secret|token|sealed|password)' AND has_column_privilege(c.oid, a.attnum, 'SELECT'))
                       FROM platform.company_tables() t JOIN pg_class c ON c.oid = t.tab JOIN pg_namespace n ON n.oid = c.relnamespace
-                     WHERE c.oid::regclass::text NOT IN ('platform.job', 'platform.session', 'platform.api_key', 'platform.connection', 'platform.connection_call', 'platform.push_device', 'platform.own_calendar', 'platform.own_calendar_busy', 'platform.own_calendar_sent') ORDER BY 1, 2""");
+                     WHERE c.oid::regclass::text NOT IN ('platform.job', 'platform.session', 'platform.api_key', 'platform.assistant_token', 'platform.connection', 'platform.connection_call', 'platform.push_device', 'platform.own_calendar', 'platform.own_calendar_busy', 'platform.own_calendar_sent') ORDER BY 1, 2""");
             for (var table : tables) {
                 var columns = table.get(3, String[].class);
                 if (columns == null) continue;

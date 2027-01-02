@@ -25,9 +25,4 @@ interface Fill {
         for (int i = 0; i < pairs.length; i += 2) values.put((String) pairs[i], pairs[i + 1]);
         return values;
     }
-    /** Sets up the books. @return the account for cash */
-    static String account(IntegrationTest.Browser owner) {
-        owner.post("/api/accounting/setup", Map.of("template", "bangladesh"));
-        return owner.post("/api/records/accounting.account/find", Map.of("filters", List.of(Map.of("field", "code", "operator", "is", "value", "1000")))).ok().body().get("rows").get(0).get("id").asString();
-    }
 }

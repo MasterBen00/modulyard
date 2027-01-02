@@ -1,0 +1,109 @@
+{
+  "name": "workpermits",
+  "title": "Work permits",
+  "about": "Permission for dangerous work: who, where, until when, and what must be safe first.",
+  "icon": "hard-hat",
+  "by": "MasterBen00",
+  "group": "Places and equipment",
+  "records": [
+    {
+      "title": "Danger area",
+      "plural": "Danger areas",
+      "number": "",
+      "icon": "triangle-alert",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Place",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Dangers",
+          "kind": "tags",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Who to call",
+          "kind": "phone",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Work permit",
+      "plural": "Work permits",
+      "number": "PTW",
+      "icon": "hard-hat",
+      "steps": [
+        "Asked for",
+        "Allow it: Allowed",
+        "Work is finished: Finished",
+        "Area is checked: Closed"
+      ],
+      "fields": [
+        {
+          "title": "Area",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "workpermits.danger_area"
+        },
+        {
+          "title": "Done by",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Work",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Hot work",
+            "At height",
+            "Small closed space",
+            "Electricity",
+            "Digging"
+          ],
+          "link": ""
+        },
+        {
+          "title": "From",
+          "kind": "moment",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Until",
+          "kind": "moment",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "What to do first",
+          "kind": "long",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Photo",
+          "kind": "file",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

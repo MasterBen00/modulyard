@@ -16,7 +16,7 @@ import { changeReadme, linksToPages, modulePages, pageOf, readme, runGuide } fro
 import { abilities, ENDING, fingerprint, makeDirectory, open, readAt, seal, sha256 } from './packages.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-class Mistake extends Error {}
+export class Mistake extends Error {}
 
 const read = (...path) => readFileSync(join(...path), 'utf8').replaceAll('\r\n', '\n')
 function write(text, ...path) {
@@ -34,14 +34,17 @@ export const kits = (source = root) => Object.fromEntries((existsSync(join(sourc
 const folders = (path) => (existsSync(path) ? readdirSync(path, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [])
 const words = (text) => text.trim().split(/[^A-Za-z0-9]+/).filter(Boolean)
 const kebab = (text) => words(text).join('-').toLowerCase()
-const snake = (text) => words(text).join('_').toLowerCase()
+export const snake = (text) => words(text).join('_').toLowerCase()
 const pascal = (text) => words(text).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('')
 const camel = (text) => pascal(text).replace(/^./, (c) => c.toLowerCase())
-const settings = (app) => JSON.parse(read(app, 'modulyard.json'))
+export const settings = (app) => JSON.parse(read(app, 'modulyard.json'))
 const saveSettings = (app, value) => write(`${JSON.stringify(value, null, 2)}\n`, app, 'modulyard.json')
 
 // Reserved in Java or SQL, or already a part of the core.
-const TAKEN = new Set(['platform', 'organisation', 'reports', 'app', 'core', 'internal', 'public', 'default', 'class', 'package', 'import', 'new', 'user', 'order', 'group', 'table', 'select', 'information_schema'])
+// Words that PostgreSQL keeps for itself (pg_get_keywords, catcode R and T). Without quotes they cannot be a column or a schema.
+const SQL_WORDS = new Set('all analyse analyze and any array as asc asymmetric authorization binary both case cast check collate collation column concurrently constraint create cross current_catalog current_date current_role current_schema current_time current_timestamp current_user default deferrable desc distinct do else end except false fetch for foreign freeze from full grant group having ilike in initially inner intersect into is isnull join lateral leading left like limit localtime localtimestamp natural not notnull null offset on only or order outer overlaps placing primary references returning right select session_user similar some symmetric system_user table tablesample then to trailing true union unique user using variadic verbose when where window with'.split(' '))
+const JAVA_WORDS = 'abstract assert boolean break byte catch char const continue double enum extends final finally float goto if implements instanceof int interface long native private protected record return short static strictfp super switch synchronized this throw throws transient try void volatile while'.split(' ')
+const TAKEN = new Set([...SQL_WORDS, ...JAVA_WORDS, 'platform', 'organisation', 'reports', 'app', 'core', 'internal', 'public', 'default', 'class', 'package', 'import', 'new', 'user', 'order', 'group', 'table', 'select', 'information_schema'])
 
 // ---- modules -------------------------------------------------------------
 
@@ -88,7 +91,9 @@ function removeModule(app, name) {
   change(join(app, 'backend', 'pom.xml'), `    <module>modules/${name}</module>\n`, '')
   change(join(app, 'backend', 'pom.xml'), deeper(entry(name, true)), '')
   change(join(app, 'backend', 'app', 'pom.xml'), entry(name), '')
-  const own = addresses(join(app, 'backend', 'modules', name))
+  // An address that the core has too, such as /api/files, does not tell whose test it is.
+  const core = addresses(join(app, 'backend', 'platform'))
+  const own = addresses(join(app, 'backend', 'modules', name)).filter((a) => !core.includes(a))
   rmSync(join(app, 'backend', 'modules', name), { recursive: true })
   rmSync(join(app, 'web', 'src', 'modules', name), { recursive: true, force: true })
   // A module's tests start with its name.
@@ -119,7 +124,7 @@ const mainClass = (app) => join(app, 'backend', 'app', 'src', 'main', 'java', 'c
 // ---- new app -------------------------------------------------------------
 
 const LEAVE_OUT = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report', '.git', '.idea', '.vscode', '.env', 'server.env', '.commit', '.modulyard', 'backups', '.dart_tool', '.gradle', '.kotlin', '.flutter-plugins-dependencies', 'local.properties', 'ephemeral', 'Pods'])
-const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'ENTERPRISE-PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'create', 'kits', join('cli', 'bad-day.mjs'), join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs'), 'CODE_OF_CONDUCT.md', join('docs', 'contribute'), join('cli', 'update-check.mjs')])
+const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'ENTERPRISE-PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'gallery', 'create', 'kits', join('cli', 'bad-day.mjs'), join('cli', 'check-gallery.mjs'), join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs'), 'CODE_OF_CONDUCT.md', join('docs', 'contribute'), join('cli', 'update-check.mjs')])
 
 /** Which commit of Modulyard a download is, or nothing for a folder that somebody works in. */
 const commitOf = (source) => (existsSync(join(source, '.commit')) ? read(source, '.commit').trim() : undefined)
@@ -210,19 +215,21 @@ function nameThePhoneApp(app, before, name, id) {
 // ---- new module and new record -------------------------------------------
 
 /** Kind in the command: how Java describes it, its database type, and a value for the tests. */
-const KINDS = {
+export const KINDS = {
   text: ['TEXT', 'text', '"Some text"'], long: ['LONG_TEXT', 'text', '"Some text"'], number: ['WHOLE_NUMBER', 'integer', '3'], decimal: ['DECIMAL', 'numeric', '2.5'], money: ['MONEY', 'numeric', '10'],
   date: ['DATE', 'date', '"2026-01-31"'], yesno: ['YES_NO', 'boolean', 'true'], email: ['EMAIL', 'text', '"someone@example.test"'], phone: ['PHONE', 'text', '"01700000000"'],
+  moment: ['MOMENT', 'timestamptz', '"2026-01-31T09:00:00Z"'], tags: ['TAGS', 'text[]', 'java.util.List.of("one")'], file: ['FILE', 'uuid', null],
 }
 const CORE_FIELDS = new Set(['id', 'name', 'version', 'custom', 'owner', 'owner_id', 'company', 'company_id', 'created_at', 'updated_at', 'created_by', 'archived_at'])
 
 /** Reads "price:money, state:choice(Open|Done)!, customer:link(contacts.contact)". */
-export function readFields(text, modules) {
+export function readFields(text, modules, samples = new Map()) {
   const result = []
   for (const part of (text ?? '').split(/,(?![^(]*\))/).map((p) => p.trim()).filter(Boolean)) {
     const [, title, kind = 'text', inside, required] = /^([^:]+?)\s*(?::\s*([a-z]+)\s*(?:\(([^)]*)\))?\s*(!)?)?$/.exec(part) ?? []
     if (!title || /["\\<>&{}$`'\n]/.test(title) || !/^[A-Za-z][A-Za-z0-9 ]{0,40}$/.test(title)) throw new Mistake(`"${part}" is not a field. Write it like "bought on:date".`)
-    const column = snake(title) + (kind === 'link' ? '_id' : '')
+    const word = kind !== 'link' && SQL_WORDS.has(snake(title)) ? `${title} value` : title
+    const column = snake(word) + (kind === 'link' ? '_id' : '')
     if (CORE_FIELDS.has(column) || result.some((f) => f.column === column)) throw new Mistake(`"${title}" is already a field of every record, or listed twice.`)
     const field = { title: title[0].toUpperCase() + title.slice(1), column, name: camel(column), required: !!required, needs: null }
     const end = `${field.required ? '.asRequired()' : ''}${kind === 'long' ? '.hiddenInList()' : ''}`
@@ -235,7 +242,7 @@ export function readFields(text, modules) {
       const module = target.split('.')[0]
       if (!/^[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$/.test(target)) throw new Mistake(`Say what "${title}" links to, such as link(contacts.contact).`)
       if (module !== 'organisation' && !modules.includes(module)) throw new Mistake(`This app has no module called ${module}. It has: ${modules.join(', ')}.`)
-      Object.assign(field, { java: `Field.link("${field.name}", "${field.title}", "${target}")${end}`, sql: 'uuid', needs: module === 'organisation' ? null : module, sample: target === 'contacts.contact' ? 'add(owner, "contacts.contact", Map.of("name", "Someone", "kind", "PERSON"))' : null })
+      Object.assign(field, { java: `Field.link("${field.name}", "${field.title}", "${target}")${end}`, sql: 'uuid', needs: module === 'organisation' ? null : module, sample: target === 'contacts.contact' ? 'add(owner, "contacts.contact", Map.of("name", "Someone", "kind", "PERSON"))' : samples.get(target) ?? null })
     } else {
       if (!KINDS[kind]) throw new Mistake(`"${kind}" is not a kind of field. Choose from: ${Object.keys(KINDS).join(', ')}, choice(...), link(...).`)
       const [java, sql, sample] = KINDS[kind]
@@ -244,6 +251,18 @@ export function readFields(text, modules) {
     result.push(field)
   }
   return result
+}
+
+/** Reads "New|Start work: In work|Finish: Done". Each step after the first has the words of its button. */
+export function splitSteps(text) {
+  const steps = (text ?? '').split('|').map((s) => s.trim()).filter(Boolean).map((s, i) => {
+    const [button, title] = s.includes(':') ? s.split(':').map((p) => p.trim()) : [s, s]
+    if (!/^[A-Za-z][A-Za-z0-9 ]{1,39}$/.test(title) || !/^[A-Za-z][A-Za-z0-9 ]{1,39}$/.test(button) || (!i && s.includes(':'))) throw new Mistake(`"${s}" is not a step. Write them like "New|Start work: In work|Finish: Done".`)
+    return { title, button, value: snake(title).toUpperCase(), key: snake(button) }
+  })
+  if (steps.length === 1) throw new Mistake('Give at least two steps, such as "New|Finish: Done".')
+  for (const part of ['value', 'key']) if (new Set(steps.map((s) => s[part])).size < steps.length) throw new Mistake('Two steps have the same name or the same button.')
+  return steps
 }
 
 const badTitle = (text) => /["\\<>&{}$`'\n]/.test(text)
@@ -255,7 +274,7 @@ const homeOf = (app, module) => {
 const testsOf = (app) => join(app, 'backend', 'app', 'src', 'test', 'java', 'com', 'modulyard')
 
 /** Adds one record type to a module of your own: its table, its description, and a line for the tests. */
-export function createRecord({ module, record, plural, fields }, app = root, first = false) {
+export function createRecord({ module, record, plural, fields, number: prefix, steps: path, icon = 'box', samples }, app = root, first = false) {
   const { config, home, base, java, migrations } = homeOf(app, module ?? '')
   if (!config.own.includes(module) && !first) throw new Mistake(`${module ? `${module} is not a module of your own` : 'Say which module gets it'}. ${config.own.length ? `Yours: ${config.own.join(', ')}.` : 'Make one first with: node cli/modulyard.mjs module workshop'}`)
   const title = (record ?? '').trim()
@@ -269,10 +288,15 @@ export function createRecord({ module, record, plural, fields }, app = root, fir
   const key = `${module}.${table}`
   const file = join(java, 'internal', `${Record}Type.java`)
   if (existsSync(file)) throw new Mistake(`There is already a ${title.toLowerCase()} in ${module}.`)
-  const list = readFields(fields, [...config.modules, ...config.own])
+  const list = readFields(fields, [...config.modules, ...config.own, module], samples)
+  const steps = splitSteps(path)
+  if (prefix && !/^[A-Z]{2,5}$/.test(prefix)) throw new Mistake('Number papers with two to five capital letters, such as JOB.')
+  for (const own of [prefix && 'number', steps.length && 'state'].filter(Boolean)) if (list.some((f) => f.column === own)) throw new Mistake(`The field "${own}" is made for you here. Leave it out.`)
   const number = Math.max(0, ...(existsSync(migrations) ? readdirSync(migrations) : []).map((f) => Number(/^V(\d+)__/.exec(f)?.[1] ?? 0))) + 1
   const columns = [['id', 'uuid PRIMARY KEY DEFAULT uuidv7()'], ['company_id', 'uuid NOT NULL REFERENCES platform.company'], ['name', "text NOT NULL CHECK (btrim(name) <> '')"],
-    ...list.map((f) => [f.column, f.sql.replace(/^(\w+)(?! NOT NULL)/, f.required && !f.sql.includes('NOT NULL') ? '$1 NOT NULL' : '$1')])]
+    ...(prefix ? [['number', 'text NOT NULL']] : []),
+    ...list.map((f) => [f.column, f.sql.replace(/^(\w+)(?! NOT NULL)/, f.required && !f.sql.includes('NOT NULL') ? '$1 NOT NULL' : '$1')]),
+    ...(steps.length ? [['state', `text NOT NULL CHECK (state IN (${steps.map((s) => `'${s.value}'`).join(', ')}))`]] : [])]
   const wide = Math.max(...columns.map(([c]) => c.length))
   const migration = join(migrations, `V${number}__${first ? module : table}.sql`)
   write(`${first ? `-- Once this has run anywhere that matters, leave it alone and add V2__something.sql instead.
@@ -287,24 +311,48 @@ CALL platform.make_record_table('${key}');
 CALL platform.protect_company_table('${key}');
 CREATE INDEX ON ${key} USING gin (name platform.gin_trgm_ops);
 `, migration)
+  const key_ = `${Module}.${table.toUpperCase()}`
+  const moves = steps.slice(1).map((s, at) => `
+            .action(new RecordType.Action("${s.key}", "${s.button}", ${key_} + ".edit", false, r -> r.text("state").equals("${steps[at].value}"), r -> move(r, "${s.value}", "${s.button}")))`)
+  const described = [prefix && 'Field.text("number", "Number").asReadOnly().searchable()', 'Field.text("name", "Name").asRequired().searchable()', ...list.map((f) => f.java),
+    steps.length && `Field.choice("state", "State", ${steps.map((s) => `"${s.value}", "${s.title}"`).join(', ')}).asReadOnly().startingWith("${steps[0].value}")`].filter(Boolean)
+  const imports = [`${base}.${Module}`, prefix && 'com.modulyard.platform.Company', prefix && 'com.modulyard.platform.NumberSeries', prefix && 'com.modulyard.platform.Numbers', 'com.modulyard.platform.records.Field',
+    list.some((f) => f.java.includes('Kind.')) && 'com.modulyard.platform.records.Field.Kind', steps.length && 'com.modulyard.platform.records.Rec', 'com.modulyard.platform.records.RecordType', steps.length && 'com.modulyard.platform.records.Records',
+    steps.length && 'java.util.Map', steps.length && 'org.springframework.beans.factory.ObjectProvider', 'org.springframework.context.annotation.Bean', 'org.springframework.context.annotation.Configuration'].filter(Boolean)
+  const uses = [steps.length && ['ObjectProvider<Records>', 'records'], prefix && ['Numbers', 'numbers'], prefix && ['Company.Current', 'companies']].filter(Boolean)
   write(`package ${base}.internal;
 
-import ${base}.${Module};
-import com.modulyard.platform.records.Field;
-${list.some((f) => f.java.includes('Kind.')) ? 'import com.modulyard.platform.records.Field.Kind;\n' : ''}import com.modulyard.platform.records.RecordType;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+${imports.map((i) => `import ${i};`).join('\n')}
 
 /** It gets its list, form, permissions, search, import, export, history and API from the core. */
 @Configuration
 class ${Record}Type {
+${uses.length ? `
+${steps.length ? '    // Records needs the record types, and this record type needs Records. Asking for it later breaks the circle.\n' : ''}${uses.map(([type, name]) => `    private final ${type} ${name};`).join('\n')}
 
+    ${Record}Type(${uses.map((u) => u.join(' ')).join(', ')}) {
+${uses.map(([, name]) => `        this.${name} = ${name};`).join('\n')}
+    }
+` : ''}${prefix ? `
+    /** People choose how the number looks under Settings, Numbering. */
+    @Bean
+    NumberSeries ${module}${Record}Numbers() {
+        return new NumberSeries("${prefix}", "${plurals}");
+    }
+` : ''}
     @Bean
     RecordType ${module}${Record}() {
-        return new RecordType(${Module}.${table.toUpperCase()}, "${title}", "${plurals}", "${key}", "name",
-                Field.text("name", "Name").asRequired().searchable()${list.map((f) => `,\n                ${f.java}`).join('')});
+        return new RecordType(${key_}, "${title}", "${plurals}", "${key}", "name",
+                ${described.join(',\n                ')})${prefix ? `
+            .sortedBy("-number")
+            .beforeSave(r -> { if (r.isNew() && r.problems().isEmpty()) r.set("number", numbers.next("${prefix}", companies.get().today())); })` : ''}${moves.join('')};
     }
-}
+${steps.length ? `
+    /** People change the state with the buttons only. The last words appear in the history. */
+    private void move(Rec record, String state, String action) {
+        records.getObject().set(${key_}, record.id(), Map.of("state", state), action);
+    }
+` : ''}}
 `, file)
   change(join(java, `${Module}.java`), `    private ${Module}() {}`, `    public static final String ${table.toUpperCase()} = "${key}";\n    private ${Module}() {}`)
   // A field that must link to something needs a record there, which only you know how to make.
@@ -326,8 +374,27 @@ class ${Module}${Record}Fill implements Fill {
     }
 }
 `, testsOf(app), `${Module}${Record}Fill.java`)
+  if (prefix || steps.length) write(`package com.modulyard;
+
+import static com.modulyard.Fill.add;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class ${Module}${Record}StepsTest extends IntegrationTest {
+
+    @Test
+    void ${steps.length ? 'itGoesFromStepToStep' : 'itGetsANumber'}() {
+        var owner = signUp("${plurals}");
+        var path = "/api/records/${key}/" + add(owner, "${key}", Map.of("name", "First"${list.filter((f) => f.required).map((f) => `, "${f.name}", ${f.sample ?? '"put an id here"'}`).join('')}));
+${prefix ? `        assertThat(owner.get(path).ok().body().get("record").get("values").get("number").asString()).startsWith("${prefix}");\n` : ''}${steps.slice(1).map((s) => `        owner.post(path + "/actions/${s.key}").ok();
+        assertThat(owner.get(path).ok().body().get("record").get("values").get("state").asString()).isEqualTo("${s.value}");\n`).join('')}${steps.length ? `        // A step is done once.
+        assertThat(owner.post(path + "/actions/${steps.at(-1).key}").status()).isBetween(400, 499);\n` : ''}    }
+}
+`, testsOf(app), `${Module}${Record}StepsTest.java`)
   for (const need of new Set(list.map((f) => f.needs).filter((n) => n && n !== module))) addNeed(app, module, need)
-  if (!first) change(join(app, 'web', 'src', 'modules', module, 'index.ts'), '  icons: { ', `  icons: { '${key}': 'i-lucide-box', `)
+  if (!first) change(join(app, 'web', 'src', 'modules', module, 'index.ts'), '  icons: { ', `  icons: { '${key}': 'i-lucide-${icon}', `)
   return { key, file, migration, table, Record, required: list.filter((f) => f.required) }
 }
 
@@ -437,7 +504,7 @@ function addNeed(app, module, need) {
   writeFileSync(types, read(types).replaceAll(/NEEDS = List\.of\(([^)]*)\)/g, (_, now) => `NEEDS = List.of(${now ? `${now}, ` : ''}"${need}")`))
 }
 
-export function createModule({ name, title, record, plural, fields }, app = root) {
+export function createModule({ name, title, record, plural, fields, moduleIcon = 'box', icon = 'box', number, steps, samples }, app = root) {
   const module = snake(name ?? '')
   if (!/^[a-z][a-z0-9]{1,29}$/.test(module) || TAKEN.has(module)) throw new Mistake('Give the module a short name of its own, in one word, such as "workshop".')
   if (existsSync(join(app, 'backend', 'modules', module))) throw new Mistake(`There is already a module called ${module}.`)
@@ -447,7 +514,9 @@ export function createModule({ name, title, record, plural, fields }, app = root
   if (TAKEN.has(snake(recordTitle)) || !/^[a-z][a-z0-9_]{1,39}$/.test(snake(recordTitle)) || badTitle(recordTitle)) throw new Mistake('Give the record a name of its own that starts with a letter, such as "Repair job".')
   const { config, home, base, java } = homeOf(app, module)
   // Read them before anything is written, so a mistake leaves nothing behind.
-  readFields(fields, [...config.modules, ...config.own, module])
+  readFields(fields, [...config.modules, ...config.own, module], samples)
+  splitSteps(steps)
+  if (number && !/^[A-Z]{2,5}$/.test(number)) throw new Mistake('Number papers with two to five capital letters, such as JOB.')
   const Module = pascal(module)
 
   write(`<?xml version="1.0" encoding="UTF-8"?>
@@ -511,12 +580,12 @@ class ${Module}Module {
 export default {
   key: '${module}',
   title: '${heading}',
-  icon: 'i-lucide-box',
+  icon: 'i-lucide-${moduleIcon}',
   order: 500,
-  icons: { '${module}.${snake(recordTitle)}': 'i-lucide-box' },
+  icons: { '${module}.${snake(recordTitle)}': 'i-lucide-${icon}' },
 } satisfies WebModule
 `, app, 'web', 'src', 'modules', module, 'index.ts')
-  const made = createRecord({ module, record: recordTitle, plural, fields }, app, true)
+  const made = createRecord({ module, record: recordTitle, plural, fields, number, steps, icon, samples }, app, true)
   const values = `"name", "First"${made.required.map((f) => `, "${f.name}", ${f.sample ?? '"put an id here"'}`).join('')}`
   write(`package com.modulyard;
 
@@ -820,6 +889,26 @@ export function installModule(bytes, app = root) {
   }
 }
 
+/** Where people share modules with everybody. */
+export const GALLERY = 'https://modulyard.baniamin.com/gallery'
+const noGallery = (error) => { throw error instanceof Mistake ? error : new Mistake(`The gallery could not be read. ${error.message}`) }
+
+/** The plans in a gallery. @returns name, title, about, by, needs and what this app lacks for it */
+export async function plansAt(at = GALLERY, app = root) {
+  const { plans = [] } = JSON.parse((await readAt(at, 'modules.json')).toString('utf8'))
+  const mine = settings(app)
+  return plans.map((p) => ({ ...p, lacks: p.needs.filter((n) => ![...mine.modules, ...mine.own].includes(n)) }))
+}
+
+/** A plan from a file, or the one with this name in the gallery. */
+export async function planText(name, at = GALLERY, app = root) {
+  if (existsSync(name) || !/^[a-z][a-z0-9]{1,29}$/.test(name)) return readFileSync(name, 'utf8')
+  const plan = (await plansAt(at, app).catch(noGallery)).find((p) => p.name === name)
+  if (!plan) throw new Mistake(`There is no file and no plan called ${name}. See what there is: directory`)
+  if (plan.lacks.length) throw new Mistake(`This plan uses ${plan.lacks.join(', ')}. Add that first: node cli/modulyard.mjs add-module ${plan.lacks[0]} --apply`)
+  return (await readAt(at, `plans/${name}.json`).catch(noGallery)).toString('utf8')
+}
+
 /** The modules in a directory, and whether they fit this app. */
 export async function directory(at, app = root) {
   const { modules } = JSON.parse((await readAt(at, 'modules.json')).toString('utf8'))
@@ -835,7 +924,8 @@ async function packageFrom(name, at) {
   const { modules } = JSON.parse((await readAt(at, 'modules.json')).toString('utf8'))
   const found = modules.find((m) => m.name === name)
   if (!found) throw new Mistake(`There is no ${name} at ${at}.`)
-  if (/[\\/:]/.test(found.file)) throw new Mistake('This directory names a file somewhere else. Do not use it.')
+  // Its maker may keep the package elsewhere. What is there must still be the file that the directory promised.
+  if (/[\\/:]/.test(found.file) && !/^https:\/\/[a-z0-9.-]+\//i.test(found.file)) throw new Mistake('This directory names a file somewhere else. Do not use it.')
   const bytes = await readAt(at, found.file)
   if (sha256(bytes) !== found.sha256) throw new Mistake(`${found.file} is not the file the directory promised.`)
   return bytes
@@ -879,8 +969,10 @@ function finish(app, change, done, applied) {
 const HELP = `Usage:
   node cli/modulyard.mjs new [folder] --name "Repair Desk" [--kit wholesale] [--modules contacts,catalogue] [--all] [--empty] [--country BD] [--package com.example.repairs] [--brand #0b6cff]
   node cli/modulyard.mjs kits
-  node cli/modulyard.mjs module workshop [--title Workshop] [--record "Repair job"] [--plural "Repair jobs"] [--fields "..."]
-  node cli/modulyard.mjs record workshop "Spare part" [--plural "Spare parts"] [--fields "..."]
+  node cli/modulyard.mjs module workshop [--title Workshop] [--record "Repair job"] [--plural "Repair jobs"] [--fields "..."] [--number JOB] [--steps "..."]
+  node cli/modulyard.mjs record workshop "Spare part" [--plural "Spare parts"] [--fields "..."] [--number PART] [--steps "..."]
+  node cli/modulyard.mjs describe "I need a module for car parking" [--yes]
+  node cli/modulyard.mjs describe --plan plan.json [--yes]
   node cli/modulyard.mjs connector workshop "Bright SMS" --kind sms
   node cli/modulyard.mjs add-module rental [--from ../modulyard] [--apply]
   node cli/modulyard.mjs remove-module rental [--drop-data] [--apply]
@@ -888,14 +980,16 @@ const HELP = `Usage:
   node cli/modulyard.mjs pack-module workshop --version 1.0.0 --key ../my-key.pem [--title Workshop] [--about "..."] [--to ../packages]
   node cli/modulyard.mjs install-module ../packages/workshop-1.0.0.modulyard.gz [--apply]
   node cli/modulyard.mjs install-module workshop --at https://example.com/modules [--apply]
-  node cli/modulyard.mjs directory https://example.com/modules
+  node cli/modulyard.mjs directory [https://example.com/modules]          without an address: the gallery
+  node cli/modulyard.mjs share plan.json --by yourname --group Services
   node cli/modulyard.mjs make-directory ../packages
   node cli/modulyard.mjs doctor
 
 Give no answers to "new" and it asks. With --empty the app has no sample companies. Without --from, Modulyard is downloaded from GitHub.
 
 Fields: "code, bought on:date, price:money, state:choice(In use|Sold), customer:link(contacts.contact), notes:long"
-Kinds: ${Object.keys(KINDS).join(', ')}, choice(...), link(...). Every record has a name already. Put ! behind a kind that must be filled in.`
+Kinds: ${Object.keys(KINDS).join(', ')}, choice(...), link(...). Every record has a name already. Put ! behind a kind that must be filled in.
+Steps: "New|Start work: In work|Finish: Done". What stands before the colon is on the button.`
 
 /** "my-shop" becomes "My Shop". */
 const nameFrom = (folder) => words(basename(resolve(folder))).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
@@ -958,7 +1052,7 @@ async function withModulyard(from, commit, work) {
 }
 
 async function main([command, ...rest]) {
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data', 'all', 'empty'].map((k) => [k, { type: 'boolean' }]))) })
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at', 'number', 'steps', 'plan', 'source', 'by', 'group'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data', 'all', 'empty', 'yes'].map((k) => [k, { type: 'boolean' }]))) })
   if (command === 'new') {
     const asked = await ask(values, positionals[0])
     if (!values.name) throw new Mistake('Say how the app is called, such as: my-shop --kit retail')
@@ -975,6 +1069,25 @@ async function main([command, ...rest]) {
   } else if (command === 'record') {
     const { file, migration, key } = createRecord({ module: positionals[0], record: positionals[1], ...values })
     console.log(`Added ${key}.\n  Fields and rules:  ${relative(process.cwd(), file)}\n  Table:             ${relative(process.cwd(), migration)}\n\nSee it with: node dev.mjs full`)
+  } else if (command === 'describe') {
+    const { askClaude, makePlanned, readPlan, showPlan, writeQuestion } = await import('./describe.mjs')
+    const wish = positionals.join(' ').trim()
+    if (!wish && !values.plan) throw new Mistake('Say what the module should do, such as: describe "I need a module for car parking"')
+    if (!values.plan && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+      return void console.log(`Wrote ${writeQuestion(wish, root, resolve('module-question.txt'))}\n\n1. Paste all of it into any AI chat, such as Claude or ChatGPT.\n2. Save the answer as plan.json.\n3. node cli/modulyard.mjs describe --plan plan.json\n\nWith a key from platform.claude.com in ANTHROPIC_API_KEY, this asks Claude for you. It costs a few cents.`)
+    }
+    if (!values.plan) console.log('Asking Claude with your key. This takes up to a minute ...')
+    const plan = values.plan ? readPlan(await planText(values.plan, values.at), root) : await askClaude(wish, root)
+    console.log(`\n${showPlan(plan)}\n`)
+    if (!values.yes) {
+      if (!process.stdin.isTTY) return void console.log('Nothing was made yet. Do the same with --yes to make it.')
+      const prompt = createInterface({ input: process.stdin, output: process.stdout })
+      const said = (await prompt.question('Make this module? (y/n) ')).trim()
+      prompt.close()
+      if (!/^y(es)?$/i.test(said)) return void console.log('Nothing was made.')
+    }
+    const { module } = makePlanned(plan, root)
+    console.log(`Added ${module}.\n  Fields and rules:  backend/modules/${module}\n  Screens:           web/src/modules/${module}\n  Tests:             backend/app/src/test/java/com/modulyard/${pascal(module)}*.java\n\nAll of it is ordinary code, which you can change.\nSee it with:   node dev.mjs full\nTest it with:  node dev.mjs test\nNot what you meant? git shows what was added, and can take it back.`)
   } else if (command === 'connector') {
     const { file, test } = createConnector({ module: positionals[0], name: positionals[1], kind: values.kind })
     console.log(`Added ${positionals[1]}.\n  What it does:  ${relative(process.cwd(), file)}\n  Its tests:     ${relative(process.cwd(), test)}\n\nPut in the addresses and values from the guide of the service. Test it with: node dev.mjs test`)
@@ -1017,7 +1130,17 @@ async function main([command, ...rest]) {
     report(change.what)
     finish(root, change, `Installed ${change.manifest.name} ${version}.`, values.apply)
   } else if (command === 'directory') {
-    for (const m of await directory(positionals[0] ?? values.at)) console.log(`${m.name.padEnd(16)} ${m.version.padEnd(8)} ${m.fits.padEnd(22)} ${m.title}. ${m.about}\n${''.padEnd(16)} by ${fingerprint(m.key)}`)
+    const at = positionals[0] ?? values.at ?? GALLERY
+    for (const m of await directory(at).catch(noGallery)) console.log(`${m.name.padEnd(16)} ${m.version.padEnd(8)} ${m.fits.padEnd(22)} ${m.title}. ${m.about}\n${''.padEnd(16)} by ${fingerprint(m.key)}`)
+    const plans = await plansAt(at)
+    if (plans.length) console.log(`\nPlans. They hold no code, and the generator makes the module:\n`)
+    for (const p of plans) console.log(`${p.name.padEnd(16)} ${(p.lacks.length ? `needs ${p.lacks.join(', ')}` : 'fits').padEnd(22)} ${p.title}. ${p.about}\n${''.padEnd(16)} by ${p.by}`)
+    console.log(`\nTake a plan:    node cli/modulyard.mjs describe --plan <name>${at === GALLERY ? '' : ` --at ${at}`}\nTake a module:  node cli/modulyard.mjs install-module <name> --at ${at}`)
+  } else if (command === 'share') {
+    const { share } = await import('./gallery.mjs')
+    if (!positionals[0]) throw new Mistake('Say what to share: a plan such as plan.json, or a package of pack-module')
+    const { made, kind } = share({ ...values, file: positionals[0] }, root)
+    console.log(`Wrote ${made}. To put it in the gallery:\n\n1. Open https://github.com/MasterBen00/modulyard/new/main/gallery/${kind}?filename=${basename(made)}\n2. Paste what is in the file, and propose the change. GitHub makes the pull request.\n\nIt is checked there by itself. Everybody can read what you share.`)
   } else if (command === 'make-directory') {
     console.log(`Wrote modules.json with ${makeDirectory(positionals[0]).length} modules. Put the whole folder on a web server.`)
   } else if (command === 'doctor') await doctor()

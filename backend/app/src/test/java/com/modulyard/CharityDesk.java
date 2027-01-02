@@ -20,7 +20,7 @@ class CharityDesk {
 
     CharityDesk(IntegrationTest.Browser owner) {
         this.owner = owner;
-        bank = Fill.account(owner);
+        bank = Books.account(owner);
     }
 
     static LocalDate day(int ahead) { return com.modulyard.platform.Today.in(ZoneId.of("Asia/Dhaka")).plusDays(ahead); }
