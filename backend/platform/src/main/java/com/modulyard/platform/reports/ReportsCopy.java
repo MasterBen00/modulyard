@@ -123,6 +123,7 @@ public class ReportsCopy extends DelegatingDataSource {
             c.setMinimumIdle(1);
             c.setConnectionTimeout(3000);
             c.setReadOnly(true);
+            c.setDataSourceProperties(main.getDataSourceProperties());
             // The app starts without the copy too.
             c.setInitializationFailTimeout(-1);
             copy = new HikariDataSource(c);

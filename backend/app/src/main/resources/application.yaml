@@ -10,6 +10,9 @@ spring:
       # Each one takes some memory in the database, which allows 100 in all unless you change that.
       maximum-pool-size: ${MODULYARD_DB_CONNECTIONS:20}
       minimum-idle: 5
+      data-source-properties:
+        # Without this, PostgreSQL translates larger questions into machine code first. That takes longer than our questions do, above all on a small server.
+        options: -c jit=off
   flyway:
     # Tables belong to a separate owner, so the running app cannot change them.
     url: ${MODULYARD_DB_URL}
