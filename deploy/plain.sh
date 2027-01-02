@@ -204,6 +204,8 @@ start() {
   root start; ready
   [ -n "$(setting SMTP_HOST)" ] || stop "Put your mail service in $ENV first. Without mail nobody can confirm an account or get a new password."
   programs
+  # Maven itself comes from the internet the first time. One hiccup must not stop everything.
+  for wait in 5 15 30; do (cd backend && bash ./mvnw -q -v > /dev/null) && break; sleep $wait; done
   (cd backend && bash ./mvnw -q -B -pl app -am package -DskipTests)
   (export PATH=/opt/node24/bin:$PATH; cd web && npm ci --no-audit --no-fund && npm run build)
   place

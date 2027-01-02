@@ -2,7 +2,9 @@
 FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY . .
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -pl app -am package -DskipTests
+# The first line gets Maven itself. It tries more than once, as one hiccup of the line would stop the whole build.
+RUN --mount=type=cache,target=/root/.m2 for wait in 5 15 30; do ./mvnw -q -v > /dev/null && break; sleep $wait; done; \
+    ./mvnw -q -B -pl app -am package -DskipTests
 
 FROM eclipse-temurin:25-jre
 # curl is only for the health check in compose.yaml.

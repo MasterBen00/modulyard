@@ -3,6 +3,7 @@ import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sig
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { getFile } from './download.mjs'
 
 export const ENDING = '.modulyard.gz'
 const publicText = (key) => createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64')
@@ -79,7 +80,9 @@ export function makeDirectory(folder) {
 /** @param at a folder or a web address @param file a name there, or a whole web address of its own */
 export async function readAt(at, file) {
   if (!/^https?:\/\//.test(`${at}`) && !/^https:\/\//.test(file)) return readFileSync(join(at, file))
-  const answer = await fetch(/^https:\/\//.test(file) ? file : new URL(file, at.endsWith('/') ? at : `${at}/`), { signal: AbortSignal.timeout(30_000) })
-  if (!answer.ok) throw new Error(`${answer.url} answered ${answer.status}.`)
-  return Buffer.from(await answer.arrayBuffer())
+  const address = /^https:\/\//.test(file) ? file : new URL(file, at.endsWith('/') ? at : `${at}/`)
+  let got
+  try { got = await getFile(address) } catch { throw new Error(`Could not get ${address}. Check your internet connection and try again.`) }
+  if (!got.answer.ok) throw new Error(`${got.answer.url} answered ${got.answer.status}.`)
+  return got.bytes
 }

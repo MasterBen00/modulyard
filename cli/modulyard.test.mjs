@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { filesOf } from './change.mjs'
-import { newestRelease, unpackDownload } from './download.mjs'
+import { download, getFile, newestRelease, unpackDownload } from './download.mjs'
 import { makePlanned, question, readPlan, showPlan } from './describe.mjs'
 import { checkModules, readGallery, share } from './gallery.mjs'
 import { modulePages } from './guides.mjs'
@@ -431,6 +432,61 @@ test('a download from GitHub is unpacked, remembers its commit, and stays in its
   assert.equal(unpackDownload(pack(entry('pax_global_header', 'g', `52 comment=${commit}\n`), entry('top/', '5', ''), entry('top/a.txt', '0', 'one'), entry('top/site/b.txt', '0', 'no'), entry('x', 'x', `${long.length + 10} path=${long}\n`), entry('short', '0', 'two')), to), commit)
   assert.deepEqual(files(to).map((f) => f.slice(to.length + 1).replaceAll('\\', '/')).sort(), ['.commit', 'a.txt', `${'deep/'.repeat(30)}file.txt`])
   assert.throws(() => unpackDownload(pack(entry('top/../../out.txt', '0', 'bad')), join(temp, 'outside')), /outside/)
+})
+
+test('a slow line may take its time, silence stops it, and a broken one goes on where it was', async () => {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+  const text = 'piece '.repeat(6)
+  let asked = []
+  const server = createServer(async (request, answer) => {
+    const from = Number(/bytes=(\d+)-/.exec(request.headers.range ?? '')?.[1] ?? 0)
+    asked.push(from)
+    if (request.url === '/missing') return answer.writeHead(404).end('no')
+    if (request.url === '/never') return
+    // Each time only two pieces come.
+    if (request.url === '/breaks' || request.url === '/changes') {
+      const all = request.url === '/changes' && asked.length === 2 ? 99 : text.length
+      answer.writeHead(from ? 206 : 200, { 'content-length': text.length - from, ...(from ? { 'content-range': `bytes ${from}-${text.length - 1}/${all}` } : {}) })
+      const end = Math.min(text.length, request.url === '/changes' && asked.length > 2 ? 99 : from + 12)
+      return answer.write(text.slice(from, end), () => (end === text.length ? answer.end() : setTimeout(() => answer.destroy(), 50)))
+    }
+    answer.writeHead(200, { 'content-length': text.length })
+    for (let i = 0; i < 6; i++) { answer.write('piece '); await wait(150); if (i === 1 && (request.url === '/silent' || (request.url === '/restarts' && asked.length === 1))) return request.url === '/silent' ? undefined : answer.destroy() }
+    answer.end()
+  })
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  const get = async (path, more) => { asked = []; return getFile(`http://127.0.0.1:${server.address().port}/${path}`, { quiet: 500, pause: 5, tries: 2, ...more }) }
+  try {
+    const sizes = []
+    // Takes 0.9 seconds in all, which is longer than the 0.5 that may pass without anything.
+    assert.equal((await get('slow', { told: (n) => sizes.push(n) })).bytes.toString(), text)
+    assert.equal(sizes.at(-1), 36)
+    assert.equal((await get('breaks')).bytes.toString(), text)
+    assert.deepEqual(asked, [0, 12, 24])
+    assert.equal((await get('restarts')).bytes.toString(), text, 'a server that cannot go on sends all of it again')
+    assert.equal((await get('changes', { tries: 3 })).bytes.toString(), text, 'never two halves of different files')
+    for (const path of ['silent', 'never']) { await assert.rejects(get(path), path); assert.equal(asked.length, 2) }
+    const missing = await get('missing')
+    assert.deepEqual([missing.answer.status, missing.bytes], [404, undefined])
+  } finally { server.closeAllConnections(); server.close() }
+})
+
+test('a release comes as its small file, and older ones and commits whole from GitHub', async () => {
+  const good = gzipSync(Buffer.alloc(1024))
+  let asked = []
+  const github = (small) => async (address) => {
+    asked.push(`${address}`.replace(/^https:\/\/[^/]+\/MasterBen00\/modulyard\//, ''))
+    if (address.endsWith('/latest')) return { headers: new Headers({ location: 'https://github.com/MasterBen00/modulyard/releases/tag/0.5.0' }) }
+    return address.includes('/releases/') && !small ? new Response('no', { status: 404 }) : new Response(good)
+  }
+  const to = join(temp, 'releases')
+  await download(to, undefined, { ask: github(true) })
+  assert.deepEqual(asked.splice(0), ['releases/latest', 'releases/download/0.5.0/modulyard.tar.gz'])
+  await download(to, undefined, { ask: github(false) })
+  assert.deepEqual(asked.splice(0), ['releases/latest', 'releases/download/0.5.0/modulyard.tar.gz', 'tar.gz/refs/tags/0.5.0'])
+  await download(to, 'abc', { ask: github(true) })
+  assert.deepEqual(asked, ['tar.gz/abc'])
+  await assert.rejects(download(to, 'abc', { pause: 1, ask: async () => { throw new TypeError('terminated') } }), /internet connection/)
 })
 
 /** The app that updates reads these with its own older generator, so a mistake here stops every update. */
