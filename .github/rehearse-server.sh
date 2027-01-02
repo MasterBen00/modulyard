@@ -4,7 +4,7 @@
 #   docker   deploy/server.sh, here on this computer
 set -euo pipefail
 cd "$(dirname "$0")/.."
-way=$1 code=$PWD name=app.practice.internal work=$(mktemp -d)
+way=$1 code=$PWD name=app.practice.local work=$(mktemp -d)
 part() { printf '\n== %s (%s)\n' "$*" "$(date +%T)"; }
 
 if [ "$way" = plain ]; then
