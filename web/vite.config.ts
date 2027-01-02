@@ -26,7 +26,7 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 5173,
-    proxy: { '/api': `http://127.0.0.1:${process.env.BACKEND_PORT ?? 8080}`, '/s/': `http://127.0.0.1:${process.env.BACKEND_PORT ?? 8080}` },
+    proxy: { '/api': `http://127.0.0.1:${process.env.BACKEND_PORT ?? 8080}`, '/s/': `http://127.0.0.1:${process.env.BACKEND_PORT ?? 8080}`, '/mcp': `http://127.0.0.1:${process.env.BACKEND_PORT ?? 8080}`, '/.well-known/': `http://127.0.0.1:${process.env.BACKEND_PORT ?? 8080}` },
   },
   test: { environment: 'jsdom', include: ['src/**/*.test.ts'] },
 })

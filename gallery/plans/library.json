@@ -1,0 +1,162 @@
+{
+  "name": "library",
+  "title": "Library",
+  "about": "Books, members who borrow them, and loans with the day they are due.",
+  "icon": "library",
+  "by": "MasterBen00",
+  "group": "Teaching and leisure",
+  "records": [
+    {
+      "title": "Shelf",
+      "plural": "Shelves",
+      "number": "",
+      "icon": "library",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Room",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Book",
+      "plural": "Books",
+      "number": "",
+      "icon": "book",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Author",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "ISBN",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Shelf",
+          "kind": "link",
+          "required": false,
+          "choices": [],
+          "link": "library.shelf"
+        },
+        {
+          "title": "Copies",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Language",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Status",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Can be borrowed",
+            "Only read here",
+            "Lost"
+          ],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Library card",
+      "plural": "Library cards",
+      "number": "CARD",
+      "icon": "id-card",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Person",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Valid until",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Kind",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Adult",
+            "Child",
+            "School"
+          ],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Loan",
+      "plural": "Loans",
+      "number": "BORR",
+      "icon": "book-open",
+      "steps": [
+        "Lent",
+        "Take it back: Returned"
+      ],
+      "fields": [
+        {
+          "title": "Book",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "library.book"
+        },
+        {
+          "title": "Card",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "library.library_card"
+        },
+        {
+          "title": "Due on",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Fee",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Notes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

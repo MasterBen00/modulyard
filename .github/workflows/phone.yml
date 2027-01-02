@@ -1,0 +1,63 @@
+# The Android app, signed, as modulyard.apk beside every release. Needs the key once: node dev.mjs phone-key --github
+name: Phone app
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version: { description: 'The release that should get it, such as 0.3.6', required: true }
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ inputs.version || github.event.release.tag_name }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Is there a key?
+        id: key
+        env: { PHONE_KEY: "${{ secrets.PHONE_KEY }}" }
+        run: |
+          if [ -n "$PHONE_KEY" ]; then echo "there=yes" >> "$GITHUB_OUTPUT"
+          else echo "::warning::No key, so this release has no Android app. Run: node dev.mjs phone-key --github"; fi
+      - uses: actions/checkout@v6
+        if: steps.key.outputs.there
+        with: { ref: "refs/tags/${{ env.VERSION }}", persist-credentials: false }
+      - uses: actions/setup-java@v5
+        if: steps.key.outputs.there
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@v6
+        if: steps.key.outputs.there
+        with: { node-version: 24 }
+      - name: Get Flutter
+        if: steps.key.outputs.there
+        run: |
+          git clone -q --depth 1 --branch "$(cat mobile/.flutter-version)" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+        if: steps.key.outputs.there
+        working-directory: mobile
+      - name: Build it
+        if: steps.key.outputs.there
+        env:
+          PHONE_KEY: ${{ secrets.PHONE_KEY }}
+          PHONE_KEY_PASSWORD: ${{ secrets.PHONE_KEY_PASSWORD }}
+          MODULYARD_KEYS: ${{ runner.temp }}/keys
+        run: |
+          folder="$MODULYARD_KEYS/app.modulyard.mobile"; mkdir -p "$folder"
+          echo "$PHONE_KEY" | base64 -d > "$folder/key.p12"; printf %s "$PHONE_KEY_PASSWORD" > "$folder/password.txt"
+          node dev.mjs phone-build
+          rm -r "$MODULYARD_KEYS"
+      - name: Put it beside the release
+        if: steps.key.outputs.there
+        env: { GH_TOKEN: "${{ github.token }}" }
+        working-directory: mobile/build
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs modulyard.apk
+          sha256sum modulyard.apk | tee modulyard.apk.sha256
+          gh release upload "$VERSION" modulyard.apk modulyard.apk.sha256 --clobber --repo "$GITHUB_REPOSITORY"

@@ -86,4 +86,12 @@ No programming is needed for these, all under **Settings**:
 
 The app works in the browser of a phone, but only if the phone can reach it. That needs [a server](../guide/9-on-a-server.md).
 
+There is also an **Android app**, for approvals, working time, stock counts, deliveries and your records. Counts and deliveries go on without internet.
+
+1. On the phone, open the [newest release](https://github.com/MasterBen00/modulyard/releases/latest) and download `modulyard.apk` under **Assets**. Releases up to 0.3.5 do not have it.
+2. Open the file. Android asks whether your browser may install apps. Allow it.
+3. Enter the address of your server, and sign in as in the browser.
+
+It does not update itself. Install a newer file over it, and nothing is lost. To give people the app under your own name, see [its guide](../../mobile/README.md#before-you-give-it-to-people). There is no iPhone app to download. On an iPhone, use the browser.
+
 Next: the guide for [your module](README.md#how-to-do-the-everyday-jobs)

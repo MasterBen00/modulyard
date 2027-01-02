@@ -56,6 +56,20 @@ To add a part, make a folder with a page and add one line to the `tabs` in `lib/
 
 ## Before you give it to people
 
-- Android: make a signing key and use it in `android/app/build.gradle.kts` (now it uses the test key), then `flutter build appbundle`.
+**Android.** You need Flutter and Java. Make the key that signs your app, once, and then build the app:
+
+```
+node dev.mjs phone-key
+node dev.mjs phone-build
+```
+
+The file is in `mobile/build/`. Send it to a phone and open it there. Android asks once whether it may install apps from that place.
+
+Keep a copy of the folder `modulyard-keys`, which is in your home folder. Android installs a new version over the old one only when the same key signed both. Keep the key secret: who has it can make an app that replaces yours.
+
+`node dev.mjs phone-key --github` also stores the key in the secrets of your GitHub repository, for a workflow that builds the app there. For the Play Store you need a developer account with Google, and `flutter build appbundle`. That has not been tried yet.
+
+**Other things**
+
 - iPhone: this needs a Mac with Xcode and an Apple developer account. The iPhone app has not been built or tried yet.
 - Push messages are not part of the app yet. They need an account with Google and Apple.

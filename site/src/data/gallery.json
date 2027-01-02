@@ -1,0 +1,1734 @@
+{
+  "plans": [
+    {
+      "name": "daycare",
+      "title": "Day care",
+      "about": "Children, their groups, who may pick them up, and what happened each day.",
+      "icon": "baby",
+      "by": "MasterBen00",
+      "group": "Health and care",
+      "records": [
+        {
+          "title": "Care group",
+          "plural": "Care groups",
+          "number": "",
+          "icon": "users",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Room",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Places",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "From age",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "To age",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Child",
+          "plural": "Children",
+          "number": "",
+          "icon": "baby",
+          "steps": [
+            "Waiting list",
+            "Starts: With us",
+            "Leaves: Left"
+          ],
+          "fields": [
+            {
+              "title": "Group",
+              "kind": "link",
+              "required": false,
+              "choices": [],
+              "link": "daycare.care_group"
+            },
+            {
+              "title": "Born on",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Parent",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Starts on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Must not eat",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Doctor",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Notes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Pick up person",
+          "plural": "Pick up people",
+          "number": "",
+          "icon": "user-check",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Child",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "daycare.child"
+            },
+            {
+              "title": "Phone",
+              "kind": "phone",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Relation",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Until",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Day note",
+          "plural": "Day notes",
+          "number": "",
+          "icon": "notebook-pen",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Child",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "daycare.child"
+            },
+            {
+              "title": "On",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Came at",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Left at",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Ate",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Well",
+                "A little",
+                "Nothing"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Slept minutes",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "What happened",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "driving",
+      "title": "Driving school",
+      "about": "Learners, cars, lessons and driving tests.",
+      "icon": "car-front",
+      "by": "MasterBen00",
+      "group": "Teaching and leisure",
+      "records": [
+        {
+          "title": "School car",
+          "plural": "School cars",
+          "number": "",
+          "icon": "car-front",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Plate",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Gears",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "By hand",
+                "Automatic"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Next check on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Learner",
+          "plural": "Learners",
+          "number": "LRN",
+          "icon": "graduation-cap",
+          "steps": [
+            "Learning",
+            "Passed the test: Licence"
+          ],
+          "fields": [
+            {
+              "title": "Person",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Class",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Car",
+                "Motorbike",
+                "Truck"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Started on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Lessons paid",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Theory passed on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Driving lesson",
+          "plural": "Driving lessons",
+          "number": "",
+          "icon": "route",
+          "steps": [
+            "Planned",
+            "It took place: Done"
+          ],
+          "fields": [
+            {
+              "title": "Learner",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "driving.learner"
+            },
+            {
+              "title": "Car",
+              "kind": "link",
+              "required": false,
+              "choices": [],
+              "link": "driving.school_car"
+            },
+            {
+              "title": "Starts at",
+              "kind": "moment",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Minutes",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Price",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Practised",
+              "kind": "tags",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Notes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Driving test",
+          "plural": "Driving tests",
+          "number": "",
+          "icon": "clipboard-check",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Learner",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "driving.learner"
+            },
+            {
+              "title": "On",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Result",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Waiting",
+                "Passed",
+                "Failed"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Notes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "frontdesk",
+      "title": "Front desk",
+      "about": "Visitors who are expected, who is in the building, and parcels to hand over.",
+      "icon": "concierge-bell",
+      "by": "MasterBen00",
+      "group": "Office",
+      "records": [
+        {
+          "title": "Visit",
+          "plural": "Visits",
+          "number": "VISIT",
+          "icon": "door-open",
+          "steps": [
+            "Expected",
+            "Arrives: In the building",
+            "Leaves: Gone"
+          ],
+          "fields": [
+            {
+              "title": "From firm",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Comes at",
+              "kind": "moment",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Meets",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Badge",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Reason",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Meeting",
+                "Delivery",
+                "Interview",
+                "Repair"
+              ],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Parcel",
+          "plural": "Parcels",
+          "number": "",
+          "icon": "package",
+          "steps": [
+            "Arrived",
+            "Hand it over: Handed over"
+          ],
+          "fields": [
+            {
+              "title": "For",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "From",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Pieces",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Photo",
+              "kind": "file",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": []
+    },
+    {
+      "name": "ideas",
+      "title": "Ideas box",
+      "about": "Suggestions of the team, from the first note to what came of them.",
+      "icon": "lightbulb",
+      "by": "MasterBen00",
+      "group": "Office",
+      "records": [
+        {
+          "title": "Idea",
+          "plural": "Ideas",
+          "number": "IDEA",
+          "icon": "lightbulb",
+          "steps": [
+            "New",
+            "Look at it: Being looked at",
+            "Agree: Agreed",
+            "It is done: Done"
+          ],
+          "fields": [
+            {
+              "title": "What for",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Customers",
+                "Team",
+                "Costs",
+                "Safety"
+              ],
+              "link": ""
+            },
+            {
+              "title": "What to do",
+              "kind": "long",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Cost",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Brings in",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Picture",
+              "kind": "file",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": []
+    },
+    {
+      "name": "keys",
+      "title": "Keys and badges",
+      "about": "Which keys there are, who has them, and when they come back.",
+      "icon": "key-round",
+      "by": "MasterBen00",
+      "group": "Places and equipment",
+      "records": [
+        {
+          "title": "Key",
+          "plural": "Keys",
+          "number": "",
+          "icon": "key-round",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Opens",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Kind",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Key",
+                "Badge",
+                "Remote"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Pieces",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Where it hangs",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Handout",
+          "plural": "Handouts",
+          "number": "KEY",
+          "icon": "hand",
+          "steps": [
+            "Given out",
+            "Take it back: Returned"
+          ],
+          "fields": [
+            {
+              "title": "Key",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "keys.key"
+            },
+            {
+              "title": "Given to",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Given on",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Back by",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Deposit",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "library",
+      "title": "Library",
+      "about": "Books, members who borrow them, and loans with the day they are due.",
+      "icon": "library",
+      "by": "MasterBen00",
+      "group": "Teaching and leisure",
+      "records": [
+        {
+          "title": "Shelf",
+          "plural": "Shelves",
+          "number": "",
+          "icon": "library",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Room",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Book",
+          "plural": "Books",
+          "number": "",
+          "icon": "book",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Author",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "ISBN",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Shelf",
+              "kind": "link",
+              "required": false,
+              "choices": [],
+              "link": "library.shelf"
+            },
+            {
+              "title": "Copies",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Language",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Status",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Can be borrowed",
+                "Only read here",
+                "Lost"
+              ],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Library card",
+          "plural": "Library cards",
+          "number": "CARD",
+          "icon": "id-card",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Person",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Valid until",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Kind",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Adult",
+                "Child",
+                "School"
+              ],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Loan",
+          "plural": "Loans",
+          "number": "BORR",
+          "icon": "book-open",
+          "steps": [
+            "Lent",
+            "Take it back: Returned"
+          ],
+          "fields": [
+            {
+              "title": "Book",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "library.book"
+            },
+            {
+              "title": "Card",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "library.library_card"
+            },
+            {
+              "title": "Due on",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Fee",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Notes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "parking",
+      "title": "Car parking",
+      "about": "Spaces, permits for people who park often, and single stays with their price.",
+      "icon": "square-parking",
+      "by": "MasterBen00",
+      "group": "Places and equipment",
+      "records": [
+        {
+          "title": "Parking space",
+          "plural": "Parking spaces",
+          "number": "",
+          "icon": "square-parking",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Level",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Size",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Normal",
+                "Large",
+                "Motorbike"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Status",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Free",
+                "Taken",
+                "Closed"
+              ],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Parking permit",
+          "plural": "Parking permits",
+          "number": "PRK",
+          "icon": "id-card",
+          "steps": [
+            "Asked for",
+            "Approve: Valid",
+            "End it: Ended"
+          ],
+          "fields": [
+            {
+              "title": "Holder",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Space",
+              "kind": "link",
+              "required": false,
+              "choices": [],
+              "link": "parking.parking_space"
+            },
+            {
+              "title": "Plate",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Valid from",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Valid until",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Price a month",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Stay",
+          "plural": "Stays",
+          "number": "PSTAY",
+          "icon": "car",
+          "steps": [
+            "Inside",
+            "Take the payment: Paid",
+            "Drive out: Gone"
+          ],
+          "fields": [
+            {
+              "title": "Plate",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Space",
+              "kind": "link",
+              "required": false,
+              "choices": [],
+              "link": "parking.parking_space"
+            },
+            {
+              "title": "Price",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Notes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "photostudio",
+      "title": "Photo studio",
+      "about": "Shoots, what was ordered, and when the pictures are ready.",
+      "icon": "camera",
+      "by": "MasterBen00",
+      "group": "Services",
+      "records": [
+        {
+          "title": "Shoot",
+          "plural": "Shoots",
+          "number": "SHOOT",
+          "icon": "camera",
+          "steps": [
+            "Asked for",
+            "Confirm: Booked",
+            "Pictures are taken: To edit",
+            "Hand them over: Done"
+          ],
+          "fields": [
+            {
+              "title": "Customer",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Kind",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Wedding",
+                "Portrait",
+                "Product",
+                "Event"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Starts at",
+              "kind": "moment",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Place",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Price",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Ready on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Wishes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Picture order",
+          "plural": "Picture orders",
+          "number": "PIC",
+          "icon": "images",
+          "steps": [
+            "Ordered",
+            "Print it: At the printer",
+            "Hand it over: Handed over"
+          ],
+          "fields": [
+            {
+              "title": "Shoot",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "photostudio.shoot"
+            },
+            {
+              "title": "What",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Prints",
+                "Album",
+                "Canvas",
+                "Files"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Pieces",
+              "kind": "number",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Price",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "tenders",
+      "title": "Tenders",
+      "about": "Calls for bids you want to win: the last day, the papers, and how it ended.",
+      "icon": "gavel",
+      "by": "MasterBen00",
+      "group": "Office",
+      "records": [
+        {
+          "title": "Tender",
+          "plural": "Tenders",
+          "number": "TEN",
+          "icon": "gavel",
+          "steps": [
+            "Found",
+            "Decide to bid: We bid",
+            "Hand it in: Handed in",
+            "Close it: Closed"
+          ],
+          "fields": [
+            {
+              "title": "Buyer",
+              "kind": "link",
+              "required": false,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Last day",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Worth",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Where to read it",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Result",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Won",
+                "Lost",
+                "Cancelled"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Notes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Tender paper",
+          "plural": "Tender papers",
+          "number": "",
+          "icon": "file-text",
+          "steps": [
+            "Missing",
+            "It is ready: Ready"
+          ],
+          "fields": [
+            {
+              "title": "Tender",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "tenders.tender"
+            },
+            {
+              "title": "File",
+              "kind": "file",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Needed by",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Notes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Tender question",
+          "plural": "Tender questions",
+          "number": "",
+          "icon": "message-circle-question",
+          "steps": [
+            "To ask",
+            "It was asked: Asked",
+            "It was answered: Answered"
+          ],
+          "fields": [
+            {
+              "title": "Tender",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "tenders.tender"
+            },
+            {
+              "title": "Question",
+              "kind": "long",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Answer",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "travel",
+      "title": "Travel agency",
+      "about": "Trips you sell, the people who go, and their papers.",
+      "icon": "plane",
+      "by": "MasterBen00",
+      "group": "Services",
+      "records": [
+        {
+          "title": "Trip",
+          "plural": "Trips",
+          "number": "TRIP",
+          "icon": "map",
+          "steps": [
+            "Planning",
+            "Put it on sale: On sale",
+            "It is full: Full",
+            "It is over: Over"
+          ],
+          "fields": [
+            {
+              "title": "Goes to",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Leaves on",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Comes back on",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Places",
+              "kind": "number",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Price each",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Programme",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Picture",
+              "kind": "file",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Trip booking",
+          "plural": "Trip bookings",
+          "number": "TRB",
+          "icon": "ticket",
+          "steps": [
+            "Asked for",
+            "Confirm: Confirmed",
+            "Take the payment: Paid"
+          ],
+          "fields": [
+            {
+              "title": "Trip",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "travel.trip"
+            },
+            {
+              "title": "Customer",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "People",
+              "kind": "number",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Total",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Wishes",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Traveller",
+          "plural": "Travellers",
+          "number": "",
+          "icon": "user",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Booking",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "travel.trip_booking"
+            },
+            {
+              "title": "Born on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Papers checked",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Not yet",
+                "Yes",
+                "Something is missing"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Eats",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "vet",
+      "title": "Vet clinic",
+      "about": "Animals and their owners, visits, and vaccinations that are due again.",
+      "icon": "paw-print",
+      "by": "MasterBen00",
+      "group": "Health and care",
+      "records": [
+        {
+          "title": "Animal",
+          "plural": "Animals",
+          "number": "PET",
+          "icon": "paw-print",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Owner person",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Kind",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Dog",
+                "Cat",
+                "Bird",
+                "Horse",
+                "Other"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Breed",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Born on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Sex",
+              "kind": "choice",
+              "required": false,
+              "choices": [
+                "Female",
+                "Male"
+              ],
+              "link": ""
+            },
+            {
+              "title": "Chip",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Weight",
+              "kind": "decimal",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Photo",
+              "kind": "file",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Vet visit",
+          "plural": "Vet visits",
+          "number": "VET",
+          "icon": "stethoscope",
+          "steps": [
+            "Planned",
+            "Starts: Being seen",
+            "Finish: Done"
+          ],
+          "fields": [
+            {
+              "title": "Animal",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "vet.animal"
+            },
+            {
+              "title": "Comes at",
+              "kind": "moment",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Reason",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Found",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Treatment",
+              "kind": "long",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Price",
+              "kind": "money",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Vaccination",
+          "plural": "Vaccinations",
+          "number": "",
+          "icon": "syringe",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Animal",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "vet.animal"
+            },
+            {
+              "title": "Against",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Given on",
+              "kind": "date",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Batch",
+              "kind": "text",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Again on",
+              "kind": "date",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    },
+    {
+      "name": "workpermits",
+      "title": "Work permits",
+      "about": "Permission for dangerous work: who, where, until when, and what must be safe first.",
+      "icon": "hard-hat",
+      "by": "MasterBen00",
+      "group": "Places and equipment",
+      "records": [
+        {
+          "title": "Danger area",
+          "plural": "Danger areas",
+          "number": "",
+          "icon": "triangle-alert",
+          "steps": [],
+          "fields": [
+            {
+              "title": "Place",
+              "kind": "text",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Dangers",
+              "kind": "tags",
+              "required": false,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Who to call",
+              "kind": "phone",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        },
+        {
+          "title": "Work permit",
+          "plural": "Work permits",
+          "number": "PTW",
+          "icon": "hard-hat",
+          "steps": [
+            "Asked for",
+            "Allow it: Allowed",
+            "Work is finished: Finished",
+            "Area is checked: Closed"
+          ],
+          "fields": [
+            {
+              "title": "Area",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "workpermits.danger_area"
+            },
+            {
+              "title": "Done by",
+              "kind": "link",
+              "required": true,
+              "choices": [],
+              "link": "contacts.contact"
+            },
+            {
+              "title": "Work",
+              "kind": "choice",
+              "required": true,
+              "choices": [
+                "Hot work",
+                "At height",
+                "Small closed space",
+                "Electricity",
+                "Digging"
+              ],
+              "link": ""
+            },
+            {
+              "title": "From",
+              "kind": "moment",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Until",
+              "kind": "moment",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "What to do first",
+              "kind": "long",
+              "required": true,
+              "choices": [],
+              "link": ""
+            },
+            {
+              "title": "Photo",
+              "kind": "file",
+              "required": false,
+              "choices": [],
+              "link": ""
+            }
+          ]
+        }
+      ],
+      "needs": [
+        "contacts"
+      ]
+    }
+  ],
+  "modules": []
+}

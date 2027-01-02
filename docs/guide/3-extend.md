@@ -187,6 +187,8 @@ A test fails if you forget it. Links between tables use both columns, so a row c
 
 Make a key under Settings, API keys. `GET /api/records/openapi.json` describes every kind of record your key may use, with the company's custom fields. Most tools can make a client from it. Ready ones for JavaScript, TypeScript, Dart and Flutter are in [`clients/`](../../clients/README.md).
 
+An AI assistant speaks to `/mcp`. Your own record types, actions and reports are there without any work, because its tools read the same descriptions as the screens. Write clear titles for fields and a good `about` for reports: that is what it reads. Mark what must never leave the app with a `viewPermission` on the field, or a `KeptPrivate` bean for a whole type. See [Your own assistant](../using/9-work-together.md#your-own-assistant).
+
 ## A connector for a real service
 
 Start with a ready one in a module of your own:

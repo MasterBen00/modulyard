@@ -1,5 +1,6 @@
 import { kits, modules } from './catalog';
 import { docs } from './docs';
+import { gallery } from './gallery';
 import { installFaq } from './install-faq';
 import { getKitExample } from './kit-examples';
 import { kitSetupPaths, kitSetupHref, type GuidedKit } from './kit-setup-paths';
@@ -18,6 +19,7 @@ export const searchKinds = ['Documentation', 'Guide', 'Demo', 'Workflow', 'Modul
 
 export const siteSearch: SearchEntry[] = [
   { title: "What's new", summary: 'What each version of Modulyard added and fixed.', kind: 'Guide', href: '/whats-new/', keywords: `release notes changelog version update history ${releases.map(({ version }) => version).join(' ')}` },
+  { title: 'Module gallery', summary: 'Modules that people share, and how to put one in your app or share your own.', kind: 'Guide', href: '/gallery/', keywords: `gallery share community directory plans ${gallery.plans.map(({ title, about }) => `${title} ${about}`).join(' ')} ${gallery.modules.map(({ title }: { title: string }) => title).join(' ')}` },
   { title: 'Ready for your country', summary: 'The accounts, tax rates, and leave rules that a new company can start with.', kind: 'Guide', href: '/your-country/', keywords: 'country pack tax vat gst tds cis sales tax leave holiday law india united kingdom uk united states usa european union eu europe bangladesh localisation' },
   { title: 'Try Modulyard with one command', summary: 'Start the complete app with sample companies from ready images. It needs only Docker.', kind: 'Guide', href: '/#try-heading', keywords: 'try demo docker compose image look around test trial quick start' },
   { title: 'Count stock in a warehouse', summary: 'Follow the stock count workflow and review differences before posting a correction.', kind: 'Workflow', href: '/workflows/#stock-count', keywords: 'count stock inventory audit cycle count warehouse shelves stock take stocktake stocktaking' },

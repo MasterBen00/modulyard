@@ -20,6 +20,7 @@ public class PlatformModule {
     public static final String MANAGE_CONNECTIONS = "platform.connections.manage";
 
     public static final String USE_HELPER = "platform.helper.use";
+    public static final String USE_ASSISTANTS = "platform.assistants.use";
 
     @Bean
     ModuleManifest platformManifest() {
@@ -32,6 +33,7 @@ public class PlatformModule {
                 new Permission(MANAGE_JOBS, "See background work and try it again", false),
                 new Permission(MANAGE_CONNECTIONS, "Manage connections to other services", false),
                 new Permission(MANAGE_AUTOMATIONS, "Manage automation rules", false),
-                new Permission(USE_HELPER, "Use the AI helper", false)));
+                new Permission(USE_HELPER, "Use the AI helper", false),
+                new Permission(USE_ASSISTANTS, "Connect an own AI assistant", false)));
     }
 }

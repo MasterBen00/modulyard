@@ -12,6 +12,8 @@ Everything you can run, and everything you can set. Run commands in the folder o
 | `node dev.mjs backend` | Run the backend on this computer. Needs `up` |
 | `node dev.mjs web` | Run the web app, which shows your changes at once. Needs `backend` |
 | `node dev.mjs phone` | Run the phone app on a phone or emulator. Needs Flutter |
+| `node dev.mjs phone-key` | Make the key that signs your Android app, once. Needs Java |
+| `node dev.mjs phone-build` | Build the Android app as a file people can install. Needs Flutter and the key |
 | `node dev.mjs sample-data` | Add the sample companies |
 | `node dev.mjs test` | Run the tests |
 | `node dev.mjs e2e` | Run the browser tests. Needs `full` |
@@ -40,7 +42,11 @@ Everything you can run, and everything you can set. Run commands in the folder o
 | `node cli/modulyard.mjs remove-module rental` | The same for taking one out. `--drop-data` also deletes its data |
 | `node cli/modulyard.mjs module workshop --title Workshop --record "Repair job"` | Make a module of your own |
 | `node cli/modulyard.mjs record workshop "Spare part"` | Add a record to your module |
+| `node cli/modulyard.mjs describe "I need a module for car parking"` | Let an AI plan a module, look at the plan, and make it. See [the tutorial](2-your-own-module.md#or-describe-it) |
 | `node cli/modulyard.mjs connector workshop "Bright SMS" --kind sms` | Begin a connection to an outside service |
+| `node cli/modulyard.mjs directory` | See what people share in [the gallery](8-share-a-module.md#the-gallery), and what fits this app |
+| `node cli/modulyard.mjs describe --plan parking` | Take a plan of the gallery, look at it, and make the module |
+| `node cli/modulyard.mjs share plan.json --by yourname --group Services` | Make an entry for the gallery |
 | `node cli/modulyard.mjs pack-module workshop --version 1.0.0 --key ../my-key.pem` | Pack a module for others |
 | `node cli/modulyard.mjs install-module <file>` | Put in a module that somebody packed |
 

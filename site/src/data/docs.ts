@@ -32,7 +32,7 @@ export const groups: { title: string; text: string; pages: Listed[] }[] = [
     { file: 'using/6-services.md', slug: 'services', summary: 'Projects, bookings, rental, property, assets, the help desk, and restaurant, hotel, school, gym, repair shop, field service, construction, pharmacy, events and tickets, charity, car workshop, farm, law office, laundry, and storage for others.' },
     { file: 'using/7-people.md', slug: 'people', summary: 'Employees, leave, payroll, and learning.' },
     { file: 'using/8-money.md', slug: 'money', short: 'Money', summary: 'Invoices, payments, the books, reports, and compliance.' },
-    { file: 'using/9-work-together.md', slug: 'work-together', summary: 'Contacts, documents, team chat, automation, and connections.' },
+    { file: 'using/9-work-together.md', slug: 'work-together', summary: 'Contacts, documents, team chat, automation, connections, and your own AI assistant.' },
   ] },
   { title: 'Kits', text: 'Follow a working day with your kit.', pages: kitPages },
   { title: 'Build your own app', text: 'Work on the code, and stay up to date.', pages: [

@@ -24,19 +24,19 @@ class SecurityConfig {
         "/actuator/health", "/api/system/status",
         "/api/auth/start", "/api/auth/sign-up", "/api/auth/sign-in", "/api/auth/demo", "/api/auth/two-step", "/api/auth/passkey", "/api/auth/passkey/start", "/api/auth/sign-out",
         "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/confirm-email",
-        "/api/auth/invitation", "/api/auth/invitation/accept", "/api/open/**", "/api/scim/**",
+        "/api/auth/invitation", "/api/auth/invitation/accept", "/api/open/**", "/api/scim/**", "/.well-known/oauth-*/**",
     };
 
     @Bean
     @ConditionalOnWebApplication
-    SecurityFilterChain security(HttpSecurity http, Sessions sessions, ApiKeys keys) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, Sessions sessions, ApiKeys keys, Assistants assistants) throws Exception {
         return http
                 .authorizeHttpRequests(r -> r.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(PUBLIC).permitAll().anyRequest().authenticated())
                 // Another site cannot make a browser send an API key, so key requests need no cross-site token.
                 // Sign-in is worked out again on each request, which Spring would take for a new sign-in and replace the
                 // token every time. Requests sent at the same moment would then be refused, so the token is left alone.
-                .csrf(c -> c.spa().ignoringRequestMatchers(keys::isKeyRequest).ignoringRequestMatchers("/api/open/incoming/**")
+                .csrf(c -> c.spa().ignoringRequestMatchers(keys::isKeyRequest).ignoringRequestMatchers(assistants::isRequest).ignoringRequestMatchers("/api/open/assistants/**").ignoringRequestMatchers("/api/open/incoming/**")
                         // The booking page and the chat window may stand inside another website, where browsers keep the token cookie away. They use no sign-in, so there is nothing to misuse.
                         // Some payment services send the customer back with a form. It only makes us ask the service what happened.
                         .ignoringRequestMatchers("/api/open/paid/**")
@@ -45,8 +45,12 @@ class SecurityConfig {
                         .ignoringRequestMatchers("/api/open/bookings/page/**", "/api/open/helpdesk/**", "/api/open/chat/**", "/api/open/learning/play/**")
                         .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .addFilterBefore(new SessionFilter(sessions, keys), AnonymousAuthenticationFilter.class)
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .addFilterBefore(new SessionFilter(sessions, keys, assistants), AnonymousAuthenticationFilter.class)
+                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, problem) -> {
+                    // This tells an assistant where the person can allow it in.
+                    if (assistants.isRequest(request)) response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\"" + assistants.issuer() + "/.well-known/oauth-protected-resource/mcp\"");
+                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED).commence(request, response, problem);
+                }))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
