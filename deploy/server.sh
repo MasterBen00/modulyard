@@ -21,7 +21,9 @@ setup() {
   local host=${1:-}
   [[ "$host" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || stop "Say under which name people open it: deploy/server.sh setup app.example.com"
   [ ! -f "$ENV" ] || stop "$ENV is there already. Change it with an editor, then run: deploy/server.sh start"
-  local line key bytes
+  local line key bytes memory
+  # In megabytes, and nothing on a computer that does not say.
+  memory=$(awk '/^MemTotal:/ { print int($2 / 1024) }' "${MEMINFO:-/proc/meminfo}" 2> /dev/null || true)
   (umask 077; : > "$ENV")
   while IFS= read -r line || [ -n "$line" ]; do
     line=${line%$'\r'}
@@ -32,6 +34,10 @@ setup() {
         line="$key=$(od -An -N$bytes -tx1 /dev/urandom | tr -d ' \n')" ;;
       WEB_URL | SITE_HOSTS | MAIL_FROM) line=${line//<address>/$host}; line=${line//<name>/$name} ;;
     esac
+    # A server of 2 GB. Measured with 20 people at work and PDFs at the same time.
+    if [ "${memory:-9999}" -lt 3000 ]; then
+      case "$key" in BACKEND_MEMORY) line="$key=900m" ;; HEAP_PERCENT) line="$key=45" ;; DB_CONNECTIONS) line="$key=6" ;; PDFS_AT_ONCE) line="$key=1" ;; esac
+    fi
     printf '%s\n' "$line" >> "$ENV"
   done < deploy/server.env.example
   echo "Made $ENV. Put your mail service in it (SMTP_HOST and what is below it), then run: deploy/server.sh start"

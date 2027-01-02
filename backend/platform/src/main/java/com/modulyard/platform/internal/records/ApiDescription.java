@@ -29,9 +29,10 @@ class ApiDescription {
         actor.requireCompany();
         var paths = new LinkedHashMap<String, Object>();
         var schemas = new LinkedHashMap<String, Object>();
+        var every = types.fieldsOfAll();
         for (var type : types.all()) {
             if (!actor.can(type.key() + ".view")) continue;
-            var fields = types.fields(type).stream().filter(f -> f.viewPermission() == null || actor.can(f.viewPermission())).toList();
+            var fields = every.apply(type).stream().filter(f -> f.viewPermission() == null || actor.can(f.viewPermission())).toList();
             var name = type.key().replace('.', '_');
             var schema = Map.of("$ref", "#/components/schemas/" + name);
             schemas.put(name, object(fields));

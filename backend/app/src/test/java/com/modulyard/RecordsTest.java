@@ -95,6 +95,7 @@ class RecordsTest extends IntegrationTest {
         owner.post("/api/custom-fields", Map.of("recordType", "organisation.branch", "title", "Opened on", "kind", "DATE", "required", true)).ok();
         owner.post("/api/custom-fields", Map.of("recordType", "organisation.branch", "title", "Size", "kind", "CHOICE", "choices", List.of("Only one"))).is(422);
         owner.post(BRANCHES, Map.of("name", "No date")).is(422);
+        for (var type : owner.get("/api/records").ok().body()) assertThat(type.toString().contains("custom.floor_area")).as(type.get("key").asString()).isEqualTo(type.get("key").asString().equals("organisation.branch"));
         var small = add(owner, Map.of("name", "Small", "custom.floor_area", "95.5", "custom.opened_on", "2025-01-31"));
         add(owner, Map.of("name", "Large", "custom.floor_area", 1200, "custom.opened_on", "2024-06-01"));
         assertThat(names(find(owner, Map.of("sort", "-custom.floor_area")))).containsExactly("Large", "Small");

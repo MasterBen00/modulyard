@@ -103,6 +103,8 @@ class InsightController {
         var actor = Actor.current();
         actor.requireCompany();
         var results = new ArrayList<Result>();
+        // Once for all of them, and not once for each of nearly two hundred checks.
+        var today = companies.get().today();
         for (var module : modules) for (var watch : module.watches()) {
             if (keys.isEmpty() ? watch.queueOnly() : !keys.contains(watch.key())) continue;
             var scope = actor.scopeOf(watch.permission()).orElse(null);
@@ -112,7 +114,7 @@ class InsightController {
             boolean failed = false;
             // Each on its own, so one that fails does not hide the others.
             try {
-                found = scopedQueue ? careful.read(() -> attachFollowUps(watch, watch.find().apply(companies.get().today()))) : shared(actor.requireCompany(), watch);
+                found = scopedQueue ? careful.read(() -> attachFollowUps(watch, watch.find().apply(today))) : shared(actor.requireCompany(), watch, today);
             } catch (RuntimeException e) {
                 LOG.warn("{} could not be looked up", watch.key(), e);
                 failed = true;
@@ -127,9 +129,9 @@ class InsightController {
      * Everybody who may see all records gets the same answer. When a whole company starts its day at the same moment, each check is made once
      * and not once for every person, who would otherwise wait for each other. Nothing is kept: who asks after the answer is there gets a new one.
      */
-    private List<Watch.Finding> shared(UUID company, Watch watch) {
+    private List<Watch.Finding> shared(UUID company, Watch watch, LocalDate today) {
         var mine = new CompletableFuture<List<Watch.Finding>>();
-        var key = new Asked(company, watch.key());
+        var key = new Asked(company, watch.key(), today);
         var theirs = asked.putIfAbsent(key, mine);
         if (theirs != null) {
             try {
@@ -139,7 +141,7 @@ class InsightController {
             }
         }
         try {
-            var found = careful.read(() -> watch.find().apply(companies.get().today()));
+            var found = careful.read(() -> watch.find().apply(today));
             mine.complete(found);
             return found;
         } catch (Throwable e) {
@@ -150,7 +152,7 @@ class InsightController {
         }
     }
 
-    private record Asked(UUID company, String watch) {}
+    private record Asked(UUID company, String watch, LocalDate today) {}
     private final Map<Asked, CompletableFuture<List<Watch.Finding>>> asked = new ConcurrentHashMap<>();
 
     private List<Watch.Finding> attachFollowUps(Watch watch, List<Watch.Finding> findings) {

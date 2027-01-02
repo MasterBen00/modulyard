@@ -4,10 +4,22 @@ Rather no Docker, or not sure where to host it? See [Host it without Docker](10-
 
 The folder `deploy/` runs the app on one Linux server with Docker. That is enough for many companies with hundreds of people. You need:
 
-- a server with 2 processors, 4 GB of memory and 40 GB of disk, with [Docker](https://docs.docker.com/engine/install/). Building there needs 4 GB free. Less? See "A small server" below.
+- a server with 2 processors, 4 GB of memory and 40 GB of disk, with [Docker](https://docs.docker.com/engine/install/). Building there needs 4 GB free. See "Which server?" below for more people, or for less money.
 - a name, such as `app.example.com`, whose DNS record leads to the server
 - ports 80 and 443 open, and no others besides the one for SSH
 - a mail service that gives you an SMTP address
+
+## Which server?
+
+| People at work at the same time | Processors | Memory | Half of all clicks are done in | 95 of 100 in |
+|---|---|---|---|---|
+| up to 20 | 1 | 2 GB | 0.05 seconds | 1.1 seconds |
+| up to 100 | 2 | 4 GB | 0.1 seconds | 2.4 seconds |
+| up to 200 | 4 | 8 GB | 0.02 seconds | 0.7 seconds |
+
+These are measurements, not promises. Each person clicked every 2 to 10 seconds: lists, records, searches, reports and new contacts, in a company with about a million rows. In the first two rows others made PDFs meanwhile. The processors ran at 60% of the speed of a current desktop computer, as those of a rented server are mostly slower. Somebody who only has the app open needs next to nothing, so a company can have several times as many people. The slowest clicks are the home page and the search through everything.
+
+1 GB is not enough. With 2 GB, `setup` writes smaller settings into `server.env` by itself. Did you move to a bigger server? Then put `BACKEND_MEMORY=2g`, `HEAP_PERCENT=65`, `DB_CONNECTIONS=20` and `PDFS_AT_ONCE=2` there and run `start` again.
 
 ## The first time
 
@@ -67,7 +79,7 @@ Everybody shares the same companies, so some things are switched off: passwords,
 
 ## Other ways
 
-**A small server.** Build on your own computer and send the result over: `bash deploy/server.sh carry person@server`. Then run `VERSION=carried bash deploy/server.sh update` on the server.
+**A server with 2 GB.** It runs the app, but cannot build it. Build on your own computer and send the result over: `bash deploy/server.sh carry person@server`. Then run `VERSION=carried bash deploy/server.sh update` on the server.
 
 **Images from a registry.** Build and push `<your address>-backend` and `<your address>-web` from your build service. On the server set `IMAGES=registry.example.com/me/app` and `VERSION=1.4.0` before `start`. Nothing is built then.
 

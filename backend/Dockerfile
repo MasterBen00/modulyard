@@ -14,4 +14,5 @@ RUN useradd --system --uid 10001 modulyard
 WORKDIR /app
 COPY --from=build /src/app/target/modulyard.jar modulyard.jar
 USER modulyard
-ENTRYPOINT ["java", "-jar", "modulyard.jar"]
+# Smaller objects: the same work in less memory.
+ENTRYPOINT ["java", "-XX:+UseCompactObjectHeaders", "-jar", "modulyard.jar"]

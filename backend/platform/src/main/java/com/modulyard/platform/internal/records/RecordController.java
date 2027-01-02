@@ -56,8 +56,9 @@ public class RecordController {
         var actor = Actor.current();
         actor.requireCompany();
         var arranged = layouts.all();
+        var fields = types.fieldsOfAll();
         return types.all().stream().filter(t -> actor.can(t.key() + ".view")).map(t -> new TypeView(t.key(), t.title(), t.pluralTitle(), t.icon(),
-                t.nameField(), t.sort(), types.fields(t).stream().filter(f -> f.viewPermission() == null || actor.can(f.viewPermission())).toList(),
+                t.nameField(), t.sort(), fields.apply(t).stream().filter(f -> f.viewPermission() == null || actor.can(f.viewPermission())).toList(),
                 t.creatable() && actor.can(t.key() + ".create"), actor.can(t.key() + ".edit"), actor.can(t.key() + ".archive"), actor.can(t.key() + ".export"), arranged.get(t.key()))).toList();
     }
 
@@ -173,9 +174,10 @@ public class RecordController {
     public List<Linked> linked(@PathVariable String type, @PathVariable UUID id) {
         records.get(type, id);
         var found = new java.util.ArrayList<Linked>();
+        var fields = types.fieldsOfAll();
         for (var other : types.all()) {
             if (!Actor.current().can(other.key() + ".view")) continue;
-            for (var field : types.fields(other)) {
+            for (var field : fields.apply(other)) {
                 if (field.linkTo() == null || !field.linkTo().equals(type) || (field.viewPermission() != null && !Actor.current().can(field.viewPermission()))) continue;
                 var page = records.find(other.key(), new Records.Query(null, List.of(new Records.Filter(field.name(), "is", id)), "-createdAt", false, 0, 10));
                 if (page.total() > 0) found.add(new Linked(other.key(), other.pluralTitle(), field.title(), page.total(),
