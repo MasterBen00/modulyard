@@ -1,0 +1,144 @@
+{
+  "name": "tenders",
+  "title": "Tenders",
+  "about": "Calls for bids you want to win: the last day, the papers, and how it ended.",
+  "icon": "gavel",
+  "by": "MasterBen00",
+  "group": "Office",
+  "records": [
+    {
+      "title": "Tender",
+      "plural": "Tenders",
+      "number": "TEN",
+      "icon": "gavel",
+      "steps": [
+        "Found",
+        "Decide to bid: We bid",
+        "Hand it in: Handed in",
+        "Close it: Closed"
+      ],
+      "fields": [
+        {
+          "title": "Buyer",
+          "kind": "link",
+          "required": false,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Last day",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Worth",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Where to read it",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Result",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Won",
+            "Lost",
+            "Cancelled"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Notes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Tender paper",
+      "plural": "Tender papers",
+      "number": "",
+      "icon": "file-text",
+      "steps": [
+        "Missing",
+        "It is ready: Ready"
+      ],
+      "fields": [
+        {
+          "title": "Tender",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "tenders.tender"
+        },
+        {
+          "title": "File",
+          "kind": "file",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Needed by",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Notes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Tender question",
+      "plural": "Tender questions",
+      "number": "",
+      "icon": "message-circle-question",
+      "steps": [
+        "To ask",
+        "It was asked: Asked",
+        "It was answered: Answered"
+      ],
+      "fields": [
+        {
+          "title": "Tender",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "tenders.tender"
+        },
+        {
+          "title": "Question",
+          "kind": "long",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Answer",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

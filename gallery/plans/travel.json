@@ -1,0 +1,162 @@
+{
+  "name": "travel",
+  "title": "Travel agency",
+  "about": "Trips you sell, the people who go, and their papers.",
+  "icon": "plane",
+  "by": "MasterBen00",
+  "group": "Services",
+  "records": [
+    {
+      "title": "Trip",
+      "plural": "Trips",
+      "number": "TRIP",
+      "icon": "map",
+      "steps": [
+        "Planning",
+        "Put it on sale: On sale",
+        "It is full: Full",
+        "It is over: Over"
+      ],
+      "fields": [
+        {
+          "title": "Goes to",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Leaves on",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Comes back on",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Places",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Price each",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Programme",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Picture",
+          "kind": "file",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Trip booking",
+      "plural": "Trip bookings",
+      "number": "TRB",
+      "icon": "ticket",
+      "steps": [
+        "Asked for",
+        "Confirm: Confirmed",
+        "Take the payment: Paid"
+      ],
+      "fields": [
+        {
+          "title": "Trip",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "travel.trip"
+        },
+        {
+          "title": "Customer",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "People",
+          "kind": "number",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Total",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Wishes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Traveller",
+      "plural": "Travellers",
+      "number": "",
+      "icon": "user",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Booking",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "travel.trip_booking"
+        },
+        {
+          "title": "Born on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Papers checked",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Not yet",
+            "Yes",
+            "Something is missing"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Eats",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

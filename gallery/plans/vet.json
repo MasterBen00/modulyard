@@ -1,0 +1,183 @@
+{
+  "name": "vet",
+  "title": "Vet clinic",
+  "about": "Animals and their owners, visits, and vaccinations that are due again.",
+  "icon": "paw-print",
+  "by": "MasterBen00",
+  "group": "Health and care",
+  "records": [
+    {
+      "title": "Animal",
+      "plural": "Animals",
+      "number": "PET",
+      "icon": "paw-print",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Owner person",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Kind",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Dog",
+            "Cat",
+            "Bird",
+            "Horse",
+            "Other"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Breed",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Born on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Sex",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Female",
+            "Male"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Chip",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Weight",
+          "kind": "decimal",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Photo",
+          "kind": "file",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Vet visit",
+      "plural": "Vet visits",
+      "number": "VET",
+      "icon": "stethoscope",
+      "steps": [
+        "Planned",
+        "Starts: Being seen",
+        "Finish: Done"
+      ],
+      "fields": [
+        {
+          "title": "Animal",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "vet.animal"
+        },
+        {
+          "title": "Comes at",
+          "kind": "moment",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Reason",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Found",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Treatment",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Price",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Vaccination",
+      "plural": "Vaccinations",
+      "number": "",
+      "icon": "syringe",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Animal",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "vet.animal"
+        },
+        {
+          "title": "Against",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Given on",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Batch",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Again on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

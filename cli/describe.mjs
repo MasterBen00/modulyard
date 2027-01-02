@@ -67,7 +67,7 @@ Rules:
 - "name": one short word of small letters a to z that is not in use yet. In use: ${modules.join(', ')}.
 - Titles, choices and steps: English letters, digits and spaces only, and they start with a letter. Like "Parking space", not "ParkingSpace".
 - Every record has a field "Name" already, which people must fill in. It also has an owner, comments, files and the day it was made. Do not plan these.
-- "kind" is one of: ${Object.keys(KINDS).join(', ')}, choice, link. "money" is for amounts. "choices" is for choice only and has at least two. "link" is for link only.
+- "kind" is one of: ${Object.keys(KINDS).join(', ')}, choice, link. "money" is for amounts, "moment" for a day with its time, "tags" for several short words, "file" for a photo or document. "choices" is for choice only and has at least two. "link" is for link only.
 - A link leads to a record of this plan, written as name.record_title in small letters with _ for spaces, or to one that is there already (below). Put a record before the ones that link to it. No circles.
 - "number": two to five capital letters when papers of this kind are numbered, such as JOB for JOB-2027-0001. Otherwise "". Taken: ${[...series].sort().join(', ') || 'none'}.
 - "steps": for work that goes one way, from the first step to the last. The first is only a name. Each later one is "what the button says: name of the step". Otherwise []. What changes back and forth, such as free and taken, is a choice field instead. A record with steps has no field called State.
@@ -118,6 +118,7 @@ export function readPlan(answer, app) {
         // The tests need an example of everything that must be filled in, and only know how to make these.
         if (required && !samples.has(f.link) && f.link !== 'contacts.contact') { required = false; notes.push(`"${field}" of "${title}" may stay empty. To ask for it, add asRequired() in the code.`) }
       }
+      if (f.kind === 'file' && required) { required = false; notes.push(`"${field}" of "${title}" may stay empty. To ask for it, add asRequired() in the code.`) }
       return `${field}:${f.kind}${inside}${required ? '!' : ''}`
     }).join(', ')
     // Everything the generator would refuse later is refused now, before the first file is written.

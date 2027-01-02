@@ -41,7 +41,10 @@ export const settings = (app) => JSON.parse(read(app, 'modulyard.json'))
 const saveSettings = (app, value) => write(`${JSON.stringify(value, null, 2)}\n`, app, 'modulyard.json')
 
 // Reserved in Java or SQL, or already a part of the core.
-const TAKEN = new Set(['platform', 'organisation', 'reports', 'app', 'core', 'internal', 'public', 'default', 'class', 'package', 'import', 'new', 'user', 'order', 'group', 'table', 'select', 'information_schema'])
+// Words that PostgreSQL keeps for itself (pg_get_keywords, catcode R and T). Without quotes they cannot be a column or a schema.
+const SQL_WORDS = new Set('all analyse analyze and any array as asc asymmetric authorization binary both case cast check collate collation column concurrently constraint create cross current_catalog current_date current_role current_schema current_time current_timestamp current_user default deferrable desc distinct do else end except false fetch for foreign freeze from full grant group having ilike in initially inner intersect into is isnull join lateral leading left like limit localtime localtimestamp natural not notnull null offset on only or order outer overlaps placing primary references returning right select session_user similar some symmetric system_user table tablesample then to trailing true union unique user using variadic verbose when where window with'.split(' '))
+const JAVA_WORDS = 'abstract assert boolean break byte catch char const continue double enum extends final finally float goto if implements instanceof int interface long native private protected record return short static strictfp super switch synchronized this throw throws transient try void volatile while'.split(' ')
+const TAKEN = new Set([...SQL_WORDS, ...JAVA_WORDS, 'platform', 'organisation', 'reports', 'app', 'core', 'internal', 'public', 'default', 'class', 'package', 'import', 'new', 'user', 'order', 'group', 'table', 'select', 'information_schema'])
 
 // ---- modules -------------------------------------------------------------
 
@@ -121,7 +124,7 @@ const mainClass = (app) => join(app, 'backend', 'app', 'src', 'main', 'java', 'c
 // ---- new app -------------------------------------------------------------
 
 const LEAVE_OUT = new Set(['node_modules', 'target', 'dist', 'test-results', 'playwright-report', '.git', '.idea', '.vscode', '.env', 'server.env', '.commit', '.modulyard', 'backups', '.dart_tool', '.gradle', '.kotlin', '.flutter-plugins-dependencies', 'local.properties', 'ephemeral', 'Pods'])
-const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'ENTERPRISE-PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'create', 'kits', join('cli', 'bad-day.mjs'), join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs'), 'CODE_OF_CONDUCT.md', join('docs', 'contribute'), join('cli', 'update-check.mjs')])
+const FOUNDATION_ONLY = new Set([join('mobile', 'build'), join('mobile', 'modulyard.iml'), 'PLAN.md', 'ENTERPRISE-PLAN.md', 'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', '.github', 'site', 'gallery', 'create', 'kits', join('cli', 'bad-day.mjs'), join('cli', 'check-gallery.mjs'), join('docs', 'modules'), join('docs', 'RUN.md'), join('docs', 'images'), join('docs', 'RUN-LOCALLY.md'), join('cli', 'modulyard.test.mjs'), join('cli', 'check.mjs'), 'CODE_OF_CONDUCT.md', join('docs', 'contribute'), join('cli', 'update-check.mjs')])
 
 /** Which commit of Modulyard a download is, or nothing for a folder that somebody works in. */
 const commitOf = (source) => (existsSync(join(source, '.commit')) ? read(source, '.commit').trim() : undefined)
@@ -215,6 +218,7 @@ function nameThePhoneApp(app, before, name, id) {
 export const KINDS = {
   text: ['TEXT', 'text', '"Some text"'], long: ['LONG_TEXT', 'text', '"Some text"'], number: ['WHOLE_NUMBER', 'integer', '3'], decimal: ['DECIMAL', 'numeric', '2.5'], money: ['MONEY', 'numeric', '10'],
   date: ['DATE', 'date', '"2026-01-31"'], yesno: ['YES_NO', 'boolean', 'true'], email: ['EMAIL', 'text', '"someone@example.test"'], phone: ['PHONE', 'text', '"01700000000"'],
+  moment: ['MOMENT', 'timestamptz', '"2026-01-31T09:00:00Z"'], tags: ['TAGS', 'text[]', 'java.util.List.of("one")'], file: ['FILE', 'uuid', null],
 }
 const CORE_FIELDS = new Set(['id', 'name', 'version', 'custom', 'owner', 'owner_id', 'company', 'company_id', 'created_at', 'updated_at', 'created_by', 'archived_at'])
 
@@ -224,7 +228,8 @@ export function readFields(text, modules, samples = new Map()) {
   for (const part of (text ?? '').split(/,(?![^(]*\))/).map((p) => p.trim()).filter(Boolean)) {
     const [, title, kind = 'text', inside, required] = /^([^:]+?)\s*(?::\s*([a-z]+)\s*(?:\(([^)]*)\))?\s*(!)?)?$/.exec(part) ?? []
     if (!title || /["\\<>&{}$`'\n]/.test(title) || !/^[A-Za-z][A-Za-z0-9 ]{0,40}$/.test(title)) throw new Mistake(`"${part}" is not a field. Write it like "bought on:date".`)
-    const column = snake(title) + (kind === 'link' ? '_id' : '')
+    const word = kind !== 'link' && SQL_WORDS.has(snake(title)) ? `${title} value` : title
+    const column = snake(word) + (kind === 'link' ? '_id' : '')
     if (CORE_FIELDS.has(column) || result.some((f) => f.column === column)) throw new Mistake(`"${title}" is already a field of every record, or listed twice.`)
     const field = { title: title[0].toUpperCase() + title.slice(1), column, name: camel(column), required: !!required, needs: null }
     const end = `${field.required ? '.asRequired()' : ''}${kind === 'long' ? '.hiddenInList()' : ''}`
@@ -884,6 +889,26 @@ export function installModule(bytes, app = root) {
   }
 }
 
+/** Where people share modules with everybody. */
+export const GALLERY = 'https://modulyard.baniamin.com/gallery'
+const noGallery = (error) => { throw error instanceof Mistake ? error : new Mistake(`The gallery could not be read. ${error.message}`) }
+
+/** The plans in a gallery. @returns name, title, about, by, needs and what this app lacks for it */
+export async function plansAt(at = GALLERY, app = root) {
+  const { plans = [] } = JSON.parse((await readAt(at, 'modules.json')).toString('utf8'))
+  const mine = settings(app)
+  return plans.map((p) => ({ ...p, lacks: p.needs.filter((n) => ![...mine.modules, ...mine.own].includes(n)) }))
+}
+
+/** A plan from a file, or the one with this name in the gallery. */
+export async function planText(name, at = GALLERY, app = root) {
+  if (existsSync(name) || !/^[a-z][a-z0-9]{1,29}$/.test(name)) return readFileSync(name, 'utf8')
+  const plan = (await plansAt(at, app).catch(noGallery)).find((p) => p.name === name)
+  if (!plan) throw new Mistake(`There is no file and no plan called ${name}. See what there is: directory`)
+  if (plan.lacks.length) throw new Mistake(`This plan uses ${plan.lacks.join(', ')}. Add that first: node cli/modulyard.mjs add-module ${plan.lacks[0]} --apply`)
+  return (await readAt(at, `plans/${name}.json`).catch(noGallery)).toString('utf8')
+}
+
 /** The modules in a directory, and whether they fit this app. */
 export async function directory(at, app = root) {
   const { modules } = JSON.parse((await readAt(at, 'modules.json')).toString('utf8'))
@@ -899,7 +924,8 @@ async function packageFrom(name, at) {
   const { modules } = JSON.parse((await readAt(at, 'modules.json')).toString('utf8'))
   const found = modules.find((m) => m.name === name)
   if (!found) throw new Mistake(`There is no ${name} at ${at}.`)
-  if (/[\\/:]/.test(found.file)) throw new Mistake('This directory names a file somewhere else. Do not use it.')
+  // Its maker may keep the package elsewhere. What is there must still be the file that the directory promised.
+  if (/[\\/:]/.test(found.file) && !/^https:\/\/[a-z0-9.-]+\//i.test(found.file)) throw new Mistake('This directory names a file somewhere else. Do not use it.')
   const bytes = await readAt(at, found.file)
   if (sha256(bytes) !== found.sha256) throw new Mistake(`${found.file} is not the file the directory promised.`)
   return bytes
@@ -954,7 +980,8 @@ const HELP = `Usage:
   node cli/modulyard.mjs pack-module workshop --version 1.0.0 --key ../my-key.pem [--title Workshop] [--about "..."] [--to ../packages]
   node cli/modulyard.mjs install-module ../packages/workshop-1.0.0.modulyard.gz [--apply]
   node cli/modulyard.mjs install-module workshop --at https://example.com/modules [--apply]
-  node cli/modulyard.mjs directory https://example.com/modules
+  node cli/modulyard.mjs directory [https://example.com/modules]          without an address: the gallery
+  node cli/modulyard.mjs share plan.json --by yourname --group Services
   node cli/modulyard.mjs make-directory ../packages
   node cli/modulyard.mjs doctor
 
@@ -1025,7 +1052,7 @@ async function withModulyard(from, commit, work) {
 }
 
 async function main([command, ...rest]) {
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at', 'number', 'steps', 'plan'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data', 'all', 'empty', 'yes'].map((k) => [k, { type: 'boolean' }]))) })
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: Object.fromEntries(['name', 'modules', 'kit', 'country', 'package', 'brand', 'title', 'record', 'plural', 'fields', 'kind', 'from', 'version', 'about', 'key', 'to', 'at', 'number', 'steps', 'plan', 'source', 'by', 'group'].map((k) => [k, { type: 'string' }]).concat(['apply', 'drop-data', 'all', 'empty', 'yes'].map((k) => [k, { type: 'boolean' }]))) })
   if (command === 'new') {
     const asked = await ask(values, positionals[0])
     if (!values.name) throw new Mistake('Say how the app is called, such as: my-shop --kit retail')
@@ -1050,7 +1077,7 @@ async function main([command, ...rest]) {
       return void console.log(`Wrote ${writeQuestion(wish, root, resolve('module-question.txt'))}\n\n1. Paste all of it into any AI chat, such as Claude or ChatGPT.\n2. Save the answer as plan.json.\n3. node cli/modulyard.mjs describe --plan plan.json\n\nWith a key from platform.claude.com in ANTHROPIC_API_KEY, this asks Claude for you. It costs a few cents.`)
     }
     if (!values.plan) console.log('Asking Claude with your key. This takes up to a minute ...')
-    const plan = values.plan ? readPlan(readFileSync(values.plan, 'utf8'), root) : await askClaude(wish, root)
+    const plan = values.plan ? readPlan(await planText(values.plan, values.at), root) : await askClaude(wish, root)
     console.log(`\n${showPlan(plan)}\n`)
     if (!values.yes) {
       if (!process.stdin.isTTY) return void console.log('Nothing was made yet. Do the same with --yes to make it.')
@@ -1103,7 +1130,17 @@ async function main([command, ...rest]) {
     report(change.what)
     finish(root, change, `Installed ${change.manifest.name} ${version}.`, values.apply)
   } else if (command === 'directory') {
-    for (const m of await directory(positionals[0] ?? values.at)) console.log(`${m.name.padEnd(16)} ${m.version.padEnd(8)} ${m.fits.padEnd(22)} ${m.title}. ${m.about}\n${''.padEnd(16)} by ${fingerprint(m.key)}`)
+    const at = positionals[0] ?? values.at ?? GALLERY
+    for (const m of await directory(at).catch(noGallery)) console.log(`${m.name.padEnd(16)} ${m.version.padEnd(8)} ${m.fits.padEnd(22)} ${m.title}. ${m.about}\n${''.padEnd(16)} by ${fingerprint(m.key)}`)
+    const plans = await plansAt(at)
+    if (plans.length) console.log(`\nPlans. They hold no code, and the generator makes the module:\n`)
+    for (const p of plans) console.log(`${p.name.padEnd(16)} ${(p.lacks.length ? `needs ${p.lacks.join(', ')}` : 'fits').padEnd(22)} ${p.title}. ${p.about}\n${''.padEnd(16)} by ${p.by}`)
+    console.log(`\nTake a plan:    node cli/modulyard.mjs describe --plan <name>${at === GALLERY ? '' : ` --at ${at}`}\nTake a module:  node cli/modulyard.mjs install-module <name> --at ${at}`)
+  } else if (command === 'share') {
+    const { share } = await import('./gallery.mjs')
+    if (!positionals[0]) throw new Mistake('Say what to share: a plan such as plan.json, or a package of pack-module')
+    const { made, kind } = share({ ...values, file: positionals[0] }, root)
+    console.log(`Wrote ${made}. To put it in the gallery:\n\n1. Open https://github.com/MasterBen00/modulyard/new/main/gallery/${kind}?filename=${basename(made)}\n2. Paste what is in the file, and propose the change. GitHub makes the pull request.\n\nIt is checked there by itself. Everybody can read what you share.`)
   } else if (command === 'make-directory') {
     console.log(`Wrote modules.json with ${makeDirectory(positionals[0]).length} modules. Put the whole folder on a web server.`)
   } else if (command === 'doctor') await doctor()

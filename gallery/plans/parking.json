@@ -1,0 +1,144 @@
+{
+  "name": "parking",
+  "title": "Car parking",
+  "about": "Spaces, permits for people who park often, and single stays with their price.",
+  "icon": "square-parking",
+  "by": "MasterBen00",
+  "group": "Places and equipment",
+  "records": [
+    {
+      "title": "Parking space",
+      "plural": "Parking spaces",
+      "number": "",
+      "icon": "square-parking",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Level",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Size",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Normal",
+            "Large",
+            "Motorbike"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Status",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Free",
+            "Taken",
+            "Closed"
+          ],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Parking permit",
+      "plural": "Parking permits",
+      "number": "PRK",
+      "icon": "id-card",
+      "steps": [
+        "Asked for",
+        "Approve: Valid",
+        "End it: Ended"
+      ],
+      "fields": [
+        {
+          "title": "Holder",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Space",
+          "kind": "link",
+          "required": false,
+          "choices": [],
+          "link": "parking.parking_space"
+        },
+        {
+          "title": "Plate",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Valid from",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Valid until",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Price a month",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Stay",
+      "plural": "Stays",
+      "number": "PSTAY",
+      "icon": "car",
+      "steps": [
+        "Inside",
+        "Take the payment: Paid",
+        "Drive out: Gone"
+      ],
+      "fields": [
+        {
+          "title": "Plate",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Space",
+          "kind": "link",
+          "required": false,
+          "choices": [],
+          "link": "parking.parking_space"
+        },
+        {
+          "title": "Price",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Notes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

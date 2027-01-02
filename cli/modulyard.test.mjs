@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { after, test } from 'node:test'
@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url'
 import { filesOf } from './change.mjs'
 import { newestRelease, unpackDownload } from './download.mjs'
 import { makePlanned, question, readPlan, showPlan } from './describe.mjs'
+import { checkModules, readGallery, share } from './gallery.mjs'
 import { modulePages } from './guides.mjs'
 import { makeDirectory } from './packages.mjs'
-import { addModule, createApp, createConnector, createModule, createRecord, directory, installModule, kits, needs, packModule, readFields, resolveModules, takeOutModule, upgradeApp } from './modulyard.mjs'
+import { addModule, createApp, createConnector, createModule, createRecord, directory, installModule, kits, needs, packModule, planText, readFields, resolveModules, takeOutModule, upgradeApp } from './modulyard.mjs'
 
 const temp = mkdtempSync(join(tmpdir(), 'modulyard-test-'))
 after(() => rmSync(temp, { recursive: true, force: true }))
@@ -96,6 +97,14 @@ test('fields become a table and a description, and a link adds what it needs', (
   for (const wrong of ['a:nothing', 'state:choice(One)', 'x:link(sales.order)', 'name', 'a, a', 'a";drop:text']) assert.throws(() => readFields(wrong, ['contacts']), undefined, wrong)
 })
 
+test('a field may be called From or Order, which the database keeps for itself', () => {
+  const [from, order, user] = readFields('From:moment!, Order:number, User:link(contacts.contact)', ['contacts'])
+  assert.deepEqual([from.title, from.column, from.name], ['From', 'from_value', 'fromValue'])
+  assert.deepEqual([order.column, user.column], ['order_value', 'user_id'])
+  assert.throws(() => readFields('From, From value', []), /listed twice/)
+  for (const name of ['from', 'static']) assert.throws(() => createModule({ name }, join(temp, 'one')), /short name of its own/)
+})
+
 test('a described module is checked as a plan, and only the generator writes code', () => {
   const app = createApp({ name: 'Park App', target: join(temp, 'park'), modules: ['contacts'] }).app
   const field = (title, kind, more) => ({ title, kind, required: false, choices: [], link: '', ...more })
@@ -129,6 +138,52 @@ test('a described module is checked as a plan, and only the generator writes cod
   assert.match(at('web/src/modules/parking/index.ts'), /'parking\.space': 'i-lucide-square-parking'/)
   // What is there now can be linked to, and its numbers are taken.
   assert.match(question('More parking', app), /Taken: STY\.[\s\S]*parking\.stay \(stay\)/i)
+})
+
+test('the gallery holds only what works, and its plans and modules go into an app', async () => {
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const { plans } = readGallery(join(root, 'gallery'), root)
+  const app = createApp({ name: 'Gallery App', target: join(temp, 'gallery-app'), modules: ['contacts'] }).app
+  assert.ok(!existsSync(join(app, 'gallery')))
+  // Made together, so no two take the same name, number or class.
+  for (const plan of plans.filter((p) => p.needs.every((n) => n === 'contacts'))) makePlanned(readPlan(JSON.stringify(plan), app), app)
+
+  const own = createApp({ name: 'Maker', target: join(temp, 'gallery-maker'), modules: ['contacts'] }).app
+  createModule({ name: 'workshop', title: 'Workshop', fields: 'Customer:link(contacts.contact)' }, own)
+  const packed = packModule({ name: 'workshop', version: '1.0.0', title: 'Workshop', about: 'Repairs from start to finish.', key: join(temp, 'maker-key.pem'), to: temp }, own)
+  const source = 'https://github.com/maker/workshop', at = `${source}/releases/download/1.0.0/workshop-1.0.0.modulyard.gz`
+  const folder = join(temp, 'gallery')
+  for (const kind of ['plans', 'modules']) mkdirSync(join(folder, kind), { recursive: true })
+  share({ file: packed.file, by: 'maker', group: 'Services', source, at, to: join(folder, 'modules') }, own)
+  writeFileSync(join(temp, 'my-plan.json'), `The plan:\n${JSON.stringify({ ...plans[0], by: undefined, group: undefined })}`)
+  share({ file: join(temp, 'my-plan.json'), by: 'somebody', group: 'Office', to: join(folder, 'plans') }, own)
+  assert.throws(() => share({ file: join(temp, 'my-plan.json'), by: '<b>x</b>', group: 'Office', to: temp }, own), /"by"/)
+  assert.throws(() => share({ file: packed.file, by: 'maker', group: 'Services', to: temp }, own), /--source/)
+
+  const { modules } = readGallery(folder, root), known = Object.keys(needs()), get = async () => readFileSync(packed.file)
+  await checkModules(modules, known, get)
+  await assert.rejects(checkModules([{ ...modules[0], can: ['Nothing at all'] }], known, get), /"can" does not say/)
+  await assert.rejects(checkModules([{ ...modules[0], about: 'Something else entirely.' }], known, get), /"about" does not say/)
+  const wrong = (change, why) => {
+    const bad = structuredClone(modules[0])
+    change(bad)
+    writeFileSync(join(folder, 'modules', 'workshop.json'), JSON.stringify(bad))
+    assert.throws(() => readGallery(folder, root), why)
+  }
+  wrong((m) => { m.source = 'javascript:alert(1)' }, /"source"/)
+  wrong((m) => { m.file = 'http://example.com/a.gz' }, /"file"/)
+  wrong((m) => { m.about = 'Look <script>here</script>' }, /"about"/)
+  wrong((m) => { m.name = 'other' }, /name of the module/)
+
+  // The gallery as the site gives it out.
+  const site = join(temp, 'gallery-site')
+  mkdirSync(join(site, 'plans'), { recursive: true })
+  writeFileSync(join(site, 'modules.json'), JSON.stringify({ modules: [], plans: [{ name: 'parking', needs: ['contacts'] }, { name: 'shopping', needs: ['catalogue'] }] }))
+  writeFileSync(join(site, 'plans', 'parking.json'), '{"name":"parking"}')
+  assert.equal(await planText('parking', site, own), '{"name":"parking"}')
+  await assert.rejects(planText('shopping', site, own), /add-module catalogue/)
+  await assert.rejects(planText('nothing', site, own), /no plan called nothing/)
+  assert.match(await planText(join(temp, 'my-plan.json')), /^The plan/)
 })
 
 test('a connector comes with a test of the rules', () => {

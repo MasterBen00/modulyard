@@ -1,0 +1,196 @@
+{
+  "name": "driving",
+  "title": "Driving school",
+  "about": "Learners, cars, lessons and driving tests.",
+  "icon": "car-front",
+  "by": "MasterBen00",
+  "group": "Teaching and leisure",
+  "records": [
+    {
+      "title": "School car",
+      "plural": "School cars",
+      "number": "",
+      "icon": "car-front",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Plate",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Gears",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "By hand",
+            "Automatic"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Next check on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Learner",
+      "plural": "Learners",
+      "number": "LRN",
+      "icon": "graduation-cap",
+      "steps": [
+        "Learning",
+        "Passed the test: Licence"
+      ],
+      "fields": [
+        {
+          "title": "Person",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Class",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Car",
+            "Motorbike",
+            "Truck"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Started on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Lessons paid",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Theory passed on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Driving lesson",
+      "plural": "Driving lessons",
+      "number": "",
+      "icon": "route",
+      "steps": [
+        "Planned",
+        "It took place: Done"
+      ],
+      "fields": [
+        {
+          "title": "Learner",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "driving.learner"
+        },
+        {
+          "title": "Car",
+          "kind": "link",
+          "required": false,
+          "choices": [],
+          "link": "driving.school_car"
+        },
+        {
+          "title": "Starts at",
+          "kind": "moment",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Minutes",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Price",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Practised",
+          "kind": "tags",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Notes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Driving test",
+      "plural": "Driving tests",
+      "number": "",
+      "icon": "clipboard-check",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Learner",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "driving.learner"
+        },
+        {
+          "title": "On",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Result",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Waiting",
+            "Passed",
+            "Failed"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Notes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}
