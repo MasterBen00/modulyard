@@ -5,6 +5,7 @@ import com.modulyard.platform.Company;
 import com.modulyard.platform.Email;
 import com.modulyard.platform.Jobs;
 import com.modulyard.platform.Problem;
+import com.modulyard.subscriptions.CustomerPage;
 import com.modulyard.subscriptions.internal.Billing.Bill;
 import com.modulyard.subscriptions.internal.Billing.Saved;
 import com.modulyard.subscriptions.internal.Payments.Owed;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Component;
 
 /** Emails to customers. Each one ends with the private page, where they can see and change everything. */
 @Component
-class Messages {
+class Messages implements CustomerPage {
 
     private static final int LINK_DAYS = 400;
 
@@ -39,7 +40,8 @@ class Messages {
     // ---- the private page
 
     /** A new address. Older ones keep working. */
-    String link(UUID subscription) {
+    @Override
+    public String link(UUID subscription) {
         var token = Tokens.make();
         db.execute("DELETE FROM subscriptions.link WHERE subscription_id = ?::uuid AND ends_at < now()", subscription);
         db.execute("INSERT INTO subscriptions.link (company_id, subscription_id, token_hash, ends_at) VALUES (?::uuid, ?::uuid, ?, now() + make_interval(days => ?))", Actor.current().requireCompany(), subscription, Tokens.hash(token), LINK_DAYS);

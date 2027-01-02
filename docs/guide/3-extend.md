@@ -55,6 +55,7 @@ And these you can ask for in a constructor:
 | `Versions` | keep how a document looked |
 | `Ledger` (accounting) | write in the books |
 | `Settlements` (accounting) | see what a customer owes |
+| `CustomerPage` (subscriptions) | send a customer to the page where they pay, change or cancel a subscription |
 | `Stock` (inventory) | see how much there is |
 | `Prices`, `ItemLookup` (catalogue) | find a price or an item |
 | `ContactLookup` (contacts) | read a contact's tags and terms |

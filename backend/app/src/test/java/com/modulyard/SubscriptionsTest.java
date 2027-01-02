@@ -8,6 +8,7 @@ import com.modulyard.platform.Actor;
 import com.modulyard.platform.connections.Connections;
 import com.modulyard.platform.connections.Connector;
 import com.modulyard.platform.internal.jobs.JobWorker;
+import com.modulyard.subscriptions.CustomerPage;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,8 @@ class SubscriptionsTest extends IntegrationTest {
 
     @Autowired JobWorker worker;
     @Autowired List<Connections.Listener> paymentListeners;
+    @Autowired CustomerPage customerPage;
+    @Autowired org.springframework.transaction.support.TransactionTemplate transaction;
 
     private static <T> List<T> together(int people, java.util.function.IntFunction<T> work) throws Exception {
         var start = new CyclicBarrier(people);
@@ -631,6 +634,17 @@ class SubscriptionsTest extends IntegrationTest {
     // ---- the customer's own page
 
     private JsonNode open(String page) { return new Browser().get(page).ok().body(); }
+
+    @Test
+    void aModuleOfYourOwnCanOpenTheCustomersPage() {
+        var d = new SubscriptionsDesk(signUp("Own module"));
+        var id = d.start(d.fixed("Team", 310), "2026-01-01");
+        String url;
+        try (var ignored = com.modulyard.platform.Actor.enter(com.modulyard.platform.Actor.system(d.owner.companyId()))) {
+            url = transaction.execute(s -> customerPage.link(java.util.UUID.fromString(id)));
+        }
+        assertThat(new Browser().get("/api/open/subscriptions/" + url.replaceAll(".*/open/subscriptions/", "")).ok().body().toString()).contains("Team");
+    }
 
     @Test
     void customersHelpThemselves() {
