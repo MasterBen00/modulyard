@@ -14,6 +14,22 @@ export type Release = {
 /** Newest first. `npm run check` fails when the version of the app has no entry here. */
 export const releases: Release[] = [
   {
+    version: '0.4.1',
+    date: '2027-01-02',
+    summary: 'Installing and restoring a server works in cases where it stopped before, and limits of a company are kept everywhere.',
+    added: [
+      { title: 'When the whole server is gone', text: 'The guide says what to do, step by step. GitHub practises it with each change of the server files: install, back up, lose everything, and bring it back.', href: '/docs/on-a-server/' },
+    ],
+    fixed: [
+      'The first install on a small server that gets the app from your computer no longer stops because the database is not running yet.',
+      'Restoring a backup on such a server no longer tries to build the app there.',
+      'A backup that failed no longer leaves a half folder that looks like a good one.',
+      'Modules that are turned off no longer show in the menu of an owner.',
+      'A company on hold can no longer go on working in a copy that it made before.',
+      'A change that is sent without values gets a clear message.',
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2027-01-02',
     summary: 'Connect your AI assistant, describe a module in words, share it in the gallery, and download the Android app.',
