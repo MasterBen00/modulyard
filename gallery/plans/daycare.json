@@ -1,0 +1,208 @@
+{
+  "name": "daycare",
+  "title": "Day care",
+  "about": "Children, their groups, who may pick them up, and what happened each day.",
+  "icon": "baby",
+  "by": "MasterBen00",
+  "group": "Health and care",
+  "records": [
+    {
+      "title": "Care group",
+      "plural": "Care groups",
+      "number": "",
+      "icon": "users",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Room",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Places",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "From age",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "To age",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Child",
+      "plural": "Children",
+      "number": "",
+      "icon": "baby",
+      "steps": [
+        "Waiting list",
+        "Starts: With us",
+        "Leaves: Left"
+      ],
+      "fields": [
+        {
+          "title": "Group",
+          "kind": "link",
+          "required": false,
+          "choices": [],
+          "link": "daycare.care_group"
+        },
+        {
+          "title": "Born on",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Parent",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Starts on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Must not eat",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Doctor",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Notes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Pick up person",
+      "plural": "Pick up people",
+      "number": "",
+      "icon": "user-check",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Child",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "daycare.child"
+        },
+        {
+          "title": "Phone",
+          "kind": "phone",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Relation",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Until",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Day note",
+      "plural": "Day notes",
+      "number": "",
+      "icon": "notebook-pen",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Child",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "daycare.child"
+        },
+        {
+          "title": "On",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Came at",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Left at",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Ate",
+          "kind": "choice",
+          "required": false,
+          "choices": [
+            "Well",
+            "A little",
+            "Nothing"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Slept minutes",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "What happened",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

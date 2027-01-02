@@ -172,6 +172,12 @@ Or say in plain words what you need, and [let an AI plan it](docs/guide/2-your-o
 node cli/modulyard.mjs describe "I need a module for car parking"
 \`\`\`
 
+Or take one that somebody shared in [the gallery](https://modulyard.baniamin.com/gallery/):
+
+\`\`\`powershell
+node cli/modulyard.mjs directory
+\`\`\`
+
 | Your code | Folder |
 |---|---|
 | on the server, in Java | \`backend/modules/workshop\` |

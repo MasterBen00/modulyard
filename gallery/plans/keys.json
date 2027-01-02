@@ -1,0 +1,98 @@
+{
+  "name": "keys",
+  "title": "Keys and badges",
+  "about": "Which keys there are, who has them, and when they come back.",
+  "icon": "key-round",
+  "by": "MasterBen00",
+  "group": "Places and equipment",
+  "records": [
+    {
+      "title": "Key",
+      "plural": "Keys",
+      "number": "",
+      "icon": "key-round",
+      "steps": [],
+      "fields": [
+        {
+          "title": "Opens",
+          "kind": "text",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Kind",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Key",
+            "Badge",
+            "Remote"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Pieces",
+          "kind": "number",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Where it hangs",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Handout",
+      "plural": "Handouts",
+      "number": "KEY",
+      "icon": "hand",
+      "steps": [
+        "Given out",
+        "Take it back: Returned"
+      ],
+      "fields": [
+        {
+          "title": "Key",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "keys.key"
+        },
+        {
+          "title": "Given to",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Given on",
+          "kind": "date",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Back by",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Deposit",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

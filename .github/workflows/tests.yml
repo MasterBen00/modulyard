@@ -76,6 +76,13 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - run: node --test cli/modulyard.test.mjs cli/scan-folder.test.mjs
+      # Modules in the gallery lie at their makers. Only what a change adds is fetched, so nobody else's server can break the tests.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --depth 1 origin "$BASE"
+          git diff --name-only --diff-filter=d FETCH_HEAD -- gallery/modules | xargs -r node cli/check-gallery.mjs
 
   try:
     runs-on: ubuntu-latest

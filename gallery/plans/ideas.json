@@ -1,0 +1,64 @@
+{
+  "name": "ideas",
+  "title": "Ideas box",
+  "about": "Suggestions of the team, from the first note to what came of them.",
+  "icon": "lightbulb",
+  "by": "MasterBen00",
+  "group": "Office",
+  "records": [
+    {
+      "title": "Idea",
+      "plural": "Ideas",
+      "number": "IDEA",
+      "icon": "lightbulb",
+      "steps": [
+        "New",
+        "Look at it: Being looked at",
+        "Agree: Agreed",
+        "It is done: Done"
+      ],
+      "fields": [
+        {
+          "title": "What for",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Customers",
+            "Team",
+            "Costs",
+            "Safety"
+          ],
+          "link": ""
+        },
+        {
+          "title": "What to do",
+          "kind": "long",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Cost",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Brings in",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Picture",
+          "kind": "file",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

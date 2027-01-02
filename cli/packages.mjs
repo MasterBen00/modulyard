@@ -76,10 +76,10 @@ export function makeDirectory(folder) {
   return modules
 }
 
-/** @param at a folder or a web address */
+/** @param at a folder or a web address @param file a name there, or a whole web address of its own */
 export async function readAt(at, file) {
-  if (!/^https?:\/\//.test(at)) return readFileSync(join(at, file))
-  const answer = await fetch(new URL(file, at.endsWith('/') ? at : `${at}/`), { signal: AbortSignal.timeout(30_000) })
+  if (!/^https?:\/\//.test(`${at}`) && !/^https:\/\//.test(file)) return readFileSync(join(at, file))
+  const answer = await fetch(/^https:\/\//.test(file) ? file : new URL(file, at.endsWith('/') ? at : `${at}/`), { signal: AbortSignal.timeout(30_000) })
   if (!answer.ok) throw new Error(`${answer.url} answered ${answer.status}.`)
   return Buffer.from(await answer.arrayBuffer())
 }

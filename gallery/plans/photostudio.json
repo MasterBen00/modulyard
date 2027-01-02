@@ -1,0 +1,124 @@
+{
+  "name": "photostudio",
+  "title": "Photo studio",
+  "about": "Shoots, what was ordered, and when the pictures are ready.",
+  "icon": "camera",
+  "by": "MasterBen00",
+  "group": "Services",
+  "records": [
+    {
+      "title": "Shoot",
+      "plural": "Shoots",
+      "number": "SHOOT",
+      "icon": "camera",
+      "steps": [
+        "Asked for",
+        "Confirm: Booked",
+        "Pictures are taken: To edit",
+        "Hand them over: Done"
+      ],
+      "fields": [
+        {
+          "title": "Customer",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "contacts.contact"
+        },
+        {
+          "title": "Kind",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Wedding",
+            "Portrait",
+            "Product",
+            "Event"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Starts at",
+          "kind": "moment",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Place",
+          "kind": "text",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Price",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Ready on",
+          "kind": "date",
+          "required": false,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Wishes",
+          "kind": "long",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    },
+    {
+      "title": "Picture order",
+      "plural": "Picture orders",
+      "number": "PIC",
+      "icon": "images",
+      "steps": [
+        "Ordered",
+        "Print it: At the printer",
+        "Hand it over: Handed over"
+      ],
+      "fields": [
+        {
+          "title": "Shoot",
+          "kind": "link",
+          "required": true,
+          "choices": [],
+          "link": "photostudio.shoot"
+        },
+        {
+          "title": "What",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "Prints",
+            "Album",
+            "Canvas",
+            "Files"
+          ],
+          "link": ""
+        },
+        {
+          "title": "Pieces",
+          "kind": "number",
+          "required": true,
+          "choices": [],
+          "link": ""
+        },
+        {
+          "title": "Price",
+          "kind": "money",
+          "required": false,
+          "choices": [],
+          "link": ""
+        }
+      ]
+    }
+  ]
+}

@@ -39,3 +39,43 @@ node cli/modulyard.mjs directory https://example.com/modules
 ```powershell
 node cli/modulyard.mjs install-module workshop --at https://example.com/modules
 ```
+
+## The gallery
+
+[The gallery](https://modulyard.baniamin.com/gallery/) is a directory for everybody. See what is there and what fits your app:
+
+```powershell
+node cli/modulyard.mjs directory
+```
+
+Most of them are **plans**. A plan says which records, fields and steps a module has. It holds no code, so it cannot do anything hidden. Take one by its name, look at it, and say yes:
+
+```powershell
+node cli/modulyard.mjs describe --plan parking
+```
+
+To change it first, save `https://modulyard.baniamin.com/gallery/plans/parking.json` as `plan.json`, edit it, and give that file to `--plan`.
+
+**Modules with code** are listed there too. Each lies at its maker, and is only installed when it is exactly the file that the gallery promised:
+
+```powershell
+node cli/modulyard.mjs install-module workshop --at https://modulyard.baniamin.com/gallery
+```
+
+### Put yours in
+
+For a plan, such as the one from [describe it](2-your-own-module.md#or-describe-it):
+
+```powershell
+node cli/modulyard.mjs share plan.json --by yourname --group Services
+```
+
+For a module with code, first pack it, and put the package and the code where everybody can read them, such as a release on GitHub:
+
+```powershell
+node cli/modulyard.mjs share ../packages/workshop-1.0.0.modulyard.gz --by yourname --group Services --source https://github.com/yourname/workshop --at https://github.com/yourname/workshop/releases/download/1.0.0/workshop-1.0.0.modulyard.gz
+```
+
+Both write one small file and say where to paste it on GitHub. That makes a pull request. The tests check the entry by themselves: a plan must work, and a package must be what its entry says. The groups are Office, Services, Places and equipment, Health and care, Teaching and leisure, Making and selling.
+
+What you share is public, under the MIT licence for a plan and under your own for a module. For a newer version, change the entry in the same way.
